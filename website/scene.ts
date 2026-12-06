@@ -177,6 +177,17 @@ export function scene(canvas: HTMLCanvasElement) {
       hit && !reduced
         ? 0.07 * Math.sin(t * 206) * (1 - ease(0.36, 0.51, t))
         : 0;
+    // Frame the outer bristles when the stroke sweeps toward the near edge.
+    const framing = ease(0, 0.2, t) * (1 - ease(0.8, 1.16, t));
+    const leftward = Math.min(1, 1 - dir.x);
+    camera.position.x -= reduced ? 1.1 : 1.65 * leftward * framing;
+    const reach = reduced ? 5.9 : 1.55 * fx.settings.radius;
+    const zoom =
+      1 / (1 + Math.max(0, reach / camera.right - 1) * (reduced ? 1 : framing));
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
+    }
     if (t > 1.22) {
       idle += delta;
       if (auto && idle > 0.42) play();
