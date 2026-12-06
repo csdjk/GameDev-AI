@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="darkreader-lock" />
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Ink Slash · GameDev-AI</title>
+    <meta
+      name="description"
+      content="Open-source game development skills. Play with a real-time ink brush slash in Three.js."
+    />
+    <meta property="og:title" content="Ink Slash · GameDev-AI" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://csdjk.github.io/GameDev-AI/ink-slash/"
+    />
+    <meta
+      property="og:image"
+      content="https://csdjk.github.io/GameDev-AI/ink.jpg"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="%BASE_URL%"><b>墨</b>GameDev-AI</a>
+      <nav>
+        <button id="lang"></button
+        ><a href="https://github.com/csdjk/GameDev-AI">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section id="stage">
+        <canvas></canvas>
+        <div class="caption">
+          <h1 data-t="Ink Slash|水墨挥斩"></h1>
+          <span data-t="Tap to strike|点击场景挥斩"></span>
+        </div>
+        <button id="clean" data-t="Clean view|纯净展示"></button>
+        <div id="bar">
+          <button id="play" data-t="Replay|重播"></button
+          ><button id="auto" data-t="Loop|循环"></button
+          ><button id="slow" data-t="Slow motion|慢动作"></button
+          ><button
+            id="tune"
+            aria-expanded="false"
+            data-t="Adjust|调节"
+          ></button>
+        </div>
+        <aside hidden>
+          <div id="presets"></div>
+          <div id="fields"></div>
+        </aside>
+        <p id="error" role="alert" hidden></p>
+      </section>
+      <article>
+        <a
+          class="primary"
+          href="https://github.com/csdjk/GameDev-AI/tree/main/skills/ink-slash"
+          data-t="Get Skill ↗|获取 Skill ↗"
+        ></a>
+        <h2 data-t="Try this prompt|使用示例"></h2>
+        <p
+          data-t="Use ink-slash to add a directional brush stroke to my Three.js character. Scatter ink on impact.|使用 ink-slash 为我的 Three.js 角色添加水墨挥斩，沿攻击方向展开笔触，命中时溅墨。"
+        ></p>
+        <small
+          data-t="Space to replay · Escape to leave clean view|空格重播 · Esc 退出纯净展示"
+        ></small>
+      </article>
+    </main>
+    <script type="module" src="../main.ts"></script>
+  </body>
+</html>
