@@ -20,4 +20,4 @@
 
 在项目根目录使用 Node 24，依次运行 `npm ci`、`node tools/check-catalog.mjs` 和 `npm run build`。可用 `npm run preview -- --port 4173` 从本地检查生产构建。
 
-重录时，用带 Pillow、Playwright 与 Chromium 的 Python 环境，并在 PATH 中提供 FFmpeg。保持生产预览运行，从另一个终端执行 `python tools/capture-atlas.py --base http://127.0.0.1:4173/GameDev-AI/ --jobs 1 noise-dissolve`。省略最后的条目 ID 会依次录制九项。生成文件位于 `website/public/media/`，在下一次构建时随页面发布。
+重录时，用带 Pillow、Playwright 与 Chromium 的 Python 环境，并在 PATH 中提供 FFmpeg。保持生产预览运行，从另一个终端执行 `python tools/capture-atlas.py --base http://127.0.0.1:4173/GameDev-AI/ --jobs 1 noise-dissolve`。省略条目 ID 会扫描所有带 `entry.json` 的 Skill。新条目可直接用自己的 ID 录制：工具会读取第一个可演示的滑杆、选项或开关，按参数范围录制；需要特定操作的效果可补充录制动作。生成文件位于 `website/public/media/`，在下一次构建时随页面发布。

@@ -7,6 +7,7 @@ Pass a list of slugs to regenerate selected effects.
 """
 import argparse
 import io
+import json
 import math
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -16,7 +17,13 @@ from tempfile import TemporaryDirectory
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
-NAMES = {
+ROOT = Path(__file__).resolve().parents[1]
+ENTRIES = {}
+for entry_file in sorted((ROOT / "skills").glob("*/entry.json")):
+    entry = json.loads(entry_file.read_text(encoding="utf-8-sig"))
+    ENTRIES[entry["slug"]] = entry
+
+CAPTION_TITLES = {
     "noise-dissolve": "Noise dissolve", "fresnel-rim": "Fresnel rim lighting",
     "matcap-lookdev": "MatCap look development", "flow-map": "Flow mapping",
     "triplanar-mapping": "Triplanar mapping", "thin-film": "Thin-film interference",
@@ -24,7 +31,8 @@ NAMES = {
     "mesh-painter": "Mesh texture painting",
 }
 FPS, SECONDS = 24, 6
-OUTPUT = Path(__file__).resolve().parents[1] / "website" / "public" / "media"
+NAMES = {slug: CAPTION_TITLES.get(slug, entry["title"]["en"]) for slug, entry in ENTRIES.items()}
+OUTPUT = ROOT / "website" / "public" / "media"
 
 
 def settings(slug, t):
@@ -53,7 +61,23 @@ def settings(slug, t):
     if slug == "instanced-grass":
         mode = "separate" if 1.55 < t < 3.8 else "instanced"
         return {"mode": mode, "count": 800}, "800 blades  /  " + ("individual meshes" if mode == "separate" else "instanced mesh")
-    return {"color": "#0c918b" if t > 3.2 else "#e45a44", "radius": 10}, "Surface hit  →  UV texture"
+    if slug == "mesh-painter":
+        return {"color": "#0c918b" if t > 3.2 else "#e45a44", "radius": 10}, "Surface hit  →  UV texture"
+    # Use declared controls for new entries. A custom sequence can add gestures.
+    for control in ENTRIES[slug]["controls"]:
+        kind, key, label = control["type"], control["key"], control["label"]["en"]
+        if kind == "range":
+            low, high, step = control["min"], control["max"], control["step"]
+            value = min(high, max(low, low + round((.15 + .70 * wave) * (high-low) / step) * step))
+            return {key: round(value, 6)}, f"{label}   {value:g}"
+        if kind == "select" and control["options"]:
+            options = control["options"]
+            selected = options[min(len(options)-1, int(t * len(options) / SECONDS))]
+            return {key: selected["value"]}, label + "  /  " + selected["label"]["en"]
+        if kind == "toggle":
+            value = t >= SECONDS / 2
+            return {key: value}, label + ("  /  On" if value else "  /  Off")
+    return {}, ENTRIES[slug]["title"]["en"]
 
 
 def font(size):
