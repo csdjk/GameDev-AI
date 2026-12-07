@@ -85,6 +85,35 @@ export async function imageProgram(
   screenCamera.position.z = 1;
   screenCamera.updateMatrixWorld();
   screen.add(plane);
+  // Reconstruction samples depth from the studio camera. The orthographic camera
+  // draws the full-screen quad and cannot supply its world position or far-plane rays.
+  const worldFromClip = new T.Matrix4();
+  const unityAxes = new T.Matrix4().makeScale(1, 1, -1);
+  const eye = new T.Vector3();
+  const ray = new T.Vector3();
+  const corners = geometry.getAttribute("uv");
+  const vertexIndexed = program.name === "ReconstructPositionViewPortRay2";
+  function updateReconstruction(material: T.ShaderMaterial) {
+    const u = material.uniforms;
+    const rays = u.hlslcc_mtx4x4_ViewPortRay;
+    const inverse = u.hlslcc_mtx4x4_InverseVPMatrix;
+    if (!rays && !inverse) return;
+    worldFromClip.copy(unityAxes).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
+    if (inverse) inverse.value = worldFromClip.elements;
+    if (!rays) return;
+    eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(unityAxes);
+    if (u._WorldSpaceCameraPos) eye.toArray(u._WorldSpaceCameraPos.value);
+    for (let i = 0; i < 4; i++) {
+      const x = vertexIndexed ? corners.getX(i) : i % 2;
+      const y = vertexIndexed ? corners.getY(i) : Math.floor(i / 2);
+      ray.set(2*x-1, 2*y-1, 1).applyMatrix4(worldFromClip).sub(eye);
+      // Unity SetRow is emitted by HLSLcc as one entry in each GLSL column.
+      rays.value[i] = ray.x;
+      rays.value[4+i] = ray.y;
+      rays.value[8+i] = ray.z;
+      rays.value[12+i] = 0;
+    }
+  }
   const outputs = materials.map(
     () =>
       new T.WebGLRenderTarget(1, 1, {
@@ -137,6 +166,7 @@ export async function imageProgram(
     mat.onBeforeRender = function (...args) {
       prev.apply(this, args);
       // The quad uses an orthographic draw camera; depth belongs to the perspective studio camera.
+      updateReconstruction(mat);
       const ratio = camera.far / camera.near;
       if (mat.uniforms._ZBufferParams)
         mat.uniforms._ZBufferParams.value = [

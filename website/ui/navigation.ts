@@ -2,13 +2,15 @@ import type { Language } from "../language";
 import "./glass.css";
 import { motionControl } from "./preferences";
 
-type Section = "effects" | "terms";
+type Section = "effects" | "terms" | "admin";
 
 const symbols = {
   effects:
     '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   terms:
     '<path d="M3 4.7c3.2-.8 6.1-.3 9 1.3 2.9-1.6 5.8-2.1 9-1.3v14c-3.2-.7-6.2-.1-9 1.4-2.8-1.5-5.8-2.1-9-1.4zM12 6v14"/>',
+  admin:
+    '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.3" fill="currentColor"/><circle cx="15" cy="17" r="2.3" fill="currentColor"/>',
   language:
     '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.5 9h17M3.5 15h17"/>',
   github:
@@ -17,6 +19,12 @@ const symbols = {
 
 function icon(name: keyof typeof symbols) {
   return `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${symbols[name]}</svg>`;
+}
+
+export function galleryManagerURL(lang: Language, focus?: string) {
+  const query = new URLSearchParams({lang});
+  if (focus) query.set("focus", focus);
+  return import.meta.env.BASE_URL + "admin/?" + query;
 }
 
 export function siteHeader(
@@ -31,6 +39,16 @@ export function siteHeader(
     ["effects", base + query + "#catalog", zh ? "效果馆" : "Effects"],
     ["terms", base + "terms/" + query, zh ? "术语图鉴" : "Glossary"],
   ];
+  const localEditor = import.meta.env.DEV && ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+  if (localEditor || section === "admin") {
+    const here = new URL(location.href);
+    const id = here.searchParams.get("case");
+    const slug = here.pathname.slice(base.length).replace(/\/$/, "");
+    let focus: string | undefined;
+    if (id) focus = (here.searchParams.get("collection") === "urp" ? "urp:" : "unity:") + id;
+    else if (slug && !slug.includes("/") && !["terms", "effects", "unity", "admin", "index.html"].includes(slug)) focus = "skills:" + slug;
+    destinations.push(["admin", galleryManagerURL(lang, focus), zh ? "管理" : "Manage"]);
+  }
   const languageLabel = zh ? "Switch to English" : "切换到中文";
   const repoLabel = zh ? "在 GitHub 查看项目" : "View project on GitHub";
   const links = destinations

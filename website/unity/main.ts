@@ -1,22 +1,22 @@
+import { listed, redirectUnlisted } from "../catalog/visibility";
 import { makeStudyPrompt } from "./effect-brief";
 import { galleryReturnURL } from "../catalog/study-route";
 import { studyName, studyEnglishName } from "../catalog/study-names";
 import { bindBrowseBack } from "../catalog/navigation";
-import { siteHeader } from "../ui/navigation";
+import { siteHeader, galleryManagerURL } from "../ui/navigation";
 import "./style.css";
 import {
   activateTab,
   addIcons,
   bindTabs,
   buttonLabel,
-  icon,
   renderFields,
 } from "./workspace-ui";
 import { localLanguage } from "../language";
 import { copyText } from "../clipboard";
 import { clearCopyFeedback, showCopyFeedback } from "../ui/feedback";
 import type { Archive, Item, Program, Study } from "./index-types";
-import type { View } from "./viewer";
+import type { Edit, View } from "./viewer";
 
 const lang = localLanguage(),
   zh = lang === "zh";
@@ -55,6 +55,7 @@ const labels: Record<string, string> = {
   copy: t("Copy implementation prompt", "复制复现提示词"),
   "prompt-label": t("Implementation prompt", "复现提示词"),
   "assets-label": t("Source files and dependencies", "源文件与依赖"),
+  "manage-entry": t("Manage this effect", "管理此效果"),
   "source-link": t("Open original source", "查看原始源码"),
 };
 for (const [id, value] of Object.entries(labels)) el(id).textContent = value;
@@ -155,7 +156,6 @@ let archive: Archive,
   byId: Map<string, Item>,
   programs: Map<string, Program>,
   references = new Map<string, string>();
-let previewThumbs = new Set<string>();
 let playFrames = new Map<string, { id: string; notes: string[] }>();
 let view: View | undefined,
   ticket = 0,
@@ -221,35 +221,12 @@ function list() {
     const a = detailLink("", row.id);
     a.className = "card";
     const thumb = document.createElement("picture");
-    const previewId =
-      references.has(row.id) || previewThumbs.has(row.id)
-        ? row.id
-        : row.kind !== "scene"
-          ? row.scenes.find((id) => references.has(id) || previewThumbs.has(id))
-          : undefined;
-    if (previewId) {
-      const ref = references.get(previewId);
-      const img = new Image();
-      img.loading = results.childElementCount < 4 ? "eager" : "lazy";
-      img.decoding = "async";
-      img.src = ref
-        ? assets + ref
-        : base + "unity-thumbs/" + previewId + ".jpg";
-      if (previewId !== row.id)
-        thumb.title = t("Preview from a linked scene", "关联场景预览");
-      img.alt = "";
-      thumb.append(img);
-    } else {
-      const code = document.createElement("code");
-      code.textContent =
-        row.kind === "scene"
-          ? ".unity"
-          : row.kind === "shader"
-            ? ".shader"
-            : ".compute";
-      thumb.className = "source-tile";
-      thumb.append(icon(row.kind), code);
-    }
+    const img = new Image();
+    img.loading = results.childElementCount < 4 ? "eager" : "lazy";
+    img.decoding = "async";
+    img.src = base + "effect-covers/unity/" + row.id + ".webp";
+    img.alt = "";
+    thumb.append(img);
     const meta = document.createElement("span");
     meta.className = "meta";
     const b = document.createElement("b"),
@@ -300,6 +277,7 @@ search.oninput = filters;
 group.onchange = filters;
 kind.onchange = filters;
 function related(label: string, items: Item[], sceneContext?: string) {
+  items = items.filter(item => listed("unity",item.id));
   if (!items.length) return;
   const h = document.createElement("h2");
   h.textContent = label;
@@ -312,6 +290,7 @@ function related(label: string, items: Item[], sceneContext?: string) {
 function content(item: Item, study?: Study) {
   const src = el<HTMLAnchorElement>("source-link");
   src.href = source(item.path);
+  el<HTMLAnchorElement>("manage-entry").href = galleryManagerURL(lang, "unity:" + item.id);
   const files = el("files");
   files.replaceChildren();
   const deps = study
@@ -331,10 +310,13 @@ function content(item: Item, study?: Study) {
   files.append(ul);
   writePrompt(item, study);
 }
-function writePrompt(item: Item, study?: Study) {
-  clearCopyFeedback(el("copy"));
-  buttonLabel("copy", labels.copy, "copy");
-  el("copy-status").textContent = "";
+let currentPrompt: (() => void) | undefined;
+function writePrompt(item: Item, study?: Study, resetFeedback = true) {
+  if (resetFeedback) {
+    clearCopyFeedback(el("copy"));
+    buttonLabel("copy", labels.copy, "copy");
+    el("copy-status").textContent = "";
+  }
   const output = document.querySelector<HTMLSelectElement>("#render-output")?.value ?? "";
   el("prompt").textContent = makeStudyPrompt(item, study, programs, lang, view, output);
 }
@@ -388,6 +370,8 @@ async function detail(item: Item, seq: number) {
   compare = false;
   syncCompare();
   paused = false;
+  currentPrompt = () => writePrompt(item, study, false);
+  el("pause").hidden = false;
   el("ref-label").textContent = "Unity";
   el("live-label").textContent = item.kind !== "scene" && !new URL(location.href).searchParams.has("scene") ? t("Three.js · Effect gallery studio","Three.js · 效果馆展台") : study
     ? "Three.js · " + study.name
@@ -444,7 +428,7 @@ async function detail(item: Item, seq: number) {
     picker.add(option(t("Standalone program", "独立程序"), "standalone"));
     for (const id of item.scenes) {
       const linked = byId.get(id);
-      if (linked) picker.add(option(linked.path, id));
+      if (linked && listed("unity",linked.id)) picker.add(option(linked.path, id));
     }
     for (const choice of picker.options) choice.title = choice.text;
     picker.value = new URL(location.href).searchParams.get("scene") ?? "studio";
@@ -479,6 +463,7 @@ async function detail(item: Item, seq: number) {
       return;
     }
     view = opened;
+    opened.onOrbitPause(() => showPaused(true));
     el("stage").dataset.ready = "true";
     el("stage").dataset.notes = JSON.stringify(view.notes);
     el("stage").dataset.behaviors = JSON.stringify(view.behaviors);
@@ -518,6 +503,8 @@ async function detail(item: Item, seq: number) {
       "Drag to orbit · Scroll or pinch to zoom",
       "拖动环绕 · 滚轮或双指缩放",
     );
+    el("pause").hidden = !opened.playable;
+    if (!opened.playable) el("state").textContent = t("Static study · ", "静态演示 · ") + el("state").textContent;
     if (view.manifest?.withheld?.length) {
       el("state").textContent +=
         " · " +
@@ -566,10 +553,18 @@ async function detail(item: Item, seq: number) {
       materialLabel.textContent = t("Material", "材质");
       picker.id = "material-select";
       materialLabel.htmlFor = picker.id;
-      const draw = () =>
-        renderFields(controls, opened.parameters.get(picker.value) ?? [], () =>
-          writePrompt(item, study),
-        );
+      let refreshField: (field: Edit) => void;
+      const draw = () => {
+        refreshField = renderFields(controls, opened.parameters.get(picker.value) ?? [], (field) => {
+          if (opened.manualEdit(field)) showPaused(true);
+          writePrompt(item, study);
+        });
+      };
+      opened.onParameterChange((field) => {
+        refreshField?.(field);
+        if (el("tab-prompt").getAttribute("aria-selected") === "true")
+          currentPrompt?.();
+      });
       picker.onchange = draw;
       wrap.append(materialLabel, picker, controls);
       draw();
@@ -604,6 +599,7 @@ function route() {
   view = undefined;
   const q = new URL(location.href).searchParams,
     id = q.get("case");
+  if (redirectUnlisted("unity",id)) return;
   current = id ? byId.get(id) : undefined;
   el("error").textContent =
     id && !current ? t("Unknown case ID.", "找不到这个案例。") : "";
@@ -620,22 +616,28 @@ function route() {
   if (!kind.value) kind.value = "scene";
   list();
 }
-el("pause").onclick = () => {
-  paused = !paused;
-  view?.pause(paused);
+function showPaused(value: boolean) {
+  paused = value;
   el("pause").setAttribute("aria-pressed", String(paused));
   buttonLabel(
     "pause",
     paused ? t("Resume", "继续") : labels.pause,
     paused ? "play" : "pause",
   );
+}
+el("pause").onclick = () => {
+  showPaused(!paused);
+  view?.pause(paused);
+  currentPrompt?.();
 };
+el("tab-prompt").addEventListener("click", () => currentPrompt?.());
 el("reset").onclick = () => view?.reset();
 el("compare").onclick = () => {
   compare = !compare;
   syncCompare();
 };
 el("copy").onclick = async () => {
+  currentPrompt?.();
   const copied = await copyText(el("prompt").textContent ?? "");
   showCopyFeedback(el("copy"), copied, el("copy-status"));
   if (!copied) {
@@ -686,7 +688,7 @@ window.addEventListener("pageshow", (e) => {
   if (e.persisted && archive) route();
 });
 async function init() {
-  const [i, refs, plays, thumbs] = await Promise.all([
+  const [i, refs, plays] = await Promise.all([
     fetch(base + "unity-index.json").then((r) => {
       if (!r.ok) throw Error(String(r.status));
       return r.json();
@@ -697,11 +699,7 @@ async function init() {
     fetch(base + "unity-play/index.json")
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => []),
-    fetch(base + "unity-thumbs/index.json")
-      .then((r) => (r.ok ? r.json() : []))
-      .catch(() => []),
   ]);
-  previewThumbs = new Set(thumbs);
   playFrames = new Map(
     plays.map((p: { id: string; notes: string[] }) => [p.id, p]),
   );

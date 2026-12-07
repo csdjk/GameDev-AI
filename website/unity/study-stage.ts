@@ -164,6 +164,7 @@ export function studyFrame(
   scene: T.Scene,
   item: Item,
   authored?: T.Camera | null,
+  aspect = 16 / 9,
 ) {
   scene.updateMatrixWorld(true);
   const all: { object: Surface; bounds: T.Box3; specific: boolean }[] = [];
@@ -237,6 +238,7 @@ export function studyFrame(
     direction.normalize();
   }
   const camera = createStudioCamera();
+  camera.aspect = aspect;
   camera.layers.mask = authored?.layers.mask ?? 1;
   camera.layers.enable(0);
   camera.userData = { ...authored?.userData };
@@ -250,7 +252,7 @@ export function studyFrame(
   const fit = (v: T.Vector3) => {
     const reach = Math.max(
       Math.abs(v.dot(up)) / (tan * 0.78),
-      Math.abs(v.dot(right)) / (tan * 1.77 * 0.8),
+      Math.abs(v.dot(right)) / (tan * aspect * 0.8),
     );
     distance = Math.max(distance, v.dot(direction) + reach);
   };

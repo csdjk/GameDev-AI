@@ -273,7 +273,8 @@ export function installRaytracing(
     ratio = 2;
   let history = program.buffer(ratio),
     next = program.buffer(ratio),
-    samples = 0;
+    samples = 0,
+    advance = true;
   const sun = new THREE.Vector3(0.45, 0.85, 0.3).normalize();
   let lightIntensity = 1;
   ctx.scene.traverse((obj) => {
@@ -318,6 +319,10 @@ export function installRaytracing(
         part +
         ".compute",
     ],
+    update(_time, dt) {
+      // Pointer/UI redraws while paused must not advance the Monte Carlo sequence.
+      if (dt > 0) advance = true;
+    },
     render() {
       ctx.camera.updateWorldMatrix(true, false);
       if (
@@ -329,9 +334,12 @@ export function installRaytracing(
         lastProjection.copy(ctx.camera.projectionMatrix);
       }
       const target = ctx.renderer.getRenderTarget();
-      sampleNumber.value = samples++;
-      program.draw(pass, history, next);
-      [history, next] = [next, history];
+      if (advance || samples === 0) {
+        sampleNumber.value = samples++;
+        program.draw(pass, history, next);
+        [history, next] = [next, history];
+        advance = false;
+      }
       program.draw(display, history, target);
     },
     resize() {

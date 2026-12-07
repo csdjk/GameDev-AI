@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { galleryCuration, readCuration } from "./tools/gallery-curation.mjs";
 import { renderPromptTemplate } from "./website/catalog/effect-brief.ts";
 import { presets as inkPresets } from "./skills/ink-slash/src/presets.ts";
 import { localUnityAssets } from "./tools/unity-local.js";
@@ -152,8 +153,23 @@ function legacyAssets() {
     )
     .map((node) => node.name);
 }
+function shareCover(slugs) {
+  const hidden = new Set(readCuration(resolve(".")).hidden);
+  const slug = slugs.find((id) => !hidden.has("skills:" + id));
+  return slug ? "effect-covers/skills/" + slug + ".webp" : "brand.svg";
+}
 const catalog = {
   name: "effect-catalog",
+  transformIndexHtml(html, ctx) {
+    if (/\/ink-slash\/(?:index\.html)?$/.test(ctx.path)) {
+      return html
+        .replace("media/ink-slash.jpg", shareCover(["ink-slash"]))
+        .replace("media/ink-slash.mp4", "effect-covers/skills/ink-slash.mp4");
+    }
+    if (/\/(?:index\.html)?$/.test(ctx.path))
+      return html.replace("media/noise-dissolve.jpg", shareCover(["thin-film", ...entries().map(entry => entry.slug), "ink-slash"]));
+    return html;
+  },
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
       const url = new URL(req.url || "/", "http://local");
@@ -234,20 +250,20 @@ const catalog = {
         item.slug + "/",
         item.title.en,
         item.summary.en,
-        "media/" + item.slug + ".jpg",
+        shareCover([item.slug]),
       );
     page(
       "terms/",
       "Game development glossary",
       "Look up a game development term, then see it in action.",
-      "media/noise-dissolve.jpg",
+      shareCover(["noise-dissolve", ...items.map(item => item.slug)]),
     );
     for (const term of glossary)
       page(
         "terms/" + term.slug + "/",
         term.title.en,
         term.summary.en,
-        "media/" + term.demos[0] + ".jpg",
+        shareCover(term.demos),
       );
   },
 };
@@ -255,13 +271,14 @@ export default defineConfig({
   root: "website",
   publicDir: "public",
   base,
-  plugins: [catalog, localUnityAssets(base)],
+  plugins: [galleryCuration(base,resolve(".")), catalog, localUnityAssets(base)],
   build: {
     outDir: "../dist",
     emptyOutDir: true,
     rollupOptions: {
       input: {
         home: resolve("website/index.html"),
+        admin: resolve("website/admin/index.html"),
         slash: resolve("website/ink-slash/index.html"),
         unity: resolve("website/unity/index.html"),
       },

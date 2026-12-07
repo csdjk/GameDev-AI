@@ -96,7 +96,8 @@ export const categories: Record<string, Text> = {
 };
 export const categoryName = (category: string, language: Language) =>
   categories[category]?.[language] || category;
-export const imageURL = (slug: string) => base + "media/" + slug + ".jpg";
+export const imageURL = (slug: string) => base + "effect-covers/skills/" + slug + ".webp";
+export const cardClipURL = (slug: string) => base + "effect-covers/skills/" + slug + ".mp4";
 export const getPrompt = (slug: string, language: Language) =>
   prompts["../../skills/" + slug + "/prompts/" + language + ".md"] || "";
 export { localLanguage } from "../language";

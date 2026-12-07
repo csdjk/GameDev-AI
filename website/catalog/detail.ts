@@ -8,10 +8,12 @@ import {
   t,
   esc,
   imageURL,
+  cardClipURL,
   readValues,
   makePrompt,
   copyText,
 } from "./data";
+import { galleryManagerURL } from "../ui/navigation";
 import { showCopyFeedback } from "../ui/feedback";
 import type { Entry, Values, Control } from "./data";
 import type * as Three from "three";
@@ -90,13 +92,14 @@ export async function renderDetail(
         <button type="button" id="tab-resources" role="tab" aria-selected="false" aria-controls="panel-resources" tabindex="-1">${t("Prompt & files", "提示词与文件")}</button></div>
       <section class="inspector-pane" id="panel-parameters" role="tabpanel" aria-labelledby="tab-parameters">
         <div id="controls">${entry.controls.map((c) => controlMarkup(c, values)).join("")}</div>
+        ${entry.slug === "noise-dissolve" ? `<p id="view-hint" class="prompt-note" hidden>${t("Switch to Material to adjust the dissolve and its edge.", "切回「材质」即可调整溶解进度和边带。")}</p>` : ""}
         <div id="metrics" class="metrics" aria-live="off" hidden></div></section>
       <section class="inspector-pane" id="panel-resources" role="tabpanel" aria-labelledby="tab-resources" hidden>
         <p class="prompt-note">${t("The prompt includes your current preview settings.", "提示词会包含当前预览参数。")}</p>
         <details id="prompt-details"><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details>
         <div class="resource-files">${urp ? `<a href="${original}">${t("Source file", "效果源码")} ↗</a>` : `<a class="package-download" href="${base}${entry.slug}.zip" download>${t("Download skill ZIP", "下载 Skill 压缩包")} <span aria-hidden="true">↓</span></a>
         <a href="${original}">${t("Skill source", "Skill 源码")} <span aria-hidden="true">↗</span></a>
-        <a class="clip-link" href="${base}media/${entry.slug}.mp4">${t("Watch preview clip", "观看演示短片")} <span aria-hidden="true">↗</span></a>`}</div></section>
+        <a class="clip-link" href="${cardClipURL(entry.slug)}">${t("Watch preview clip", "观看演示短片")} <span aria-hidden="true">↗</span></a>`}<a href="${esc(galleryManagerURL(lang, urp ? "urp:" + urp.id : "skills:" + entry.slug))}">${t("Manage this effect", "管理此效果")}</a></div></section>
       <div class="inspector-foot"><button id="copy-prompt" type="button" class="solid">${t("Copy prompt", "复制提示词")}</button>
       <button class="share" id="share" type="button">${t("Copy preview link", "复制预览链接")}</button>
       <span id="copy-status" class="gd-copy-announcement" role="status"></span>
@@ -172,6 +175,7 @@ export async function renderDetail(
   const overlay = $<HTMLDivElement>("#demo-layer"),
     pause = $<HTMLButtonElement>("#pause"),
     metrics = $("#metrics");
+  pause.hidden = entry.slug === "mesh-painter";
   const promptBody = $("#prompt-text"),
     initialURL = new URL(location.href);
   const capture = initialURL.searchParams.get("capture") === "1";
@@ -180,7 +184,19 @@ export async function renderDetail(
     0,
     Math.min(86400, Number(initialURL.searchParams.get("time")) || 0),
   );
-  let paused = initialURL.searchParams.get("paused") === "1";
+  const dissolve = entry.slug === "noise-dissolve";
+  let paused = initialURL.searchParams.get("paused") === "1" ||
+    (dissolve && initialURL.searchParams.has("threshold") && !initialURL.searchParams.has("paused"));
+  let sweepStart = time, sweepPhase = 0;
+  function resumeSweep() {
+    sweepStart = time;
+    sweepPhase = Math.asin(Math.min(1, Math.max(-1,(Number(values.threshold)-.5)*2)));
+  }
+  if (dissolve) resumeSweep();
+  let userOrbit = initialURL.searchParams.has("orbit");
+  const staticShowcase = !interactive && !dissolve && (urp
+    ? !entry.controls.some(control=>control.key==="speed")
+    : ["fresnel-rim","matcap-lookdev","thin-film","triplanar-mapping"].includes(entry.slug));
   let instance: Demo | undefined, camera: Three.PerspectiveCamera | undefined;
   let focus: Three.Vector3 | undefined;
   let inspecting =
@@ -190,16 +206,25 @@ export async function renderDetail(
   function updatePrompt() {
     promptBody.textContent = makePrompt(entry, values);
   }
+  function updateViewControls() {
+    if (!dissolve) return;
+    const locked = values.view !== "material";
+    for (const key of ["threshold", "edge", "edgeColor"])
+      $<HTMLInputElement>("#" + pid(key)).disabled = locked;
+    $("#view-hint").hidden = !locked;
+  }
   function updatePause() {
     pause.textContent = paused ? t("Resume", "继续") : t("Pause", "暂停");
     pause.setAttribute("aria-pressed", String(paused));
   }
   updatePrompt();
   updatePause();
+  updateViewControls();
   function sync(pushCamera = false) {
     const url = new URL(location.href);
     for (const control of entry.controls) {
-      if (String(control.default) === String(values[control.key]))
+      if (String(control.default) === String(values[control.key]) ||
+          (dissolve && control.key === "threshold" && !paused && !pushCamera))
         url.searchParams.delete(control.key);
       else url.searchParams.set(control.key, String(values[control.key]));
     }
@@ -207,7 +232,9 @@ export async function renderDetail(
       url.searchParams.set("paused", "1");
       url.searchParams.set("time", time.toFixed(3));
     } else {
-      url.searchParams.delete("paused");
+      if (pushCamera && dissolve && url.searchParams.has("threshold"))
+        url.searchParams.set("paused", "0");
+      else url.searchParams.delete("paused");
       url.searchParams.delete("time");
     }
     if (interactive) {
@@ -245,8 +272,10 @@ export async function renderDetail(
       if (out) out.textContent = String(values[c.key]);
     }
     instance?.set({ ...values });
+    updateViewControls();
     updatePrompt();
   }
+  $("#controls").addEventListener("change", () => sync());
   $("#controls").addEventListener("input", (event) => {
     const input = event.target as HTMLInputElement,
       key = input.dataset.key;
@@ -259,12 +288,23 @@ export async function renderDetail(
           : input.value;
     const out = document.getElementById(pid(key) + "-value");
     if (out) out.textContent = String(values[key]);
+    if (dissolve && key === "view") {
+      updateViewControls();
+      if (values.view === "material" && !paused) resumeSweep();
+    }
+    if (dissolve && key === "threshold") {
+      paused = true;
+      updatePause();
+    }
     instance?.set({ ...values });
     updatePrompt();
-    sync();
   });
   pause.addEventListener("click", () => {
     paused = !paused;
+    if (!paused) {
+      if (dissolve) resumeSweep();
+      userOrbit = false;
+    }
     updatePause();
     sync();
   });
@@ -272,6 +312,8 @@ export async function renderDetail(
     values = Object.fromEntries(entry.controls.map((c) => [c.key, c.default]));
     paused = false;
     time = 0;
+    userOrbit = false;
+    if (dissolve) resumeSweep();
     setForm();
     resetCamera();
     updatePause();
@@ -360,6 +402,16 @@ export async function renderDetail(
     const orbit = new orbitModule.OrbitControls(cam, canvas);
     configureStudioOrbit(orbit, entry.category === "game-feel" ? .8 : 1.4, 18);
     orbit.enableDamping = !capture;
+    orbit.autoRotateSpeed = .85;
+    orbit.addEventListener("start", () => {
+      userOrbit = true;
+      orbit.autoRotate = false;
+      if (!paused && (staticShowcase || (dissolve && values.view !== "material"))) {
+        paused = true;
+        updatePause();
+        sync();
+      }
+    });
     focus = orbit.target;
     const homeTarget = new THREE.Vector3(0, interactive ? -0.04 : 0, 0);
     const homeOffset = new THREE.Vector3();
@@ -425,12 +477,13 @@ export async function renderDetail(
       $("#stage-hint").textContent = inspecting
         ? orbitHint
         : entry.category === "tool"
-          ? t("Drag on the vessel to paint", "拖动陶罐表面绘制")
+          ? t("Drag to paint with the selected color and radius", "拖动陶罐，用当前颜色和半径绘制")
           : t("Tap or press Space to jump", "轻触或按空格跳跃");
       followSubject();
       orbit.update();
     }
     function setHome() {
+      orbit.autoRotate = false;
       // Drain residual drag inertia before restoring the saved framing.
       orbit.enableDamping = false;
       orbit.update();
@@ -516,7 +569,22 @@ export async function renderDetail(
     let previous = performance.now(),
       lastMetrics = 0;
     function draw(dt: number, now: number) {
-      if (orbit.enabled) orbit.update();
+      const cycle = dissolve && values.view === "material" && !paused && !capture;
+      if (cycle) {
+        const threshold = Math.round(100*(.5+.5*Math.sin(sweepPhase+(time-sweepStart)*.85)))/100;
+        if (threshold !== values.threshold) {
+          values.threshold = threshold;
+          instance!.set({ ...values });
+          $<HTMLInputElement>("#control-threshold").value = String(threshold);
+          $("#control-threshold-value").textContent = String(threshold);
+          updatePrompt();
+        }
+      }
+      if (orbit.enabled) {
+        orbit.autoRotate = !userOrbit && !capture && !paused && dt > 0 &&
+          (staticShowcase || (dissolve && values.view !== "material"));
+        if (!paused) orbit.update(dt);
+      }
       instance!.update(time, dt);
       followSubject();
       studio.render();
@@ -592,8 +660,9 @@ export async function renderDetail(
           draw(dt, performance.now());
         },
       });
-      draw(0, performance.now());
-    } else frame(performance.now());
+    }
+    draw(0, previous);
+    if (!capture) raf = requestAnimationFrame(frame);
   } catch (error) {
     console.error(error);
     dispose();

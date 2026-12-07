@@ -214,6 +214,15 @@ function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
   const sourceMaterial = Array.from(ctx.materials?.values() || []).find(
     (m) => (m as THREE.ShaderMaterial).uniforms?.atlasData_particleDataBuffer,
   ) as THREE.ShaderMaterial | undefined;
+  // The source uses single-pixel point primitives. GLES leaves the rasterized size
+  // undefined unless the vertex program writes gl_PointSize explicitly.
+  if (sourceMaterial && !sourceMaterial.vertexShader.includes("gl_PointSize")) {
+    sourceMaterial.vertexShader = sourceMaterial.vertexShader.replace(
+      /void main\(\)\s*\{/,
+      "$&\n    gl_PointSize = 1.0;",
+    );
+    sourceMaterial.needsUpdate = true;
+  }
   const fallback = sourceMaterial
     ? null
     : new THREE.PointsMaterial({

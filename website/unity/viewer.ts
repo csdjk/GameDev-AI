@@ -2,12 +2,14 @@ import * as T from "three";
 import { createStudio, configureStudioOrbit } from "../catalog/studio";
 import { uvProgramSubject, isUvProgram } from "./uv-program";
 import { programSubject, needsScene } from "./program-stage";
+import { bindDrawnInputs, type Edit, type MaterialInputs } from "./material-inputs";
+export type { Edit } from "./material-inputs";
 import { shaderToyDisplay, shaderToyProgram } from "./shader-toy";
 import { imageProgram, addImageSubjects } from "./program-image";
 import { prepareSubjects, studyFrame } from "./study-stage";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { loadUnityScene } from "../unity-assets/loader";
-import type { UnityMaterial, UnitySceneManifest } from "../unity-assets/types";
+import type { UnitySceneManifest } from "../unity-assets/types";
 import {
   createUnityShaderMaterial,
   lookupUnityShader,
@@ -22,15 +24,11 @@ import { installEditor } from "./editors";
 import { installUnityBehavior } from "./behaviors";
 import type { Item, Program, Study } from "./index-types";
 
-export interface Edit {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  set(value: number): void;
-}
 export interface View {
+  playable: boolean;
+  manualEdit(field: Edit): boolean;
+  onOrbitPause(listener: () => void): void;
+  onParameterChange(listener: (field: Edit) => void): void;
   reset(): void;
   pause(value: boolean): void;
   dispose(): void;
@@ -40,89 +38,8 @@ export interface View {
   notes: string[];
   behaviors: string[];
   parameters: Map<string, Edit[]>;
+  activeMaterials?: Set<string>;
   manifest?: UnitySceneManifest;
-}
-function editFields(
-  program: Program | undefined,
-  material: T.Material,
-  d?: UnityMaterial,
-): Edit[] {
-  if (!(material instanceof T.ShaderMaterial) || !program) return [];
-  if (material.userData.studioBrush) return material.userData.studioBrush;
-  if (material.userData.previewPass) return [{
-    label:"Forward / LitTest1", value:0, min:0, max:1, step:1,
-    set(next) { material.userData.previewPass(next); this.value=next; }
-  }];
-  return program.properties.flatMap((p) => {
-    const uniform = material.uniforms[p.key];
-    if (material.userData.stencilLesson && p.key==="_MaskID" && uniform) return [{
-      label:"_MaskID", value:1,min:0,max:3,step:1,
-      set(next:number){ uniform.value=material.stencilRef=next;this.value=next; }
-    }];
-    const modes: Record<string, number> = { _TYPE:3, _ColorSpace:2, _SWITCH:1, _SrcBlend:10, _DstBlend:10, _CullMode:2,
-      _ZTestMode:8, _ZWriteMode:1, _StencilComp:8, _Stencil:255, _StencilReadMask:255, _StencilWriteMask:255 };
-    const mode = material.userData.studioProperty ? modes[p.key] : undefined;
-    if (material.userData.studioProperty && mode === undefined && !/^FastVolumeLight$/.test(program.name)) return [];
-    if (mode !== undefined && uniform) return [{
-      label: p.key === "_ColorSpace" ? "_ColorSpace · 0 / Gamma / Linear" : p.key,
-      min:0, max:mode, step:1, value:Number(uniform.value),
-      set(next:number) { uniform.value=next; material.userData.studioProperty(p.key,next); this.value=next; }
-    }];
-    if (uniform && /^(Color|Vector)$/i.test(p.type)) {
-      const value = uniform.value;
-      const parts =
-        Array.isArray(value) || ArrayBuffer.isView(value)
-          ? Array.from(value as ArrayLike<number>)
-          : value?.toArray?.();
-      if (!parts || parts.length < 2 || parts.length > 4) return [];
-      return (parts as number[]).map((v, axis) => {
-        const isColor = p.type.toLowerCase() === "color",
-          component = (isColor ? "rgba" : "xyzw")[axis];
-        const min = isColor ? Math.min(0, v) : Math.min(-1, -2 * Math.abs(v));
-        const max = Math.max(1, Math.abs(v) * (isColor ? 1 : 2));
-        return {
-          label: p.key + "." + component,
-          min,
-          max,
-          step: (max - min) / 200,
-          value: v,
-          set(next: number) {
-            const current = uniform.value;
-            if (Array.isArray(current) || current instanceof Float32Array)
-              current[axis] = next;
-            else if (current?.setComponent) current.setComponent(axis, next);
-            else if (current?.isColor) current[component] = next;
-            this.value = next;
-          },
-        };
-      });
-    }
-    if (
-      !uniform ||
-      typeof uniform.value !== "number" ||
-      !/^(?:Range|Float|Int)/i.test(p.type)
-    )
-      return [];
-    const limits = p.type.match(/Range\(\s*([-+.\d]+)\s*,\s*([-+.\d]+)\s*\)/i);
-    const value =
-      d?.floats.find((f) => f.name === p.key)?.value ?? uniform.value;
-    const min = limits ? Number(limits[1]) : Math.min(0, -2 * Math.abs(value));
-    const max = limits ? Number(limits[2]) : Math.max(1, 2 * Math.abs(value));
-    if (!Number.isFinite(min + max + value) || max <= min) return [];
-    return [
-      {
-        label: p.key + (p.label && p.label !== p.key ? " · " + p.label : ""),
-        min,
-        max,
-        step: p.type === "Int" ? 1 : (max - min) / 200,
-        value,
-        set(next: number) {
-          uniform.value = next;
-          this.value = next;
-        },
-      },
-    ];
-  });
 }
 export type SceneResources = Awaited<ReturnType<typeof loadUnityScene>>;
 export async function startView(
@@ -148,7 +65,9 @@ export async function startView(
     observer: ResizeObserver | undefined;
   let controls: OrbitControls | undefined;
   const notes: string[] = [],
-    parameters = new Map<string, Edit[]>();
+    parameters = new Map<string, Edit[]>(),
+    boundMaterials: MaterialInputs[] = [];
+  let standalone: MaterialInputs | undefined;
   const dispose = () => {
     cancelAnimationFrame(animation);
     observer?.disconnect();
@@ -177,11 +96,9 @@ export async function startView(
                 (lookupUnityShader(d.shaderPath)?.passes.find((p) => p.reason)
                   ?.reason ?? "standard material fallback"),
             );
-          if (material) {
-            const edits = editFields(byPath.get(d.shaderPath), material, d);
-            if (edits.length)
-              parameters.set(d.name + " · " + d.id.slice(0, 6), edits);
-          }
+          if (material) boundMaterials.push({
+            name: d.name + " · " + d.id.slice(0, 6), program: byPath.get(d.shaderPath), material,
+          });
           return material;
         },
       });
@@ -201,16 +118,14 @@ export async function startView(
     if (toy && toyProgram) {
       scene = new T.Scene();
       scene.add(toy.subject);
-      parameters.clear();
       const group = toy.source ? toy.source.name + " · " + toy.source.id.slice(0, 6) : toyProgram.name;
-      parameters.set(group, editFields(toyProgram, toy.material, toy.source));
+      standalone = {name:group, program:toyProgram, material:toy.material};
       localDisposals.push(() => toy.dispose());
     } else if (sample) {
       scene = new T.Scene();
       if (sample.image) localDisposals.push(addImageSubjects(scene));
       else scene.add(sample.subject);
-      parameters.clear();
-      parameters.set(item.name, editFields(item as Program, sample.material, sample.source));
+      standalone = {name:item.name, program:item as Program, material:sample.material};
       localDisposals.push(() => sample.dispose());
       if (sample.generatedMaps) notes.push("Procedural studio textures supply missing inputs for this program.");
     } else if (data) localDisposals.push(prepareSubjects(data, item, notes));
@@ -237,7 +152,8 @@ export async function startView(
     const sceneManifest = contextData?.manifest;
     const passes = await installUnityPasses(scene, sample?.maps ?? contextData?.textures ?? new Map());
     localDisposals.push(() => passes.dispose());
-    const first = studyFrame(scene, item, contextData?.camera);
+    const aspect = host.clientWidth && host.clientHeight ? host.clientWidth / host.clientHeight : 16 / 9;
+    const first = studyFrame(scene, item, contextData?.camera, aspect);
     const camera = first.camera;
     const orbit = new OrbitControls(camera, renderer.domElement);
     controls = orbit;
@@ -284,7 +200,7 @@ export async function startView(
     if (behavior) localDisposals.unshift(() => behavior.dispose());
     // Some simulations create their geometry at start-up. Fit only after those systems are mounted.
     behavior?.update?.(0, 0);
-    const framing = studyFrame(scene, item, contextData?.camera);
+    const framing = studyFrame(scene, item, contextData?.camera, aspect);
     camera.copy(framing.camera);
     if (sample && /^FastVolumeLight(?:-(ObjectSpace|WorldSpace))?$/.test(item.name)) {
       camera.userData.unity = {camera:{depthTextureMode:"Depth"}};
@@ -364,13 +280,38 @@ export async function startView(
         motion?.update(t, dt);
       }
     }
+    const overrides = new Map<Edit, number>();
+    const active = new Set<T.Material>();
+    const draw = renderer.renderBufferDirect;
+    // Include off-screen command buffers and auxiliary passes in the first-render inventory.
+    renderer.renderBufferDirect = function (...args) {
+      active.add(args[3]);
+      return draw.apply(this, args);
+    };
+    let driver: Edit | undefined;
+    let phase = 0, phaseTime = 0;
+    let manualThreshold = false;
+    let notify: ((field: Edit) => void) | undefined;
+    let turntable = false;
+    let orbitPaused: (() => void) | undefined;
+    const stopTurntable = () => {
+      if (!turntable || paused) return;
+      paused = true;
+      orbitPaused?.();
+    };
+    orbit.addEventListener("start", stopTurntable);
+    localDisposals.push(() => orbit.removeEventListener("start", stopTurntable));
+    const axis = new T.Vector3(0, 1, 0);
     let initial = true;
     const frame = (now: number) => {
-      const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+      const dt = initial ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
       if (!paused) time += dt;
       scene.userData.unityTime = time;
-      if (started) orbit.update();
+      if (!paused && turntable && dt) {
+        camera.position.sub(orbit.target).applyAxisAngle(axis, dt * 0.16).add(orbit.target);
+        orbit.update();
+      } else if (started) orbit.update();
       if (paused && !initial && !redraw) {
         animation = requestAnimationFrame(frame);
         return;
@@ -381,16 +322,73 @@ export async function startView(
       effects?.update();
       initial = false;
       contextData?.update(time, renderer);
+      if (driver && !paused) {
+        const x = (phase + (time - phaseTime) * .40) % 2;
+        const fraction = 1 - Math.abs(1 - x);
+        const next = Math.round((driver.min + fraction * (driver.max - driver.min)) / driver.step) * driver.step;
+        if (next !== driver.value) { driver.set(next); notify?.(driver); }
+      }
+      for (const [field, value] of overrides)
+        if (Math.abs((field.read?.() ?? value) - value) > 1e-6) field.set(value);
       passes.update(camera, renderer);
       toy?.update(camera, renderer, time);
       if (effects?.render) effects.render();
       else if (behavior?.render) behavior.render();
       else studio.render();
       overlay?.render(time);
+      for (const fields of parameters.values()) {
+        for (const field of fields) {
+          const live = field.read?.();
+          if (live !== undefined && Number.isFinite(live) && Math.abs(live - field.value) > 1e-6) {
+            field.value = live;
+            notify?.(field);
+          }
+        }
+      }
       animation = requestAnimationFrame(frame);
     };
-    frame(performance.now());
+    try {
+      frame(performance.now());
+    } finally {
+      renderer.renderBufferDirect = draw;
+    }
+    const { activeMaterials, shaderTime } = bindDrawnInputs(
+      renderer, active, byPath, boundMaterials, standalone, parameters,
+    );
+    if (!cover && /diss?olv|disolv|burn/i.test(item.name)) {
+      for (const fields of parameters.values()) {
+        driver = fields.find((field) => /^_(Threshold|BurnAmount|DissolveThreshold|DissolveAmount)(?: · |$)/i.test(field.label));
+        if (!driver) continue;
+        fields.splice(fields.indexOf(driver), 1);
+        fields.unshift(driver);
+        phase = T.MathUtils.clamp((driver.value - driver.min) / (driver.max - driver.min), 0, 1);
+        break;
+      }
+    }
+    const sourceMotion = contextData && (contextData.animatedControllers > 0 ||
+      contextData.manifest.nodes.some((node) => node.active && node.particles?.stream && node.particles.settings.playOnAwake));
+    const timeBased = !!(driver || motion || sourceMotion || shaderTime || behavior?.update);
+    const size = framing.bounds.getSize(new T.Vector3());
+    turntable = !timeBased && !editor && !sample?.image && !toy &&
+      !effects?.implemented.length && !geometryLesson && !overlay && framing.objects.length > 0 &&
+      Math.min(size.x, size.y, size.z) > .06 * Math.max(size.x, size.y, size.z) &&
+      /^(OtherShader|PBR|Character|Anisotropy|FilmInterference|Lighting|Matcap|LearnShader|Reflections|Shader|SubsurfaceScattering|ToonShading|ParallaxMapping|OutLine)$/i.test(item.group);
+    const playable = timeBased || turntable;
+    const sampleId = (sample || toy || undefined)?.source?.id;
+    if (!playable) paused = true;
     return {
+      playable,
+      activeMaterials: contextData ? activeMaterials : new Set(sampleId ? [sampleId] : []),
+      onOrbitPause(listener) { orbitPaused = listener; },
+      onParameterChange(listener) { notify = listener; },
+      manualEdit(field) {
+        requestDraw();
+        if (field.read) overrides.set(field, field.value);
+        if (field !== driver && !turntable) return false;
+        if (field === driver) manualThreshold = true;
+        paused = true;
+        return true;
+      },
       reset() {
         requestDraw();
         orbit.reset();
@@ -399,7 +397,15 @@ export async function startView(
         camera.updateMatrixWorld();
       },
       pause(v) {
+        if (!v && driver && manualThreshold) {
+          // Resume from the edited threshold instead of snapping back to the old clock.
+          phase = (driver.value - driver.min) / (driver.max - driver.min);
+          phaseTime = time;
+          overrides.delete(driver);
+          manualThreshold = false;
+        }
         paused = v;
+        last = performance.now();
         requestDraw();
       },
       dispose,

@@ -52,7 +52,7 @@ export function makeStudyPrompt(
   study: Study | undefined,
   programs: ReadonlyMap<string, Program>,
   lang: Language,
-  view?: Pick<View, "manifest" | "parameters">,
+  view?: Pick<View, "manifest" | "parameters" | "activeMaterials">,
   output = "",
 ) {
   const zh = lang === "zh";
@@ -148,12 +148,12 @@ export function makeStudyPrompt(
       methods.push(
         t("Processing stages", "计算阶段") + " — " + p.kernels.join(" → "),
       );
-    const instances =
-      manifest?.materials.filter((material) => material.shaderGuid === p.id) ??
-      [];
+    const instances = manifest?.materials.filter((material) =>
+      material.shaderGuid === p.id && (!view?.activeMaterials || view.activeMaterials.has(material.id))
+    ) ?? [];
     const describeParams = (mat?: (typeof instances)[number]) => {
       const liveKey = mat ? mat.name + " · " + mat.id.slice(0, 6) : p.name;
-      const fields = view?.parameters.get(liveKey) ?? [];
+      const fields = view?.parameters.get(liveKey) ?? view?.parameters.get(p.name) ?? [];
       const values = p.properties.map((property) => {
         const live = fields.filter((field) => {
           const key = field.label.split(" · ")[0];
@@ -204,7 +204,8 @@ export function makeStudyPrompt(
         );
     };
     if (instances.length) instances.forEach(describeParams);
-    else describeParams();
+    else if (!view?.activeMaterials || item.kind !== "scene" ||
+      !manifest?.materials.some((mat) => mat.shaderGuid === p.id)) describeParams();
   }
   // Runtime effects can expose their own controls in addition to material uniforms.
   for (const [name, fields] of groups) {

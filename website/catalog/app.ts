@@ -1,3 +1,4 @@
+import { listed, redirectUnlisted } from "./visibility";
 import { caseURL } from "./study-route";
 import { bindCardPreviews } from "./card-preview";
 import { siteHeader } from "../ui/navigation";
@@ -13,6 +14,7 @@ import {
   t,
   esc,
   imageURL,
+  cardClipURL,
   termScore,
   ranked,
 } from "./data";
@@ -27,7 +29,7 @@ const page =
 document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
 
 function footer() {
-  return `<footer class="foot"><a href="${base}" class="foot-mark">GameDev–AI</a><span>${t("Open-source game development skills", "开源游戏开发技能库")}</span><a href="${repo}/blob/main/LICENSE">MIT ↗</a></footer>`;
+  return `<footer class="foot"><a href="${base}" class="foot-mark">GameDev–AI</a><span>${t("Open-source game development skills", "开源游戏开发技能库")}</span><a href="${base}admin/?lang=${lang}">${t("Manage effects","管理效果")}</a><a href="${repo}/blob/main/LICENSE">MIT ↗</a></footer>`;
 }
 const stopCardPreview = bindCardPreviews(app);
 
@@ -47,14 +49,15 @@ function render(body: string) {
   });
 }
 function card(item: Entry, index: number) {
-  return `<a class="effect-card" data-clip="${base}media/${item.slug}.mp4" href="${base}${item.slug}/?lang=${lang}">
+  return `<a class="effect-card" data-case-id="${esc(item.slug)}" data-collection="skills" data-clip="${cardClipURL(item.slug)}" href="${base}${item.slug}/?lang=${lang}">
     <div class="thumb"><img src="${imageURL(item.slug)}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async" width="720" height="405"></div>
     <div class="card-copy"><span class="card-meta">${esc(categoryName(item.category, lang))}</span>
     <div class="card-title"><h3>${esc(item.title[lang])}</h3><span aria-hidden="true">↗</span></div><p>${esc(item.summary[lang])}</p></div></a>`;
 }
 function termCard(term: Term) {
+  const sample = term.demos.find(id=>listed("skills",id));
   return `<a class="term-card" href="${base}terms/${esc(term.slug)}/?lang=${lang}">
-    <div class="term-card-head"><img class="term-sample" src="${imageURL(term.demos[0])}" width="64" height="64" loading="lazy" decoding="async" alt="">
+    <div class="term-card-head">${sample ? `<img class="term-sample" src="${imageURL(sample)}" width="64" height="64" loading="lazy" decoding="async" alt="">` : ""}
     <div><h3>${esc(term.title[lang])}</h3><span class="term-alt" lang="${lang === "en" ? "zh" : "en"}">${esc(term.title[lang === "en" ? "zh" : "en"])}</span></div><span class="open-term" aria-hidden="true">↗</span></div>
     <p>${esc(term.summary[lang])}</p></a>`;
 }
@@ -108,20 +111,20 @@ function termPage(term: Term) {
     (unityExamples as Record<string, { name: string; id: string }[]>)[
       term.slug
     ] ?? [];
-  const studyLinks = originals.map(item => ({href:caseURL("unity",item.id,lang), label:item.name}));
+  const studyLinks = originals.filter(item=>listed("unity",item.id)).map(item => ({href:caseURL("unity",item.id,lang), label:item.name}));
   const linksMarkup = (links: typeof studyLinks) => links.map(link =>
     `<a href="${esc(link.href)}">${esc(link.label)} ↗</a>`).join("");
   const nativeLinks = `<section class="source-study-links" id="related-studies" ${studyLinks.length ? "" : "hidden"}>
     <h2>${t("Related effects","相关效果")}</h2><div>${linksMarkup(studyLinks)}</div></section>`;
-  const demos = term.demos
+  const demos = term.demos.filter(id=>listed("skills",id))
     .map((slug) => entries.find((e) => e.slug === slug))
     .filter((e): e is Entry => Boolean(e));
   render(`<a class="back" href="${base}terms/">← ${t("Glossary", "术语图鉴")}</a>
     <div class="term-overview"><section class="term-heading"><h1>${esc(term.title[lang])}</h1><p lang="${lang === "en" ? "zh-CN" : "en"}" class="alternate">${esc(term.title[lang === "en" ? "zh" : "en"])}</p><p class="term-definition">${esc(term.summary[lang])}</p></section>
     <aside class="try-panel"><h2>${t("Try it", "动手验证")}</h2><p>${esc(term.tryIt[lang])}</p></aside></div>
-    ${term.slug === "hit-stop" ? '<section class="hit-comparison" id="hit-comparison"></section>' : ""}<section class="term-demos"><h2>${t("Explore the effect", "打开演示")}</h2><div class="effect-grid">${demos.map(card).join("")}</div></section>${nativeLinks}`);
+    ${term.slug === "hit-stop" && listed("skills","ink-slash") ? '<section class="hit-comparison" id="hit-comparison"></section>' : ""}${demos.length ? `<section class="term-demos"><h2>${t("Explore the effect", "打开演示")}</h2><div class="effect-grid">${demos.map(card).join("")}</div></section>` : ""}${nativeLinks}`);
   void import("../urp/catalog").then(({urpEntries}) => {
-    const matches = urpEntries.filter(entry => entry.kind === "scene" && entry.terms.includes(term.slug));
+    const matches = urpEntries.filter(entry => entry.kind === "scene" && listed("urp",entry.id) && entry.terms.includes(term.slug));
     const distinct = new Set<string>();
     for (const entry of matches) {
       if (distinct.has(entry.kernel)) continue;
@@ -135,7 +138,7 @@ function termPage(term: Term) {
       container.querySelector("div")!.innerHTML = linksMarkup(studyLinks);
     }
   }).catch(() => {});
-  if (term.slug === "hit-stop")
+  if (term.slug === "hit-stop" && listed("skills","ink-slash"))
     import("./hit-stop").then(({ mountHitStop }) =>
       mountHitStop(document.querySelector("#hit-comparison")!),
     );
@@ -162,7 +165,9 @@ else if (
   termPage(terms.find((term) => term.slug === route.slice(6))!);
 else {
   const entry = entries.find((e) => e.slug === route);
-  if (entry && entry.slug !== "ink-slash") {
+  if (entry && redirectUnlisted("skills",entry.slug)) {
+    // The gallery explains the status of a saved link.
+  } else if (entry && entry.slug !== "ink-slash") {
     const detail = await import("./detail");
     await detail.renderDetail(entry, render);
   } else {

@@ -106,6 +106,7 @@ const propertyNames: Record<string, [string, string]> = {
   _Glossiness: ["Smoothness", "光滑度"],
   _Metallic: ["Metallic", "金属度"],
   _Roughness: ["Roughness", "粗糙度"],
+  _Threshold: ["Threshold", "阈值"],
   _Cutoff: ["Alpha cutoff", "透明度阈值"],
 };
 function propertyLabel(key: string, label?: string) {
@@ -119,7 +120,7 @@ function propertyLabel(key: string, label?: string) {
       .replace(/_/g, " ")
   );
 }
-function control(field: Edit, labelText: string, update: () => void) {
+function control(field: Edit, labelText: string, update: (field: Edit) => void, refresh: Map<Edit, () => void>) {
   const label = document.createElement("label");
   label.className = "parameter";
   const caption = document.createElement("span");
@@ -138,17 +139,19 @@ function control(field: Edit, labelText: string, update: () => void) {
   input.setAttribute("aria-label", field.label);
   label.title = field.label;
   const render = () => {
+    input.value = String(field.value);
     value.textContent = String(Number(field.value.toPrecision(4)));
     input.style.setProperty(
       "--fill",
       ((field.value - field.min) / (field.max - field.min)) * 100 + "%",
     );
   };
+  refresh.set(field, render);
   render();
   input.oninput = () => {
     field.set(input.valueAsNumber);
     render();
-    update();
+    update(field);
   };
   label.append(caption, input);
   return label;
@@ -156,8 +159,9 @@ function control(field: Edit, labelText: string, update: () => void) {
 export function renderFields(
   host: HTMLElement,
   fields: Edit[],
-  update: () => void,
+  update: (field: Edit) => void,
 ) {
+  const refresh = new Map<Edit, () => void>();
   host.replaceChildren();
   const groups = new Map<string, HTMLFieldSetElement>();
   for (const field of fields) {
@@ -174,10 +178,11 @@ export function renderFields(
         groups.set(key, group);
         host.append(group);
       }
-      group.append(control(field, component.toUpperCase(), update));
+      group.append(control(field, component.toUpperCase(), update, refresh));
     } else {
       const [key, hint] = field.label.split(" · ");
-      host.append(control(field, propertyLabel(key, hint), update));
+      host.append(control(field, propertyLabel(key, hint), update, refresh));
     }
   }
+  return (field: Edit) => refresh.get(field)?.();
 }

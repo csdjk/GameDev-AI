@@ -1,3 +1,4 @@
+import { listed } from "./visibility";
 import {
   base,
   categories,
@@ -27,7 +28,7 @@ const option = (value: string, label: string) =>
 function effectCard(item: GalleryItem, index: number) {
   const alternate = item.title[lang === "zh" ? "en" : "zh"];
   const detail = item.groupLabel || collectionNames[item.collection][lang];
-  return `<a class="effect-card" data-collection="${item.collection}" data-kind="${esc(item.kind)}" ${item.clip ? `data-clip="${esc(item.clip)}"` : ""} href="${esc(item.href)}">
+  return `<a class="effect-card" data-case-id="${esc(item.id)}" data-collection="${item.collection}" data-kind="${esc(item.kind)}" ${item.clip ? `data-clip="${esc(item.clip)}"` : ""} href="${esc(item.href)}">
     <div class="thumb"><img src="${esc(item.image)}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async" width="512" height="288"></div>
     <div class="card-copy"><span class="card-meta">${esc(categoryName(item.category, lang))} · ${esc(kindNames[item.kind]?.[lang] ?? item.kind)}</span>
     <div class="card-title"><h3 title="${esc(alternate)}">${esc(item.title[lang])}</h3><span aria-hidden="true">↗</span></div><p>${esc(item.summary[lang])}</p><small class="case-origin">${esc(detail)}</small></div></a>`;
@@ -38,17 +39,19 @@ export async function showGallery(
   termCard: (term: Term) => string,
   stopPreview: () => void,
 ) {
-  const feature = skills.find((entry) => entry.slug === "thin-film")!;
+  const visibleSkills = skills.filter(item => listed("skills",item.id));
+  const feature = visibleSkills.find(entry => entry.slug === "thin-film") ?? visibleSkills[0];
   document.title =
     t("Game effects & tools", "游戏效果与开发工具") + " · GameDev-AI";
   render(`<section class="hero"><div class="hero-copy"><h1>${t("Game effects<br>and tools", "游戏材质、特效<br>与开发工具")}</h1>
     <p>${t("Find the effect you want, try it in the studio and copy a prompt with your settings.", "按想要的画面找效果，在展台上调整参数，再复制一份可以直接交给 AI 的制作提示词。")}</p>
     <div class="hero-actions"><a class="jump" href="#catalog">${t("Browse effects", "浏览效果")} <span aria-hidden="true">↓</span></a>
     <a class="hero-secondary" href="${base}terms/?lang=${lang}">${t("Visual glossary", "术语图鉴")} <span aria-hidden="true">→</span></a></div></div>
-    <a class="feature" data-clip="${feature.clip}" href="${feature.href}"><img src="${feature.image}" alt="" fetchpriority="high" width="960" height="540">
-    <div class="feature-label"><span>${t("Featured demo", "精选演示")} · Three.js</span><strong>${esc(feature.title[lang])}</strong></div><span class="feature-open" aria-hidden="true">↗</span></a></section>
+    ${feature ? `<a class="feature" data-clip="${feature.clip}" href="${feature.href}"><img src="${feature.image}" alt="" fetchpriority="high" width="960" height="540">
+    <div class="feature-label"><span>${t("Featured demo", "精选演示")} · Three.js</span><strong>${esc(feature.title[lang])}</strong></div><span class="feature-open" aria-hidden="true">↗</span></a>` : ""}</section>
     <section class="catalogue" id="catalog" aria-labelledby="catalog-title"><div class="section-head"><h2 id="catalog-title">${t("Effect library", "效果馆")}</h2>
     ${searchBox(t("Search a look, technique or effect", "搜索效果、技术或画面，例如「布料」"))}</div>
+    ${new URLSearchParams(location.search).get("unlisted")==="1" ? `<p role="status">${t("This effect has been unlisted. Browse other effects below.","该效果已下架，可以在这里浏览其他效果。")}</p>` : ""}
     <div class="filters" id="filters" role="group" aria-label="${t("Category", "效果分类")}"></div>
     <div class="library-facets"><label>${t("Collection", "来源")}<select id="collection">
     ${option("", t("All collections", "所有来源"))}${Object.entries(
@@ -83,9 +86,9 @@ export async function showGallery(
   $("search-status").textContent = t("Loading effects…", "正在载入效果…");
   const lists = await Promise.allSettled([loadUnityCards(), loadUrpCards()]);
   const all = galleryOrder([
-    ...skills,
+    ...visibleSkills,
     ...lists.flatMap((result) =>
-      result.status === "fulfilled" ? result.value : [],
+      result.status === "fulfilled" ? result.value.filter(item => listed(item.collection,item.id)) : [],
     ),
   ]);
   const unavailable = lists.flatMap((r, i) =>

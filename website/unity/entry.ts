@@ -1,6 +1,7 @@
+import { redirectUnlisted } from "../catalog/visibility";
 import { redirectStudyIndex } from "../catalog/study-route";
 const query = new URLSearchParams(location.search);
-if (redirectStudyIndex()) {
+if (redirectUnlisted(query.get("collection")==="urp" ? "urp" : "unity", query.get("case")) || redirectStudyIndex()) {
   // The gallery owns browsing and filters.
 } else if (query.get("collection") === "urp" && query.has("case")) {
   document.body.className = "";

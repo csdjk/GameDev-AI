@@ -83,7 +83,8 @@ export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
       step: 0.01,
     },
   ];
-  if (animated.has(kernel) && !(kernel === "volume" && row.variant > 0))
+  const isStaticVariant = (kernel === "volume" && row.variant > 0) || (kernel === "ripple" && row.variant === 1);
+  if (animated.has(kernel) && !isStaticVariant)
     controls.push({
       key: "speed",
       type: "range",

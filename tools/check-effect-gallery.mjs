@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
+
+import { knownGalleryKeys, readCuration } from "./gallery-curation.mjs";
 
 const json = (file) => JSON.parse(readFileSync(file, "utf8"));
 const publicDir = "website/public";
@@ -65,3 +68,55 @@ for (const [collection, entries] of Object.entries({
     collection + ": " + ids.size + " routed effects with WebP covers",
   );
 }
+
+const keys = knownGalleryKeys(process.cwd());
+const skillMedia = [];
+for (const key of keys) {
+  if (!key.startsWith("skills:")) continue;
+  const slug = key.slice("skills:".length);
+  for (const extension of ["webp", "mp4"]) {
+    const filename = slug + "." + extension;
+    const media = readFileSync(publicDir + "/effect-covers/skills/" + filename);
+    const signature = extension === "webp" ? "WEBP" : "ftyp";
+    const offset = extension === "webp" ? 8 : 4;
+    assert.equal(
+      media.toString("ascii", offset, offset + 4),
+      signature,
+      filename,
+    );
+    skillMedia.push(filename);
+  }
+}
+assert.deepEqual(
+  new Set(readdirSync(publicDir + "/effect-covers/skills")),
+  new Set(skillMedia),
+);
+const curation = readCuration(process.cwd());
+for (const key of curation.hidden)
+  assert.ok(keys.has(key), "Unknown unlisted gallery entry: " + key);
+assert.deepEqual(json(publicDir + "/gallery-profile.json"), {
+  unity: "public",
+  ink: "public",
+});
+console.log(
+  keys.size +
+    " entries, " +
+    curation.hidden.length +
+    " unlisted, " +
+    skillMedia.length +
+    " packaged skill media files",
+);
+
+const revision = createHash("sha256");
+for (const id of [...unity.scenes, ...unity.programs]
+  .map((row) => row.id)
+  .sort()) {
+  revision
+    .update(id)
+    .update(readFileSync(publicDir + "/effect-covers/unity/" + id + ".webp"));
+}
+assert.equal(
+  json(publicDir + "/effect-covers/revision.json").unity,
+  revision.digest("hex"),
+  "Unity cover revision",
+);

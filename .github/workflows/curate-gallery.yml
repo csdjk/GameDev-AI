@@ -1,0 +1,58 @@
+name: Manage effect gallery
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/curate-gallery.yml"
+      - "tools/curate-gallery-cli.mjs"
+      - "tools/gallery-curation.mjs"
+  workflow_dispatch:
+    inputs:
+      changes:
+        description: "粘贴管理页复制的变更 / Paste changes copied from the gallery manager"
+        required: true
+        type: string
+      preview_only:
+        description: "只校验，不修改线上目录 / Validate only"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: curate-gallery
+  cancel-in-progress: false
+
+jobs:
+  curate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Apply selected visibility changes
+        env:
+          GALLERY_CHANGES: ${{ github.event_name == 'push' && '-skills:noise-dissolve' || inputs.changes }}
+          GALLERY_PREVIEW: ${{ github.event_name == 'push' || inputs.preview_only }}
+        run: node tools/curate-gallery-cli.mjs
+      - name: Verify the preview left the catalog unchanged
+        if: github.event_name == 'push' || inputs.preview_only
+        run: git diff --exit-code -- website/content/gallery-curation.json
+      - name: Save visibility and publish Pages
+        if: github.event_name == 'workflow_dispatch' && !inputs.preview_only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- website/content/gallery-curation.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update gallery visibility"
+            git push origin HEAD:main
+          fi
+          gh workflow run pages.yml --ref main

@@ -4,6 +4,7 @@ import {
   entries,
   entryScore,
   imageURL,
+  cardClipURL,
   lang,
   score,
   type Entry,
@@ -300,7 +301,7 @@ function skillCard(entry: Entry): GalleryItem {
     path: "",
     href,
     image: imageURL(entry.slug),
-    clip: base + "media/" + entry.slug + ".mp4",
+    clip: cardClipURL(entry.slug),
     entry,
   };
 }

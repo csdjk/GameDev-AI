@@ -43,8 +43,7 @@
   position: relative;
   isolation: isolate;
   height: auto;
-  aspect-ratio: 16 / 10;
-  max-height: clamp(265px, calc(100svh - 285px), 890px);
+  aspect-ratio: 16 / 9;
   min-height: 0;
   background: #25282c;
   border-bottom: 1px solid var(--gd-border);
@@ -256,7 +255,7 @@
 .ink-resources .ink-links a { display: flex; align-items: center; min-height: 44px; color: var(--gd-accent); font: 550 14px/1.5 var(--gd-font); }
 .ink-resources .ink-links a:hover { text-decoration: underline; }
 .ink-resources small { display: block; }
-.ink-shell #stage:has(#error:not([hidden])) .viewport { background: #262626 url("/media/ink-slash.jpg") center / cover no-repeat; }
+.ink-shell #stage:has(#error:not([hidden])) .viewport { background: #262626 url("/effect-covers/skills/ink-slash.webp") center / cover no-repeat; }
 .ink-shell #stage:has(#error:not([hidden])) :is(canvas,.controls,.view-actions) { visibility: hidden; }
 .ink-shell #stage:has(#error:not([hidden])) .controls { display: none; }
 .ink-shell #error {
@@ -285,19 +284,16 @@
 .clean .ink-shell #clean { opacity: .85; }
 @media (max-width: 980px) {
   .ink-shell #stage { grid-template-columns: minmax(0,1fr) 300px; }
-  .ink-shell .viewport { aspect-ratio: 1.25; }
 }
 @media (max-width: 800px) {
   .ink-inspector .ink-inspector-footer { border: 0; border-bottom: 1px solid var(--gd-border); }
   .ink-shell #stage { grid-template-columns: minmax(0,1fr); }
-  .ink-shell .viewport { aspect-ratio: 16/10; }
   .ink-inspector label input { height: 44px; }
   .ink-inspector :is(#fields,#advanced) { grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 20px; }
 }
 @media (max-width: 540px) {
   .ink-page:not(.clean) .ink-shell { padding-top: 7px; }
   .ink-heading { margin-bottom: 14px; }
-  .ink-shell .viewport { aspect-ratio: 1.22; }
   .ink-shell .view-actions { inset: 7px 7px auto auto; }
   .ink-shell #stage .view-actions button { padding-inline: 8px; }
   .ink-shell .controls { padding: 9px 11px; }
