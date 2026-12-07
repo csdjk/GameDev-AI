@@ -1,1 +1,17 @@
-Create a runnable TypeScript, Three.js and Vite platformer study with a small yellow robot and two procedural cliffs. Let the character auto-run, accept touch or Space to jump, and replay a run. Apply gravity immediately after walking off a ledge and allow one jump within {{graceMs}} ms of leaving it. Re-arm only on landing. Add a repeatable experiment that presses jump {{delayMs}} ms after departure. An 80 ms late press must fail with zero grace and succeed with 100 ms grace. Mark the launch edge and display the measured input delay and result. Use a fixed physics step so the rule survives refresh-rate changes. Provide all files, startup instructions, mobile controls, and notes for integrating the rule in an existing controller.
+## Effect goal
+A small robot crosses a platform gap. Replay a late jump to see exactly when it is still accepted after leaving the edge.
+
+## Preview setup
+Use a charcoal studio with a perspective camera, a soft key and fill, contact shadows and a subtle filled checker floor. Frame the entire subject. Support drag to orbit, wheel or pinch to zoom, and camera reset. For image-space work, render the studio first and apply the effect to that color/depth buffer. Keep UI overlays and data displays legible.
+
+## Implementation
+Use a fixed physics step for gravity, autorun and ground contact. Record the physics time of departure; accept one unspent jump within the grace interval and re-arm only on landing. Support Space, tap and replay with a scheduled input delay.
+
+## Current settings
+Grace interval {{graceMs}} ms, replay input delay {{delayMs}} ms.
+
+## Acceptance checks
+Mark the edge and measured input delay. An 80 ms late jump fails with zero grace and succeeds with 100 ms grace. A single departure cannot grant two jumps.
+
+## Deliverables
+Deliver a runnable TypeScript, Three.js and Vite example including source files, dependencies and launch commands. Generate the sample assets locally or include redistributable assets. Expose the effect as a reusable function, support resize, and release its listeners and GPU resources on teardown.

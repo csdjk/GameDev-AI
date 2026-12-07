@@ -1,4 +1,6 @@
 import { defineConfig } from "vite";
+import { renderPromptTemplate } from "./website/catalog/effect-brief.ts";
+import { presets as inkPresets } from "./skills/ink-slash/src/presets.ts";
 import { localUnityAssets } from "./tools/unity-local.js";
 import {
   existsSync,
@@ -40,6 +42,8 @@ function terms() {
 function archive(name) {
   const pkg = join(folder, name);
   const files = {};
+  const defaults = name === "ink-slash" ? inkPresets.ink :
+    Object.fromEntries(json(join(pkg, "entry.json")).controls.map(c => [c.key, c.default]));
   // Bundle only public skill inputs. Build products and development dependencies never belong to a skill.
   const keepFiles = [
     "LICENSE",
@@ -55,6 +59,11 @@ function archive(name) {
   ];
   function storeFile(relative) {
     const bytes = readFileSync(join(pkg, relative));
+    if (/^prompts\/(?:en|zh)\.md$/.test(relative)) {
+      const prompt = renderPromptTemplate(bytes.toString("utf8").replace(/\r\n/g, "\n"), defaults) + "\n";
+      files[name + "/" + relative] = Buffer.from(prompt);
+      return;
+    }
     const isText =
       relative === "LICENSE" ||
       /\.(?:ts|js|json|md|html|css|glsl|vert|frag|txt|yaml|yml)$/i.test(
@@ -150,6 +159,10 @@ const catalog = {
       const url = new URL(req.url || "/", "http://local");
       if (!url.pathname.startsWith(base)) return next();
       const part = url.pathname.slice(base.length).replace(/^\/+|\/+$/g, "");
+      if (part === "effects" || part === "effects/index.html") {
+        req.url = base + "unity/index.html" + url.search;
+        return next();
+      }
       if (!part.includes("/") && legacyAssets().includes(part)) {
         res.setHeader(
           "Content-Type",
@@ -195,6 +208,8 @@ const catalog = {
   },
   writeBundle() {
     const home = readFileSync(join(dist, "index.html"), "utf8");
+    mkdirSync(join(dist, "effects"), { recursive: true });
+    writeFileSync(join(dist, "effects/index.html"), readFileSync(join(dist, "unity/index.html")));
     const items = entries();
     const glossary = terms();
     const ids = new Set([...items.map((e) => e.slug), "ink-slash"]);

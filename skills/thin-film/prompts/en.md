@@ -1,3 +1,17 @@
-Build a runnable TypeScript, Three.js and Vite thin-film comparison on two spheres. Normalize the view and normal vectors, obtain incidence, and use Snell’s law for refraction in a non-absorbing air-film-air layer. At 650, 535 and 460 nm compute Fresnel s/p interface amplitudes and round-trip phase reflectance, then average the two polarizations. Provide an artistic color-ramp alternative. Vary thickness procedurally into fluid streaks and light the curved surface with soft studio strips. Label this as an opaque three-wavelength approximation.
+## Effect goal
+Show angle-dependent iridescent reflections on two different-size spheres, with a switch between a physical approximation and a painted ramp.
 
-Start in model {{model}} (film or ramp), thickness {{thickness}} nm (80–1200), IOR {{ior}} (1.05–1.8), variation {{variation}} (0–1). Add editable controls, reset and touch orbit. Angle and thickness must shift hue in film mode, variation zero must produce a uniform layer, and the painted ramp should be independent of IOR. Include complete files, start command, reuse on an existing mesh and cleanup.
+## Preview setup
+Use a charcoal studio with a perspective camera, a soft key and fill, contact shadows and a subtle filled checker floor. Frame the entire subject. Support drag to orbit, wheel or pinch to zoom, and camera reset. For image-space work, render the studio first and apply the effect to that color/depth buffer. Keep UI overlays and data displays legible.
+
+## Implementation
+For an air/film/air stack, compute the transmitted angle using Snell’s law. At 650, 535 and 460 nm evaluate Fresnel s/p interface amplitudes, round-trip optical phase and resulting reflectance, then average polarizations. Perturb thickness procedurally for streaks. In artistic mode sample a color ramp by view angle.
+
+## Current settings
+Model {{model}} (film/ramp), thickness {{thickness}} nm [80,1200], IOR {{ior}} [1.05,1.8], variation {{variation}} [0,1].
+
+## Acceptance checks
+Changing thickness or angle shifts hue in film mode. Zero variation gives uniform thickness. The ramp is independent of IOR. Label the opaque three-wavelength approximation.
+
+## Deliverables
+Deliver a runnable TypeScript, Three.js and Vite example including source files, dependencies and launch commands. Generate the sample assets locally or include redistributable assets. Expose the effect as a reusable function, support resize, and release its listeners and GPU resources on teardown.

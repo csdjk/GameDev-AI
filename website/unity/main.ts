@@ -1,3 +1,7 @@
+import { makeStudyPrompt } from "./effect-brief";
+import { galleryReturnURL } from "../catalog/study-route";
+import { studyName, studyEnglishName } from "../catalog/study-names";
+import { bindBrowseBack } from "../catalog/navigation";
 import { siteHeader } from "../ui/navigation";
 import "./style.css";
 import {
@@ -25,7 +29,7 @@ const option = (label: string, value: string) => new Option(label, value);
 const base = import.meta.env.BASE_URL,
   assets = base + "unity-assets/";
 document.documentElement.lang = zh ? "zh-CN" : "en";
-el("site-header").outerHTML = siteHeader("unity", lang);
+el("site-header").outerHTML = siteHeader("effects", lang);
 const labels: Record<string, string> = {
   "asset-credits": t("Model & texture credits", "模型与贴图署名"),
   "shader-credits": t("Shader credits & licenses", "着色器署名与许可"),
@@ -44,7 +48,7 @@ const labels: Record<string, string> = {
     "Open a study to explore its original scene and compare it with a frame rendered by Unity.",
     "打开实验，可环绕观察原场景，并与 Unity 渲染的参考帧并排对照。",
   ),
-  back: t("All studies", "全部实验"),
+  back: t("Effect library", "效果馆"),
   reset: t("Reset camera", "复位镜头"),
   pause: t("Pause", "暂停"),
   compare: t("Compare", "对照 Unity"),
@@ -109,7 +113,8 @@ if (
 el("language").onclick = () => {
   const url = new URL(location.href);
   url.searchParams.set("lang", zh ? "en" : "zh");
-  location.assign(url);
+  history.replaceState(history.state, "", url);
+  location.reload();
 };
 const search = el<HTMLInputElement>("search"),
   group = el<HTMLSelectElement>("group"),
@@ -121,11 +126,7 @@ search.placeholder = t(
 search.ariaLabel = search.placeholder;
 group.ariaLabel = t("Topic", "专题");
 kind.ariaLabel = t("Entry type", "类型");
-const title = (x: Item) =>
-  x.name
-    .replace(/_/g, " ")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .trim();
+const title = (x: Item) => zh ? studyName(x.name,x.group,x.path) : studyEnglishName(x.name,x.path);
 const kindLabel = (type: string) =>
   type === "scene"
     ? t("Scene", "场景")
@@ -140,6 +141,8 @@ const browseURL = () => {
 };
 function detailURL(id: string, scene?: string) {
   const url = browseURL();
+  url.pathname = base + "effects/";
+  url.searchParams.set("collection", "unity");
   url.searchParams.set("case", id);
   if (scene) url.searchParams.set("scene", scene);
   return url.href;
@@ -281,7 +284,7 @@ function filters() {
     if (v && (k !== "kind" || v !== "scene")) u.searchParams.set(k, v);
     else u.searchParams.delete(k);
   }
-  history.replaceState({}, "", u);
+  history.replaceState(history.state, "", u);
   limit = 36;
   list();
 }
@@ -332,86 +335,8 @@ function writePrompt(item: Item, study?: Study) {
   clearCopyFeedback(el("copy"));
   buttonLabel("copy", labels.copy, "copy");
   el("copy-status").textContent = "";
-  const lines = [
-    t(
-      "Recreate this LearnUnityShader study in Three.js and WebGL2.",
-      "用 Three.js 和 WebGL2 复现这个 LearnUnityShader 实验。",
-    ),
-    source(item.path),
-  ];
-  if (study)
-    lines.push(
-      t(
-        "Rebuild the scene hierarchy, camera projection, transforms, lights, original mesh submeshes, texture transforms and sampling in ",
-        "按此原场景还原层级、相机投影、变换、灯光、子网格和贴图采样参数：",
-      ) + source(study.path),
-    );
-  const selected =
-    item.kind === "scene"
-      ? item.programs.flatMap((id) => programs.get(id) ?? [])
-      : [item];
-  if (
-    item.group === "ShaderToy" ||
-    selected.some((p) => p.group === "ShaderToy")
-  )
-    lines.push(
-      t(
-        "Keep the original author credits and license terms: ",
-        "保留原作者署名及相应许可：",
-      ) + new URL(base + "unity-shader-notices.md", location.origin).href,
-    );
-  for (const p of selected) {
-    lines.push(p.shaderName + " — " + source(p.path));
-    if (p.kernels.length) lines.push("Kernels: " + p.kernels.join(", "));
-    if (p.properties.length)
-      lines.push(p.properties.map((v) => v.key + "=" + v.default).join(", "));
-  }
-  if (study?.scripts.length)
-    lines.push(...study.scripts.map((s) => source(s.path)));
-  if (view?.manifest)
-    for (const m of view.manifest.materials) {
-      const props = [...m.floats, ...m.colors, ...m.vectors].map(
-        (v) => v.name + "=" + JSON.stringify(v.value),
-      );
-      const samples = m.textures
-        .filter((x) => x.id)
-        .map(
-          (x) =>
-            x.name +
-            "=" +
-            (x.source || x.id) +
-            " × " +
-            x.scale.join(",") +
-            " + " +
-            x.offset.join(","),
-        );
-      lines.push(
-        m.name + " [" + m.shader + "] " + [...props, ...samples].join(", "),
-      );
-    }
-  if (view)
-    for (const [name, fields] of view.parameters) {
-      if (fields.length)
-        lines.push(
-          name +
-            " → " +
-            fields
-              .map(
-                (f) =>
-                  f.label.split(" · ")[0] +
-                  "=" +
-                  Number(f.value.toPrecision(6)),
-              )
-              .join(", "),
-        );
-    }
-  lines.push(
-    t(
-      "Provide runnable code. Compare the initial frame at the authored camera, then verify movement, material response and interactions separately.",
-      "交付可运行代码，先在原镜头对照初始帧，再逐项验证动画、材质响应和交互。",
-    ),
-  );
-  el("prompt").textContent = lines.join("\n\n");
+  const output = document.querySelector<HTMLSelectElement>("#render-output")?.value ?? "";
+  el("prompt").textContent = makeStudyPrompt(item, study, programs, lang, view, output);
 }
 function syncCompare() {
   stagePanel.classList.toggle("is-comparing", compare);
@@ -424,7 +349,7 @@ async function detail(item: Item, seq: number) {
   else {
     const preferred = new URL(location.href).searchParams.get("scene");
     const id =
-      preferred === "standalone"
+      preferred === "standalone" || (!preferred && item.kind === "compute")
         ? ""
         : preferred && item.scenes.includes(preferred)
           ? preferred
@@ -437,7 +362,9 @@ async function detail(item: Item, seq: number) {
   el("case-title").textContent = title(item);
   el("group-name").textContent =
     groupName(item.group) + " / " + kindLabel(item.kind);
-  el<HTMLAnchorElement>("back").href = browseURL().href;
+  const back = el<HTMLAnchorElement>("back");
+  back.href = String(galleryReturnURL());
+  bindBrowseBack(back, base, lang);
   for (const key of ["reset", "pause"])
     el<HTMLButtonElement>(key).disabled = true;
   activateTab("parameters");
@@ -462,7 +389,7 @@ async function detail(item: Item, seq: number) {
   syncCompare();
   paused = false;
   el("ref-label").textContent = "Unity";
-  el("live-label").textContent = study
+  el("live-label").textContent = item.kind !== "scene" && !new URL(location.href).searchParams.has("scene") ? t("Three.js · Effect gallery studio","Three.js · 效果馆展台") : study
     ? "Three.js · " + study.name
     : t("Three.js · Standalone preview", "Three.js · 独立预览");
   el("state").textContent = t("Loading scene assets…", "正在载入场景资源…");
@@ -474,7 +401,7 @@ async function detail(item: Item, seq: number) {
     const play = refSelect.value === "play";
     u.searchParams.set("t", play ? String(8 / 30) : "0");
     u.searchParams.set("ref", play ? "play" : "edit");
-    history.replaceState({}, "", u);
+    history.replaceState(history.state, "", u);
     route();
   };
   refSelect.hidden = true;
@@ -513,15 +440,16 @@ async function detail(item: Item, seq: number) {
       label = document.createElement("label"),
       picker = document.createElement("select");
     label.textContent = t("Preview context ", "预览场景 ");
+    picker.add(option(t("Effect gallery studio", "效果馆展台"), "studio"));
     picker.add(option(t("Standalone program", "独立程序"), "standalone"));
     for (const id of item.scenes) {
       const linked = byId.get(id);
       if (linked) picker.add(option(linked.path, id));
     }
     for (const choice of picker.options) choice.title = choice.text;
-    picker.value = study?.id ?? "standalone";
+    picker.value = new URL(location.href).searchParams.get("scene") ?? "studio";
     picker.onchange = () => {
-      history.pushState({}, "", detailURL(item.id, picker.value));
+      history.pushState({ ...history.state, nestedCase: true }, "", detailURL(item.id, picker.value === "studio" ? undefined : picker.value));
       route();
     };
     label.append(picker);
@@ -618,7 +546,11 @@ async function detail(item: Item, seq: number) {
       label.textContent = t("Render output ", "渲染输出 ");
       picker.add(option(t("Scene camera", "场景相机"), ""));
       for (const name of opened.outputs) picker.add(option(name, name));
-      picker.onchange = () => opened.setOutput?.(picker.value || null);
+      picker.id = "render-output";
+      picker.onchange = () => {
+        opened.setOutput?.(picker.value || null);
+        writePrompt(item, study);
+      };
       label.append(picker);
       wrap.append(label);
     }
@@ -731,10 +663,16 @@ document.addEventListener("click", (e) => {
   if (
     !u.hash &&
     u.origin === location.origin &&
-    u.pathname === location.pathname
+    u.pathname === location.pathname &&
+    u.searchParams.has("case") && u.searchParams.get("collection") !== "urp"
   ) {
     e.preventDefault();
-    history.pushState({}, "", u);
+    if (u.searchParams.get("lang") !== new URL(location.href).searchParams.get("lang")) {
+      history.replaceState(history.state, "", u);
+      location.reload();
+      return;
+    }
+    history.pushState({ ...history.state, nestedCase: true }, "", u);
     route();
     window.scrollTo(0, 0);
   }

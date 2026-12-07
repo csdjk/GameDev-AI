@@ -23,7 +23,7 @@ export function bindBrowseBack(
   if (history.state?.browseSource !== source.href)
     history.replaceState({ ...history.state, browseSource: source.href }, "");
   const target = new URL(path, location.origin);
-  for (const key of ["lang", "category", "q"]) {
+  for (const key of ["lang", "category", "q", "collection", "kind", "group", "shown"]) {
     const value = source.searchParams.get(key);
     if (value) target.searchParams.set(key, value);
   }
@@ -36,16 +36,17 @@ export function bindBrowseBack(
     ? ["Back to term", "返回词条"]
     : target.searchParams.has("q")
       ? ["Search results", "返回搜索结果"]
-      : target.searchParams.has("category")
+      : ["category", "collection", "kind", "group"].some(key => target.searchParams.has(key))
         ? ["Filtered effects", "返回筛选结果"]
         : glossary
           ? ["Glossary", "术语图鉴"]
-          : ["Effect library", "效果库"];
+          : ["Effect library", "效果馆"];
   link.textContent = "← " + labels[lang === "zh" ? 1 : 0];
   // Native Back also recovers the original scroll position across a glossary → demo trip.
   link.onclick = (event) => {
     if (
       changedLanguage ||
+      history.state?.nestedCase ||
       event.button !== 0 ||
       event.ctrlKey ||
       event.metaKey ||

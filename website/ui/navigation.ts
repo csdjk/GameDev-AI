@@ -2,13 +2,11 @@ import type { Language } from "../language";
 import "./glass.css";
 import { motionControl } from "./preferences";
 
-type Section = "effects" | "terms" | "unity";
+type Section = "effects" | "terms";
 
 const symbols = {
   effects:
     '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
-  unity:
-    '<path d="m12 2.8 8.4 4.7v9L12 21.2l-8.4-4.7v-9zM3.9 7.7l8.1 4.7 8.1-4.7M12 12.4v8.5"/>',
   terms:
     '<path d="M3 4.7c3.2-.8 6.1-.3 9 1.3 2.9-1.6 5.8-2.1 9-1.3v14c-3.2-.7-6.2-.1-9 1.4-2.8-1.5-5.8-2.1-9-1.4zM12 6v14"/>',
   language:
@@ -31,7 +29,6 @@ export function siteHeader(
   const query = `?lang=${lang}`;
   const destinations: [Section, string, string][] = [
     ["effects", base + query + "#catalog", zh ? "效果馆" : "Effects"],
-    ["unity", base + "unity/" + query, zh ? "Unity 实验" : "Unity studies"],
     ["terms", base + "terms/" + query, zh ? "术语图鉴" : "Glossary"],
   ];
   const languageLabel = zh ? "Switch to English" : "切换到中文";

@@ -1,5 +1,6 @@
 import english from "../skills/ink-slash/prompts/en.md?raw";
 import chinese from "../skills/ink-slash/prompts/zh.md?raw";
+import { makeInkPrompt } from "./ink-prompt";
 import { presets } from "../skills/ink-slash/src/presets";
 import { copyText } from "./clipboard";
 import { clearCopyFeedback, showCopyFeedback } from "./ui/feedback";
@@ -33,13 +34,18 @@ export function bindInkResources() {
   }
   function refresh() {
     const template = isChinese() ? chinese : english;
-    const intro = document.querySelector<HTMLElement>("#ink-brief")?.textContent?.trim();
-    const body = template.trim().replace(/\{\{(\w+)\}\}/g, (_, key: Key) => String(input(key)?.value ?? fallback[key]));
+    const combo = !!document.querySelector("#timeline");
+    const settings = Object.fromEntries(keys.map(key => [key, input(key)?.value ?? fallback[key]]));
     const extra = controls().filter(field => !keys.includes(field.id as Key)).map(field => {
       const label = field.labels?.[0]?.querySelector("span")?.textContent || field.id;
       return label + " " + field.value;
     });
-    prompt.textContent = [intro, body, extra.join(isChinese() ? "，" : ", ")].filter(Boolean).join("\n\n");
+    prompt.textContent = makeInkPrompt(template, isChinese() ? "zh" : "en", settings, combo, extra);
+    const brief = document.querySelector<HTMLElement>("#ink-brief");
+    if (brief) {
+      brief.dataset.t = "Copy the prompt with your current effect settings.|复制的提示词会包含当前效果参数。";
+      brief.textContent = isChinese() ? "复制的提示词会包含当前效果参数。" : "Copy the prompt with your current effect settings.";
+    }
     clearCopyFeedback(copyButton);
     clearCopyFeedback(shareButton);
     status.textContent = "";

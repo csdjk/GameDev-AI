@@ -1,0 +1,163 @@
+Assets/Scenes/A_Examples/LcLFinalPass/LcLFinalPass.unity	green	1	Final green-channel pass	最终绿通道输出
+Assets/Scenes/A_Examples/SimplePostProcess/SimplePostProcess.unity	tint	0	Multiply color filter	乘色滤镜
+Assets/Scenes/A_SceneTemp/SceneTemp3.unity	lookdev	1	Reflection staging · template 3	反射展台 · 模板三
+Assets/Scenes/A_SceneTemp/SceneTemp4.unity	lookdev	2	Lighting staging · template 4	布光展台 · 模板四
+Assets/Scenes/BakeTexture/BakeTexture.unity	bake	0	UV-space texture bake	UV 空间纹理烘焙
+Assets/Scenes/ChromaticDistortion/ChromaticDistortion.unity	chromatic	0	Radial chromatic distortion	径向色差扭曲
+Assets/Scenes/Cloth/Stockings/Stockings.unity	stocking	0	Sheer stockings	半透明丝袜
+Assets/Scenes/Cloud/MultiPassCloud/MultiPassCloud.unity	cloudshell	0	Layered cloud lighting	多层云体光照
+Assets/Scenes/Cloud/VolumeCloud/VolumeCloud.unity	volume	0	Ray-marched cloud density	光线步进体积云
+Assets/Scenes/ColorCalibrator/ColorCalibrator.unity	calibrator	0	Color calibration chart	标准色卡校准
+Assets/Scenes/ComputerShader/ComputerShader.unity	dispatch	0	Compute workgroup indices	计算线程组索引
+Assets/Scenes/Decal/Decal.unity	decal	0	Depth-projected decal	深度投影贴花
+Assets/Scenes/DepthReconstructPosition/DepthBufferTest/DepthTest.unity	depth	0	Linear eye depth bands	线性视深度条带
+Assets/Scenes/DepthReconstructPosition/DepthReconstructPositionOS/DepthReconstructPositionOS.unity	coords	0	Reconstruct object position	重建对象空间坐标
+Assets/Scenes/DepthReconstructPosition/DepthReconstructPositionVS/DepthPositionVS.unity	coords	1	Reconstruct view position	重建观察空间坐标
+Assets/Scenes/DepthReconstructPosition/DepthReconstructPositionWS/Function1_InvMatrix/ReconstructWorldPosition1.unity	coords	2	World position from inverse projection	逆矩阵重建世界坐标
+Assets/Scenes/DepthReconstructPosition/DepthReconstructPositionWS/Function2_FrustumCornersRay/ReconstructWorldPosition2.unity	coords	3	World position from frustum rays	视锥射线重建世界坐标
+Assets/Scenes/DepthReconstructPosition/DepthReconstructPositionWS/Function3_Self/ReconstructWorldPosition_Self.unity	coords	4	Per-pixel geometric ray reconstruction	逐像素射线重建
+Assets/Scenes/Diamond/Diamond.unity	diamond	0	Dispersive faceted gem	切面色散宝石
+Assets/Scenes/Effect/Fire/Fire.unity	fire	0	Scrolling flame ramp	流动火焰色带
+Assets/Scenes/Effect/SparkleShiny/SparkleShiny.unity	glint	0	Specular glitter	闪片镜面高光
+Assets/Scenes/Effect/SparkNuanNuan/SparkNuanNuan.unity	glint	1	Rainbow fiber sparkle	彩虹纤维闪光
+Assets/Scenes/Effect/StarfieldCrack/StarfieldCrack.unity	crack	0	Starfield rift	星空裂缝
+Assets/Scenes/Fur/Fur.unity	fur	0	Shell fur layers	多层壳体毛发
+Assets/Scenes/GPU-Animation/GPU-Animation2D/GPU-Animation2D.unity	skin	0	Planar GPU skinning	平面 GPU 蒙皮
+Assets/Scenes/GPU-Animation/GPU-Animation3D/GPU_Animation.unity	skin	4	Matrix texture skinning	矩阵纹理蒙皮
+Assets/Scenes/GpuInstance/Grass/Grass.unity	grass	0	Wind-driven grass instances	风吹实例草丛
+Assets/Scenes/GpuInstance/Tree/Tree.unity	tree	0	Instanced wind-blown trees	风吹实例树林
+Assets/Scenes/HBAO/HBAO.unity	hbao	0	Horizon-based ambient occlusion	地平线环境遮蔽
+Assets/Scenes/HexGrid/HexGrid.unity	hex	0	Hexagonal tiling	六边形网格
+Assets/Scenes/Ice/Ice1/Ice.unity	ice	0	Layered ice growth	分层结冰
+Assets/Scenes/Ice/Ice2/Ice2.unity	ice	1	Reflective interior ice	内部反射冰层
+Assets/Scenes/Lightning/Lightning.unity	lightning	0	Fractal lightning arc	分形闪电
+Assets/Scenes/LookDev/LookDev.unity	lookdev	0	Material look development	材质灯光评估
+Assets/Scenes/OIT/OIT.unity	oit	0	Depth peel compositing	深度剥离合成
+Assets/Scenes/Outline/SimpleOutline/SimpleOutline.unity	outline	0	Inverted-hull outline	反向外壳描边
+Assets/Scenes/Outline/StylizedOutline/StylizedOutline.unity	outline	1	Two-width contour mask	双层遮罩描边
+Assets/Scenes/ParallaxMapping/Parallax.unity	parallax	0	Parallax occlusion mapping	视差遮蔽映射
+Assets/Scenes/PlanerReflection/PlanerReflection.unity	planar	0	Mirrored-camera reflection	镜像相机反射
+Assets/Scenes/PolarCoordinates/PolarCoordinates.unity	polar	0	Polar UV sampling	极坐标 UV 采样
+Assets/Scenes/PRTGI/PRTGI.unity	probe	3	Scene lighting reference	探针场景直射对照
+Assets/Scenes/Rain/Rain.unity	rain	0	Height-occluded rain	高度遮挡降雨
+Assets/Scenes/RainRipple/Rain.unity	wet	0	Wet floor with drop ripples	积水地面雨滴波纹
+Assets/Scenes/RenderDoc/RenderDoc.unity	flow	1	Flaming cloth dissolve	火焰布料溶解
+Assets/Scenes/Rim/DepthRim.unity	rim	0	Depth threshold rim	深度差边缘光
+Assets/Scenes/SDF/SDF-FaceShadow/SDF-FaceShadow.unity	face	0	SDF face shadow	距离场脸部阴影
+Assets/Scenes/SDF/SDF-Texture/SDF.unity	sdf	1	Generate mask distance field	生成遮罩距离场
+Assets/Scenes/Specular/AnisoFlowmap.unity	aniso	0	Flow-directed anisotropy	流向图各向异性
+Assets/Scenes/SSPR/SSPR.unity	sspr	1	Planar screen-space resolve	屏幕平面反射采样
+Assets/Scenes/SSR/SSR.unity	ssr	0	Screen-space ray trace	屏幕空间反射追踪
+Assets/Scenes/TAA/TAAScene.unity	taa	0	Temporal antialiasing	时间抗锯齿
+Assets/Scenes/Temp/Ripple/Ripple.unity	ripple	0	Single radial wave	单中心径向波
+Assets/Scenes/Test/Test.unity	bands	2	Toon diffuse response	卡通漫反射
+Assets/Scenes/Trick/Dither/Dither.unity	dither	0	Ordered coverage dither	有序抖动透明
+Assets/Scenes/VAT/vat.unity	vat	0	Rigid VAT 2 position and rotation	VAT 2 刚体位置与旋转
+Assets/Scenes/VolumeLight/VolumeLight.unity	shafts	0	Occluded radial light shafts	遮挡体积光束
+Assets/Scenes/A_Examples/ColorBlit/ColorBlit.shader	green	0	Green-channel blit	绿通道屏幕拷贝
+Assets/Scenes/A_Examples/LcLFinalPass/LcLFinalBlit.shader	green	1	Final green-channel pass	最终绿通道输出
+Assets/Scenes/A_Examples/SimplePostProcess/SimplePostProcess.shader	tint	0	Multiply color filter	乘色滤镜
+Assets/Scenes/BakeTexture/BakeTexture.shader	bake	0	UV-space texture bake	UV 空间纹理烘焙
+Assets/Scenes/Blur/BilateralFilter/BilateralFilterBlur.Shader	blur	1	Edge-preserving bilateral blur	保边双边模糊
+Assets/Scenes/Blur/GaussianBlur/GaussianBlur.Shader	blur	0	Separable Gaussian blur	可分离高斯模糊
+Assets/Scenes/ChromaticDistortion/Shaders/ChromaticDistortion.shader	chromatic	0	Radial chromatic distortion	径向色差扭曲
+Assets/Scenes/Cloth/Stockings/Stockings.shader	stocking	0	Sheer stockings	半透明丝袜
+Assets/Scenes/Cloud/MultiPassCloud/Shader/MultiPassCloud.shader	cloudshell	0	Layered cloud lighting	多层云体光照
+Assets/Scenes/Cloud/MultiPassCloud/Shader/MultiPassCloudStylized.shader	cloudshell	1	Banded layered clouds	分层风格云
+Assets/Scenes/Cloud/ToonCloud/ToonCloud.shader	cloudshell	2	Toon cloud lobes	卡通云团
+Assets/Scenes/Cloud/VolumeCloud/Shaders/VolumeCloud.shader	volume	0	Ray-marched cloud density	光线步进体积云
+Assets/Scenes/Cloud/VolumeCloud/Shaders/VolumeCloudBake.shader	volume	1	Baked cloud transmittance	云体透射率烘焙
+Assets/Scenes/Cloud/VolumeCloud/Shaders/VolumeCloudBake2.shader	volume	2	Baked cloud density buffer	云体密度烘焙缓冲
+Assets/Scenes/ComputerShader/Shaders/ComputeShader.compute	dispatch	0	Compute workgroup indices	计算线程组索引
+Assets/Scenes/Decal/ScreenSpaceDecal.shader	decal	0	Depth-projected decal	深度投影贴花
+Assets/Scenes/DepthReconstructPosition/DepthBufferTest/DepthBuffer.shader	depth	0	Linear eye depth bands	线性视深度条带
+Assets/Scenes/DepthReconstructPosition/DepthReconstructPositionOS/DepthReconstructPositionOS.shader	coords	0	Reconstruct object position	重建对象空间坐标
+Assets/Scenes/DepthReconstructPosition/DepthReconstructPositionVS/DepthReconstructPositionVS.shader	coords	1	Reconstruct view position	重建观察空间坐标
+Assets/Scenes/DepthReconstructPosition/DepthReconstructPositionWS/Function1_InvMatrix/ReconstructWorldPosition1.shader	coords	2	World position from inverse projection	逆矩阵重建世界坐标
+Assets/Scenes/DepthReconstructPosition/DepthReconstructPositionWS/Function2_FrustumCornersRay/ReconstructWorldPosition2.shader	coords	3	World position from frustum rays	视锥射线重建世界坐标
+Assets/Scenes/DepthReconstructPosition/DepthReconstructPositionWS/Function3_Self/ReconstructWorldPosition_Self.shader	coords	4	Per-pixel geometric ray reconstruction	逐像素射线重建
+Assets/Scenes/DepthReconstructPosition/DepthReconstructPositionWS/Function3_Self/ReconstructWorldPosition_Self2.shader	coords	5	Homogeneous depth reconstruction	齐次深度重建
+Assets/Scenes/Diamond/Diamond.shader	diamond	0	Dispersive faceted gem	切面色散宝石
+Assets/Scenes/Effect/Fire/EffectFire.shader	fire	0	Scrolling flame ramp	流动火焰色带
+Assets/Scenes/Effect/SparkleShiny/SparkleShiny.shader	glint	0	Specular glitter	闪片镜面高光
+Assets/Scenes/Effect/SparkNuanNuan/SparkNN.shader	glint	1	Rainbow fiber sparkle	彩虹纤维闪光
+Assets/Scenes/Effect/StarfieldCrack/StarfieldCrack.shader	crack	0	Starfield rift	星空裂缝
+Assets/Scenes/Fur/Shader/SimpleFur.shader	fur	0	Shell fur layers	多层壳体毛发
+Assets/Scenes/Fur/Shader/SimpleFurInstance.shader	fur	1	Instanced shell fur	实例化壳层毛发
+Assets/Scenes/GPU-Animation/GPU-Animation2D/GpuSkinningTools/TransformPosition.compute	skin	2	2D animation position buffer	二维动画位置缓冲
+Assets/Scenes/GPU-Animation/GPU-Animation2D/Shader/GPU-AnimationBone.shader	skin	1	Texture-driven bone animation	纹理驱动骨骼动画
+Assets/Scenes/GPU-Animation/GPU-Animation2D/Shader/GPU-AnimationBone2D.shader	skin	0	Planar GPU skinning	平面 GPU 蒙皮
+Assets/Scenes/GPU-Animation/GPU-Animation2D/Shader/GPU-AnimationVertex.shader	skin	2	Baked 2D vertex animation	二维逐顶点动画
+Assets/Scenes/GPU-Animation/GPU-Animation3D/GpuSkinningTools/TransformPosition.compute	skin	3	3D animation position buffer	三维动画位置缓冲
+Assets/Scenes/GPU-Animation/GPU-Animation3D/Shader/GPU-AnimationBone.shader	skin	4	Matrix texture skinning	矩阵纹理蒙皮
+Assets/Scenes/GPU-Animation/GPU-Animation3D/Shader/GPU-AnimationVertex.shader	skin	3	Baked 3D vertex animation	三维逐顶点动画
+Assets/Scenes/GpuInstance/Grass/Shader/GpuInstanceGrass.shader	grass	0	Wind-driven grass instances	风吹实例草丛
+Assets/Scenes/GpuInstance/Tree/Shader/GpuInstanceTree.shader	tree	0	Instanced wind-blown trees	风吹实例树林
+Assets/Scenes/GpuInstance/Tree/Shader/GpuInstanceTreeOld.shader	tree	1	Legacy tree wind bend	树冠噪声弯曲
+Assets/Scenes/HBAO/shader/HBAO.shader	hbao	0	Horizon-based ambient occlusion	地平线环境遮蔽
+Assets/Scenes/HexGrid/HexGrid.shader	hex	0	Hexagonal tiling	六边形网格
+Assets/Scenes/Ice/Ice1/Ice.shader	ice	0	Layered ice growth	分层结冰
+Assets/Scenes/Ice/Ice2/Ice2.shader	ice	1	Reflective interior ice	内部反射冰层
+Assets/Scenes/Lightning/Lightning.shader	lightning	0	Fractal lightning arc	分形闪电
+Assets/Scenes/Lightning/Lightning2.shader	lightning	1	Lightning silhouette	闪电轮廓
+Assets/Scenes/LookDev/Assets/BackgroundGradient.shader	gradient	0	Look-dev gradient backdrop	材质评估渐变背景
+Assets/Scenes/OIT/OIT_DepthPeeling/OIT_DepthPeelingBlit.shader	oit	0	Depth peel compositing	深度剥离合成
+Assets/Scenes/OIT/OIT_DepthPeeling/OIT_DepthPeelingObject.shader	oit	1	Nearest depth peel	最近透明层提取
+Assets/Scenes/OIT/OIT_WeightedBlend/OIT_WeightedBlendTransparent.shader	oit	2	Weighted transparency	加权透明累积
+Assets/Scenes/OIT/OIT_WeightedBlend/WeightedBlend.shader	oit	3	Weighted revealage	透射率乘积
+Assets/Scenes/OIT/OIT_WeightedBlend/WeightedBlendBlit.shader	oit	4	Weighted transparency resolve	加权透明合成
+Assets/Scenes/Outline/SimpleOutline/Outline.shader	outline	0	Inverted-hull outline	反向外壳描边
+Assets/Scenes/Outline/StylizedOutline/Shader/ToneStepTest.shader	bands	1	Ramp lighting bands	光照色阶测试
+Assets/Scenes/Outline/StylizedOutline/StylizedOutline.shader	outline	1	Two-width contour mask	双层遮罩描边
+Assets/Scenes/ParallaxMapping/Example/ParallaxASE.shader	parallax	1	Height offset in a visual graph	节点高度视差
+Assets/Scenes/ParallaxMapping/Example/ParallaxSG.shadergraph	parallax	2	Graph parallax sampling	图形化视差采样
+Assets/Scenes/ParallaxMapping/ParallaxMapping.shader	parallax	0	Parallax occlusion mapping	视差遮蔽映射
+Assets/Scenes/PlanerReflection/PlanerReflectionLit.shader	planar	0	Mirrored-camera reflection	镜像相机反射
+Assets/Scenes/PolarCoordinates/PolarCoordinates.shader	polar	0	Polar UV sampling	极坐标 UV 采样
+Assets/Scenes/PolarCoordinates/PolarCoordinates_ASE.shader	polar	1	Polar UV node graph	极坐标节点映射
+Assets/Scenes/PRTGI/Shaders/PbrtComputeShader.compute	probe	0	Surfel-to-SH light probe	表面光照投影到球谐
+Assets/Scenes/PRTGI/Shaders/ProbeDebug.shader	probe	1	Probe irradiance visualization	探针辐照度可视化
+Assets/Scenes/PRTGI/Shaders/PrtgiLit.shader	probe	2	Interpolated probe lighting	探针插值间接光
+Assets/Scenes/PRTGI/Shaders/SceneLitTest.shader	probe	3	Scene lighting reference	探针场景直射对照
+Assets/Scenes/PRTGI/Shaders/UnitySH.shader	probe	4	Spherical harmonic irradiance	球谐辐照度
+Assets/Scenes/Rain/Shader/Rain.shader	rain	0	Height-occluded rain	高度遮挡降雨
+Assets/Scenes/Rain/Shader/SceneHeightMap.shader	height	0	Top-down height capture	俯视高度图
+Assets/Scenes/RainRipple/Shader/FloorWater.shader	wet	0	Wet floor with drop ripples	积水地面雨滴波纹
+Assets/Scenes/RainRipple/Shader/Ripple.shadergraph	wet	1	Rain ripple normal graph	雨滴波纹法线图
+Assets/Scenes/RenderDoc/EffectUniversity.shader	flow	0	Distorted UV flow	流动扭曲纹理
+Assets/Scenes/RenderDoc/FireCloth.shader	flow	1	Flaming cloth dissolve	火焰布料溶解
+Assets/Scenes/Rim/DepthRim.shader	rim	0	Depth threshold rim	深度差边缘光
+Assets/Scenes/Rim/DepthRimMihoyo.shader	rim	1	Directional depth rim	方向性深度边缘光
+Assets/Scenes/SDF/SDF-FaceShadow/ToonFace.shader	face	0	SDF face shadow	距离场脸部阴影
+Assets/Scenes/SDF/SDF-Texture/UnitySDF/SDFDisplay.shader	sdf	0	Signed-distance mask display	有符号距离场显示
+Assets/Scenes/SDF/SDF-Texture/UnitySDF/SDFGenerator.shader	sdf	1	Generate mask distance field	生成遮罩距离场
+Assets/Scenes/Specular/Shaders/AnisoFlowmap.shader	aniso	0	Flow-directed anisotropy	流向图各向异性
+Assets/Scenes/Specular/Shaders/AnisotropicSpecular_KK.shader	aniso	1	Kajiya–Kay highlight	卡吉雅纤维高光
+Assets/Scenes/SSPR/Shaders/ScreenSpacePlanarReflection.compute	sspr	0	Planar screen-space projection	屏幕平面反射投影
+Assets/Scenes/SSPR/Shaders/ScreenSpacePlanarReflectionLit.shader	sspr	1	Planar screen-space resolve	屏幕平面反射采样
+Assets/Scenes/SSR/Shaders/OnlyDepthNormal.shader	ssr	1	Depth-derived view normals	深度与观察空间法线
+Assets/Scenes/SSR/Shaders/ScreenSpaceReflection.shader	ssr	0	Screen-space ray trace	屏幕空间反射追踪
+Assets/Scenes/SSR/Shaders/ScreenSpaceReflectionLit.shader	ssr	2	Screen-space reflection composite	屏幕空间反射合成
+Assets/Scenes/TAA/Shader/TemporalAA.shader	taa	0	Temporal antialiasing	时间抗锯齿
+Assets/Scenes/Temp/Ripple/Ripple.shader	ripple	0	Single radial wave	单中心径向波
+Assets/Scenes/Temp/Ripple/TillingCircle.shader	ripple	1	Tiled circle mask	平铺圆形遮罩
+Assets/Scenes/Temp/Ripple/TillingRipple.shader	ripple	2	Tiled expanding ripples	平铺扩散涟漪
+Assets/Scenes/Test/ASE_Test.shader	graph	0	Lit graph test surface	节点材质测试
+Assets/Scenes/Test/Test.shadergraph	graph	1	View-driven texture blend	视向纹理混合
+Assets/Scenes/Test/ToonShading.shader	bands	2	Toon diffuse response	卡通漫反射
+Assets/Scenes/Trick/Dither/DitherTest.shader	dither	0	Ordered coverage dither	有序抖动透明
+Assets/Scenes/Trick/ToneStep/ToneStep.shader	bands	0	Quantized lighting ramp	阶梯光照
+Assets/Scenes/VAT/Shaders/VAT2_RBD.shader	vat	0	Rigid VAT 2 position and rotation	VAT 2 刚体位置与旋转
+Assets/Scenes/VAT/Shaders/VAT2_Soft.shader	vat	1	Soft-body VAT 2	VAT 2 软体变形
+Assets/Scenes/VAT/Shaders/VAT3_RBD.shader	vat	2	Pivot-packed rigid VAT 3	VAT 3 轴心刚体
+Assets/Scenes/VAT/Shaders/VAT_RigidBodyDynamics_URP.shader	vat	3	Rigid body texture playback	刚体运动纹理回放
+Assets/Scenes/VolumeLight/VolumetricLight.shader	shafts	0	Occluded radial light shafts	遮挡体积光束
+Assets/Scripts/Tools/HeavyPostProcessing.shader	heavy	0	Iterated color stress pass	迭代色彩压力测试
+Assets/Shaders/PBR.shader	pbr	0	Microfacet PBR study	微表面 PBR 材质
+Assets/Shaders/SimpleURP_VAT_RigidBody.shader	vat	4	Minimal rigid VAT playback	简化刚体 VAT 回放
+Assets/Shaders/Sky/CubemapBlur.shader	cubeblur	0	Environment reflection roughness	环境反射模糊
+Assets/Shaders/UniversalLit.shader	pbr	1	Universal lit material	通用受光材质
+Assets/Shaders/Utils/ConvertColorSpace.shader	gamma	0	Gamma and linear conversion	伽马与线性转换
+Assets/CommonRaw/URP-Samples/ExampleAssets/Shaders/Paint1G_WAnim_Shader.shadergraph	paintcan	0	Animated paint can · bundled URP sample	动态漆桶 · 随附 URP 示例
+Assets/CommonRaw/URP-Samples/Scenes/SampleScene.unity	workshop	0	Workshop lighting · bundled URP sample	工作坊布光 · 随附 URP 示例
+Assets/Plugins/Simple 3D Noise/Scenes/SampleScene.unity	worley	0	3D Worley slices · bundled noise example	三维 Worley 切片 · 随附噪声示例

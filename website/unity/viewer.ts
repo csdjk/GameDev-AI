@@ -1,4 +1,10 @@
 import * as T from "three";
+import { createStudio, configureStudioOrbit } from "../catalog/studio";
+import { uvProgramSubject, isUvProgram } from "./uv-program";
+import { programSubject, needsScene } from "./program-stage";
+import { shaderToyDisplay, shaderToyProgram } from "./shader-toy";
+import { imageProgram, addImageSubjects } from "./program-image";
+import { prepareSubjects, studyFrame } from "./study-stage";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { loadUnityScene } from "../unity-assets/loader";
 import type { UnityMaterial, UnitySceneManifest } from "../unity-assets/types";
@@ -36,44 +42,32 @@ export interface View {
   parameters: Map<string, Edit[]>;
   manifest?: UnitySceneManifest;
 }
-function fittedCamera(scene: T.Scene) {
-  const box = new T.Box3().setFromObject(scene);
-  const radius = box.isEmpty()
-    ? 1
-    : Math.max(0.3, box.getSize(new T.Vector3()).length() / 2);
-  const target = box.isEmpty()
-    ? new T.Vector3()
-    : box.getCenter(new T.Vector3());
-  const camera = new T.PerspectiveCamera(
-    60,
-    16 / 9,
-    Math.max(0.01, radius / 2000),
-    Math.max(100, radius * 20),
-  );
-  camera.position
-    .copy(target)
-    .addScaledVector(new T.Vector3(0.6, 0.45, 1).normalize(), radius * 2.4);
-  camera.lookAt(target);
-  camera.layers.enableAll();
-  camera.updateMatrixWorld();
-  return camera;
-}
-function freeCamera(cam: T.Camera) {
-  const copy = cam.clone();
-  copy.clear();
-  cam.updateWorldMatrix(true, false);
-  cam.matrixWorld.decompose(copy.position, copy.quaternion, copy.scale);
-  copy.updateMatrixWorld();
-  return copy;
-}
 function editFields(
   program: Program | undefined,
   material: T.Material,
   d?: UnityMaterial,
 ): Edit[] {
   if (!(material instanceof T.ShaderMaterial) || !program) return [];
+  if (material.userData.studioBrush) return material.userData.studioBrush;
+  if (material.userData.previewPass) return [{
+    label:"Forward / LitTest1", value:0, min:0, max:1, step:1,
+    set(next) { material.userData.previewPass(next); this.value=next; }
+  }];
   return program.properties.flatMap((p) => {
     const uniform = material.uniforms[p.key];
+    if (material.userData.stencilLesson && p.key==="_MaskID" && uniform) return [{
+      label:"_MaskID", value:1,min:0,max:3,step:1,
+      set(next:number){ uniform.value=material.stencilRef=next;this.value=next; }
+    }];
+    const modes: Record<string, number> = { _TYPE:3, _ColorSpace:2, _SWITCH:1, _SrcBlend:10, _DstBlend:10, _CullMode:2,
+      _ZTestMode:8, _ZWriteMode:1, _StencilComp:8, _Stencil:255, _StencilReadMask:255, _StencilWriteMask:255 };
+    const mode = material.userData.studioProperty ? modes[p.key] : undefined;
+    if (material.userData.studioProperty && mode === undefined && !/^FastVolumeLight$/.test(program.name)) return [];
+    if (mode !== undefined && uniform) return [{
+      label: p.key === "_ColorSpace" ? "_ColorSpace · 0 / Gamma / Linear" : p.key,
+      min:0, max:mode, step:1, value:Number(uniform.value),
+      set(next:number) { uniform.value=next; material.userData.studioProperty(p.key,next); this.value=next; }
+    }];
     if (uniform && /^(Color|Vector)$/i.test(p.type)) {
       const value = uniform.value;
       const parts =
@@ -166,10 +160,13 @@ export async function startView(
     renderer.domElement.remove();
   };
   try {
-    let scene: T.Scene, cam: T.Camera, manifest: UnitySceneManifest | undefined;
+    let scene: T.Scene, manifest: UnitySceneManifest | undefined;
     const byPath = new Map([...programs.values()].map((p) => [p.path, p]));
-    if (study) {
-      data = await loadUnityScene(study.id, {
+    const toyProgram = shaderToyProgram(item, programs);
+    // Even in standalone mode the solar disk needs its two authored texture inputs.
+    const assetScene = study?.id ?? toyProgram?.scenes[0];
+    if (assetScene) {
+      data = await loadUnityScene(assetScene, {
         baseUrl,
         materialFactory: async (d, textures) => {
           const material = await createUnityShaderMaterial(d, textures);
@@ -190,94 +187,85 @@ export async function startView(
       });
       scene = data.scene;
       manifest = data.manifest;
-      cam = data.camera ? freeCamera(data.camera) : fittedCamera(scene);
       notes.push(...manifest.issues, ...data.warnings);
-      for (const f of manifest.withheld ?? [])
-        notes.push(f.source + " · " + f.reason);
-    } else {
+      for (const f of manifest.withheld ?? []) notes.push(f.source + " · " + f.reason);
+    } else scene = new T.Scene();
+
+    const explicit = new URL(location.href).searchParams.get("scene");
+    const isolated = !!toyProgram || (item.kind === "shader" && (!data || (!explicit && !needsScene(item))));
+    const contextData = isolated ? undefined : data;
+    const sample = !toyProgram && isolated && item.kind === "shader"
+      ? isUvProgram(item.name) ? await uvProgramSubject(renderer,item) : await programSubject(item,data)
+      : null;
+    const toy = toyProgram && await shaderToyDisplay(toyProgram, data);
+    if (toy && toyProgram) {
       scene = new T.Scene();
-      scene.background = new T.Color(0x303436);
-      cam = new T.PerspectiveCamera(38, 16 / 9, 0.05, 200);
-      cam.position.set(2.5, 1.4, 3.2);
-      cam.lookAt(0, 0, 0);
-      cam.updateMatrixWorld();
-      const key = new T.DirectionalLight(0xfff4e1, 2.4);
-      key.position.set(3, 4, 3);
-      scene.add(key, new T.HemisphereLight(0xd5e7ff, 0x39332c, 1.1));
-      if (item.kind === "shader") {
-        const material = await createUnityShaderMaterial(
-          {
-            shaderGuid: item.id,
-            shaderPath: item.path,
-            shader: item.shaderName,
-          },
-          new Map(),
-        );
-        if (material) {
-          const geometry = new T.SphereGeometry(1, 96, 64);
-          scene.add(new T.Mesh(geometry, material));
-          localDisposals.push(() => {
-            geometry.dispose();
-            material.dispose();
-          });
-          parameters.set(item.name, editFields(item, material));
-        } else
-          notes.push(
-            lookupUnityShader(item.path)?.passes.find((p) => p.reason)
-              ?.reason ?? "No standalone WebGL material",
-          );
+      scene.add(toy.subject);
+      parameters.clear();
+      const group = toy.source ? toy.source.name + " · " + toy.source.id.slice(0, 6) : toyProgram.name;
+      parameters.set(group, editFields(toyProgram, toy.material, toy.source));
+      localDisposals.push(() => toy.dispose());
+    } else if (sample) {
+      scene = new T.Scene();
+      if (sample.image) localDisposals.push(addImageSubjects(scene));
+      else scene.add(sample.subject);
+      parameters.clear();
+      parameters.set(item.name, editFields(item as Program, sample.material, sample.source));
+      localDisposals.push(() => sample.dispose());
+      if (sample.generatedMaps) notes.push("Procedural studio textures supply missing inputs for this program.");
+    } else if (data) localDisposals.push(prepareSubjects(data, item, notes));
+    else if (item.kind === "shader") notes.push(lookupUnityShader(item.path)?.passes.find((p) => p.reason)?.reason ?? "No standalone WebGL material");
+    if (item.kind === "scene" && item.name === "DrawCall" && !manifest?.nodes.length) {
+      // The upstream study is an empty scene. Show the actual batching operation on equivalent geometry.
+      const geometry = new T.IcosahedronGeometry(.13, 1);
+      const material = new T.MeshStandardMaterial({ color:0x78bdb5, roughness:.41, metalness:.24 });
+      const count = 42, single = new T.Group(), batched = new T.InstancedMesh(geometry, material, count);
+      for (let i=0; i<count; i++) {
+        const mesh = new T.Mesh(geometry,material);
+        mesh.position.set((i%7-3)*.32,.14+.06*Math.sin(i*.9),(Math.floor(i/7)-2.5)*.32);
+        mesh.updateMatrix(); single.add(mesh); batched.setMatrixAt(i, mesh.matrix);
       }
+      single.visible=false; scene.add(single, batched);
+      const zh = document.documentElement.lang.startsWith("zh");
+      parameters.set(zh ? "提交批次" : "Draw submission", [{
+        label: zh ? "实例化（关：42 次提交；开：1 次提交）" : "Instancing (off: 42 draws, on: 1 draw)",
+        value:1,min:0,max:1,step:1,set(v) { this.value=v; batched.visible=v>=.5; single.visible=!batched.visible; },
+      }]);
+      notes.push("The original scene is empty. This interactive draw-call study submits the same 42 objects separately or in one instanced draw.");
+      localDisposals.push(()=>{batched.dispose(); material.dispose(); geometry.dispose();});
     }
-    const passes = await installUnityPasses(scene, data?.textures ?? new Map());
+    const sceneManifest = contextData?.manifest;
+    const passes = await installUnityPasses(scene, sample?.maps ?? contextData?.textures ?? new Map());
     localDisposals.push(() => passes.dispose());
-    const camera = cam;
-    const initialRotation = camera.quaternion.clone();
-    const initialPosition = camera.position.clone();
-    const direction = camera.getWorldDirection(new T.Vector3());
-    const ray = new T.Raycaster(camera.position, direction);
-    ray.layers.mask = camera.layers.mask;
-    const hit = ray
-      .intersectObjects(scene.children, true)
-      .find((h) => h.distance > 0.02 && h.object.visible);
-    const center = new T.Box3().setFromObject(scene).getCenter(new T.Vector3());
-    const projected = center.sub(camera.position).dot(direction);
-    const distance =
-      hit?.distance ??
-      (Number.isFinite(projected) && projected > 0.05 ? projected : 5);
+    const first = studyFrame(scene, item, contextData?.camera);
+    const camera = first.camera;
     const orbit = new OrbitControls(camera, renderer.domElement);
     controls = orbit;
-    orbit.enableDamping = true;
-    orbit.dampingFactor = 0.12;
-    camera.position.copy(initialPosition);
-    camera.quaternion.copy(initialRotation);
-    camera.updateMatrixWorld();
-    orbit.target.copy(initialPosition).addScaledVector(direction, distance);
-    orbit.minDistance = Math.max(0.002, Math.min(0.05, distance * 0.003));
-    orbit.maxDistance = Math.max(500, distance * 40);
-    orbit.saveState();
+    orbit.target.copy(first.target);
+    orbit.update();
     host.append(renderer.domElement);
     const ctx = {
-      id: study?.id ?? item.id,
-      sourcePath: study?.path ?? item.path,
+      id: contextData ? study!.id : item.id,
+      sourcePath: contextData ? study!.path : item.path,
       scene,
       camera,
       renderer,
-      manifest,
+      manifest: sceneManifest,
       element: renderer.domElement,
-      materials: data?.materials,
-      textures: data?.textures,
-      nodes: data?.nodes,
-      geometries: data?.geometries,
+      materials: contextData?.materials,
+      textures: contextData?.textures,
+      nodes: contextData?.nodes,
+      geometries: contextData?.geometries,
     };
-    const editor = data && installEditor(data, renderer, camera, orbit, host);
+    const editor = contextData && installEditor(contextData, renderer, camera, orbit, host);
     if (editor) localDisposals.push(() => editor.dispose());
-    const effects = data && installCameraEffects(data, renderer, camera);
+    const effects = contextData && installCameraEffects(contextData, renderer, camera);
     if (effects) localDisposals.push(() => effects.dispose());
-    const motion = data && installMotion(data, host);
+    const motion = contextData && installMotion(contextData, host);
     if (motion) localDisposals.push(() => motion.dispose());
-    const overlay = data && installCanvas(data, renderer);
+    const overlay = contextData && installCanvas(contextData, renderer);
     if (overlay) localDisposals.push(() => overlay.dispose());
-    const cover = manifest?.nodes
+    const cover = sceneManifest?.nodes
       .flatMap((n) => n.behaviours)
       .find((b) => b.enabled && b.type === "CoverDissolve");
     const behavior =
@@ -291,9 +279,32 @@ export async function startView(
             ),
           })
         : null) ?? installUnityBehavior(ctx);
-    const geometryLesson = data && installGeometryLesson(data, host, camera);
+    const geometryLesson = contextData && installGeometryLesson(contextData, host, camera);
     if (geometryLesson) localDisposals.push(() => geometryLesson.dispose());
     if (behavior) localDisposals.unshift(() => behavior.dispose());
+    // Some simulations create their geometry at start-up. Fit only after those systems are mounted.
+    behavior?.update?.(0, 0);
+    const framing = studyFrame(scene, item, contextData?.camera);
+    camera.copy(framing.camera);
+    if (sample && /^FastVolumeLight(?:-(ObjectSpace|WorldSpace))?$/.test(item.name)) {
+      camera.userData.unity = {camera:{depthTextureMode:"Depth"}};
+    }
+    if (sample && "mountBrush" in sample && sample.mountBrush) localDisposals.push(sample.mountBrush(renderer,camera));
+    configureStudioOrbit(orbit, Math.max(.003, framing.distance * .08), framing.distance * 12);
+    orbit.target.copy(framing.target);
+    orbit.update();
+    orbit.saveState();
+    const studio = createStudio(renderer, scene, camera, study?.name ?? item.name);
+    studio.attachSubject(framing.objects, framing.bounds);
+    localDisposals.unshift(() => studio.dispose());
+    if (sample?.image && item.kind === "shader") {
+      const pass = await imageProgram(renderer, camera, scene, item, sample.material, sample.maps);
+      studio.setPostEffect(pass.render);
+      localDisposals.push(() => pass.dispose());
+    }
+    host.dataset.program = item.kind === "shader" ? ((sample || toy) ? item.id : "context") : item.id;
+    host.dataset.studio = "gallery";
+    host.dataset.subjects = String(framing.objects.length);
     let redraw = true;
     const requestDraw = () => {
       redraw = true;
@@ -328,12 +339,7 @@ export async function startView(
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
       }
-      if (camera instanceof T.OrthographicCamera) {
-        const half = (camera.top - camera.bottom) / 2;
-        camera.right = (half * width) / height;
-        camera.left = -camera.right;
-        camera.updateProjectionMatrix();
-      }
+      studio.resize(width, height);
       behavior?.resize?.(width, height);
       overlay?.resize(width, height);
       effects?.resize(width, height);
@@ -374,11 +380,12 @@ export async function startView(
       if (!paused || initial) motion?.update(time, paused ? 0 : dt);
       effects?.update();
       initial = false;
-      data?.update(time, renderer);
+      contextData?.update(time, renderer);
       passes.update(camera, renderer);
+      toy?.update(camera, renderer, time);
       if (effects?.render) effects.render();
       else if (behavior?.render) behavior.render();
-      else renderer.render(scene, camera);
+      else studio.render();
       overlay?.render(time);
       animation = requestAnimationFrame(frame);
     };
@@ -388,7 +395,7 @@ export async function startView(
         requestDraw();
         orbit.reset();
         started = false;
-        camera.quaternion.copy(initialRotation);
+        orbit.update();
         camera.updateMatrixWorld();
       },
       pause(v) {

@@ -330,6 +330,20 @@ export async function createUnityShaderMaterial(
     ),
   };
   if (pass.buffers) initialUnityBuffers(mat, pass.buffers);
+  if (info.name.endsWith("/ConvertColorSpace") || info.name.endsWith("/FastVolumeLight") || info.name.toLowerCase().endsWith("/shadergui_built-in")) {
+    mat.userData.studioProperty = (key: string, value: number) => {
+      const keyword = key === "_ColorSpace" ? ["_COLORSPACE_NONE", "_COLORSPACE_GAMMA", "_COLORSPACE_LINEAR"][Math.round(value)]
+        : key === "_TYPE" ? ["_TYPE_SPHERE","_TYPE_BOX","_TYPE_CYLINDER","_TYPE_CONE"][Math.round(value)]
+        : key === "_SWITCH" ? (value >= .5 ? "_SWITCH_ON" : "") : undefined;
+      if (keyword !== undefined) {
+        const selected = options.find((candidate) => candidate.keywords?.includes(keyword));
+        if (selected && mat.fragmentShader !== selected.fragment) {
+          mat.fragmentShader = selected.fragment;
+          mat.needsUpdate = true;
+        }
+      } else applyUnityState(mat, program.state, u, d.queue ?? 2000);
+    };
+  }
   attachUnityFrame(mat, pass.mode, textures);
   if (info.grabTexture) attachGrab(mat, info.grabTexture);
   if (info.name === "lcl/TextureSamplerState" && u._MainTex) {

@@ -1,0 +1,546 @@
+import type { Text } from "../catalog/data";
+
+type Variant = [
+  methodEn: string,
+  methodZh: string,
+  checkEn: string,
+  checkZh: string,
+];
+// A scene and its matching material can share the same visual algorithm.
+const variants: Record<string, Variant> = {
+  "green:0": [
+    "Read the rendered color texture at the current pixel and write (0,G,0).",
+    "同坐标读取场景颜色，写出 (0,G,0)。",
+    "A red input square becomes black; a green square retains its original brightness.",
+    "纯红色块变黑，纯绿色块保持原亮度。",
+  ],
+  "green:1": [
+    "Apply the channel mask to the completed HDR scene color before the final display transform.",
+    "在最终显示变换前，对合成完毕的 HDR 场景执行通道遮罩。",
+    "The entire rendered frame shares one green response, including shaded objects and the floor.",
+    "包括主体暗面与地板在内的整幅画面都只保留绿色响应。",
+  ],
+  "lookdev:0": [
+    "Use one fixed rig and arrange material samples with clearly distinct roughness values.",
+    "固定灯组，陈列不同粗糙度的材质样本。",
+    "The reflected softbox widens continuously across the roughness series.",
+    "软箱反射沿粗糙度样本序列逐渐展宽。",
+  ],
+  "lookdev:1": [
+    "Arrange reflective samples facing the same environment and give the camera room to travel around them.",
+    "在同一环境光下布置反射样本，为环绕镜头留出空间。",
+    "A reflected light panel moves consistently across the curved samples as the camera orbits.",
+    "环绕时，灯板在各个曲面上的反射随视角一致移动。",
+  ],
+  "lookdev:2": [
+    "Use a key and fill to expose diffuse falloff and keep each sample's lighting direction consistent.",
+    "用主光、补光展示漫反射衰减，保持各样本受光方向一致。",
+    "Lit and shadow sides stay recognizable when comparing the samples from the side.",
+    "从侧面比较时，各样本的亮面和暗面仍可区分。",
+  ],
+  "cloudshell:0": [
+    "Shade overlapping rounded lobes with a smooth noisy transition along the light-facing normal.",
+    "用圆润重叠云瓣构形，按法线朝光程度和低频噪声平滑过渡。",
+    "The bright edge fades into a broad blue-grey shadow through the middle of each lobe.",
+    "每个云瓣的亮边经过连续过渡进入宽阔的蓝灰阴影。",
+  ],
+  "cloudshell:1": [
+    "Quantize the shell lighting response into four levels after perturbing the diffuse term with noise.",
+    "用噪声轻扰漫反射项，再将壳层光照量化为四个色阶。",
+    "Several discrete light bands remain visible with a fixed camera.",
+    "固定镜头时可以分辨多条离散明暗色带。",
+  ],
+  "cloudshell:2": [
+    "Use a narrow threshold to separate the bright and shaded sides of rounded cloud lobes.",
+    "用窄阈值把圆云瓣分成向光和背光两面。",
+    "A crisp divide follows the lobe curvature and stays attached to it during orbit.",
+    "明暗分界清晰并沿云瓣曲率弯折，环绕时附着在云体上。",
+  ],
+  "volume:0": [
+    "Intersect a view ray with the cloud bounds, march density front to back and composite scattering using remaining transmittance.",
+    "求视线和云体边界的交段，沿该段从前往后积分密度，用剩余透射率累加散射。",
+    "Dense centers occlude rear samples, while edges stay translucent through camera movement.",
+    "移动镜头时云心遮住后侧采样，边缘保持半透。",
+  ],
+  "volume:1": [
+    "Bake a stable density field into a 32³ volume packed as a 2D atlas. Sample density over the ray and output one minus the accumulated transmittance.",
+    "将稳定密度场烘焙进打包到二维图集的 32³ 体纹理，沿射线取样并显示一减累积透射率。",
+    "Against black, a longer path through dense cloud produces a brighter opacity image.",
+    "黑底上，射线穿过浓云越长，不透明度图越亮。",
+  ],
+  "volume:2": [
+    "Bake density into a 32³ volume, sample the bounded view ray and sum density times step length; show the optical-depth integral as grayscale.",
+    "将密度烘入 32³ 体纹理，在射线与边界交段内按步长积分密度，将光学深度总量显示为灰度。",
+    "Longer paths in dense cloud yield larger gray values and empty rays return zero.",
+    "浓云内路径越长灰度越大，没经过云体的射线返回零。",
+  ],
+  "coords:0": [
+    "Unproject the sampled depth into world space, then multiply by the selected mesh's inverse model matrix before encoding XYZ.",
+    "从深度反投影到世界空间，再乘主体的逆模型矩阵，把物体空间 XYZ 编码为颜色。",
+    "The same point on a rotated or translated mesh retains its object-space color.",
+    "移动或旋转模型后，同一模型点保留其物体空间颜色。",
+  ],
+  "coords:1": [
+    "Unproject UV and depth with the inverse projection matrix and divide by W; visualize camera-space XYZ.",
+    "用逆投影矩阵反投影 UV 与深度，除以 W，再可视化视空间 XYZ。",
+    "Moving the camera changes the encoded depth of a fixed mesh point.",
+    "相机前后移动时，固定网格点编码出来的深度随之变化。",
+  ],
+  "coords:2": [
+    "Assemble the clip-space vector from UV and depth, multiply by inverse view-projection and divide by W.",
+    "从 UV 和深度组成裁剪空间向量，乘逆视图投影矩阵，除以 W 得到世界坐标。",
+    "Orbiting leaves the coordinate pattern anchored to the world-space geometry.",
+    "环绕镜头时坐标条纹固定在世界几何体上。",
+  ],
+  "coords:3": [
+    "Unproject the four far-plane corners, interpolate their view rays across the screen and scale each by linear eye depth before transforming to world space.",
+    "反投影远平面四角，在屏幕上插值视线，按线性眼空间深度缩放后变换到世界空间。",
+    "Coordinates agree at screen center and corners without a visible seam along the diagonal.",
+    "屏幕中心与四角重建一致，两三角形对角线上无接缝。",
+  ],
+  "coords:4": [
+    "Construct the viewing direction for each pixel from camera geometry. Scale linear eye depth by the inverse cosine to the forward axis before adding the camera position.",
+    "由相机几何求逐像素视线，线性眼深除以视线与前向点积，再沿视线偏移相机位置。",
+    "A flat wall remains planar at wide field of view, including the side edges.",
+    "宽视场下，侧边与中心重建的墙体仍在同一平面上。",
+  ],
+  "coords:5": [
+    "Reconstruct the world point from sampled depth and the homogeneous view ray, explicitly handling its normalization and the far background.",
+    "由深度和齐次视线求世界点，显式处理射线归一化以及远平面背景。",
+    "Near and distant surfaces have coherent world-space bands under zoom, and empty pixels retain the background.",
+    "缩放时远近表面的世界坐标色带连续，空像素保留背景。",
+  ],
+  "glint:0": [
+    "Assign a micro-normal and seed per UV cell; raise its half-vector response to a high exponent and mask it to a tiny warm glint.",
+    "给每个 UV 单元稳定的微法线与种子，对半程向量响应取高次幂，限制为小面积暖光点。",
+    "The warm specks appear selectively as the view changes and retain fixed cell positions.",
+    "转动时暖色闪点依次出现，但各自的 UV 单元位置稳定。",
+  ],
+  "glint:1": [
+    "Use the same specular gating but derive each fiber's RGB hue independently from its stable cell seed.",
+    "按镜面条件筛选闪点，同时用稳定的单元种子独立生成每根纤维的色相。",
+    "Different colored specks coexist in one frame; freezing animation preserves their hue.",
+    "一帧内可以同时看到多色闪点，暂停后各自色相稳定。",
+  ],
+  "fur:0": [
+    "Draw successive transparent cutout shells from the root to the tip, each displaced along the normal by its layer fraction.",
+    "从毛根到毛尖逐层绘制裁剪壳层，每层沿法线按层比例外推。",
+    "The dense base fully covers the object while the outer layers reveal the silhouette of individual hairs.",
+    "根部完整覆盖主体，外层轮廓能看到分散毛丝。",
+  ],
+  "fur:1": [
+    "Batch the shells as instances of one mesh; derive layer fraction from the instance index and use it for extrusion and thinning.",
+    "将壳层作为同网格实例批量绘制，用实例序号计算层比例并驱动外推与稀疏度。",
+    "Changing the coat length separates the shells while keeping the roots attached.",
+    "增加毛长会拉开壳层间距，毛根仍然贴附表面。",
+  ],
+  "skin:0": [
+    "Bake planar joint poses across texture rows. Fetch adjacent frames by joint index, then deform a flat skinned mesh in its local plane.",
+    "将二维关节姿态逐帧写到纹理行，按关节索引读取相邻帧，在网格局部平面内蒙皮。",
+    "The silhouette bends laterally and all vertices stay in the same plane.",
+    "轮廓横向弯折，所有顶点都保存在同一平面。",
+  ],
+  "skin:1": [
+    "Pack each bone's pose into texels and reconstruct its transform in the vertex shader before applying its skin weight.",
+    "把每根骨骼的姿态写入纹素，顶点阶段读取并还原变换，再按权重蒙皮。",
+    "Vertices assigned to one rigid bone segment keep their pairwise spacing during playback.",
+    "同一刚性骨段上的顶点在播放中保持彼此间距。",
+  ],
+  "skin:2": [
+    "Bake a deterministic planar deformation into a float texture indexed by vertex ID and animation frame; interpolate consecutive frame rows.",
+    "将确定性的平面形变烘焙成按顶点和帧寻址的浮点纹理，对相邻两帧取样插值。",
+    "The planar wave can change within a bone-length span while its out-of-plane displacement remains zero.",
+    "波形能在一段骨长内连续变化，垂直平面的偏移始终为零。",
+  ],
+  "skin:3": [
+    "Store per-vertex XYZ offsets in frame rows; interpolate adjacent frames, including depth displacement, before projection.",
+    "按帧逐行保存每个顶点的 XYZ 偏移，在投影前插值相邻帧，并应用深度方向形变。",
+    "Orbit to the side: individual vertices move towards and away from the camera.",
+    "转到侧面，每个顶点的前后起伏都能辨认。",
+  ],
+  "skin:4": [
+    "Sample bone transforms from a frame-indexed texture, apply them to the 3D geometry, and transform its normals with the pose.",
+    "从逐帧纹理采样骨骼变换，驱动三维几何，并用相同姿态变换法线。",
+    "Rotating limb segments keep consistent shading throughout a complete loop.",
+    "完整循环中骨段转动连续，法线明暗与姿态一致。",
+  ],
+  "tree:0": [
+    "Use the instance transform to phase the gust by world position, bend vertices proportionally to height and keep trunk roots anchored.",
+    "由实例世界坐标分配阵风相位，按顶点高度弯曲并固定树根。",
+    "Neighboring tree crowns have a phase offset while their roots remain stationary.",
+    "邻树树冠的摇动有相位差，根部保持不动。",
+  ],
+  "tree:1": [
+    "Use a slower sinusoidal trunk bend with one per-instance phase and a secondary harmonic for the crown.",
+    "用较慢的正弦驱动树干，每实例错开相位，并为树冠叠加次谐波。",
+    "At the same playback speed the crown sway is slow and continuous across the stand.",
+    "相同播放速度下整片树冠缓慢、连续摆动。",
+  ],
+  "ice:0": [
+    "Sample a cracked cellular field at several interior depths, slide each layer with the view ray and attenuate deeper cracks.",
+    "分层取样冰内细胞裂纹，按视线与各层深度偏移取样位置，并衰减深层裂纹。",
+    "When orbiting, near cracks slide farther against the deep cracks.",
+    "环绕观察时，浅层与深层裂纹产生可辨别的相对位移。",
+  ],
+  "ice:1": [
+    "Trace through the ice interior and accumulate crack scattering behind a reflective Fresnel surface.",
+    "沿折射方向采样冰层内部并累积裂纹散射，再与表面 Fresnel 反射合成。",
+    "The reflection intensifies at a grazing angle while interior structure remains visible closer to front view.",
+    "掠射角时表面反射增强，接近正视时仍能看到内部结构。",
+  ],
+  "lightning:0": [
+    "Recursively displace bolt midpoints and draw a narrow bright core with a blue glow along the branching path.",
+    "递归扰动闪电线段中点，在分支路径上绘制明亮细芯与蓝色辉光。",
+    "The bright core and outer glow share the same branching path and endpoints.",
+    "明亮细芯与外围辉光沿同一套分岔路径与端点延伸。",
+  ],
+  "lightning:1": [
+    "Use the displaced segments to form the pale stroke silhouette, emphasizing the angular outline.",
+    "用扰动后的线段形成浅色电弧主体，突出折线轮廓。",
+    "A frozen frame has continuous, angular strokes without breaks between segments.",
+    "冻结任意一帧，折线笔画首尾相接，拐点无断缝。",
+  ],
+  "oit:0": [
+    "Keep a previous-depth texture, peel successively deeper transparent layers, then composite them far to near.",
+    "保存上一层深度，逐次剥离更远的透明片层，再由远到近合成。",
+    "Swapping mesh submission order does not swap the visible layers.",
+    "交换透明网格提交顺序，画面前后关系保持一致。",
+  ],
+  "oit:1": [
+    "Reject fragments in front of or equal to the last peel; expose the closest surviving color and depth as the current layer.",
+    "剔除位于上一层之前或深度相同的片元，将最近的剩余颜色与深度作为当前层。",
+    "The first output contains only the nearest transparent surface at each covered pixel.",
+    "第一层输出在每个覆盖像素仅保留最靠近镜头的透明表面。",
+  ],
+  "oit:2": [
+    "Accumulate RGB multiplied by both opacity and a depth weight in one buffer, adding each contribution.",
+    "把 RGB 同时乘透明度与深度权重后，加法写入累积缓冲。",
+    "Overlapping colors add smoothly without suddenly changing order under orbit.",
+    "环绕时交叠颜色平滑相加，不会因绘制顺序突变。",
+  ],
+  "oit:3": [
+    "Accumulate transmittance as a product of (1−alpha); visualize the revealage in grayscale.",
+    "将各层 (1−alpha) 连乘得到剩余透射率，以灰阶显示。",
+    "One 50% layer transmits 0.5; two overlapping 50% layers transmit 0.25.",
+    "一层 50% 透明面保留 0.5 透射率，两层重叠保留 0.25。",
+  ],
+  "oit:4": [
+    "Divide accumulated weighted color by accumulated weight with a small epsilon, then composite according to revealage.",
+    "累积权重使用极小值防除零，累积颜色除以该权重后，按剩余透射率合成。",
+    "Empty pixels recover the background and dense intersections remain finite.",
+    "空像素还原背景，密集交叠区数值有限且无黑点。",
+  ],
+  "outline:0": [
+    "Render the back faces of a normal-expanded copy behind the shaded subject.",
+    "在受光主体后方绘制沿法线外扩网格的背面。",
+    "A dark continuous silhouette remains outside the original surface.",
+    "连续暗色边线落在原表面外侧。",
+  ],
+  "outline:1": [
+    "Draw two inverted hulls with different expansion distances and contour colors.",
+    "分别用不同的法线外扩距离和颜色绘制两层翻面轮廓。",
+    "Wide areas clearly show separate inner and outer colored lines when zoomed in.",
+    "放大较宽边缘，可分辨内外两条不同颜色的线。",
+  ],
+  "parallax:0": [
+    "Walk the tangent-space view ray in about 24 height layers until the ray crosses the relief, then refine the sampled UV.",
+    "在切线空间沿视线约分 24 层查找射线与高度场交点，细化交点 UV。",
+    "At oblique angles joints occlude the back walls of adjacent bricks.",
+    "在斜视角下，砖缝会遮住相邻砖面的后壁。",
+  ],
+  "parallax:1": [
+    "Sample height once and offset UV by tangent view XY divided by view Z, scaled by relief depth.",
+    "采样一次高度，用切线视线 XY 除 Z 后乘深度控制量，得到 UV 偏移。",
+    "The texture moves relative to the surface with viewing angle and returns to its base UV at zero depth.",
+    "视角改变时纹理相对表面位移，深度为零时回到原 UV。",
+  ],
+  "parallax:2": [
+    "Express the height traversal as reusable sampling nodes, with a bounded ten-step search and a guarded view-Z divisor.",
+    "把高度穿行拆成可复用取样节点，最多十步，对接近零的视线 Z 限幅。",
+    "At grazing angles offsets remain finite and masonry retains stable front edges.",
+    "掠射角下偏移不发散，砖块前缘稳定。",
+  ],
+  "polar:0": [
+    "Map centered UV with atan2 for angle and radial length for radius; repeat a procedural band in angular space.",
+    "将中心化 UV 用 atan2 转成角度、用向量长度转成半径，在角向重复程序色带。",
+    "Moving through one turn repeats the pattern seamlessly at the angular boundary.",
+    "转满一圈后图案首尾相接，角度边界不产生接缝。",
+  ],
+  "polar:1": [
+    "Compose the polar mapping from subtract, length and atan2 nodes, then use radius to phase denser angular bands.",
+    "用减法、长度与 atan2 节点组成极坐标映射，再用半径调制较密的角向色带。",
+    "Changing the repeat count changes the spoke count without shifting the center.",
+    "改变重复数会改变辐条数量，其中心不偏移。",
+  ],
+  "probe:0": [
+    "Sample the lit environment in deterministic directions and project radiance onto nine real spherical harmonic basis functions per color channel.",
+    "沿确定性方向采样照明环境，把辐亮度投影到每个颜色通道的九个实球谐基函数。",
+    "A constant environment produces a dominant constant coefficient and spatially uniform diffuse response.",
+    "恒定环境以常数项为主，所重建的漫反射响应均匀。",
+  ],
+  "probe:1": [
+    "Place small probe spheres across the volume, reconstruct diffuse irradiance using each sphere's normal and its local SH coefficients.",
+    "在空间排布探针小球，按其法线和该位置的球谐系数还原漫反射照度。",
+    "Neighboring probes shift gradually between the two colored illumination regions.",
+    "相邻探针在两种色光区域之间平滑过渡。",
+  ],
+  "probe:2": [
+    "Interpolate probe coefficients at each shaded position, convolve with the diffuse kernel and add the result to the direct-light term.",
+    "逐着色点插值探针系数，与漫反射核卷积，再和直接光项相加。",
+    "Shaded sides acquire the local indirect color without a jump between probe locations.",
+    "暗侧能呈现局部反弹色，在探针交界处无突跳。",
+  ],
+  "probe:3": [
+    "Use a reference direct-light material on the same test geometry to establish the baseline for the probe-lit result.",
+    "在同一展示几何体上绘制直接光基线，供探针补光结果对照。",
+    "The shadow side loses the local probe tint when displaying the baseline.",
+    "基线视图的暗面不出现局部探针补色。",
+  ],
+  "probe:4": [
+    "Evaluate one nine-coefficient irradiance field over surface normals, using separate convolution weights for each SH band.",
+    "对表面法线计算九系数球谐照度，各阶使用对应的卷积权重。",
+    "Identically oriented normals respond alike across sample positions in the uniform field.",
+    "均匀场中，不同位置方向相同的法线产生一致响应。",
+  ],
+  "wet:0": [
+    "Estimate the gradient of overlapping rain rings and perturb the reflective floor normal before environment sampling.",
+    "估算重叠雨滴波环的梯度，先扰动地板法线，再采样环境反射。",
+    "Floor reflections wobble locally at expanding rings while dry areas remain stable.",
+    "扩张波环处的地面反射局部波动，未受扰动区域稳定。",
+  ],
+  "wet:1": [
+    "Use two-axis finite differences of the ripple height, normalize the resulting tangent normal and encode it as RGB.",
+    "对波纹高度做双轴有限差分，将求得的切线法线归一化并编码为 RGB。",
+    "The normal colors oscillate around the flat normal as each wave crosses a pixel.",
+    "波环经过一个像素时，其法线颜色围绕平面法线值振荡。",
+  ],
+  "flow:0": [
+    "Advect a warped noise field through the surface UV and map the resulting value to the emissive color ramp.",
+    "让扰动噪声沿表面 UV 连续流动，并把噪声值映射到自发光色带。",
+    "A paused frame retains an intact silhouette and freezing time stops the flow.",
+    "冻结后轮廓完整，时间暂停时流纹也停止。",
+  ],
+  "flow:1": [
+    "Use the moving noise both to clip the cloth and to shade a narrow incandescent rim on surviving fragments.",
+    "将流动噪声同时用于布面裁剪与细窄余烬边，只染色阈值旁幸存的片元。",
+    "Holes travel through the cloth with a bright rim on the remaining side.",
+    "孔洞随噪声在布面移动，亮边紧贴保留下来的那一侧。",
+  ],
+  "rim:0": [
+    "Compare a pixel's view depth with a fixed neighboring offset; color only sufficiently large outward depth discontinuities.",
+    "将像素的视深与固定方向邻点比较，仅为足够大的向外深度差上色。",
+    "A flat surface interior stays clear while an occluding silhouette displays a rim.",
+    "平面内部不被染色，遮挡轮廓出现边缘光。",
+  ],
+  "rim:1": [
+    "Choose the depth-neighbor offset from the projected view normal so the rim follows the preferred outline direction.",
+    "用投影到屏幕的视图法线决定深度邻点方向，使边缘光沿指定轮廓走向出现。",
+    "Rotating the camera shifts the lit rim to the corresponding outward-facing edge.",
+    "旋转镜头后，着色边缘会转移到相应的朝外轮廓上。",
+  ],
+  "sdf:0": [
+    "Read a signed-distance texture, put its zero crossing at the chosen threshold, and antialias with screen derivatives.",
+    "读取有符号距离纹理，把零交叉映射到阈值，用屏幕导数平滑其轮廓。",
+    "Sweeping the threshold offsets the mask boundary without jagged single-texel steps.",
+    "拖动阈值时遮罩边界连续内缩或外扩，无逐纹素锯齿。",
+  ],
+  "sdf:1": [
+    "Seed binary-mask boundaries, propagate nearest seeds with successively smaller jump-flood steps and visualize the signed distance as contour bands.",
+    "在二值遮罩边界布种子，用递减步长跳跃泛洪传播最近种子，将带符号距离画成等距带。",
+    "Inside and outside receive opposite signs and all distance bands wrap the same source contour.",
+    "内外符号相反，各距离带围绕同一原始轮廓。",
+  ],
+  "aniso:0": [
+    "Rotate the tangent per pixel using a flow direction and combine two shifted, elongated tangent-space highlight lobes.",
+    "按流向逐像素旋转切线，将两个错位的拉长镜面高光瓣叠加。",
+    "The two highlight streaks bend with the flow field while orbiting.",
+    "环绕镜头时两束细长高光随流向场弯折。",
+  ],
+  "aniso:1": [
+    "Evaluate Kajiya–Kay specular from the sine of the angle between the shifted tangent and half vector; raise it to a sharp exponent.",
+    "从偏移切线与半程向量夹角的正弦计算 Kajiya–Kay 镜面响应，再取高次幂收窄。",
+    "A single coherent streak slides along the tangent field under camera motion.",
+    "镜头移动时一条连贯高光沿切线场滑动。",
+  ],
+  "sspr:0": [
+    "Reconstruct visible world positions from depth, mirror across the floor plane and scatter source color into a projected reflection target.",
+    "从深度还原可见世界点，绕地板平面镜像，将源颜色散射写入投影反射目标。",
+    "A raw projection can expose undersampled holes, with the reflected contact point anchored at the plane.",
+    "原投影允许出现欠采样孔洞，倒影接触点仍固定在平面上。",
+  ],
+  "sspr:1": [
+    "Read the projected reflection target, fill small gaps from valid nearby samples and composite only onto the reflective plane.",
+    "读取平面投影反射目标，用邻域有效样本修复小孔洞，只在反射平面上合成。",
+    "Small gaps shrink after resolve while nonreflective foreground geometry keeps its original color.",
+    "合成后小孔洞减少，前景非反射几何仍是原色。",
+  ],
+  "ssr:0": [
+    "Reflect the view ray about the reconstructed normal, march it in view space, project samples to UV and test intersection against scene depth.",
+    "将视线按还原法线反射，在视空间步进，每步投影到 UV 与场景深度求交。",
+    "Valid ray hits produce registered reflected colors; leaving the viewport fades the hit.",
+    "射线命中后反射色和命中点对齐，离开视口时贡献淡出。",
+  ],
+  "ssr:1": [
+    "Reconstruct neighboring view positions from depth and take the cross product of their derivatives; encode unit normals in RGB.",
+    "从深度重建邻近视空间位置，取位置差分的叉积，归一化后把法线编码成 RGB。",
+    "Flat facets have nearly uniform colors and adjacent normal directions differ across hard edges.",
+    "平面各处颜色近似一致，硬边两侧的法线颜色有区分。",
+  ],
+  "ssr:2": [
+    "Apply the ray-traced reflection only to eligible receiving surfaces, blending with base color using screen-edge confidence.",
+    "只在允许反射的接收面上采样光线追踪结果，按屏幕边缘置信度和基色混合。",
+    "The floor receives reflections while vertical blockers retain their base shading.",
+    "地板收到反射，竖直遮挡物保持原有着色。",
+  ],
+  "ripple:0": [
+    "Use distance from UV center to phase one expanding wavefront and attenuate both sides of the crest.",
+    "用 UV 中心距离推动单条向外扩张的波前，衰减波峰两侧的振幅。",
+    "A single center remains fixed while its crest grows outward.",
+    "单一波源保持固定，波峰沿半径扩展。",
+  ],
+  "ripple:1": [
+    "Tile a centered UV cell, evaluate radial distance and threshold it to repeat a circular mask.",
+    "平铺中心化 UV 单元，计算径向距离并按阈值生成重复的圆形遮罩。",
+    "Each tile contains one stationary filled circle of equal size.",
+    "每格含一个大小相同且位置固定的实心圆。",
+  ],
+  "ripple:2": [
+    "Create an expanding radial wave in each repeated UV cell and offset its phase using a stable hash of the cell ID.",
+    "在每个重复 UV 格内生成径向扩散波，用单元编号的稳定散列错开相位。",
+    "Adjacent cells show crests at different radii at the same instant.",
+    "同一时刻相邻单元的波峰半径不同。",
+  ],
+  "bands:0": [
+    "Map the half-Lambert term to discrete evenly spaced bands; clamp the brightest index to the last band.",
+    "将半兰伯特项量化为等距色阶，将最亮索引限制在最后一阶。",
+    "The chosen level count matches the number of possible diffuse values.",
+    "选择的阶数与可能出现的漫反射亮度级数相符。",
+  ],
+  "bands:1": [
+    "Visualize the stepped ramp on a curved test surface with a warm bright endpoint so adjacent levels can be read.",
+    "在曲面上以暖色亮端显示阶梯色带，使各档亮度容易区分。",
+    "The illuminated side splits into stable warm bands rather than a continuous gradient.",
+    "受光侧分出稳定的暖色色带，各级可辨。",
+  ],
+  "bands:2": [
+    "Map the diffuse term into a stepped shadow ramp. Threshold the specular response into a shaped highlight and combine the material's internal line mask with the lit output.",
+    "把漫反射映射为阶梯阴影，将镜面响应按阈值收成卡通高光，再用内线遮罩合成材质细节。",
+    "The highlight remains distinct from the diffuse bands, internal lines stay legible and adjusting the level count changes the number of shadow steps.",
+    "高光可与漫反射色带分辨，内线保持清楚，调节阶数会增减阴影分层。",
+  ],
+  "vat:0": [
+    "Decode XYZ pivot from vertex color. Index animation rows by frame and columns by rigid piece, rotate each resting vertex around its piece pivot and add the sampled translation.",
+    "由顶点 RGB 解码三轴枢轴，按帧寻址纹理行、按刚片寻址列；静止顶点绕片段枢轴旋转，再叠加采样位移。",
+    "Fragments separate but each retains its original edge lengths during the loop.",
+    "碎块可以散开，但循环中每个碎块内部的边长保持不变。",
+  ],
+  "vat:1": [
+    "Use a different texel column for every vertex, storing three displacement components per frame and interpolating adjacent rows.",
+    "每个顶点独占纹理列，每帧存三轴位移，读取相邻行后连续插值。",
+    "The mesh can flex within a patch, with no rigid-pivot snapping.",
+    "同一块表面内可以连续弯曲，顶点不会跳到刚片枢轴。",
+  ],
+  "vat:2": [
+    "Decode the piece pivot from packed UV attributes with the encoded sign and axis conventions, apply the stored rotation and then translate it into the animated pose.",
+    "从打包 UV 属性中按编码的符号和轴向还原每个刚片枢轴，先围绕该点使用存储旋转，再平移到动画姿态。",
+    "Pieces spin about their own centers without orbiting the scene origin.",
+    "每块碎片绕自身中心旋转，不会绕场景原点公转。",
+  ],
+  "vat:3": [
+    "Store three quaternion components and the index of the omitted largest component. Recover its magnitude with sqrt(max(0,1−dot(q,q))), reinsert it in the correct slot and rotate around each piece pivot.",
+    "存储四元数的三个分量和被省略的最大分量索引，以 sqrt(max(0,1−dot(q,q))) 还原其幅值后放回对应位置，再绕每个刚片的枢轴旋转。",
+    "Two meshes with the same animation data can share the texture and replay matching poses.",
+    "共用动画数据的两个网格能够共享纹理，并复现一致姿态。",
+  ],
+  "vat:4": [
+    "Implement the minimal rigid playback path with rest position, piece index, pivot and one frame texture; interpolate the two current rows.",
+    "只用静止位置、片索引、枢轴和逐帧纹理构建精简刚体播放路径，对当前两行插值。",
+    "Zero amplitude recovers the rest mesh exactly and frame wrap is continuous.",
+    "振幅为零时精确恢复静止网格，跨尾帧循环连续。",
+  ],
+  "blur:0": [
+    "Normalize a one-dimensional Gaussian kernel and apply horizontal then vertical filtering into separate render targets.",
+    "将一维高斯核权重归一化，依次经过水平与垂直两个独立渲染目标。",
+    "A point spreads evenly along both axes and a uniform image keeps the same brightness.",
+    "单点沿两轴均匀扩散，常量图像保持原亮度。",
+  ],
+  "blur:1": [
+    "Weight neighbors by spatial distance and color/depth similarity; renormalize surviving weights per pixel.",
+    "用空间距离与颜色或深度相似度共同给邻点加权，逐像素重新归一化。",
+    "Fine texture within a region softens while the silhouette against the background remains sharp.",
+    "同区域的细碎纹理被柔化，主体与背景交界仍锐利。",
+  ],
+  "graph:0": [
+    "Evaluate dot(worldNormal,viewDirection), clamp to [0,1] and raise it to an adjustable exponent. Use that result as the horizontal UV of a color ramp and sample at vertical UV 0.5.",
+    "将世界法线与视线的点积限制在 [0,1] 后按参数取幂。以结果为横向 UV，纵向固定 0.5 采样色带。",
+    "Front-facing and grazing pixels sample different parts of the ramp. Raising the exponent shifts the transition on the curved surface.",
+    "正面和掠射角取到不同色带位置，增大指数会在曲面上移动过渡带。",
+  ],
+  "graph:1": [
+    "Use one dot-normal-view response to blend two visibly distinct surface textures; expose the falloff exponent.",
+    "用法线与视线点积响应混合两种外观有区别的表面纹理，开放衰减指数。",
+    "The dominant texture shifts between front view and the silhouette without sliding across UVs.",
+    "正面到轮廓处主导纹理切换，纹理在 UV 上不漂移。",
+  ],
+  "pbr:0": [
+    "Evaluate diffuse energy and the GGX, Smith and Schlick terms explicitly; compare the result across metallic and dielectric settings.",
+    "显式计算漫反射能量、GGX 分布、Smith 遮蔽与 Schlick Fresnel，比较金属和电介质。",
+    "At high metalness the base color tints specular reflection and reduces diffuse response.",
+    "金属度增大时基色染入镜面反射，漫反射贡献降低。",
+  ],
+  "pbr:1": [
+    "Configure a reusable physically lit material with base color, roughness, metalness and image-based studio lighting.",
+    "构建可复用的物理受光材质，接入基色、粗糙度、金属度与展台环境光。",
+    "Broader reflections develop with higher roughness without changing the object's geometry.",
+    "提高粗糙度后反射变宽，主体几何不改变。",
+  ],
+  "paintcan:0": [
+    "Build an open paint can from concentric cylinders, metal lips and a liquid disk. Rotate centered disk UVs with time, tile a stripe/noise pattern, and use it to mix two pigment colors. Map the side label separately.",
+    "用同心圆柱、金属桶沿和液面圆盘搭建开口漆桶。随时间旋转中心化液面 UV，平铺条纹噪声以混合两种颜料，为桶身标签单独映射 UV。",
+    "The paint visibly swirls while the metal rim and printed label stay fixed.",
+    "液面颜色旋动，金属边沿和桶身标签稳定不转。",
+  ],
+  "workshop:0": [
+    "Make a plank bench, hammer, cans and a frame from boxes and cylinders. Assign rough timber and smoother metal, then light them using environment reflections and an adjustable warm local lamp.",
+    "用盒体与圆柱搭出木板台、锤子、漆桶和框架。分别设置粗糙木料与较光滑的金属，在环境反射上加入可调暖色局部灯。",
+    "Changing lamp intensity visibly shifts local highlights and shadows while all staged objects stay registered.",
+    "调节灯光强度会改变局部高光与暗面，布景物体保持固定。",
+  ],
+  "worley:0": [
+    "Generate a deterministic feature point in each 3D lattice cell. At each voxel search the 27 neighboring cells for the nearest two Euclidean distances F1 and F2. Display movable slices shaded by F1 and use F2−F1 to mark the cell boundaries.",
+    "给三维晶格每格生成确定性特征点。逐点搜索邻域 27 格，求最近与次近欧氏距离 F1、F2。用 F1 着色，以 F2−F1 标示边界，在展台面板显示可移动深度切片。",
+    "Cells expand, contract and exchange neighbors continuously as the slice moves; returning to the same depth gives the same pattern.",
+    "移动切片时单元连续扩张、收缩并更换邻居；回到同一深度时纹理一致。",
+  ],
+};
+
+export function variantInstructions(
+  row: { kernel: string; variant: number; kind: string },
+  recipe: { method: Text; summary: Text },
+  label: Text,
+) {
+  const details = variants[row.kernel + ":" + row.variant];
+  const method = { ...recipe.method };
+  const checks = { en: recipe.summary.en, zh: recipe.summary.zh };
+  if (details) {
+    method.en = details[0];
+    method.zh = details[1];
+    checks.en = details[2];
+    checks.zh = details[3];
+  }
+  if (row.kind === "compute") {
+    method.en +=
+      " Separate input generation, dispatch and result visualization. For WebGL2, use a texture pass or a deterministic typed-array implementation and visualize the resulting buffer.";
+    method.zh +=
+      " 将输入生成、并行计算和结果显示拆开。在 WebGL2 中可用纹理通道或确定性的类型化数组执行计算，把结果缓冲可视化。";
+  } else if (row.kind === "shadergraph") {
+    method.en +=
+      " Expose the graph inputs as uniforms and organize the calculation into named GLSL functions corresponding to the graph's operations.";
+    method.zh +=
+      " 将图输入公开为 uniform，按节点操作将计算拆为具名 GLSL 函数。";
+  }
+  checks.en +=
+    " Compare the minimum and maximum " + label.en.toLowerCase() + " settings.";
+  checks.zh += "分别检查「" + label.zh + "」的最低值与最高值。";
+  return { method, checks };
+}

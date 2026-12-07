@@ -1,3 +1,4 @@
+import { caseURL } from "./study-route";
 import { bindCardPreviews } from "./card-preview";
 import { siteHeader } from "../ui/navigation";
 import unityExamples from "../content/unity-term-examples.json";
@@ -8,12 +9,10 @@ import {
   entries,
   terms,
   categoryName,
-  categories,
   lang,
   t,
   esc,
   imageURL,
-  entryScore,
   termScore,
   ranked,
 } from "./data";
@@ -48,98 +47,19 @@ function render(body: string) {
   });
 }
 function card(item: Entry, index: number) {
-  return `<a class="effect-card" data-clip="${base}media/${item.slug}.mp4" href="${base}${item.slug}/">
+  return `<a class="effect-card" data-clip="${base}media/${item.slug}.mp4" href="${base}${item.slug}/?lang=${lang}">
     <div class="thumb"><img src="${imageURL(item.slug)}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async" width="720" height="405"></div>
     <div class="card-copy"><span class="card-meta">${esc(categoryName(item.category, lang))}</span>
     <div class="card-title"><h3>${esc(item.title[lang])}</h3><span aria-hidden="true">↗</span></div><p>${esc(item.summary[lang])}</p></div></a>`;
 }
 function termCard(term: Term) {
-  return `<a class="term-card" href="${base}terms/${esc(term.slug)}/">
+  return `<a class="term-card" href="${base}terms/${esc(term.slug)}/?lang=${lang}">
     <div class="term-card-head"><img class="term-sample" src="${imageURL(term.demos[0])}" width="64" height="64" loading="lazy" decoding="async" alt="">
     <div><h3>${esc(term.title[lang])}</h3><span class="term-alt" lang="${lang === "en" ? "zh" : "en"}">${esc(term.title[lang === "en" ? "zh" : "en"])}</span></div><span class="open-term" aria-hidden="true">↗</span></div>
     <p>${esc(term.summary[lang])}</p></a>`;
 }
 function searchBox(placeholder: string) {
   return `<label class="finder"><i aria-hidden="true"></i><input id="search" type="search" aria-keyshortcuts="/" autocomplete="off" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></label>`;
-}
-function library() {
-  const feature =
-    entries.find((e) => e.slug === "thin-film") ?? entries[0];
-  const featuredTerm = lang === "en" ? "Featured demo" : "精选演示";
-  document.title =
-    t("Game effects & tools", "游戏效果与开发工具") + " · GameDev-AI";
-  const foundCategories = Object.keys(categories).filter((c) =>
-    entries.some((e) => e.category === c),
-  );
-  const query = new URL(location.href).searchParams;
-  const category = query.get("category") || "";
-  let selected = foundCategories.includes(category) ? category : "";
-  render(`<section class="hero"><div class="hero-copy"><h1>${t("Game effects<br>and tools", "游戏材质、特效<br>与开发工具")}</h1>
-      <p>${t("Explore real-time effects, adjust their parameters, and take the prompt or source into your own game.", "打开实时演示，调整材质和特效，再把当前参数连同提示词或源码带回自己的游戏。")}</p>
-      <div class="hero-actions"><a class="jump" href="#catalog">${t("Browse effects", "浏览效果")} <span aria-hidden="true">↓</span></a>
-      <a class="hero-secondary" href="${base}terms/">${t("Visual glossary", "术语图鉴")} <span aria-hidden="true">→</span></a></div></div>
-      <a class="feature" data-clip="${base}media/${feature.slug}.mp4" href="${base}${feature.slug}/"><img src="${imageURL(feature.slug)}" alt="" fetchpriority="high" width="960" height="540">
-      <div class="feature-label"><span>${featuredTerm} · Three.js</span><strong>${esc(feature.title[lang])}</strong></div>
-      <span class="feature-open" aria-hidden="true">↗</span></a></section>
-      <section class="catalogue" id="catalog"><div class="section-head"><h2>${t("Effect library", "效果库")}</h2></div>
-      <div class="browse-tools"><div class="filters" id="filters" role="group" aria-label="${t("Effect category", "效果分类")}">
-        ${["", ...foundCategories].map((k) => `<button type="button" data-category="${k}" aria-pressed="${k === selected}">${k ? esc(categoryName(k, lang)) : t("All", "全部")} <span class="filter-count"></span></button>`).join("")}
-      </div>${searchBox(t("Search effects or describe a look", "搜索效果，或描述你想要的画面"))}</div>
-      <div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear filters", "清除筛选")}</button></div>
-      <div id="results" class="effect-grid"></div><div id="related"></div></section>`);
-  const field = document.querySelector<HTMLInputElement>("#search")!;
-  field.value = query.get("q") || "";
-  function draw() {
-    stopCardPreview();
-    const matches = ranked(entries, (entry) => entryScore(entry, field.value));
-    const items = selected ? matches.filter((entry) => entry.category === selected) : matches;
-    for (const tab of app.querySelectorAll<HTMLButtonElement>("[data-category]")) {
-      const key = tab.dataset.category;
-      tab.setAttribute("aria-pressed", String(key === selected));
-      tab.querySelector(".filter-count")!.textContent = String(
-        key ? matches.filter((entry) => entry.category === key).length : matches.length,
-      );
-    }
-    app.querySelector<HTMLButtonElement>("#clear-browse")!.hidden = !selected && !field.value.trim();
-    document.querySelector("#results")!.innerHTML = items.length
-      ? items.map(card).join("")
-      : `<p class="empty">${t("No matching effects. Try a different phrase or category.", "没有匹配的效果，试试其他描述或分类。")}</p>`;
-    const related = field.value.trim()
-      ? ranked(terms, (term) => termScore(term, field.value))
-      : [];
-    document.querySelector("#search-status")!.textContent =
-      field.value.trim()
-        ? t(
-            `${items.length} ${items.length === 1 ? "effect" : "effects"} · ${related.length} matching ${related.length === 1 ? "term" : "terms"}`,
-            `${items.length} 个效果 · ${related.length} 个相关术语`,
-          )
-        : selected
-          ? t(`${items.length} ${items.length === 1 ? "effect" : "effects"}`, `${items.length} 个效果`)
-          : "";
-    document.querySelector("#related")!.innerHTML = related.length
-      ? `<h2 class="related-title">${t("Matching terms", "相关术语")}</h2><div class="term-grid">${related.map(termCard).join("")}</div>`
-      : "";
-    const url = new URL(location.href);
-    if (selected) url.searchParams.set("category", selected);
-    else url.searchParams.delete("category");
-    if (field.value.trim()) url.searchParams.set("q", field.value.trim());
-    else url.searchParams.delete("q");
-    history.replaceState(null, "", url);
-  }
-  document.querySelectorAll<HTMLButtonElement>("[data-category]").forEach((b) =>
-    b.addEventListener("click", () => {
-      selected = b.dataset.category || "";
-      draw();
-    }),
-  );
-  app.querySelector<HTMLButtonElement>("#clear-browse")!.onclick = () => {
-    selected = "";
-    field.value = "";
-    draw();
-    field.focus();
-  };
-  field.addEventListener("input", draw);
-  draw();
 }
 function glossary() {
   document.title =
@@ -188,26 +108,11 @@ function termPage(term: Term) {
     (unityExamples as Record<string, { name: string; id: string }[]>)[
       term.slug
     ] ?? [];
-  const nativeLinks = originals.length
-    ? '<section class="source-study-links"><h2>' +
-      t("Original Unity studies", "原工程对应实验") +
-      "</h2><div>" +
-      originals
-        .map(
-          (s) =>
-            '<a href="' +
-            base +
-            "unity/?lang=" +
-            lang +
-            "&amp;case=" +
-            s.id +
-            '">' +
-            esc(s.name) +
-            " ↗</a>",
-        )
-        .join("") +
-      "</div></section>"
-    : "";
+  const studyLinks = originals.map(item => ({href:caseURL("unity",item.id,lang), label:item.name}));
+  const linksMarkup = (links: typeof studyLinks) => links.map(link =>
+    `<a href="${esc(link.href)}">${esc(link.label)} ↗</a>`).join("");
+  const nativeLinks = `<section class="source-study-links" id="related-studies" ${studyLinks.length ? "" : "hidden"}>
+    <h2>${t("Related effects","相关效果")}</h2><div>${linksMarkup(studyLinks)}</div></section>`;
   const demos = term.demos
     .map((slug) => entries.find((e) => e.slug === slug))
     .filter((e): e is Entry => Boolean(e));
@@ -215,12 +120,40 @@ function termPage(term: Term) {
     <div class="term-overview"><section class="term-heading"><h1>${esc(term.title[lang])}</h1><p lang="${lang === "en" ? "zh-CN" : "en"}" class="alternate">${esc(term.title[lang === "en" ? "zh" : "en"])}</p><p class="term-definition">${esc(term.summary[lang])}</p></section>
     <aside class="try-panel"><h2>${t("Try it", "动手验证")}</h2><p>${esc(term.tryIt[lang])}</p></aside></div>
     ${term.slug === "hit-stop" ? '<section class="hit-comparison" id="hit-comparison"></section>' : ""}<section class="term-demos"><h2>${t("Explore the effect", "打开演示")}</h2><div class="effect-grid">${demos.map(card).join("")}</div></section>${nativeLinks}`);
+  void import("../urp/catalog").then(({urpEntries}) => {
+    const matches = urpEntries.filter(entry => entry.kind === "scene" && entry.terms.includes(term.slug));
+    const distinct = new Set<string>();
+    for (const entry of matches) {
+      if (distinct.has(entry.kernel)) continue;
+      distinct.add(entry.kernel);
+      studyLinks.push({href:caseURL("urp",entry.id,lang),label:entry.title[lang]});
+      if (distinct.size === 6) break;
+    }
+    const container = document.getElementById("related-studies");
+    if (container && distinct.size) {
+      container.hidden = false;
+      container.querySelector("div")!.innerHTML = linksMarkup(studyLinks);
+    }
+  }).catch(() => {});
   if (term.slug === "hit-stop")
     import("./hit-stop").then(({ mountHitStop }) =>
       mountHitStop(document.querySelector("#hit-comparison")!),
     );
 }
-if (!route) library();
+if (!route) {
+  const {showGallery} = await import("./browse");
+  await showGallery(render, searchBox, termCard, stopCardPreview);
+} else if (route === "effects") {
+  const query = new URLSearchParams(location.search);
+  const {urpEntries} = await import("../urp/catalog");
+  const entry = urpEntries.find(item => item.id === query.get("case"));
+  if (entry) {
+    const {renderDetail} = await import("./detail");
+    await renderDetail(entry, render);
+  } else {
+    render(`<div class="text-intro"><h1>${t("Effect not found", "找不到这个效果")}</h1><a class="jump" href="${base}?lang=${lang}#catalog">${t("Browse effects", "返回效果馆")} →</a></div>`);
+  }
+}
 else if (route === "terms") glossary();
 else if (
   route.startsWith("terms/") &&

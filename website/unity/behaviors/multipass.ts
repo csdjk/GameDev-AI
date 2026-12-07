@@ -15,9 +15,6 @@ type Descriptor = {
   colors?: { name: string; value: number[] }[];
   textures?: { name: string; id: string; scale: number[]; offset: number[] }[];
 };
-function float(d: Descriptor, n: string, v: number) {
-  return d.floats?.find((p) => p.name === n)?.value ?? v;
-}
 function drawables(ctx: UnityBehaviorContext) {
   const meshes: THREE.Mesh[] = [];
   ctx.scene.traverse((o) => {
@@ -52,6 +49,8 @@ function sideRender(
       mesh.visible = false;
       hidden.push(mesh);
     }
+  const studio = scene.getObjectByName("Preview studio");
+  if (studio) studio.visible = false;
   try {
     renderer.autoClear = false;
     scene.background = null;
@@ -67,6 +66,7 @@ function sideRender(
     scene.overrideMaterial = oldOverride;
     scene.background = oldBackground;
     camera.layers.mask = oldLayers;
+    if (studio) studio.visible = true;
     for (const mesh of hidden) mesh.visible = true;
   }
 }
@@ -79,75 +79,49 @@ function glass(
 ): UnityBehavior | null {
   const pane = drawables(ctx).filter((m) => namedMaterial(m, glassPath));
   if (!pane.length) return null;
-  const original = namedMaterial(pane[0], glassPath)!,
-    d = original.userData.unity as Descriptor;
-  const normal = d.textures?.find((t) => t.name === "_BumpMap"),
-    tint = d.textures?.find((t) => t.name === "_MainTex");
-  const normalMap = normal && ctx.textures?.get(normal.id),
-    tintMap = tint && ctx.textures?.get(tint.id);
-  if (!normalMap || !tintMap) return null;
-  const passes = new CameraPasses(ctx, false, true),
-    a = passes.buffer(2),
-    b = passes.buffer(2);
+  const materials = [...new Set(pane.map(m => namedMaterial(m, glassPath)))].filter(
+    (m): m is THREE.ShaderMaterial => m instanceof THREE.ShaderMaterial && !!m.uniforms._GrabBlurTexture,
+  );
+  if (!materials.length) return null;
+  const passes = new CameraPasses(ctx, false),
+    a = passes.buffer(2), b = passes.buffer(2);
   const copy = passes.pass("return sampleInput(uv);");
   const blur = passes.pass(`vec2 d=direction/viewport;
     return .40*sampleInput(uv)+.15*(sampleInput(uv+d)+sampleInput(uv-d))+
     .10*(sampleInput(uv+d*2.)+sampleInput(uv-d*2.))+.05*(sampleInput(uv+d*3.)+sampleInput(uv-d*3.));`);
-  const st = (t: { scale: number[]; offset: number[] }) =>
-    new THREE.Vector4(
-      ...([...t.scale, ...t.offset] as [number, number, number, number]),
-    );
-  const replacement = new THREE.ShaderMaterial({
-    uniforms: {
-      grab: { value: a.texture },
-      bump: { value: normalMap },
-      tint: { value: tintMap },
-      dimensions: { value: passes.dimensions },
-      normalST: { value: st(normal!) },
-      tintST: { value: st(tint!) },
-      strength: { value: float(d, "_BumpAmt", 10) },
-      mixTint: { value: float(d, "_TintAmt", 0.1) },
-    },
-    vertexShader: `varying vec2 st;varying vec4 clipPos;void main(){st=uv;clipPos=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=clipPos;}`,
-    fragmentShader: `uniform sampler2D grab,bump,tint;uniform vec4 normalST,tintST;uniform vec2 dimensions;uniform float strength,mixTint;varying vec2 st;varying vec4 clipPos;
-      void main(){vec2 n=texture2D(bump,st*normalST.xy+normalST.zw).rg*2.-1.;
-      vec2 uv=clipPos.xy/clipPos.w*.5+.5+n*strength*2./dimensions*(clipPos.z/clipPos.w);
-      vec3 c=mix(texture2D(grab,uv).rgb,texture2D(tint,st*tintST.xy+tintST.zw).rgb,mixTint);
-      gl_FragColor=vec4(c,1.);
-      }`,
-    side: original.side,
-  });
-  const originals = pane.map((mesh) => mesh.material);
-  for (const mesh of pane)
-    mesh.material = Array.isArray(mesh.material)
-      ? mesh.material.map((m) => (m === original ? replacement : m))
-      : replacement;
-  return {
-    implemented: [entry.script, glassPath],
-    resize() {
-      passes.resize();
-    },
-    render() {
-      replacement.visible = false;
-      let target: THREE.WebGLRenderTarget | null;
-      try {
-        target = passes.capture();
-      } finally {
-        replacement.visible = true;
-      }
+  const oldHook=ctx.scene.onBeforeRender, saved=materials.map(m=>m.uniforms._GrabBlurTexture.value);
+  let capturing=false;
+  ctx.scene.onBeforeRender=function(...args){
+    oldHook.apply(this,args);
+    if(capturing||args[2]!==ctx.camera)return;
+    const destination=ctx.renderer.getRenderTarget();
+    const visible=materials.map(m=>m.visible);
+    capturing=true;
+    try{
+      for(const m of materials)m.visible=false;
+      passes.capture();
       passes.draw(copy, passes.original, a);
-      for (const step of [2, 4]) {
-        passes.uniforms.direction.value.set(step, 0);
-        passes.draw(blur, a, b);
-        passes.uniforms.direction.value.set(0, step);
-        passes.draw(blur, b, a);
+      for(const step of [2,4]){
+        passes.uniforms.direction.value.set(step,0);
+        passes.draw(blur,a,b);
+        passes.uniforms.direction.value.set(0,step);
+        passes.draw(blur,b,a);
       }
-      ctx.renderer.setRenderTarget(target);
-      ctx.renderer.render(ctx.scene, ctx.camera);
-    },
-    dispose() {
-      pane.forEach((m, i) => (m.material = originals[i]));
-      replacement.dispose();
+      for(const m of materials){
+        m.uniforms._GrabBlurTexture.value=a.texture;
+        m.uniforms._GrabBlurTexture_TexelSize.value=[1/a.width,1/a.height,a.width,a.height];
+      }
+    }finally{
+      materials.forEach((m,i)=>m.visible=visible[i]);
+      ctx.renderer.setRenderTarget(destination);capturing=false;
+    }
+  };
+  return {
+    implemented:[entry.script,glassPath],
+    resize(){passes.resize();},
+    dispose(){
+      ctx.scene.onBeforeRender=oldHook;
+      materials.forEach((m,i)=>m.uniforms._GrabBlurTexture.value=saved[i]);
       passes.dispose();
     },
   };
@@ -289,6 +263,7 @@ export function installCommand(
         subject.add(manual);
       }
     }
+    for (const mesh of subject) mesh.userData.commandSubject = true;
     if (!blur || !subject.size) return null;
     const background = installScreen(ctx, "GaussBlur", blur);
     if (!background?.render) return null;

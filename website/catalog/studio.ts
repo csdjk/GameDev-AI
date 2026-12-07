@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { createStudioPipeline } from "./studio-post";
 
@@ -21,6 +22,7 @@ vec3 backdropLight(vec3 ray) {
 
 function makeFloor(reflect: boolean, benchmark: boolean, ink: boolean) {
   const scale = { value: 2 };
+  const origin = { value: new T.Vector2() };
   const geometry = new T.PlaneGeometry(320, 320);
   const floorMaterial = new T.MeshStandardMaterial({
     roughness: 0.9,
@@ -59,6 +61,7 @@ function makeFloor(reflect: boolean, benchmark: boolean, ink: boolean) {
 
   floorMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.stageScale = scale;
+    shader.uniforms.stageOrigin = origin;
     shader.uniforms.keyExposure = { value: ink ? 1.36 : 1 };
     if (reflector) {
       const mirrorUniforms = (reflector.material as T.ShaderMaterial).uniforms;
@@ -81,7 +84,7 @@ function makeFloor(reflect: boolean, benchmark: boolean, ink: boolean) {
       (reflector
         ? "uniform sampler2D mirrorMap; varying vec4 mirrorCoord;\n"
         : "") +
-      "uniform float stageScale, keyExposure; varying vec3 stagePoint;\n" +
+      "uniform float stageScale, keyExposure; uniform vec2 stageOrigin; varying vec3 stagePoint;\n" +
       /* glsl */ `
 // Box-filter the parity of filled world-space squares over the pixel footprint.
 float tileCoverage(vec2 uv) {
@@ -98,7 +101,7 @@ float tileCoverage(vec2 uv) {
           "#include <color_fragment>",
           /* glsl */ `
         #include <color_fragment>
-        vec2 p = stagePoint.xz / stageScale;
+        vec2 p = (stagePoint.xz - stageOrigin) / stageScale;
         vec2 pool = p - vec2(-.48, -.31);
         vec2 along = vec2(dot(pool, vec2(.853, .522)), dot(pool, vec2(-.522,.853)));
         float wash = exp(-dot(along*vec2(.42,.73), along*vec2(.42,.73)));
@@ -146,6 +149,7 @@ float tileCoverage(vec2 uv) {
   return {
     floor,
     scale,
+    origin,
     dispose() {
       reflector?.dispose();
       geometry.dispose();
@@ -258,6 +262,21 @@ function makeCutoutDepth(source: T.ShaderMaterial) {
   return material;
 }
 
+export function createStudioCamera() {
+  return new T.PerspectiveCamera(38, 1, 0.05, 180);
+}
+export function configureStudioOrbit(orbit: OrbitControls, min: number, max: number) {
+  orbit.enablePan = false;
+  orbit.enableDamping = true;
+  orbit.dampingFactor = .11;
+  orbit.rotateSpeed = .82;
+  orbit.zoomSpeed = 1;
+  orbit.minDistance = min;
+  orbit.maxDistance = max;
+  orbit.minPolarAngle = Math.PI * .025;
+  orbit.maxPolarAngle = Math.PI * .477;
+  orbit.touches.TWO = T.TOUCH.DOLLY_ROTATE;
+}
 export function createStudio(
   renderer: T.WebGLRenderer,
   scene: T.Scene,
@@ -322,15 +341,15 @@ export function createStudio(
     { cast: boolean; receive: boolean; depth: T.Mesh["customDepthMaterial"] }
   >();
   const depthMaterials: T.Material[] = [];
-  function attachSubject(objects?: T.Object3D[]) {
+  function attachSubject(objects?: T.Object3D[], framing?: T.Box3) {
     const items =
       objects ??
       scene.children.filter(
         (item) => item !== root && !(item as T.Light).isLight,
       );
     scene.updateMatrixWorld(true);
-    const bounds = new T.Box3();
-    for (const object of items) bounds.expandByObject(object);
+    const bounds = framing?.clone() ?? new T.Box3();
+    if (!framing) for (const object of items) bounds.expandByObject(object);
     if (bounds.isEmpty()) return;
     const size = bounds.getSize(new T.Vector3());
     const span = Math.max(size.x, size.z);
@@ -350,14 +369,29 @@ export function createStudio(
             1.6,
             Math.min(12, span * 0.94 + 0.7, Math.max(size.y, span) * 1.85),
           );
+    // Imported examples can use centimetres, large terrains or an off-origin pivot.
+    // Move and size the studio around them; authored physics and shader coordinates stay intact.
+    let shadowExtent = coverage;
+    if (framing) {
+      const pivot = bounds.getCenter(new T.Vector3());
+      const unit = Math.max(.05, Math.max(size.x, size.z, size.y) * .5);
+      root.position.set(pivot.x, bounds.min.y, pivot.z);
+      root.scale.setScalar(unit);
+      floor.position.y = -.018;
+      y = bounds.min.y - .018 * unit;
+      surface.origin.value.set(pivot.x, pivot.z);
+      surface.scale.value = unit * 2;
+      shadowExtent = unit * 2.2;
+      root.updateMatrixWorld(true);
+    }
     key.shadow.radius = hdr
       ? T.MathUtils.clamp((22 * scale) / coverage, 13, 29)
       : 4;
     const shadowCam = key.shadow.camera;
-    shadowCam.left = shadowCam.bottom = -coverage;
-    shadowCam.right = shadowCam.top = coverage;
-    shadowCam.near = 0.1;
-    shadowCam.far = 32;
+    shadowCam.left = shadowCam.bottom = -shadowExtent;
+    shadowCam.right = shadowCam.top = shadowExtent;
+    shadowCam.near = .1 * root.scale.x;
+    shadowCam.far = 32 * root.scale.x;
     shadowCam.updateProjectionMatrix();
     for (const object of items)
       object.traverse((node) => {
@@ -399,6 +433,7 @@ export function createStudio(
       return y;
     },
     attachSubject,
+    setPostEffect: pipeline.setPostEffect,
     resize(
       width: number,
       height: number,

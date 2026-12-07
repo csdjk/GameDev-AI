@@ -1,4 +1,5 @@
 import * as T from "three";
+import { sampleTexture } from "./program-stage";
 import type { SceneResources } from "./viewer";
 
 // The two UI studies use Screen Space Overlay canvases with anchored Image components.
@@ -20,8 +21,12 @@ export function installCanvas(data: SceneResources, renderer: T.WebGLRenderer) {
     const key =
       typeof saved === "string" ? saved : (saved as { id?: string })?.id;
     let material = key ? data.materials.get(key) : undefined;
-    const tex = data.textures.get(sprite.spriteTexture);
-    if (!tex) continue;
+    let tex = data.textures.get(sprite.spriteTexture);
+    if (!tex) {
+      tex = sampleTexture("_MainTex", "UI");
+      const generated = tex;
+      cleanup.push(() => generated.dispose());
+    }
     if (material instanceof T.ShaderMaterial && material.uniforms._MainTex) {
       const map = tex.clone();
       map.colorSpace = T.NoColorSpace;

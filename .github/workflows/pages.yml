@@ -25,7 +25,9 @@ jobs:
       - run: npm ci
       - run: node tools/check-catalog.mjs
       - run: node tools/check-unity.mjs
+      - run: node tools/check-effect-gallery.mjs
       - run: npm run build
+      - run: node tools/check-effect-briefs.mjs --archives
       - uses: actions/upload-pages-artifact@v5
         with:
           name: github-pages-${{ github.run_attempt }}

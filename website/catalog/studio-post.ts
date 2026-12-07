@@ -119,6 +119,8 @@ const resolveFragment = /* glsl */ `
   }
 `;
 
+export type StudioPostEffect = (color: T.Texture, depth: T.DepthTexture, width: number, height: number) => T.Texture;
+
 export function createStudioPipeline(
   renderer: T.WebGLRenderer,
   scene: T.Scene,
@@ -129,11 +131,15 @@ export function createStudioPipeline(
   const mobile =
     typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
   const type = hdr ? T.HalfFloatType : T.UnsignedByteType;
-  const depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType);
+  const stencil = !!renderer.getContext().getContextAttributes()?.stencil;
+  const depthTexture = stencil
+    ? new T.DepthTexture(1, 1, T.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, T.DepthStencilFormat)
+    : new T.DepthTexture(1, 1, T.UnsignedIntType);
   const beauty = new T.WebGLRenderTarget(1, 1, {
     type,
     depthTexture,
     depthBuffer: true,
+    stencilBuffer: stencil,
   });
   const bright = new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
   const blurred = new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
@@ -199,7 +205,9 @@ export function createStudioPipeline(
     renderer.render(screen, quadCam);
   }
   const scaled = new T.Vector2(1, 1);
+  let postEffect: StudioPostEffect | undefined;
   return {
+    setPostEffect(effect?: StudioPostEffect) { postEffect = effect; },
     setScale(s: number) {
       resolve.uniforms.aoRadius.value = T.MathUtils.clamp(s * 0.15, 0.16, 0.48);
     },
@@ -233,6 +241,8 @@ export function createStudioPipeline(
         triangles = stats.triangles,
         points = stats.points,
         lines = stats.lines;
+      const color = postEffect?.(beauty.texture, depthTexture, beauty.width, beauty.height) ?? beauty.texture;
+      resolve.uniforms.source.value = highPass.uniforms.source.value = color;
       if (!benchmark) {
         pass(highPass, bright);
         pass(blurPass, blurred);

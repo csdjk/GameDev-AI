@@ -15,6 +15,9 @@ import {
 import { showCopyFeedback } from "../ui/feedback";
 import type { Entry, Values, Control } from "./data";
 import type * as Three from "three";
+import type { UrpEntry } from "../urp/catalog";
+import { galleryReturnURL } from "./study-route";
+import type { StudioPostEffect } from "./studio-post";
 type Context = {
   THREE: typeof Three;
   scene: Three.Scene;
@@ -23,6 +26,7 @@ type Context = {
   canvas: HTMLCanvasElement;
   container: HTMLDivElement;
   cameraManagedByHost: boolean;
+  setPostEffect(effect?: StudioPostEffect): void;
   lang: "zh" | "en";
 };
 type Demo = {
@@ -55,8 +59,8 @@ export async function renderDetail(
 ) {
   document.title = entry.title[lang] + " · GameDev-AI";
   let values = readValues(entry);
-  const interactive =
-    entry.category === "game-feel" || entry.category === "tool";
+  const urp = "sourcePath" in entry && "kernel" in entry ? entry as UrpEntry : undefined;
+  const interactive = !urp && (entry.category === "game-feel" || entry.category === "tool");
   const orbitHint = t(
     "Drag to orbit · Scroll or pinch to zoom",
     "拖动旋转 · 滚轮或双指缩放",
@@ -67,9 +71,11 @@ export async function renderDetail(
     (term) =>
       entry.terms.includes(term.slug) || term.demos.includes(entry.slug),
   );
-  const preview = imageURL(entry.slug),
-    original = repo + "/tree/main/skills/" + entry.slug;
-  render(`<a class="back" href="${base}#catalog">← ${t("Effect library", "效果库")}</a>
+  const preview = urp ? base + "effect-covers/urp/" + urp.id + ".webp" : imageURL(entry.slug);
+  const original = urp
+    ? "https://github.com/csdjk/LearnURP/blob/" + (await import("../urp/catalog")).urpRevision + "/" + urp.sourcePath.split("/").map(encodeURIComponent).join("/")
+    : repo + "/tree/main/skills/" + entry.slug;
+  render(`<a class="back" href="${urp ? esc(galleryReturnURL()) : base + "#catalog"}">← ${t("Effect library", "效果馆")}</a>
     <section class="detail-head"><div class="detail-title"><h1>${esc(entry.title[lang])}</h1><span class="kind">${esc(categoryName(entry.category, lang))}</span></div><p>${esc(entry.summary[lang])}</p></section>
     <section class="workbench" aria-label="${t("Interactive preview", "交互预览")}"><div class="preview-main"><div id="preview-stage" class="preview-stage">
       <img id="poster" class="stage-poster" src="${preview}" alt="${esc(entry.title[lang])}">
@@ -88,16 +94,16 @@ export async function renderDetail(
       <section class="inspector-pane" id="panel-resources" role="tabpanel" aria-labelledby="tab-resources" hidden>
         <p class="prompt-note">${t("The prompt includes your current preview settings.", "提示词会包含当前预览参数。")}</p>
         <details id="prompt-details"><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details>
-        <div class="resource-files"><a class="package-download" href="${base}${entry.slug}.zip" download>${t("Download skill ZIP", "下载 Skill 压缩包")} <span aria-hidden="true">↓</span></a>
+        <div class="resource-files">${urp ? `<a href="${original}">${t("Source file", "效果源码")} ↗</a>` : `<a class="package-download" href="${base}${entry.slug}.zip" download>${t("Download skill ZIP", "下载 Skill 压缩包")} <span aria-hidden="true">↓</span></a>
         <a href="${original}">${t("Skill source", "Skill 源码")} <span aria-hidden="true">↗</span></a>
-        <a class="clip-link" href="${base}media/${entry.slug}.mp4">${t("Watch preview clip", "观看演示短片")} <span aria-hidden="true">↗</span></a></div></section>
+        <a class="clip-link" href="${base}media/${entry.slug}.mp4">${t("Watch preview clip", "观看演示短片")} <span aria-hidden="true">↗</span></a>`}</div></section>
       <div class="inspector-foot"><button id="copy-prompt" type="button" class="solid">${t("Copy prompt", "复制提示词")}</button>
       <button class="share" id="share" type="button">${t("Copy preview link", "复制预览链接")}</button>
       <span id="copy-status" class="gd-copy-announcement" role="status"></span>
       <input hidden readonly id="manual-url" aria-label="${t("Preview URL", "预览地址")}"></div></aside></section>
     <dialog id="expanded-preview" aria-label="${esc(entry.title[lang])}"></dialog>
     ${related.length ? `<section class="term-links"><h2>${t("Related terms", "关联术语")}</h2><div>${related.map((term) => `<a href="${base}terms/${term.slug}/">${esc(term.title[lang])} <span aria-hidden="true">↗</span></a>`).join("")}</div></section>` : ""}
-    ${entry.sourcePaths?.length ? `<details class="sources"><summary>${t("Unity reference files", "Unity 原工程参考")}</summary><ul>${entry.sourcePaths.map((path) => `<li><a href="${sourceRepo}${path.split("/").map(encodeURIComponent).join("/")}">${esc(path)} ↗</a></li>`).join("")}</ul></details>` : ""}`);
+    ${!urp && entry.sourcePaths?.length ? `<details class="sources"><summary>${t("Unity reference files", "Unity 原工程参考")}</summary><ul>${entry.sourcePaths.map((path) => `<li><a href="${sourceRepo}${path.split("/").map(encodeURIComponent).join("/")}">${esc(path)} ↗</a></li>`).join("")}</ul></details>` : ""}`);
   const $ = <E extends HTMLElement = HTMLElement>(selector: string) =>
     document.querySelector<E>(selector)!;
   const compactInspector = window.matchMedia("(max-width: 780px)");
@@ -306,7 +312,9 @@ export async function renderDetail(
     overlay.hidden = true;
     poster.hidden = false;
     message.hidden = false;
-    message.textContent = t(
+    message.textContent = urp
+      ? t("Interactive preview unavailable. Explore the effect parameters and copy its prompt.", "当前设备无法启动交互预览，仍可调整参数并复制提示词。")
+      : t(
       "Interactive preview unavailable. Open Prompt & files to watch the clip.",
       "当前设备无法启动交互预览，可在「提示词与文件」中观看短片。",
     );
@@ -317,9 +325,14 @@ export async function renderDetail(
       button.disabled = true;
   }
   try {
-    const importer = modules["../../skills/" + entry.slug + "/src/index.ts"];
+    const importer: (() => Promise<Module>) | undefined = urp
+      ? async () => {
+          const { createUrpEffect } = await import("../urp/effects");
+          return { createDemo: (ctx) => createUrpEffect(ctx, urp) };
+        }
+      : modules["../../skills/" + entry.slug + "/src/index.ts"];
     if (!importer) throw Error("Demo module unavailable");
-    const [THREE, orbitModule, { createStudio }, demo] = await Promise.all([
+    const [THREE, orbitModule, { createStudio, createStudioCamera, configureStudioOrbit }, demo] = await Promise.all([
       import("three"),
       import("three/addons/controls/OrbitControls.js"),
       import("./studio"),
@@ -337,7 +350,7 @@ export async function renderDetail(
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(38, 1, 0.05, 180);
+    camera = createStudioCamera();
     const cam = camera;
     const studio = createStudio(renderer, scene, cam, entry.slug);
     dispose = () => {
@@ -345,16 +358,8 @@ export async function renderDetail(
       renderer.dispose();
     };
     const orbit = new orbitModule.OrbitControls(cam, canvas);
-    orbit.enablePan = false;
+    configureStudioOrbit(orbit, entry.category === "game-feel" ? .8 : 1.4, 18);
     orbit.enableDamping = !capture;
-    orbit.dampingFactor = 0.11;
-    orbit.rotateSpeed = 0.82;
-    orbit.zoomSpeed = 1.0;
-    orbit.minDistance = entry.category === "game-feel" ? 0.8 : 1.4;
-    orbit.maxDistance = 18;
-    orbit.minPolarAngle = Math.PI * 0.025;
-    orbit.maxPolarAngle = Math.PI * 0.477;
-    orbit.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
     focus = orbit.target;
     const homeTarget = new THREE.Vector3(0, interactive ? -0.04 : 0, 0);
     const homeOffset = new THREE.Vector3();
@@ -465,6 +470,7 @@ export async function renderDetail(
       container: overlay,
       lang,
       cameraManagedByHost: true,
+      setPostEffect: studio.setPostEffect,
     });
     instance.set({ ...values });
     instance.update(time, 0);

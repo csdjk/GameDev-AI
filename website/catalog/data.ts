@@ -1,3 +1,4 @@
+import { makeRecipePrompt, renderPromptTemplate } from "./effect-brief";
 import { localLanguage, type Language } from "../language";
 export type { Language } from "../language";
 export type Text = Record<Language, string>;
@@ -22,6 +23,8 @@ export type Entry = {
   terms: string[];
   controls: Control[];
   sourcePaths: string[];
+  method?: Text;
+  checks?: Text;
 };
 export type Term = {
   slug: string;
@@ -82,6 +85,10 @@ export const entries: Entry[] = [
 export const terms = Object.values(glossary).flat() || [];
 export const categories: Record<string, Text> = {
   material: { en: "Materials", zh: "材质" },
+  lighting: { en: "Lighting", zh: "光照" },
+  "post-process": { en: "Post effects", zh: "后处理" },
+  simulation: { en: "Simulation", zh: "模拟" },
+  rendering: { en: "Rendering", zh: "渲染技术" },
   vfx: { en: "VFX", zh: "特效" },
   "game-feel": { en: "Game feel", zh: "游戏手感" },
   performance: { en: "Performance", zh: "性能" },
@@ -122,7 +129,7 @@ const queryStopwords = new Set(
     " ",
   ),
 );
-function score(item: Entry | Term, query: string) {
+export function score(item: Pick<Term, "slug" | "title" | "aliases" | "summary">, query: string) {
   const needle = normalized(query);
   if (!needle) return 1;
   const names = [
@@ -231,9 +238,10 @@ export function readValues(entry: Entry): Values {
   );
 }
 export function makePrompt(entry: Entry, values: Values) {
-  return getPrompt(entry.slug, lang).replace(
-    /\{\{\s*([\w-]+)\s*\}\}/g,
-    (_, key: string) => String(values[key] ?? ""),
-  );
+  if (entry.method && entry.checks) {
+    return makeRecipePrompt({ ...entry, method: entry.method, checks: entry.checks }, values, lang);
+  }
+  const defaults = Object.fromEntries(entry.controls.map(control => [control.key, control.default]));
+  return renderPromptTemplate(getPrompt(entry.slug, lang), { ...defaults, ...values });
 }
 export { copyText } from "../clipboard";

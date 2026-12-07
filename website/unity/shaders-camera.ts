@@ -2,7 +2,7 @@ import * as T from "three";
 
 /** Unity's screen-coordinate sky shaders execute once per rendered sky. Their output
  * is independent of camera orientation. Reuse a frozen frame and cap ray-march cost. */
-export function screenSky(scene: T.Scene, material: T.ShaderMaterial) {
+export function screenSky(scene: T.Scene, material: T.ShaderMaterial, aspect?: number) {
   const stage = new T.Scene(),
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 5);
   cam.position.z = 1;
@@ -40,9 +40,14 @@ export function screenSky(scene: T.Scene, material: T.ShaderMaterial) {
     size = new T.Vector2();
   let last = -1;
   return {
+    texture: target.texture,
     update(_camera: T.Camera, renderer?: T.WebGLRenderer) {
       if (!renderer) return;
       renderer.getDrawingBufferSize(size);
+      if (aspect) {
+        size.x = Math.min(size.x, size.y * aspect);
+        size.y = size.x / aspect;
+      }
       const scale = Math.min(
         1,
         640 / Math.max(1, size.x),
@@ -55,7 +60,7 @@ export function screenSky(scene: T.Scene, material: T.ShaderMaterial) {
         w === target.width &&
         h === target.height &&
         last >= 0 &&
-        t >= last &&
+        t > last &&
         t - last < 1 / 30
       )
         return;

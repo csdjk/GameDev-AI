@@ -1,0 +1,269 @@
+import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import type { Values } from "../catalog/data";
+import type { StudioPostEffect } from "../catalog/studio-post";
+import type { UrpEntry } from "./catalog";
+import { distanceTexture, surfaceMaterial, type Controls } from "./surfaces";
+import {
+  cloud,
+  foliage,
+  fur,
+  lightning,
+  mirror,
+  rain,
+  texturedAnimation,
+} from "./geometry";
+import {
+  calibration,
+  flame,
+  heightfield,
+  outlined,
+  probes,
+  transparency,
+  textureBake,
+} from "./special";
+import { installPost, isPost } from "./post";
+import { paintCan, workshop, worleySlice } from "./bundled";
+
+type Context = {
+  renderer: T.WebGLRenderer;
+  scene: T.Scene;
+  camera: T.PerspectiveCamera;
+  setPostEffect: (effect?: StudioPostEffect) => void;
+};
+const ball = () => new T.SphereGeometry(0.78, 64, 40);
+const standard = (color: number, r = 0.45, m = 0.1) =>
+  new T.MeshStandardMaterial({ color, roughness: r, metalness: m });
+function subjects(host: T.Group, shafts = false) {
+  const a = new T.Mesh(new T.SphereGeometry(0.53, 44, 30), standard(0x38809d));
+  a.position.set(-0.48, -0.09, 0.16);
+  const b = new T.Mesh(
+    new RoundedBoxGeometry(0.71, 0.93, 0.61, 4, 0.07),
+    standard(0xca7144, 0.32, 0.12),
+  );
+  b.position.set(0.43, -0.16, -0.16);
+  b.rotation.y = 0.32;
+  const ring = new T.Mesh(
+    new T.TorusGeometry(0.48, 0.085, 14, 60),
+    standard(0xdec667, 0.28, 0.5),
+  );
+  ring.position.set(0.18, 0.13, -0.34);
+  ring.rotation.y = -0.38;
+  host.add(a, b, ring);
+  if (shafts) {
+    const sun = new T.Mesh(
+      new T.SphereGeometry(0.19, 24, 16),
+      new T.MeshBasicMaterial({ color: new T.Color(9, 6.8, 3.5) }),
+    );
+    sun.position.set(-0.7, 0.72, -0.4);
+    host.add(sun);
+    for (let i = 0; i < 4; i++) {
+      let slat = new T.Mesh(
+        new T.BoxGeometry(0.045, 0.74, 0.035),
+        standard(0x282e37),
+      );
+      slat.position.set(-0.92 + i * 0.16, 0.63, -0.12);
+      host.add(slat);
+    }
+  }
+  return b;
+}
+export function createUrpEffect(ctx: Context, item: UrpEntry) {
+  const root = new T.Group();
+  root.name = item.title.en;
+  ctx.scene.add(root);
+  const uniforms: Controls = {
+    amount: { value: 0.7 },
+    clock: { value: 0 },
+    dataMap: { value: null },
+  };
+  const tickers: Array<() => void> = [],
+    cleanups: Array<() => void> = [];
+  let post: ReturnType<typeof installPost> | undefined,
+    speed = 1;
+  const kernel = item.kernel;
+  if (isPost(kernel)) {
+    const sample = subjects(root, kernel === "shafts");
+    if (kernel === "coords" && item.variant === 0) {
+      sample.rotation.y = 0.72;
+      sample.updateMatrixWorld(true);
+    }
+    if (kernel === "taa") {
+      const grid = new T.Mesh(
+        new T.TorusKnotGeometry(0.46, 0.014, 230, 5),
+        standard(0xffffff),
+      );
+      grid.position.set(0.04, 0.33, 0.29);
+      root.add(grid);
+    }
+    post = installPost(
+      ctx.renderer,
+      ctx.camera,
+      item,
+      uniforms,
+      sample,
+      ctx.setPostEffect,
+    );
+    tickers.push(post.tick);
+    cleanups.push(post.dispose);
+  } else if (kernel === "skin" || kernel === "vat") {
+    const sample = texturedAnimation(item, uniforms);
+    root.add(sample.object);
+    cleanups.push(sample.dispose);
+  } else if (kernel === "grass" || kernel === "tree")
+    root.add(foliage(item, uniforms));
+  else if (kernel === "fur") root.add(fur(item, uniforms));
+  else if (kernel === "volume" || kernel === "cloudshell") {
+    root.add(cloud(item, uniforms));
+    if (uniforms.dataMap.value)
+      cleanups.push(() => uniforms.dataMap.value?.dispose());
+  } else if (kernel === "lightning") {
+    const sample = lightning(item, uniforms);
+    root.add(sample.object);
+    tickers.push(sample.tick);
+  } else if (kernel === "rain") root.add(rain(uniforms));
+  else if (kernel === "bake") {
+    const sample = textureBake(ctx.renderer, uniforms);
+    root.add(sample.object);
+    tickers.push(sample.tick);
+    cleanups.push(sample.dispose);
+  } else if (kernel === "paintcan") root.add(paintCan(uniforms));
+  else if (kernel === "workshop") {
+    const sample = workshop(uniforms);
+    root.add(sample.object);
+    tickers.push(sample.tick);
+  } else if (kernel === "worley") root.add(worleySlice(uniforms));
+  else if (kernel === "oit") root.add(transparency(item, uniforms));
+  else if (kernel === "probe") root.add(probes(item, uniforms));
+  else if (kernel === "fire") root.add(flame(uniforms));
+  else if (kernel === "outline") root.add(outlined(item, uniforms));
+  else if (kernel === "height") root.add(heightfield(uniforms));
+  else if (kernel === "calibrator") {
+    let s = calibration(uniforms);
+    root.add(s.object);
+    tickers.push(s.tick);
+  } else if (kernel === "planar") {
+    subjects(root);
+    const patch = mirror(uniforms);
+    root.add(patch);
+    const color = (patch.material as T.ShaderMaterial).uniforms.color
+      .value as T.Color;
+    tickers.push(() => color.setScalar(0.25 + 0.68 * uniforms.amount.value));
+    cleanups.push(() => patch.getRenderTarget().dispose());
+  } else if (
+    kernel === "pbr" ||
+    kernel === "cubeblur" ||
+    kernel === "lookdev"
+  ) {
+    const samples: T.MeshStandardMaterial[] = [];
+    const count = kernel === "lookdev" ? 5 : 3;
+    for (let i = 0; i < count; i++) {
+      const r = count === 5 ? 0.24 : 0.4,
+        m = standard([0xd49c5b, 0x6297bc, 0xddcfb1, 0xaa816c, 0xa7bbb6][i]);
+      samples.push(m);
+      const geo =
+        kernel === "lookdev" && item.variant === 2 && i % 2
+          ? new RoundedBoxGeometry(r * 1.65, r * 1.8, r * 1.65, 3, 0.055)
+          : new T.SphereGeometry(r, 48, 28);
+      const o = new T.Mesh(geo, m);
+      o.position.set(
+        (i - (count - 1) / 2) * r * 2.05,
+        0,
+        Math.cos(i * 1.7) * 0.09,
+      );
+      root.add(o);
+    }
+    tickers.push(() =>
+      samples.forEach((m, i) => {
+        const t = i / (samples.length - 1),
+          a = uniforms.amount.value;
+        m.metalness =
+          kernel === "cubeblur"
+            ? 1
+            : kernel === "lookdev"
+              ? t
+              : item.variant === 1
+                ? t
+                : a;
+        m.roughness =
+          kernel === "cubeblur"
+            ? Math.max(0.015, a * (0.4 + 0.6 * t))
+            : kernel === "pbr" && item.variant === 0
+              ? 0.08 + 0.77 * t
+              : Math.max(0.02, a * (1 - 0.68 * t));
+      }),
+    );
+  } else {
+    if (kernel === "sdf") {
+      const tex = distanceTexture();
+      uniforms.dataMap.value = tex;
+      cleanups.push(() => tex.dispose());
+    }
+    const mat = surfaceMaterial(item, uniforms);
+    const planar = [
+      "dispatch",
+      "polar",
+      "hex",
+      "ripple",
+      "sdf",
+      "crack",
+      "gradient",
+    ].includes(kernel);
+    const geo = planar
+      ? new T.PlaneGeometry(1.88, 1.65, 1, 1)
+      : kernel === "ice"
+        ? new RoundedBoxGeometry(1.45, 1.22, 1.28, 5, 0.13)
+        : kernel === "diamond"
+          ? new T.IcosahedronGeometry(0.84, 1)
+          : kernel === "stocking"
+            ? new T.CapsuleGeometry(0.33, 0.95, 16, 64)
+            : ball();
+    const obj = new T.Mesh(geo, mat);
+    if (["polar", "hex", "ripple", "dispatch"].includes(kernel))
+      obj.rotation.x = -0.8;
+    else if (kernel === "wet") {
+      obj.scale.set(1.35, 0.14, 1.15);
+    } else if (kernel === "face") obj.scale.set(0.82, 1.05, 0.77);
+    else if (kernel === "stocking") {
+      obj.rotation.z = -0.21;
+      obj.position.x = -0.34;
+      const other = obj.clone();
+      other.position.x = 0.36;
+      other.rotation.z = 0.12;
+      root.add(other);
+    }
+    root.add(obj);
+  }
+  function set(values: Values) {
+    const n = Number(values.strength);
+    uniforms.amount.value = Number.isFinite(n)
+      ? T.MathUtils.clamp(n, 0, 1)
+      : 0.7;
+    speed = typeof values.speed === "number" ? values.speed : 1;
+    if (typeof values.tint === "string") post?.setTint(values.tint);
+  }
+  function update(time: number) {
+    uniforms.clock.value = time * speed;
+    for (const tick of tickers) tick();
+  }
+  function dispose() {
+    for (const cleanup of cleanups) cleanup();
+    root.removeFromParent();
+    const geometries = new Set<T.BufferGeometry>(),
+      materials = new Set<T.Material>();
+    root.traverse((obj) => {
+      const mesh = obj as T.Mesh;
+      if (mesh.geometry) geometries.add(mesh.geometry);
+      if (mesh.material)
+        for (const mat of Array.isArray(mesh.material)
+          ? mesh.material
+          : [mesh.material])
+          materials.add(mat);
+      if ((mesh as T.InstancedMesh).isInstancedMesh)
+        (mesh as T.InstancedMesh).dispose();
+    });
+    geometries.forEach((g) => g.dispose());
+    materials.forEach((m) => m.dispose());
+  }
+  return { set, update, dispose, orbitAnchor: root };
+}

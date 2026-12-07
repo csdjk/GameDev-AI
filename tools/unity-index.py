@@ -17,7 +17,7 @@ TEXT = {".unity", ".prefab", ".mat", ".asset", ".controller", ".anim", ".overrid
 PROGRAMS = {".shader": "shader", ".compute": "compute"}
 MODELS = {".fbx", ".obj", ".dae", ".blend", ".3ds"}
 IMAGES = {".png", ".jpg", ".jpeg", ".tga", ".psd", ".tif", ".tiff", ".exr", ".hdr", ".cubemap", ".dds", ".bmp"}
-PROPERTY = re.compile(r'(?m)^\s*(?:\[[^\]\r\n]*\]\s*)*([_A-Za-z]\w*)\s*\(\s*"([^"]*)"\s*,\s*(Range\s*\([^)]*\)|[A-Za-z0-9]+)\s*\)\s*=\s*("[^"]*"|\([^)]*\)|[-+\w.eE]+)')
+PROPERTY = re.compile(r'(?m)^\s*(?:\[[^\]\r\n]*\]\s*)*([_A-Za-z]\w*)\s*\(\s*"([^"]*)"\s*,\s*((?i:range)\s*\([^)]*\)|[A-Za-z0-9]+)\s*\)\s*=\s*("[^"]*"|\([^)]*\)|[-+\w.eE]+)')
 GROUPS = {"AnimationSimulation":"动画模拟","Anisotropy":"各向异性","Character":"角色","CommandBuffer":"命令缓冲","ComputeShader":"计算着色器","ddxddy":"屏幕导数","Depth":"深度","FilmInterference":"薄膜干涉","GeometryShader":"几何着色器","GPUInstance":"GPU 实例化","Graphics":"图形学","IntertorMapping":"室内映射","LearnShader":"着色器基础","Lighting":"光照","Mask":"遮罩","Matcap":"材质捕捉","Noise":"噪声","OtherShader":"材质练习","OutLine":"描边","ParallaxMapping":"视差映射","PBR":"物理渲染","PrefabPainter":"预制体绘制","Projection":"投影","RayTracing":"光线追踪","Reflections":"反射","RenderDoc":"图形调试","ScreenEffect":"屏幕特效","SDF":"有向距离场","Shader2D":"二维特效","ShaderGUI":"材质面板","ShaderOptimization":"着色器优化","ShaderToy":"程序化图形","Shadows":"阴影","Stencil":"模板测试","SubsurfaceScattering":"次表面散射","TessellShader":"曲面细分","Test":"综合实验","TexturePainter":"纹理绘制","TextureSamplerState":"纹理采样","ToneMapping":"色调映射","ToonShading":"卡通渲染","TriplanarMapping":"三平面映射","ViewSampleTexture":"视图空间采样","Water":"水体","Shader":"通用着色器","Models":"模型材质","LcL-Tools-Unity":"工具依赖"}
 def build(root):
     assets = root / "Assets"
@@ -84,7 +84,7 @@ def build(root):
             raw = path.read_text("utf-8-sig",errors="replace")
             name = re.search(r'(?m)^\s*Shader\s+"([^"]+)"',raw)
             row.update(kind=PROGRAMS[ext], shaderName=name[1] if name else path.stem,
-                       properties=[{"key":a,"label":b,"type":c,"default":d} for a,b,c,d in PROPERTY.findall(raw)],
+                       properties=[{"key":a,"label":b,"type":re.sub(r"(?i)^range\s*\(", "Range(", c),"default":d} for a,b,c,d in PROPERTY.findall(raw)],
                        kernels=re.findall(r'(?m)^\s*#pragma\s+kernel\s+(\w+)',raw))
             programs.append(row)
     for row in programs:

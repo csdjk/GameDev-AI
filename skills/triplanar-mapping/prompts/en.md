@@ -1,3 +1,17 @@
-Create a standalone TypeScript, Three.js and Vite comparison of triplanar projection. Slightly deform a faceted icosahedron into a cut gemstone and generate a tileable teal stone texture with pale mineral veins. Project world position onto ZY, XZ and XY. Raise absolute components of the correctly transformed, normalized world normal to sharpness, normalize by the sum and blend the three samples.
+## Effect goal
+Compare triplanar projection, mesh UVs and directional blend weights on an irregular faceted gemstone.
 
-Start in {{mode}} mode (triplanar, uv or weights), at sharpness {{sharpness}} (1–24) and sampling scale {{scale}} (0.4–4). Provide all modes, sliders, touch orbit and reset. Keep geometry, camera and illumination fixed when switching mapping. In weights mode encode X/Y/Z contributions in RGB; raising sharpness should narrow the transitions. Include all files, startup command, applying the material to a mesh and resource disposal.
+## Preview setup
+Use a charcoal studio with a perspective camera, a soft key and fill, contact shadows and a subtle filled checker floor. Frame the entire subject. Support drag to orbit, wheel or pinch to zoom, and camera reset. For image-space work, render the studio first and apply the effect to that color/depth buffer. Keep UI overlays and data displays legible.
+
+## Implementation
+Generate tileable teal stone with pale veins. Sample world position on ZY, XZ and XY. Raise the absolute components of the normalized world normal to the sharpness power, normalize by their sum and blend the three samples.
+
+## Current settings
+Mode {{mode}} (triplanar/uv/weights), sharpness {{sharpness}} [1,24], sampling scale {{scale}} [0.4,4].
+
+## Acceptance checks
+Hold geometry and camera fixed when switching modes. Show X/Y/Z weights in RGB. A larger sharpness narrows axis transitions.
+
+## Deliverables
+Deliver a runnable TypeScript, Three.js and Vite example including source files, dependencies and launch commands. Generate the sample assets locally or include redistributable assets. Expose the effect as a reusable function, support resize, and release its listeners and GPU resources on teardown.

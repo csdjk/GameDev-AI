@@ -1,0 +1,16 @@
+import { redirectStudyIndex } from "../catalog/study-route";
+const query = new URLSearchParams(location.search);
+if (redirectStudyIndex()) {
+  // The gallery owns browsing and filters.
+} else if (query.get("collection") === "urp" && query.has("case")) {
+  document.body.className = "";
+  const app = document.createElement("div");
+  app.id = "app";
+  document.body.replaceChildren(app);
+  await import("../catalog/catalog.css");
+  await import("../catalog/app");
+} else {
+  await import("./main");
+}
+
+export {};
