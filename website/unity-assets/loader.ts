@@ -21,6 +21,7 @@ export interface UnityLoadOptions {
   /** Legacy scene archives omit runInEditMode. Their source types were reflected in Unity. */
   editModeScripts?: ReadonlySet<string>;
   baseUrl?: string;
+  studioLights?: boolean;
   materialFactory?: (
     source: UnityMaterial,
     textures: Map<string, T.Texture>,
@@ -114,6 +115,7 @@ function standardMaterial(
   d: UnityMaterial,
   textures: Map<string, T.Texture>,
   owned: Set<T.Texture>,
+  studioLights: boolean,
 ) {
   const scalar = (name: string, fallback: number) =>
     d.floats.find((p) => p.name === name)?.value ?? fallback;
@@ -194,6 +196,26 @@ function standardMaterial(
             "#include <roughnessmap_fragment>",
             "float roughnessFactor = max(0.04, 1.0 - unityGlossScale * texture2D(roughnessMap, vRoughnessMapUv).a);",
           );
+    };
+  }
+  if (studioLights) {
+    // A zero-area directional light creates subpixel spikes on smooth surfaces,
+    // including untextured metallic comparison spheres. Give only the
+    // studio's direct specular lobe a 2-degree angular footprint. Environment
+    // reflections, authored roughness controls and the Unity camera keep their BRDF.
+    const base = material.onBeforeCompile;
+    material.onBeforeCompile = (shader, renderer) => {
+      base.call(material, shader, renderer);
+      const direct = T.ShaderChunk.lights_fragment_begin.replace(
+        /DirectionalLight directionalLight;[\s\S]*?RE_Direct\([^;]+;/,
+        directional => `PhysicalMaterial softbox = material;
+          float alpha = material.roughness * material.roughness;
+          float radius = 0.035 * (1.0 - smoothstep(0.2, 0.4, material.roughness));
+          softbox.roughness = min(1.0, sqrt(length(vec2(alpha, radius))));
+          ${directional.replace("geometryClearcoatNormal, material, reflectedLight",
+                               "geometryClearcoatNormal, softbox, reflectedLight")}`,
+      );
+      shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_begin>", direct);
     };
   }
   const emissive = d.colors.find((p) => p.name === "_EmissionColor");
@@ -308,13 +330,13 @@ export async function loadUnityScene(
     ]);
     const targets = prepareUnityTargets(manifest, textures, ownedTextures);
     runtimeCleanup.push(() => {
-      for (const target of targets.values()) target.dispose();
+      for (const { target } of targets.values()) target.dispose();
     });
     const shaderTextures = new Map([...textures, ...rawCubes]);
     for (const d of manifest.materials) {
       const material =
         (await options.materialFactory?.(d, shaderTextures)) ??
-        standardMaterial(d, textures, ownedTextures);
+        standardMaterial(d, textures, ownedTextures, !!options.studioLights);
       material.name = d.name;
       material.userData.unity = d;
       materials.set(d.id, material);
@@ -403,6 +425,18 @@ export async function loadUnityScene(
           geometry,
           slots.length === 1 ? slots[0] : slots,
         );
+        if (n.pose === "baked-edit-pose") {
+          // BakeMesh(false) already includes the renderer’s authored scale in its posed
+          // positions. Convert that snapshot back to mesh-local units before parenting it.
+          // Live CPU skinning separately starts from the unbaked source mesh.
+          const scale = g.getWorldScale(new T.Vector3());
+          const axes = [scale.x, scale.y, scale.z].map(Math.abs);
+          if (axes.every(value => value > 1e-7) && axes.some(value => Math.abs(value - 1) > 1e-5)) {
+            const posed = geometry.clone().scale(1 / axes[0], 1 / axes[1], 1 / axes[2]);
+            model.geometry = posed;
+            runtimeCleanup.push(() => posed.dispose());
+          }
+        }
         model.name = n.name;
         model.userData.unity = n;
         model.layers.set(n.layer);
@@ -529,6 +563,7 @@ export async function loadUnityScene(
     return {
       update,
       animatedControllers: animations?.count ?? 0,
+      particleMaterials: particles?.animatedMaterials,
       scene,
       camera,
       cameras,

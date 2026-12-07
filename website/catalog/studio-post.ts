@@ -8,17 +8,32 @@ const screenVertex = /* glsl */ `
   }
 `;
 
+// A malformed channel must not propagate through FXAA or the bloom pyramid.
+// Ordered comparisons also reject NaNs on WebGL2 without sampler readback.
+const sceneColor = /* glsl */ `
+  vec3 studioFiniteRGB(vec3 c) {
+    c = mix(c, vec3(0.), isinf(c));
+    return mix(vec3(0.), min(c, vec3(65504.)), greaterThanEqual(c, vec3(0.)));
+  }
+  vec3 studioSample(sampler2D map, vec2 uv) {
+    return studioFiniteRGB(texture2D(map, uv).rgb);
+  }
+`;
+
 const brightFragment = /* glsl */ `
   varying vec2 vUv;
   uniform sampler2D source;
   uniform vec2 texel;
   uniform float threshold;
+  ${sceneColor}
   vec3 highlight(vec2 p) {
-    vec3 c = texture2D(source, p).rgb;
+    vec3 c = studioSample(source, p);
     float peak = max(c.r, max(c.g, c.b));
     float soft = clamp(peak - threshold + .22, 0., .44);
     float excess = max(peak - threshold, soft * soft / .88);
-    return c * (excess / max(peak,.0001));
+    // Isolated sky/refraction texels may contain solar radiance. Bound the
+    // scattered energy in channel ratios; direct radiance still reaches ACES.
+    return c * (min(excess, 8.) / max(peak,.0001));
   }
   void main() {
     vec2 d = texel * 1.45;
@@ -53,21 +68,22 @@ const resolveFragment = /* glsl */ `
   uniform vec2 texel, cameraRange, tanHalfFov;
   uniform float aoRadius, aoStrength, bloomStrength;
 
+  ${sceneColor}
   float luma(vec3 c) {return sqrt(max(dot(c,vec3(.299,.587,.114)),0.));}
   vec3 antialias(vec2 p) {
-    vec3 mid = texture2D(source,p).rgb;
+    vec3 mid = studioSample(source,p);
     float m = luma(mid);
-    float nw = luma(texture2D(source,p + vec2(-1.,1.)*texel).rgb);
-    float ne = luma(texture2D(source,p + texel).rgb);
-    float sw = luma(texture2D(source,p - texel).rgb);
-    float se = luma(texture2D(source,p + vec2(1.,-1.)*texel).rgb);
+    float nw = luma(studioSample(source,p + vec2(-1.,1.)*texel));
+    float ne = luma(studioSample(source,p + texel));
+    float sw = luma(studioSample(source,p - texel));
+    float se = luma(studioSample(source,p + vec2(1.,-1.)*texel));
     float lo=min(m,min(min(nw,ne),min(sw,se))), hi=max(m,max(max(nw,ne),max(sw,se)));
     if (hi-lo < max(.013, hi*.09)) return mid;
     vec2 dir=vec2(sw+se-nw-ne, nw+sw-ne-se);
     float reduce=max((nw+ne+sw+se)*.03125,.0078125);
     dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+reduce),-6.,6.)*texel;
-    vec3 a=(texture2D(source,p-dir/6.).rgb+texture2D(source,p+dir/6.).rgb)*.5;
-    vec3 b=a*.5+(texture2D(source,p-dir*.5).rgb+texture2D(source,p+dir*.5).rgb)*.25;
+    vec3 a=(studioSample(source,p-dir/6.)+studioSample(source,p+dir/6.))*.5;
+    vec3 b=a*.5+(studioSample(source,p-dir*.5)+studioSample(source,p+dir*.5))*.25;
     float lb=luma(b);
     return lb<lo || lb>hi ? a : b;
   }
@@ -208,6 +224,11 @@ export function createStudioPipeline(
   const scaled = new T.Vector2(1, 1);
   let postEffect: StudioPostEffect | undefined;
   return {
+    controls: benchmark ? {} : {
+      bloom: { initial: resolve.uniforms.bloomStrength.value as number, apply(value: number) { resolve.uniforms.bloomStrength.value = value; } },
+      threshold: { initial: highPass.uniforms.threshold.value as number, apply(value: number) { highPass.uniforms.threshold.value = value; } },
+      ao: { initial: resolve.uniforms.aoStrength.value as number, apply(value: number) { resolve.uniforms.aoStrength.value = value; } },
+    },
     setPostEffect(effect?: StudioPostEffect) { postEffect = effect; },
     setScale(s: number) {
       resolve.uniforms.aoRadius.value = T.MathUtils.clamp(s * 0.15, 0.16, 0.48);
@@ -244,7 +265,7 @@ export function createStudioPipeline(
         lines = stats.lines;
       const color = postEffect?.(beauty.texture, depthTexture, beauty.width, beauty.height) ?? beauty.texture;
       resolve.uniforms.source.value = highPass.uniforms.source.value = color;
-      if (!benchmark) {
+      if (!benchmark && resolve.uniforms.bloomStrength.value > 0) {
         pass(highPass, bright);
         pass(blurPass, blurred);
       }

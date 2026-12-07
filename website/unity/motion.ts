@@ -273,7 +273,7 @@ export function installMotion(data: SceneResources, host: HTMLElement) {
             dir.normalize();
             for (const m of mats) {
               const u = m.uniforms;
-              if (u._Direction) u._Direction.value = [dir.x, dir.y, -dir.z, 0];
+              if (u._Direction) u._Direction.value = [dir.x, dir.y, -dir.z];
               if (u._Power) u._Power.value = length * num(b, "power", 1);
               if (u._GhostColor) u._GhostColor.value = prop(b, "ghostColor");
             }

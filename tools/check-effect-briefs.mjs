@@ -38,6 +38,13 @@ try {
   );
   const { urpEntries } = await server.ssrLoadModule("/website/urp/catalog.ts");
 
+  const { parameterLabel } = await server.ssrLoadModule("/website/unity/inspector-labels.ts");
+  for (const program of archive.programs) {
+    for (const { key, label } of program.properties) {
+      assert.match(parameterLabel(key, label, "zh"), /[\u3400-\u9fff]/u, program.name + " / " + key);
+    }
+  }
+
   function check(prompt, lang, id) {
     const sections = [
       ...prompt

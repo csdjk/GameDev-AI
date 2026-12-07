@@ -6,6 +6,8 @@
 
 ![实际网页与 Unity 原机位对照：深度纹理、Mip 层级和径向模糊](gallery-fidelity-examples.webp)
 
+[几何角色比例、遮罩与水面 HDR 的前后对照](gallery-studio.md)
+
 ## LearnUnityShader 的同机位实测
 
 本机完整素材版的「对照 Unity」会将左侧 WebGL 画面切到原场景相机、灯光和环境。可选择编辑态或运行第 8 帧，右侧为对应的 Unity 实拍。退出对照即可回到共享展台。轨道镜头和演示参数可在展台继续调整。

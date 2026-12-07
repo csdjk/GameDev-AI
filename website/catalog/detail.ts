@@ -20,6 +20,7 @@ import type { Entry, Values, Control } from "./data";
 import type * as Three from "three";
 import type { UrpEntry } from "../urp/catalog";
 import { galleryReturnURL } from "./study-route";
+import { mountStudioPanel, studioPromptSuffix } from "./studio-panel";
 import type { StudioPostEffect } from "./studio-post";
 type Context = {
   THREE: typeof Three;
@@ -49,12 +50,12 @@ function controlMarkup(c: Control, values: Values) {
     value = esc(values[c.key]),
     id = esc(pid(c.key));
   if (c.type === "range")
-    return `<div class="control-row"><div class="control-label"><label for="${id}">${label}</label><output for="${id}" id="${id}-value">${value}</output></div><input data-key="${key}" id="${id}" type="range" min="${c.min ?? 0}" max="${c.max ?? 1}" step="${c.step ?? 0.01}" value="${value}"></div>`;
+    return `<div class="control-row"><div class="control-label"><label for="${id}" title="${key}">${label}</label><output for="${id}" id="${id}-value">${value}</output></div><input data-key="${key}" id="${id}" type="range" min="${c.min ?? 0}" max="${c.max ?? 1}" step="${c.step ?? 0.01}" value="${value}"></div>`;
   if (c.type === "select")
-    return `<div class="control-row"><label for="${id}">${label}</label><select data-key="${key}" id="${id}">${(c.options || []).map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(values[c.key]) ? "selected" : ""}>${esc(o.label[lang])}</option>`).join("")}</select></div>`;
+    return `<div class="control-row"><label for="${id}" title="${key}">${label}</label><select data-key="${key}" id="${id}">${(c.options || []).map((o) => `<option title="${esc(o.value)}" value="${esc(o.value)}" ${String(o.value) === String(values[c.key]) ? "selected" : ""}>${esc(o.label[lang])}</option>`).join("")}</select></div>`;
   if (c.type === "toggle")
-    return `<div class="control-row compact"><label for="${id}">${label}</label><input id="${id}" type="checkbox" class="switch" data-key="${key}" ${values[c.key] ? "checked" : ""}></div>`;
-  return `<div class="control-row compact"><label for="${id}">${label}</label><input id="${id}" data-key="${key}" type="color" value="${value}"></div>`;
+    return `<div class="control-row compact"><label for="${id}" title="${key}">${label}</label><input id="${id}" type="checkbox" class="switch" data-key="${key}" ${values[c.key] ? "checked" : ""}></div>`;
+  return `<div class="control-row compact"><label for="${id}" title="${key}">${label}</label><input id="${id}" data-key="${key}" type="color" value="${value}"></div>`;
 }
 export async function renderDetail(
   entry: Entry,
@@ -96,6 +97,7 @@ export async function renderDetail(
         <button type="button" id="tab-parameters" role="tab" aria-selected="true" aria-controls="panel-parameters" tabindex="0">${t("Parameters", "参数")}</button>
         <button type="button" id="tab-resources" role="tab" aria-selected="false" aria-controls="panel-resources" tabindex="-1">${t("Prompt & files", "提示词与文件")}</button></div>
       <section class="inspector-pane" id="panel-parameters" role="tabpanel" aria-labelledby="tab-parameters">
+        <div id="scene-settings"></div>
         <div id="controls">${entry.controls.map((c) => controlMarkup(c, values)).join("")}</div>
         ${entry.slug === "noise-dissolve" ? `<p id="view-hint" class="prompt-note" hidden>${t("Switch to Material to adjust the dissolve and its edge.", "切回「材质」即可调整溶解进度和边带。")}</p>` : ""}
         <div id="metrics" class="metrics" aria-live="off" hidden></div></section>
@@ -210,8 +212,9 @@ export async function renderDetail(
   let resetCamera = () => {},
     dispose = () => {};
   function updatePrompt() {
-    promptBody.textContent = makePrompt(entry, values);
+    promptBody.textContent = makePrompt(entry, values) + studioPromptSuffix(lang);
   }
+  $("#scene-settings").addEventListener("studiosettingschange", updatePrompt);
   function updateViewControls() {
     if (!dissolve) return;
     const locked = values.view !== "material";
@@ -402,6 +405,8 @@ export async function renderDetail(
     camera = createStudioCamera();
     const cam = camera;
     const studio = createStudio(renderer, scene, cam, entry.slug);
+    mountStudioPanel($("#scene-settings"), canvas);
+    updatePrompt();
     dispose = () => {
       studio.dispose();
       renderer.dispose();

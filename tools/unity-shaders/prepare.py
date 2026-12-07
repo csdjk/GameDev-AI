@@ -203,6 +203,18 @@ for shader in shaders:
             same=next((x for x in cooked if x['vertex']==v and x['fragment']==f),None)
             if same:same['keywords'].append(record['key'])
             else:cooked.append({'index':i,'state':state,'vertex':v,'fragment':f,'keywords':[record['key']]})
+        if shader['shader'] == 'lcl/Mask/BoxMask':
+            # The native display target saturates this diagnostic to a coverage value.
+            # The HDR gallery also needs a defined hard edge when falloff reaches zero.
+            for item in cooked:
+                prefix = item['fragment'].split('void main()', 1)[0]
+                item['fragment'] = prefix + """void main() {
+    vec3 outside = max(abs(vs_TEXCOORD1 - _MaskCenter.xyz) - _MaskSize.xyz * .5, vec3(0.));
+    float distanceToBox = length(outside);
+    float coverage = _Falloff > 0. ? clamp(distanceToBox / _Falloff, 0., 1.) : float(distanceToBox > 0.);
+    SV_Target0 = vec4(coverage);
+}
+"""
         if shader['shader']=='lcl/TextureSamplerState':
             for item in cooked:
                 item['fragment']=item['fragment'].replace('void main()', 'uniform int _SamplerState;\nvec2 samplerUV(vec2 p){return (_SamplerState==7||_SamplerState==8)?clamp(abs(p),0.,1.):p;}\nvoid main()')

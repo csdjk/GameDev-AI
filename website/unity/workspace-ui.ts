@@ -1,7 +1,8 @@
 import type { Edit } from "./viewer";
 import { localLanguage } from "../language";
+import { channelLabel, parameterLabel, parameterValue } from "./inspector-labels";
 
-const zh = localLanguage() === "zh";
+const lang = localLanguage();
 const glyphs = {
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   "chevron-left": '<path d="m14 6-6 6 6 6"/>',
@@ -94,46 +95,7 @@ export function bindTabs() {
     };
   });
 }
-const propertyNames: Record<string, [string, string]> = {
-  brightness: ["Brightness", "亮度"],
-  saturation: ["Saturation", "饱和度"],
-  contrast: ["Contrast", "对比度"],
-  edgesOnly: ["Edges only", "仅显示边缘"],
-  edgeColor: ["Edge color", "边缘颜色"],
-  backgroundColor: ["Background color", "背景颜色"],
-  scanValue: ["Scan position", "扫描位置"],
-  scanLineWidth: ["Scan band width", "扫描带宽度"],
-  scanLightStrength: ["Scan intensity", "扫描强度"],
-  scanLineColor: ["Scan color", "扫描颜色"],
-  _Diffuse: ["Diffuse", "漫反射"],
-  _Color: ["Color", "颜色"],
-  _MainColor: ["Main color", "主色"],
-  _TintColor: ["Tint", "染色"],
-  _SpecColor: ["Specular", "高光颜色"],
-  _EmissionColor: ["Emission", "自发光"],
-  _BaseColor: ["Base color", "基础颜色"],
-  _FresnelPower: ["Fresnel exponent", "菲涅尔指数"],
-  _FresnelScale: ["Fresnel scale", "菲涅尔基值"],
-  _OutlineColor: ["Outline color", "描边颜色"],
-  _Gloss: ["Gloss", "光泽"],
-  _Glossiness: ["Smoothness", "光滑度"],
-  _Metallic: ["Metallic", "金属度"],
-  _Roughness: ["Roughness", "粗糙度"],
-  _Threshold: ["Threshold", "阈值"],
-  _Cutoff: ["Alpha cutoff", "透明度阈值"],
-};
-function propertyLabel(key: string, label?: string) {
-  const known = propertyNames[key];
-  if (known) return known[zh ? 1 : 0];
-  return (
-    label ||
-    key
-      .replace(/^_/, "")
-      .replace(/([a-z])([A-Z])/g, "$1 $2")
-      .replace(/_/g, " ")
-  );
-}
-function control(field: Edit, labelText: string, update: (field: Edit) => void, refresh: Map<Edit, () => void>) {
+function control(field: Edit, labelText: string, spokenLabel: string, update: (field: Edit) => void, refresh: Map<Edit, () => void>) {
   const label = document.createElement("label");
   label.className = "parameter";
   const caption = document.createElement("span");
@@ -149,11 +111,14 @@ function control(field: Edit, labelText: string, update: (field: Edit) => void, 
   input.max = String(field.max);
   input.step = String(field.step);
   input.value = String(field.value);
-  input.setAttribute("aria-label", field.label);
+  const key = field.label.split(" · ")[0];
+  input.dataset.parameter = key;
+  input.setAttribute("aria-label", spokenLabel);
   label.title = field.label;
   const render = () => {
     input.value = String(field.value);
-    value.textContent = String(Number(field.value.toPrecision(4)));
+    value.textContent = parameterValue(key, field.value, lang);
+    input.setAttribute("aria-valuetext", value.textContent);
     input.style.setProperty(
       "--fill",
       ((field.value - field.min) / (field.max - field.min)) * 100 + "%",
@@ -185,16 +150,19 @@ export function renderFields(
       if (!group) {
         group = document.createElement("fieldset");
         const legend = document.createElement("legend");
-        legend.textContent = propertyLabel(key);
+        legend.textContent = parameterLabel(key, field.hint, lang);
         legend.title = key;
         group.append(legend);
         groups.set(key, group);
         host.append(group);
       }
-      group.append(control(field, component.toUpperCase(), update, refresh));
+      const channelName = channelLabel(component, lang);
+      const name = parameterLabel(key, field.hint, lang);
+      group.append(control(field, channelName, name + " · " + channelName, update, refresh));
     } else {
       const [key, hint] = field.label.split(" · ");
-      host.append(control(field, propertyLabel(key, hint), update, refresh));
+      const name = parameterLabel(key, hint, lang);
+      host.append(control(field, name, name, update, refresh));
     }
   }
   return (field: Edit) => refresh.get(field)?.();

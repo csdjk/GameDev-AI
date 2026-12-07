@@ -92,6 +92,7 @@ export async function startView(
     if (assetScene) {
       data = await loadUnityScene(assetScene, {
         baseUrl,
+        studioLights: !sourceView,
         editModeScripts: editMode ? editModeScripts : undefined,
         materialFactory: async (d, textures) => {
           const material = await createUnityShaderMaterial(d, textures);
@@ -219,7 +220,9 @@ export async function startView(
     behavior?.update?.(0, 0);
     const framing = studyFrame(scene, frameItem, contextData?.camera, aspect);
     if (!reference) first.camera.copy(framing.camera);
-    const waterDepth = item.name === "CartoonWater" || item.name === "StylizedWater";
+    const waterDepth = item.name === "CartoonWater" || item.name === "StylizedWater" ||
+      (!sourceView && !!contextData && boundMaterials.some(({ material }) =>
+        material instanceof T.ShaderMaterial && material.uniforms._CameraDepthTexture && material.uniforms._DepthMaxDistance));
     if (waterDepth || (sample && /^FastVolumeLight(?:-(ObjectSpace|WorldSpace))?$/.test(item.name))) {
       // Neither water shader can compute thickness from the neutral texture. Unity's
       // forward renderer also supplies scene depth through its shadow/depth prepass.
@@ -243,7 +246,7 @@ export async function startView(
       camera.updateMatrixWorld();
     }
     orbit.saveState();
-    const studio = reference ? undefined : createStudio(renderer, scene, first.camera, study?.name ?? item.name);
+    const studio = reference ? undefined : createStudio(renderer, scene, first.camera, study?.name ?? item.name, !effects?.render && !behavior?.render);
     if (studio) {
       studio.attachSubject(framing.objects, framing.bounds);
       localDisposals.unshift(() => studio.dispose());
@@ -261,6 +264,7 @@ export async function startView(
       redraw = true;
     };
     const events = [
+      "studiosettingschange",
       "input",
       "change",
       "click",
@@ -393,10 +397,13 @@ export async function startView(
     } finally {
       renderer.renderBufferDirect = draw;
     }
+    studio?.bindVisibleControls(active);
+    // Some particle streams are empty until their first scheduled emission.
+    for (const material of contextData?.particleMaterials ?? []) active.add(material);
     if (waterDepth)
       boundMaterials.sort((a, b) => Number(b.program?.name === item.name) - Number(a.program?.name === item.name));
     const { activeMaterials, shaderTime } = bindDrawnInputs(
-      renderer, active, byPath, boundMaterials, standalone, parameters,
+      renderer, active, byPath, boundMaterials, standalone, parameters, contextData?.manifest,
     );
     if (!sourceView && !cover && /diss?olv|disolv|burn/i.test(item.name)) {
       for (const fields of parameters.values()) {

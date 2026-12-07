@@ -24,7 +24,8 @@ export function needsScene(program: Program, resources: SceneResources) {
       .map(material => material.id));
     const visiblePresets = new Set<string>();
     for (const node of resources.manifest.nodes) {
-      if (!node.enabled || !node.mesh) continue;
+      const posedGeometry = program.group === "GeometryShader" && node.skeleton != null;
+      if (!node.enabled || (!node.mesh && !posedGeometry)) continue;
       const slots = node.materials.filter(id => matching.has(id));
       if (!slots.length) continue;
       if (node.skin || node.skeleton != null || node.materials.length > 1) return true;
@@ -79,6 +80,9 @@ export async function programSubject(
       continue;
     const slot = descriptor.textures!.find((s) => s.name === property.key);
     if (slot && maps.has(slot.id)) continue;
+    // These material presets deliberately leave maps at their ShaderLab defaults.
+    // A synthetic normal or roughness mask changes the authored specular lobe.
+    if (source && !slot?.source && (program.name === "LcLStandardPBR" || program.name === "PBR_Custom")) continue;
     // A declared empty (white) map is sometimes an intentional constant, e.g. untextured diffuse.
     if (
       !slot?.source &&

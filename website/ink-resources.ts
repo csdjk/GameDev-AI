@@ -1,5 +1,6 @@
 import english from "../skills/ink-slash/prompts/en.md?raw";
 import chinese from "../skills/ink-slash/prompts/zh.md?raw";
+import { copyStudioQuery, studioPromptSuffix } from "./catalog/studio-panel";
 import { makeInkPrompt } from "./ink-prompt";
 import { presets } from "../skills/ink-slash/src/presets";
 import { copyText } from "./clipboard";
@@ -40,7 +41,7 @@ export function bindInkResources() {
       const label = field.labels?.[0]?.querySelector("span")?.textContent || field.id;
       return label + " " + field.value;
     });
-    prompt.textContent = makeInkPrompt(template, isChinese() ? "zh" : "en", settings, combo, extra);
+    prompt.textContent = makeInkPrompt(template, isChinese() ? "zh" : "en", settings, combo, extra) + studioPromptSuffix(isChinese() ? "zh" : "en");
     const brief = document.querySelector<HTMLElement>("#ink-brief");
     if (brief) {
       brief.dataset.t = "Copy the prompt with your current effect settings.|复制的提示词会包含当前效果参数。";
@@ -63,6 +64,7 @@ export function bindInkResources() {
     }
     refresh();
   }
+  document.getElementById("scene-settings")?.addEventListener("studiosettingschange", refresh);
   function shareURL() {
     const url = new URL(location.pathname, location.origin);
     url.searchParams.set("lang", isChinese() ? "zh" : "en");
@@ -70,6 +72,7 @@ export function bindInkResources() {
     if (selected) url.searchParams.set("preset", selected.id);
     for (const key of keys) url.searchParams.set(key, String(input(key)?.value ?? fallback[key]));
     for (const field of controls()) url.searchParams.set(field.id, field.value);
+    copyStudioQuery(url);
     return url.href;
   }
   async function copy(button: HTMLButtonElement, value: string) {

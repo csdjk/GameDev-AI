@@ -1,6 +1,7 @@
 import { redirectUnlisted } from "./catalog/visibility";
 import { localLanguage, type Language } from "./language";
 import { bindInkResources } from "./ink-resources";
+import { mountStudioPanel } from "./catalog/studio-panel";
 import { mountInkWorkbench } from "./ink-slash/layout";
 import { bindBrowseBack } from "./catalog/navigation";
 import { siteHeader, galleryManagerURL } from "./ui/navigation";
@@ -64,6 +65,7 @@ function startInkPage() {
   import("./demo")
     .then(async (module) => {
       await module.start();
+      mountStudioPanel(el("scene-settings"), document.querySelector("#stage canvas"));
       translate();
       resources.ready();
       layout.ready();

@@ -2,6 +2,7 @@ import * as T from "three";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { createStudioPipeline } from "./studio-post";
+import { registerStudioControls, type StudioBindings } from "./studio-panel";
 
 // The floor and background converge on the same world-direction radiance.
 // An orbit sees the same distant softboxes from a different angle.
@@ -23,6 +24,7 @@ vec3 backdropLight(vec3 ray) {
 function makeFloor(reflect: boolean, benchmark: boolean, ink: boolean) {
   const scale = { value: 2 };
   const origin = { value: new T.Vector2() };
+  const checkerOpacity = { value: ink ? .13 : .16 };
   const geometry = new T.PlaneGeometry(320, 320);
   const floorMaterial = new T.MeshStandardMaterial({
     roughness: 0.9,
@@ -63,6 +65,7 @@ function makeFloor(reflect: boolean, benchmark: boolean, ink: boolean) {
   floorMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.stageScale = scale;
     shader.uniforms.stageOrigin = origin;
+    shader.uniforms.checkerOpacity = checkerOpacity;
     shader.uniforms.keyExposure = { value: ink ? 1.36 : 1 };
     if (reflector) {
       const mirrorUniforms = (reflector.material as T.ShaderMaterial).uniforms;
@@ -85,7 +88,7 @@ function makeFloor(reflect: boolean, benchmark: boolean, ink: boolean) {
       (reflector
         ? "uniform sampler2D mirrorMap; varying vec4 mirrorCoord;\n"
         : "") +
-      "uniform float stageScale, keyExposure; uniform vec2 stageOrigin; varying vec3 stagePoint;\n" +
+      "uniform float stageScale, keyExposure, checkerOpacity; uniform vec2 stageOrigin; varying vec3 stagePoint;\n" +
       /* glsl */ `
 // Box-filter the parity of filled world-space squares over the pixel footprint.
 float tileCoverage(vec2 uv) {
@@ -116,7 +119,7 @@ float tileCoverage(vec2 uv) {
         float visible = (1. - smoothstep(1.2, 5.8, length(p)))
           * smoothstep(.025, .24, viewY);
         vec3 film = mix(vec3(.007,.008,.010), vec3(.110,.118,.128), coverage);
-        diffuseColor.rgb = mix(graphite, film, ${ink ? ".13" : ".16"} * visible) * keyExposure;
+        diffuseColor.rgb = mix(graphite, film, checkerOpacity * visible) * keyExposure;
       `,
         )
         .replace(
@@ -151,6 +154,7 @@ float tileCoverage(vec2 uv) {
     floor,
     scale,
     origin,
+    checkerOpacity,
     dispose() {
       reflector?.dispose();
       geometry.dispose();
@@ -283,6 +287,7 @@ export function createStudio(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
   slug: string,
+  sharedOutput = true,
 ) {
   const root = new T.Group();
   root.name = "Preview studio";
@@ -336,6 +341,19 @@ export function createStudio(
     hdr,
     benchmark,
   );
+  const baseExposure = renderer.toneMappingExposure;
+  const keyPower = key.intensity;
+  const fillPower = fill.intensity;
+  const lighting: StudioBindings = {
+    key: { initial: 1, apply(value) { key.intensity = keyPower * value; } },
+    fill: { initial: 1, apply(value) { fill.intensity = fillPower * value; } },
+    grid: { initial: Math.round(surface.checkerOpacity.value * 100), apply(value) { surface.checkerOpacity.value = value / 100; } },
+  };
+  if (sharedOutput) registerStudioControls(renderer.domElement, {
+    exposure: { initial: 0, apply(ev) { renderer.toneMappingExposure = baseExposure * 2 ** ev; } },
+    ...pipeline.controls,
+    ...lighting,
+  });
   let y = -1;
   floor.position.y = y;
   const originalShadows = new Map<
@@ -435,6 +453,11 @@ export function createStudio(
       return y;
     },
     attachSubject,
+    bindVisibleControls(materials: ReadonlySet<T.Material>) {
+      // Some original camera effects own the final framebuffer but still render
+      // the studio floor. Only expose the controls that feed that render path.
+      if (!sharedOutput && materials.has(floor.material)) registerStudioControls(renderer.domElement, lighting);
+    },
     setPostEffect: pipeline.setPostEffect,
     resize(
       width: number,

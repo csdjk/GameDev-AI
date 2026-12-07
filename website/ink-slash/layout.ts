@@ -44,6 +44,9 @@ export function mountInkWorkbench() {
   const paramsHeading = element("h2", "ink-section-heading");
   paramsHeading.dataset.t = "Brush parameters|笔触参数";
   byId("fields").before(paramsHeading);
+  const sceneSettings = element("div", "ink-scene-settings");
+  sceneSettings.id = "scene-settings";
+  settings.prepend(sceneSettings);
   settings.id = "ink-material-controls";
   resources.id = "ink-guide";
   tune.dataset.t = "Parameters|效果参数";

@@ -46,12 +46,45 @@ export function bindCharacterAtlas(material: T.Material, maps: Map<string, T.Tex
   }
 }
 
+// A simple display blade follows the exported attachment transform just like the
+// posed body follows its joints. The negative X axis runs from the hand to the tip.
+function bladeMesh(node: T.Object3D, bone: T.Object3D, material: T.Material) {
+  const handle = new T.CylinderGeometry(.022, .022, .24, 10);
+  handle.rotateZ(Math.PI / 2);
+  handle.translate(.09, 0, 0);
+  const guard = new T.BoxGeometry(.038, .115, .047);
+  guard.translate(-.035, 0, 0);
+  const blade = new T.CylinderGeometry(1, 1, 1, 4, 24);
+  blade.rotateZ(Math.PI / 2);
+  const position = blade.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    const along = .5 - position.getX(i);
+    const taper = Math.min(1, (1 - along) * 5);
+    position.setXYZ(i, -.05 - .95 * along,
+      .036 * position.getY(i) * taper - .015 * along * along,
+      .015 * position.getZ(i) * taper);
+  }
+  blade.computeVertexNormals();
+  const geometry = mergeGeometries([handle, guard, blade])!;
+  handle.dispose(); guard.dispose(); blade.dispose();
+  node.updateWorldMatrix(true, false);
+  bone.updateWorldMatrix(true, false);
+  geometry.applyMatrix4(node.matrixWorld.clone().invert().multiply(bone.matrixWorld));
+  return new T.Mesh(geometry, material);
+}
+
 export function studyCharacterMesh(node: T.Object3D, materials: T.Material[]) {
   const rig = node.parent;
   if (!rig) return;
+  const blade = /^OBJ_Sword_(\d+)$/.exec(node.name);
+  if (blade) {
+    const joint = rig.getObjectByName("Bone_Sword_" + blade[1]);
+    if (joint) return bladeMesh(node, joint, materials[0]);
+    return;
+  }
   const bones = new Map<string, T.Vector3>();
   rig.traverse(bone => {
-    if (bone.name.startsWith("Bip001 ")) bones.set(bone.name.slice(7), bone.getWorldPosition(new T.Vector3()));
+    if (/^Bip00[12] /.test(bone.name)) bones.set(bone.name.slice(7), bone.getWorldPosition(new T.Vector3()));
   });
   const names = ["Pelvis", "Spine1", "Neck", "Head", ...["L ", "R "].flatMap(side =>
     ["UpperArm", "Forearm", "Hand", "Thigh", "Calf", "Foot", "Toe0"].map(name => side + name))];
@@ -83,7 +116,17 @@ export function studyCharacterMesh(node: T.Object3D, materials: T.Material[]) {
   const segment = (a: T.Vector3, b: T.Vector3, radius: number, depth: number, row: number, top = 1) => {
     const height = a.distanceTo(b);
     const profile = [[0,-.52],[.65,-.49],[.91,-.40],[1,-.18],[1,.14],[top,.37],[.71*top,.48],[0,.52]];
-    const geo = new T.LatheGeometry(profile.map(([r,h]) => new T.Vector2(r,h)), 24);
+    const rings = profile.map(([r,h]) => new T.Vector2(r,h));
+    const sampled: T.Vector2[] = [rings[0]];
+    // Long limb segments also serve as point clouds. Sample along their length
+    // so the point shader shows a continuous silhouette between the joints.
+    for (let i = 1; i < rings.length; i++) {
+      const last = rings[i - 1], next = rings[i];
+      const steps = node.name === "OBJ_BODY" ? Math.max(1, Math.ceil((next.y - last.y) * height / (.024 * scale))) : 1;
+      for (let step = 1; step <= steps; step++)
+        sampled.push(last.clone().lerp(next, step / steps));
+    }
+    const geo = new T.LatheGeometry(sampled, 24);
     surface(geo, a.clone().lerp(b,.5), b.clone().sub(a), radius*scale,height,depth*scale,row);
   };
   const face = Math.max(0, materials.findIndex(material => /face/i.test(material.name)));
@@ -98,6 +141,10 @@ export function studyCharacterMesh(node: T.Object3D, materials: T.Material[]) {
     oval(axis(head,0,.157,-.009),.109,.082,.102,6);
     oval(axis(head,0,.116,-.065),.086,.076,.062,6);
   } else {
+    if (node.name === "OBJ_BODY") {
+      const crown = bones.get("HeadNub") ?? axis(head,0,.21,0);
+      oval(head.clone().lerp(crown,.45),.111,.14,.108,5);
+    }
     oval(axis(pelvis,0,.003,0),.166,.138,.122,1);
     segment(axis(pelvis,0,.05,0),axis(joint("Spine1"),0,.11,0),.176,.112,0,1.11);
     segment(axis(joint("Spine1"),0,.007,0),axis(joint("Neck"),0,-.045,0),.218,.131,0,.89);

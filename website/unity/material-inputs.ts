@@ -1,9 +1,10 @@
 import * as T from "three";
 import type { Program } from "./index-types";
-import type { UnityMaterial } from "../unity-assets/types";
+import type { UnityMaterial, UnitySceneManifest } from "../unity-assets/types";
 
 export interface Edit {
   label: string;
+  hint?: string;
   value: number;
   min: number;
   max: number;
@@ -100,6 +101,7 @@ function editFields(
         const max = Math.max(1, Math.abs(v) * (isColor ? 1 : 2));
         return {
           label: p.key + "." + component,
+          hint: p.label,
           min,
           max,
           step: (max - min) / 200,
@@ -179,6 +181,19 @@ function combineFields(fields: Edit[]): Edit {
   };
 }
 
+// In the mesh-ring variant the auxiliary camera clears to transparent and sees
+// no producers. Its base-water ring texture cannot contribute to the visible
+// surface; the moving particle geometry supplies its own bump controls.
+function hasEmptyRingMask(source?: UnityMaterial, manifest?: UnitySceneManifest) {
+  const texture = source?.textures.find(slot => slot.name === "_RingTex")?.id;
+  if (!texture || !manifest) return false;
+  const cameras = manifest.nodes.filter(n => n.active && n.camera?.enabled && n.camera.target === texture);
+  return cameras.length > 0 && cameras.every(({ camera }) =>
+    camera!.clear === "SolidColor" && camera!.background[3] === 0 &&
+    !manifest.nodes.some(n => n.active && n.enabled && (camera!.mask & (1 << n.layer)) &&
+      (n.mesh || n.particles || n.sprite || n.terrain)));
+}
+
 export function bindDrawnInputs(
   renderer: T.WebGLRenderer,
   drawn: Set<T.Material>,
@@ -186,6 +201,7 @@ export function bindDrawnInputs(
   candidates: MaterialInputs[],
   standalone: MaterialInputs | undefined,
   parameters: Map<string, Edit[]>,
+  manifest?: UnitySceneManifest,
 ) {
   const activeMaterials = new Set<string>();
   const activeUniforms = new Set<T.IUniform>();
@@ -200,8 +216,10 @@ export function bindDrawnInputs(
       currentProgram?: { getUniforms(): { map: Record<string, unknown> } };
     };
     const linked = props.currentProgram?.getUniforms().map;
+    const declared: string[] | undefined = mat.userData.unityShader?.uniformNames;
     for (const [key, uniform] of Object.entries(mat.uniforms)) {
-      if (linked && !(key in linked)) continue;
+      if (linked ? !(key in linked) : declared && !declared.includes(key)) continue;
+      if (key === "_RingPower" && hasEmptyRingMask(source, manifest)) continue;
       activeUniforms.add(uniform);
       if (["_Time", "_SinTime", "_CosTime"].includes(key)) shaderTime = true;
     }

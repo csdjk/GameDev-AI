@@ -1,3 +1,4 @@
+import { materialLabel, outputLabel, settingNameValue } from "./inspector-labels";
 import { formatEffectBrief } from "../catalog/effect-brief";
 import type { Language } from "../language";
 import type { Item, Program, Study } from "./index-types";
@@ -115,7 +116,7 @@ export function makeStudyPrompt(
               cleanName(behavior.type) +
               " — " +
               inputs
-                .map(({ name, value }) => name + "=" + JSON.stringify(value))
+                .map(({ name, value }) => settingNameValue(name, JSON.stringify(value), lang))
                 .join(", "),
           );
       }
@@ -162,14 +163,14 @@ export function makeStudyPrompt(
         if (live.length)
           return live
             .map(
-              (field) => field.label.split(" · ")[0] + "=" + round(field.value),
+              (field) => settingNameValue(field.label.split(" · ")[0], round(field.value), lang, property.label),
             )
             .join(", ");
         if (mat) {
           const value = [...mat.floats, ...mat.colors, ...mat.vectors].find(
             (field) => field.name === property.key,
           );
-          if (value) return property.key + "=" + JSON.stringify(value.value);
+          if (value) return settingNameValue(property.key, JSON.stringify(value.value), lang, property.label);
           const texture = mat.textures.find(
             (slot) => slot.name === property.key && slot.id,
           );
@@ -185,9 +186,7 @@ export function makeStudyPrompt(
                 property.label,
             );
             return (
-              property.key +
-              "=" +
-              role +
+              settingNameValue(property.key, role, lang, property.label) +
               (label ? " (" + label + ")" : "") +
               ", UV × " +
               texture.scale.join(",") +
@@ -196,11 +195,11 @@ export function makeStudyPrompt(
             );
           }
         }
-        return property.key + "=" + property.default;
+        return settingNameValue(property.key, property.default, lang, property.label);
       });
       if (values.length)
         settings.push(
-          cleanName(mat?.name || p.name) + " — " + values.join("; "),
+          materialLabel(cleanName(mat?.name || p.name), lang) + " — " + values.join("; "),
         );
     };
     if (instances.length) instances.forEach(describeParams);
@@ -219,15 +218,15 @@ export function makeStudyPrompt(
     );
     if (!belongs && fields.length)
       settings.push(
-        cleanName(name) +
+        materialLabel(cleanName(name), lang) +
           " — " +
           fields
-            .map((f) => f.label.split(" · ")[0] + "=" + round(f.value))
+            .map((f) => settingNameValue(f.label.split(" · ")[0], round(f.value), lang))
             .join("; "),
       );
   }
   if (output)
-    settings.push(t("Preview output", "预览输出") + " = " + cleanName(output));
+    settings.push(t("Preview output", "预览输出") + " = " + outputLabel(cleanName(output), lang));
   if (!settings.length)
     settings.push(
       t(

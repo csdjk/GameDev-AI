@@ -37,6 +37,11 @@ export function sampleTexture(slot: string, source: string) {
         const fade = T.MathUtils.smoothstep(edge, -.055, .075);
         const facet = .5 + .5 * Math.cos(5 * angle - .32);
         c = [.19 + .54 * facet, .44 + .36 * v, .59 + .22 * u, fade];
+      } else if (/SimpleCharacter\.shader$/i.test(source) && slot === "_MaskTex") {
+        // Packed roughness, metal, skin and emission. Keep emission confined to trim.
+        const trim = Math.abs(v - .42 - .035 * Math.sin(a * 2));
+        const emission = 1 - T.MathUtils.smoothstep(trim, .004, .012);
+        c = [.45 + .4 * field, .14 * cell, .5, emission];
       } else if (/MaskEffect3/i.test(source) && slot === "_MaskTex") {
       const x=(u-.5)*1.67,y=(v-.5)*2.08;
       const edge=Math.hypot(x,y)-(.67+.095*Math.cos(Math.atan2(y,x)*5));

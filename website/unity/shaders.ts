@@ -2,6 +2,7 @@ import * as T from "three";
 import index from "./shaders/index.json";
 import type { UnityMaterial } from "../unity-assets/types";
 import { attachGrab } from "./shaders-grab";
+import { sampleTexture } from "./sample-texture";
 import { applyUnityState } from "./shaders-state";
 import { initialUnityBuffers } from "./shaders-buffer";
 export { bindUnityBuffer } from "./shaders-buffer";
@@ -279,6 +280,11 @@ export async function createUnityShaderMaterial(
           (name === "_MaskTex" && info.source.endsWith("/SnowGround2/Shader/SnowGround.shader") ? "gray" : ""),
         type,
       );
+    if (!supplied && slot?.id && name === "_MaskTex" && info.name === "lcl/Character/SimpleCharacter") {
+      // An assigned but unavailable packed mask must not enable HDR emission everywhere.
+      texture = sampleTexture(name, info.source);
+      owned.add(texture);
+    }
     // The original Gamma project samples sRGB byte values directly. Keep the loader's
     // texture untouched so conventional Three materials can use their linear workflow.
     if (
@@ -334,17 +340,48 @@ export async function createUnityShaderMaterial(
   // original bytes. Wrap main so early returns and live shader variants agree.
   u.unityDecodeDisplayRGB = { value: false };
   mat.onBeforeCompile = (shader) => {
-    const fragment = shader.fragmentShader;
+    const physical = info.name === "lcl/LcLStandardPBR" || info.name === "lcl/PBR/PBR_Custom";
+    // A zero normal or antiparallel light and view has no defined GGX half vector.
+    // Smith visibility also vanishes when neither direction sees the surface.
+    const fragment = physical ? shader.fragmentShader
+      .replace(/inversesqrt\((u_xlat[\w.]*)\)/g, "inversesqrt(max($1, 1e-8))")
+      .replace(/0\.5 \/ (u_xlat[\w.]*);/g, "($1 > 1e-8 ? 0.5 / $1 : 0.);")
+      .replace(/float\(1\.0\) \/ float\((u_xlat[\w.]*)\);/g, "($1 > 1e-8 ? 1. / $1 : 0.);")
+      : shader.fragmentShader;
     const output = fragment.match(/\bout\s+(?:(?:highp|mediump|lowp)\s+)?vec4\s+(SV_Target0)\s*;/i)?.[1];
     if (!output) return;
-    shader.fragmentShader = fragment.replace(/void\s+main\s*\(\s*\)/, "void unitySurface()") + `
-      uniform bool unityDecodeDisplayRGB;
+    const grab = info.grabTexture;
+    // A legacy Gamma GrabPass samples display-referred RGB. The shared studio
+    // stores linear radiance, so restore the shader's input domain before mixing.
+    const sampled = grab ? fragment.replaceAll("texture(" + grab + ",", "unitySampleGrab(" + grab + ",") : fragment;
+    const grabHelper = grab ? `
+      highp vec4 unitySampleGrab(highp sampler2D source, highp vec2 uv) {
+        highp vec4 s = texture(source, uv);
+        if (unityDecodeDisplayRGB) {
+          highp vec3 c = min(unityFiniteColor(s.rgb), vec3(65504.));
+          s.rgb = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055,
+                      greaterThan(c, vec3(.0031308)));
+        }
+        return s;
+      }` : "";
+    const header = `uniform bool unityDecodeDisplayRGB;
+      highp vec3 unityFiniteColor(highp vec3 value) {
+        value = mix(value, vec3(0.), isinf(value));
+        return mix(vec3(0.), value, greaterThanEqual(value, vec3(0.)));
+      }
+    ` + grabHelper;
+    shader.fragmentShader = sampled.replace(/void\s+main\s*\(\s*\)/, header + "\nvoid unitySurface()") + `
       void main() {
         unitySurface();
         if (unityDecodeDisplayRGB) {
-          vec3 c = max(${output}.rgb, vec3(0.0));
+          // PBR values above reference white include direct specular radiance.
+          // Decode the display range and carry that excess into the HDR target.
+          highp vec3 raw = unityFiniteColor(${output}.rgb);
+          highp vec3 c = min(raw, vec3(${physical ? "1." : "107.1"}));
           ${output}.rgb = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)),
-                               greaterThan(c, vec3(0.04045)));
+                              greaterThan(c, vec3(0.04045)));
+          ${physical ? `${output}.rgb += clamp(raw - 1., vec3(0.), vec3(65503.));` : ""}
+          ${output}.a = ${output}.a >= 0. ? min(${output}.a, 1.) : 0.;
         }
       }`;
   };
@@ -352,6 +389,7 @@ export async function createUnityShaderMaterial(
   mat.userData.unityShader = {
     id,
     passIndex: step,
+    uniformNames: [...kinds.keys()],
     needs: info.needs,
     adapter: pass.adapter,
     lightmap: options.some((o) =>

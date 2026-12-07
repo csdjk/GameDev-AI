@@ -217,9 +217,9 @@ export function installCameraEffects(
                   : [node.material])
                   if (mat instanceof T.ShaderMaterial) {
                     if (mat.uniforms.n)
-                      mat.uniforms.n.value = [normal.x, normal.y, -normal.z, 0];
+                      mat.uniforms.n.value = [normal.x, normal.y, -normal.z];
                     if (mat.uniforms.p)
-                      mat.uniforms.p.value = [p.x, p.y, -p.z, 0];
+                      mat.uniforms.p.value = [p.x, p.y, -p.z];
                   }
             });
           },

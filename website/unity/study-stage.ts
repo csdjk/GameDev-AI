@@ -94,18 +94,20 @@ export function prepareSubjects(
     ) {
       const materials = node.materials.map(id => data.materials.get(id)).filter((material): material is T.Material => !!material);
       if (!materials.length) continue;
-      const character = /^Jan_000_(Body|Face|Hair)$/.test(node.name)
-        ? studyCharacterMesh(group, materials)
-        : undefined;
+      const jan = /^Jan_000_(Body|Face|Hair)$/.test(node.name);
+      const posed = /\/TS_ATTACK03\.FBX$/i.test(node.meshSource) && /^OBJ_(BODY|Sword_0[12])$/.test(node.name);
+      const character = jan || posed ? studyCharacterMesh(group, materials) : undefined;
       if (character) {
-        if (!avatarAtlas) {
+        if (jan && !avatarAtlas) {
           avatarAtlas = characterAtlas();
           avatarColor = avatarAtlas.clone();
           avatarColor.colorSpace = T.SRGBColorSpace;
           avatarColor.needsUpdate = true;
           generated.push(avatarAtlas, avatarColor);
         }
-        materials.forEach(material => bindCharacterAtlas(material, data.textures, avatarAtlas!, avatarColor!));
+        if (avatarAtlas && avatarColor && jan) {
+          for (const material of materials) bindCharacterAtlas(material, data.textures, avatarAtlas, avatarColor);
+        }
         character.name = node.name;
         character.layers.set(node.layer);
         character.userData.unity = node;

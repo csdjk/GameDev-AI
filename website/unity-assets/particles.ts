@@ -23,6 +23,7 @@ export async function bindUnityParticles(
   read: (file: string) => Promise<ArrayBuffer>,
   warnings: string[],
 ) {
+  const animatedMaterials = new Set<T.Material>();
   const streams: ((time: number) => void)[] = [],
     cleanups: (() => void)[] = [];
   for (let n = 0; n < nodes.length; n++) {
@@ -44,6 +45,10 @@ export async function bindUnityParticles(
       }
       const material = materials.get(desc.materials[0]);
       if (!material) continue;
+      if (desc.active && desc.enabled && frames.some(frame => frame.length > 0) &&
+          manifest.nodes.some(node => node.active && node.camera?.enabled && (node.camera.mask & (1 << desc.layer)))) {
+        animatedMaterials.add(material);
+      }
       const empty = new T.BufferGeometry(),
         mesh = new T.Mesh(empty, material);
       mesh.name = desc.name;
@@ -90,6 +95,7 @@ export async function bindUnityParticles(
     }
   }
   return {
+    animatedMaterials,
     update: (seconds: number) => {
       for (const f of streams) f(seconds);
     },
@@ -99,13 +105,18 @@ export async function bindUnityParticles(
   };
 }
 
+interface CameraTarget {
+  target: T.WebGLRenderTarget;
+  previous?: T.FramebufferTexture;
+}
+
 /** Unity camera targets feed input texture slots before those materials are constructed. */
 export function prepareUnityTargets(
   manifest: UnitySceneManifest,
   textures: Map<string, T.Texture>,
   owned: Set<T.Texture>,
 ) {
-  const targets = new Map<string, T.WebGLRenderTarget>();
+  const targets = new Map<string, CameraTarget>();
   for (const node of manifest.nodes) {
     const id = node.camera?.target;
     if (!id || !node.active || !node.camera?.enabled || targets.has(id))
@@ -118,13 +129,25 @@ export function prepareUnityTargets(
       minFilter: T.LinearFilter,
       magFilter: T.LinearFilter,
     });
-    rt.texture.name = t.name;
-    rt.texture.userData.unity = t;
-    rt.texture.colorSpace = T.NoColorSpace;
+    // A mirror can be visible to its own capture camera. Sample the last completed
+    // image while rendering the next one so the draw never reads its attachment.
+    const readers = new Set(manifest.materials
+      .filter(material => material.textures.some(slot => slot.id === id))
+      .map(material => material.id));
+    const readerMask = manifest.nodes.reduce((mask, n) =>
+      n.active && n.enabled && n.materials.some(m => readers.has(m)) ? mask | (1 << n.layer) : mask, 0);
+    const recursive = manifest.nodes.some(n => n.active && n.camera?.enabled &&
+      n.camera.target === id && (n.camera.mask & readerMask) !== 0);
+    const previous = recursive ? new T.FramebufferTexture(t.width, t.height) : undefined;
+    const published = previous ?? rt.texture;
+    published.name = t.name;
+    published.userData.unity = t;
+    published.colorSpace = T.NoColorSpace;
+    published.minFilter = published.magFilter = T.LinearFilter;
     const old = textures.get(id);
     if (old) owned.add(old);
-    textures.set(id, rt.texture);
-    targets.set(id, rt);
+    textures.set(id, published);
+    targets.set(id, { target: rt, previous });
   }
   return targets;
 }
@@ -132,7 +155,7 @@ export function captureUnityTargets(
   scene: T.Scene,
   nodes: T.Object3D[],
   manifest: UnitySceneManifest,
-  targets: Map<string, T.WebGLRenderTarget>,
+  targets: Map<string, CameraTarget>,
   renderer: T.WebGLRenderer,
 ) {
   if (!targets.size) return;
@@ -146,11 +169,12 @@ export function captureUnityTargets(
     .sort((a, b) => a.c!.depth - b.c!.depth);
   try {
     for (const { i, c } of sources) {
-      const target = targets.get(c!.target!);
+      const capture = targets.get(c!.target!);
       const cam = nodes[i].children.find(
         (c): c is T.Camera => c instanceof T.Camera,
       );
-      if (!cam || !target) continue;
+      if (!cam || !capture) continue;
+      const { target, previous } = capture;
       if (cam instanceof T.PerspectiveCamera) {
         cam.aspect = target.width / target.height;
         cam.updateProjectionMatrix();
@@ -168,6 +192,7 @@ export function captureUnityTargets(
       renderer.setRenderTarget(target);
       renderer.clear();
       renderer.render(scene, cam);
+      if (previous) renderer.copyFramebufferToTexture(previous);
     }
   } finally {
     scene.background = background;

@@ -79,7 +79,7 @@ def main():
         page = browser.new_page(viewport={"width": 1100, "height": 720})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
-        verify(page, site, DISSOLVE_SCENE, "#stage", '#properties input[aria-label*="Threshold"]', "#prompt")
+        verify(page, site, DISSOLVE_SCENE, "#stage", '#properties input[data-parameter="_Threshold"]', "#prompt")
         verify(page, site, "noise-dissolve/?lesson=1&lang=zh", "#preview-stage", "#control-threshold", "#prompt-text")
         assert not errors, errors
         browser.close()

@@ -1,5 +1,6 @@
 import { listed, mergedSkillPackages, redirectUnlisted } from "../catalog/visibility";
 import { makeStudyPrompt } from "./effect-brief";
+import { materialLabel as materialName, outputLabel } from "./inspector-labels";
 import { galleryReturnURL } from "../catalog/study-route";
 import { studyName, studyEnglishName } from "../catalog/study-names";
 import { bindBrowseBack } from "../catalog/navigation";
@@ -12,6 +13,7 @@ import {
   buttonLabel,
   renderFields,
 } from "./workspace-ui";
+import { mountStudioPanel, studioPromptSuffix } from "../catalog/studio-panel";
 import { localLanguage } from "../language";
 import { copyText } from "../clipboard";
 import { clearCopyFeedback, showCopyFeedback } from "../ui/feedback";
@@ -329,7 +331,7 @@ function writePrompt(item: Item, study?: Study, resetFeedback = true) {
     el("copy-status").textContent = "";
   }
   const output = document.querySelector<HTMLSelectElement>("#render-output")?.value ?? "";
-  el("prompt").textContent = makeStudyPrompt(item, study, programs, lang, view, output);
+  el("prompt").textContent = makeStudyPrompt(item, study, programs, lang, view, output) + studioPromptSuffix(lang);
 }
 function syncCompare() {
   stagePanel.classList.toggle("is-comparing", compare);
@@ -372,6 +374,7 @@ async function detail(item: Item, seq: number) {
   el("context-picker").replaceChildren();
   el("diagnostics").hidden = true;
   el("issues").replaceChildren();
+  el("scene-settings").replaceChildren();
   el("properties").replaceChildren();
   el("relations").replaceChildren();
   el("stage").replaceChildren();
@@ -444,9 +447,13 @@ async function detail(item: Item, seq: number) {
     picker.add(option(t("Standalone program", "独立程序"), "standalone"));
     for (const id of item.scenes) {
       const linked = byId.get(id);
-      if (linked && listed("unity",linked.id)) picker.add(option(linked.path, id));
+      if (linked && listed("unity",linked.id)) {
+        const choice = option(zh ? title(linked) : linked.path, id);
+        choice.title = linked.path;
+        picker.add(choice);
+      }
     }
-    for (const choice of picker.options) choice.title = choice.text;
+    for (const choice of picker.options) if (!choice.title) choice.title = choice.text;
     picker.value = new URL(location.href).searchParams.get("scene") ?? "studio";
     picker.onchange = () => {
       history.pushState({ ...history.state, nestedCase: true }, "", detailURL(item.id, picker.value === "studio" ? undefined : picker.value));
@@ -479,6 +486,7 @@ async function detail(item: Item, seq: number) {
       return;
     }
     view = opened;
+    mountStudioPanel(el("scene-settings"), mount.querySelector("canvas"));
     opened.onOrbitPause(() => showPaused(true));
     el("stage").dataset.ready = "true";
     el("stage").dataset.notes = JSON.stringify(view.notes);
@@ -546,7 +554,11 @@ async function detail(item: Item, seq: number) {
         picker = document.createElement("select");
       label.textContent = t("Render output ", "渲染输出 ");
       picker.add(option(t("Scene camera", "场景相机"), ""));
-      for (const name of opened.outputs) picker.add(option(name, name));
+      for (const name of opened.outputs) {
+        const choice = option(outputLabel(name, lang), name);
+        choice.title = name;
+        picker.add(choice);
+      }
       picker.id = "render-output";
       picker.onchange = () => {
         opened.setOutput?.(picker.value || null);
@@ -562,13 +574,23 @@ async function detail(item: Item, seq: number) {
         controls = document.createElement("div");
       picker.ariaLabel = t("Material", "材质");
       controls.className = "controls";
-      for (const [name] of fields) picker.add(option(name, name));
+      const names = fields.map(([name]) => materialName(name, lang));
+      const occurrences = new Map<string, number>();
+      fields.forEach(([raw], index) => {
+        const name = names[index];
+        const n = (occurrences.get(name) ?? 0) + 1;
+        occurrences.set(name, n);
+        const choice = option(names.indexOf(name) === names.lastIndexOf(name) ? name : name + " " + n, raw);
+        choice.title = raw;
+        picker.add(choice);
+      });
       const materialLabel = document.createElement("label");
       materialLabel.textContent = t("Material", "材质");
       picker.id = "material-select";
       materialLabel.htmlFor = picker.id;
       let refreshField: (field: Edit) => void;
       const draw = () => {
+        picker.title = picker.value;
         refreshField = renderFields(controls, opened.parameters.get(picker.value) ?? [], (field) => {
           if (opened.manualEdit(field)) showPaused(true);
           writePrompt(item, study);
@@ -644,6 +666,7 @@ el("pause").onclick = () => {
   view?.pause(paused);
   currentPrompt?.();
 };
+el("scene-settings").addEventListener("studiosettingschange", () => currentPrompt?.());
 el("tab-prompt").addEventListener("click", () => currentPrompt?.());
 el("reset").onclick = () => view?.reset();
 let previousTime: { id: string | null; value: string | null } | undefined;
