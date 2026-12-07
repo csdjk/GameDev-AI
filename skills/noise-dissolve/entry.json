@@ -1,0 +1,94 @@
+{
+  "slug": "noise-dissolve",
+  "category": "material",
+  "title": {
+    "zh": "噪声溶解",
+    "en": "Noise dissolve"
+  },
+  "summary": {
+    "zh": "让孔洞沿灰度噪声扩张，给留下的轮廓染色。",
+    "en": "Cut holes through a beveled cube using one noise field, then paint the surviving edges."
+  },
+  "aliases": {
+    "zh": ["怪物消失", "敌人消失", "融化", "消散", "怪物碎成灰烬", "逐渐破洞"],
+    "en": [
+      "enemy disappears",
+      "burn away",
+      "cutout",
+      "disintegration",
+      "dissolve"
+    ]
+  },
+  "terms": ["noise-mask", "alpha-clip", "dissolve-edge"],
+  "controls": [
+    {
+      "key": "threshold",
+      "type": "range",
+      "label": {
+        "zh": "溶解进度",
+        "en": "Threshold"
+      },
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "default": 0.5
+    },
+    {
+      "key": "edge",
+      "type": "range",
+      "label": {
+        "zh": "边带宽度",
+        "en": "Edge width"
+      },
+      "min": 0,
+      "max": 0.2,
+      "step": 0.005,
+      "default": 0.1
+    },
+    {
+      "key": "edgeColor",
+      "type": "color",
+      "label": {
+        "zh": "边带颜色",
+        "en": "Edge color"
+      },
+      "default": "#ff7139"
+    },
+    {
+      "key": "view",
+      "type": "select",
+      "label": {
+        "zh": "查看",
+        "en": "View"
+      },
+      "default": "material",
+      "options": [
+        {
+          "value": "material",
+          "label": {
+            "zh": "材质",
+            "en": "Material"
+          }
+        },
+        {
+          "value": "noise",
+          "label": {
+            "zh": "噪声",
+            "en": "Noise"
+          }
+        },
+        {
+          "value": "base",
+          "label": {
+            "zh": "原始材质",
+            "en": "Original material"
+          }
+        }
+      ]
+    }
+  ],
+  "sourcePaths": [
+    "Assets/Scenes/OtherShader/Dissolve/Shader/DissolveEdgeColor.shader",
+    "Assets/Scenes/OtherShader/Dissolve/Dissolve.unity"
+  ]
+}

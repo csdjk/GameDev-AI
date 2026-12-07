@@ -1,0 +1,375 @@
+import {
+  base,
+  repo,
+  sourceRepo,
+  terms,
+  categoryName,
+  lang,
+  t,
+  esc,
+  imageURL,
+  readValues,
+  makePrompt,
+  copyText,
+} from "./data";
+import type { Entry, Values, Control } from "./data";
+import type * as Three from "three";
+type Context = {
+  THREE: typeof Three;
+  scene: Three.Scene;
+  camera: Three.PerspectiveCamera;
+  renderer: Three.WebGLRenderer;
+  canvas: HTMLCanvasElement;
+  container: HTMLDivElement;
+  lang: "zh" | "en";
+};
+type Demo = {
+  set: (params: Values) => void;
+  update: (time: number, delta?: number) => void;
+  dispose: () => void;
+  metrics?: () => string;
+};
+type Module = { createDemo: (ctx: Context) => Demo | Promise<Demo> };
+const modules = import.meta.glob<Module>("../../skills/*/src/index.ts");
+const pid = (key: string) => "control-" + key;
+function controlMarkup(c: Control, values: Values) {
+  const key = esc(c.key),
+    label = esc(c.label[lang]),
+    value = esc(values[c.key]),
+    id = esc(pid(c.key));
+  if (c.type === "range")
+    return `<div class="control-row"><div class="control-label"><label for="${id}">${label}</label><output for="${id}" id="${id}-value">${value}</output></div><input data-key="${key}" id="${id}" type="range" min="${c.min ?? 0}" max="${c.max ?? 1}" step="${c.step ?? 0.01}" value="${value}"></div>`;
+  if (c.type === "select")
+    return `<div class="control-row"><label for="${id}">${label}</label><select data-key="${key}" id="${id}">${(c.options || []).map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(values[c.key]) ? "selected" : ""}>${esc(o.label[lang])}</option>`).join("")}</select></div>`;
+  if (c.type === "toggle")
+    return `<div class="control-row compact"><label for="${id}">${label}</label><input id="${id}" type="checkbox" class="switch" data-key="${key}" ${values[c.key] ? "checked" : ""}></div>`;
+  return `<div class="control-row compact"><label for="${id}">${label}</label><input id="${id}" data-key="${key}" type="color" value="${value}"></div>`;
+}
+export async function renderDetail(
+  entry: Entry,
+  render: (markup: string) => void,
+) {
+  document.title = entry.title[lang] + " · GameDev-AI";
+  let values = readValues(entry);
+  const related = terms.filter(
+    (term) =>
+      entry.terms.includes(term.slug) || term.demos.includes(entry.slug),
+  );
+  const preview = imageURL(entry.slug),
+    original = repo + "/tree/main/skills/" + entry.slug;
+  render(`<a class="back" href="${base}#catalog">← ${t("Effect library", "效果库")}</a>
+    <section class="detail-head"><div><span class="kind">${esc(categoryName(entry.category, lang))}</span><h1>${esc(entry.title[lang])}</h1><p>${esc(entry.summary[lang])}</p></div><a href="${original}" class="source-link">${t("View source", "查看源码")} ↗</a></section>
+    <section class="workbench" aria-label="${t("Interactive preview", "交互预览")}"><div class="preview-main"><div id="preview-stage" class="preview-stage">
+      <img id="poster" class="stage-poster" src="${preview}" alt="${esc(entry.title[lang])}">
+      <canvas id="demo-canvas" aria-label="${esc(entry.title[lang])}"></canvas><div id="demo-layer"></div>
+      <span id="preview-message" class="preview-message" role="status">${t("Loading preview…", "正在加载预览…")}</span>
+    </div><div class="stage-bar"><span id="stage-hint">${entry.category === "game-feel" || entry.category === "tool" ? t("Interactive demo", "互动演示") : t("Drag to orbit · Scroll or pinch to zoom", "拖动旋转 · 滚轮或双指缩放")}</span><button id="pause" type="button">${t("Pause", "暂停")}</button><button id="reset" type="button">${t("Reset", "重置")}</button></div></div>
+    <aside class="settings"><div class="settings-title"><h2>${t("Parameters", "参数")}</h2></div><div id="controls">${entry.controls.map((c) => controlMarkup(c, values)).join("")}</div>
+    <div id="metrics" class="metrics" aria-live="off" hidden></div><button class="share" id="share" type="button">${t("Copy preview link", "复制预览链接")} <span aria-hidden="true">⤴</span></button><input hidden readonly id="manual-url" aria-label="${t("Preview URL", "预览地址")}"></aside></section>
+    <section class="resources"><div class="prompt-panel"><div class="resource-head"><h2>${t("Build it with AI", "用 AI 复现")}</h2><button id="copy-prompt" type="button" class="solid">${t("Copy prompt", "复制提示词")}</button></div>
+    <p>${t("The prompt includes the parameters from your preview.", "提示词会带上当前预览的参数。")}</p><details id="prompt-details"><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details></div>
+    <div class="package"><h2>${t("Skill package", "获取 Skill")}</h2><p>${t("Source, integration instructions and a standalone example.", "包含源码、接入说明及可独立运行的示例。")}</p><a class="package-download" href="${base}${entry.slug}.zip" download>${t("Download ZIP", "下载 ZIP")} <span aria-hidden="true">↓</span></a>
+    <a class="clip-link" href="${base}media/${entry.slug}.mp4">${t("Watch the preview clip", "查看演示短片")} ↗</a></div></section>
+    ${related.length ? `<section class="term-links"><h2>${t("Related terms", "关联术语")}</h2><div>${related.map((term) => `<a href="${base}terms/${term.slug}/">${esc(term.title[lang])} ↗</a>`).join("")}</div></section>` : ""}
+    ${entry.sourcePaths?.length ? `<details class="sources"><summary>${t("Unity reference files", "Unity 原工程参考")}</summary><ul>${entry.sourcePaths.map((path) => `<li><a href="${sourceRepo}${path.split("/").map(encodeURIComponent).join("/")}">${esc(path)} ↗</a></li>`).join("")}</ul></details>` : ""}`);
+  const $ = <E extends HTMLElement = HTMLElement>(selector: string) =>
+    document.querySelector<E>(selector)!;
+  const stage = $("#preview-stage"),
+    poster = $("#poster"),
+    message = $("#preview-message"),
+    canvas = $<HTMLCanvasElement>("#demo-canvas");
+  const overlay = $<HTMLDivElement>("#demo-layer"),
+    pause = $<HTMLButtonElement>("#pause"),
+    metrics = $("#metrics");
+  const promptBody = $("#prompt-text"),
+    initialURL = new URL(location.href);
+  const capture = initialURL.searchParams.get("capture") === "1";
+  if (capture) document.body.classList.add("capture");
+  let time = Math.max(
+    0,
+    Math.min(86400, Number(initialURL.searchParams.get("time")) || 0),
+  );
+  let paused = initialURL.searchParams.get("paused") === "1";
+  let instance: Demo | undefined, camera: Three.PerspectiveCamera | undefined;
+  let resetCamera = () => {},
+    dispose = () => {};
+  function updatePrompt() {
+    promptBody.textContent = makePrompt(entry, values);
+  }
+  function updatePause() {
+    pause.textContent = paused ? t("Resume", "继续") : t("Pause", "暂停");
+    pause.setAttribute("aria-pressed", String(paused));
+  }
+  updatePrompt();
+  updatePause();
+  function sync(pushCamera = false) {
+    const url = new URL(location.href);
+    for (const control of entry.controls) {
+      if (String(control.default) === String(values[control.key]))
+        url.searchParams.delete(control.key);
+      else url.searchParams.set(control.key, String(values[control.key]));
+    }
+    if (paused) {
+      url.searchParams.set("paused", "1");
+      url.searchParams.set("time", time.toFixed(3));
+    } else {
+      url.searchParams.delete("paused");
+      url.searchParams.delete("time");
+    }
+    if (pushCamera && camera)
+      url.searchParams.set(
+        "orbit",
+        camera.position
+          .toArray()
+          .map((v) => v.toFixed(3))
+          .join(","),
+      );
+    history.replaceState(null, "", url);
+    return url.href;
+  }
+  function setForm() {
+    for (const c of entry.controls) {
+      const input = document.getElementById(pid(c.key)) as HTMLInputElement;
+      if (c.type === "toggle") input.checked = Boolean(values[c.key]);
+      else input.value = String(values[c.key]);
+      const out = document.getElementById(pid(c.key) + "-value");
+      if (out) out.textContent = String(values[c.key]);
+    }
+    instance?.set({ ...values });
+    updatePrompt();
+  }
+  $("#controls").addEventListener("input", (event) => {
+    const input = event.target as HTMLInputElement,
+      key = input.dataset.key;
+    if (!key) return;
+    values[key] =
+      input.type === "checkbox"
+        ? input.checked
+        : input.type === "range"
+          ? Number(input.value)
+          : input.value;
+    const out = document.getElementById(pid(key) + "-value");
+    if (out) out.textContent = String(values[key]);
+    instance?.set({ ...values });
+    updatePrompt();
+    sync();
+  });
+  pause.addEventListener("click", () => {
+    paused = !paused;
+    updatePause();
+    sync();
+  });
+  $("#reset").addEventListener("click", () => {
+    values = Object.fromEntries(entry.controls.map((c) => [c.key, c.default]));
+    paused = false;
+    time = 0;
+    setForm();
+    resetCamera();
+    updatePause();
+    const url = new URL(sync());
+    url.searchParams.delete("orbit");
+    history.replaceState(null, "", url);
+  });
+  function feedback(button: HTMLElement, success: boolean) {
+    const label = button.innerHTML;
+    button.textContent = success
+      ? t("Copied ✓", "已复制 ✓")
+      : t("Select and copy below", "请在下方选择并复制");
+    window.setTimeout(() => {
+      button.innerHTML = label;
+    }, 1600);
+  }
+  $("#copy-prompt").addEventListener("click", async () => {
+    const ok = await copyText(promptBody.textContent || "");
+    feedback($("#copy-prompt"), ok);
+    if (!ok) {
+      $<HTMLDetailsElement>("#prompt-details").open = true;
+      const range = document.createRange();
+      range.selectNodeContents(promptBody);
+      const sel = getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    }
+  });
+  $("#share").addEventListener("click", async () => {
+    const url = sync(true),
+      ok = await copyText(url);
+    feedback($("#share"), ok);
+    if (!ok) {
+      const input = $<HTMLInputElement>("#manual-url");
+      input.hidden = false;
+      input.value = url;
+      input.select();
+    }
+  });
+  function fallback() {
+    stage.dataset.ready = "false";
+    canvas.hidden = true;
+    overlay.hidden = true;
+    poster.hidden = false;
+    message.hidden = false;
+    message.textContent = t(
+      "Interactive preview unavailable. The clip and prompt are available below.",
+      "当前设备无法启动交互预览，可在下方观看短片并复制提示词。",
+    );
+    pause.disabled = true;
+  }
+  try {
+    const importer = modules["../../skills/" + entry.slug + "/src/index.ts"];
+    if (!importer) throw Error("Demo module unavailable");
+    const [THREE, orbitModule, demo] = await Promise.all([
+      import("three"),
+      import("three/addons/controls/OrbitControls.js"),
+      importer(),
+    ]);
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: capture,
+    });
+    renderer.setClearColor(0x141b24, 1);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(38, 1, 0.05, 180);
+    const cam = camera;
+    cam.position.set(2.6, 1.7, 3.4);
+    cam.lookAt(0, 0, 0);
+    const orbit = new orbitModule.OrbitControls(cam, canvas);
+    orbit.enableDamping = true;
+    orbit.enablePan = false;
+    orbit.minDistance = 1.4;
+    orbit.maxDistance = 18;
+    const overlayInput =
+      entry.category === "game-feel" || entry.category === "tool";
+    orbit.enabled = !overlayInput;
+    if (overlayInput) overlay.classList.add("input-layer");
+    orbit.saveState();
+    resetCamera = () => {
+      orbit.reset();
+      orbit.update();
+    };
+    const raw = initialURL.searchParams.get("orbit")?.split(",").map(Number);
+    if (raw?.length === 3 && raw.every(Number.isFinite)) {
+      const v = new THREE.Vector3(raw[0], raw[1], raw[2]);
+      if (v.length() >= 1.4 && v.length() <= 18) {
+        cam.position.copy(v);
+        cam.lookAt(0, 0, 0);
+      }
+    }
+    scene.add(new THREE.HemisphereLight(0xf1f5ff, 0x514738, 1.8));
+    const key = new THREE.DirectionalLight(0xfff1da, 3.1);
+    key.position.set(3, 5, 4);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xa6caff, 1.7);
+    rim.position.set(-3, 2, -2);
+    scene.add(rim);
+    let renderWidth = 0;
+    let renderHeight = 0;
+    function resize() {
+      const w = Math.max(1, stage.clientWidth),
+        h = Math.max(1, stage.clientHeight);
+      if (w === renderWidth && h === renderHeight) return;
+      renderWidth = w;
+      renderHeight = h;
+      renderer.setSize(w, h, false);
+      cam.aspect = w / h;
+      cam.updateProjectionMatrix();
+    }
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(stage);
+    let alive = true,
+      raf = 0;
+    dispose = () => {
+      if (!alive) return;
+      alive = false;
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      orbit.dispose();
+      instance?.dispose();
+      renderer.dispose();
+    };
+    instance = await demo.createDemo({
+      THREE,
+      renderer,
+      scene,
+      camera: cam,
+      canvas,
+      container: overlay,
+      lang,
+    });
+    instance.set({ ...values });
+    let previous = performance.now(),
+      lastMetrics = 0;
+    function draw(dt: number, now: number) {
+      instance!.update(time, dt);
+      if (orbit.enabled) orbit.update();
+      renderer.render(scene, cam);
+      if (instance!.metrics && (capture || now - lastMetrics > 240)) {
+        const value = instance!.metrics!();
+        metrics.textContent = value;
+        metrics.hidden = !value;
+        lastMetrics = now;
+      }
+      if (stage.dataset.ready !== "true") {
+        stage.dataset.ready = "true";
+        poster.hidden = true;
+        message.hidden = true;
+      }
+    }
+    function frame(now: number) {
+      if (!alive) return;
+      try {
+        const dt = Math.max(0, Math.min(0.06, (now - previous) / 1000));
+        previous = now;
+        if (!document.hidden) {
+          if (!paused) time += dt;
+          draw(paused ? 0 : dt, now);
+        }
+        raf = requestAnimationFrame(frame);
+      } catch (error) {
+        console.error(error);
+        dispose();
+        fallback();
+      }
+    }
+    canvas.addEventListener(
+      "webglcontextlost",
+      (event) => {
+        event.preventDefault();
+        dispose();
+        fallback();
+      },
+      { once: true },
+    );
+    window.addEventListener(
+      "pagehide",
+      (event) => {
+        if (!event.persisted) dispose();
+      },
+      { once: true },
+    );
+    if (capture) {
+      Object.assign(window, {
+        __atlasCapture: async (seconds: number, params?: Values) => {
+          if (params) {
+            values = { ...values, ...params };
+            setForm();
+          }
+          const dt = Math.max(0, seconds - time);
+          time = seconds;
+          resize();
+          draw(dt, performance.now());
+        },
+      });
+      draw(0, performance.now());
+    } else frame(performance.now());
+  } catch (error) {
+    console.error(error);
+    dispose();
+    fallback();
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "slug": "mesh-painter",
+  "category": "tool",
+  "title": {
+    "en": "Mesh Texture Painter",
+    "zh": "模型纹理绘制"
+  },
+  "summary": {
+    "en": "Paint a ceramic vessel directly. Each stroke appears on its flat UV sheet, including strokes that cross the wrap seam.",
+    "zh": "直接在陶罐上落笔，同时看笔迹展开到二维 UV 贴图上，观察笔刷经过接缝时的变化。"
+  },
+  "aliases": {
+    "en": [
+      "paint on mesh",
+      "UV painter",
+      "texture painting",
+      "draw a mask",
+      "raycast brush"
+    ],
+    "zh": ["模型上画画", "纹理绘制", "UV展开", "画遮罩", "笔刷", "UV绘制"]
+  },
+  "terms": ["uv-mapping", "texture-painting"],
+  "controls": [
+    {
+      "key": "color",
+      "type": "color",
+      "label": {
+        "en": "Pigment",
+        "zh": "颜料"
+      },
+      "default": "#ed6b53"
+    },
+    {
+      "key": "radius",
+      "type": "range",
+      "label": {
+        "en": "Brush radius (texels)",
+        "zh": "笔刷半径（纹素）"
+      },
+      "default": 10,
+      "min": 2,
+      "max": 36,
+      "step": 1
+    },
+    {
+      "key": "turn",
+      "type": "range",
+      "label": {
+        "en": "Turn vessel (°)",
+        "zh": "旋转陶罐（°）"
+      },
+      "default": 0,
+      "min": -180,
+      "max": 180,
+      "step": 5
+    }
+  ],
+  "sourcePaths": [
+    "Assets/Scenes/TexturePainter/PainterBaseUV/PainterBaseUV.unity",
+    "Assets/Scenes/TexturePainter/PainterBaseUV/TexturePainterBaseUV.cs"
+  ]
+}

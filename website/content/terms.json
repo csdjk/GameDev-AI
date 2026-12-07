@@ -1,0 +1,659 @@
+[
+  {
+    "slug": "noise-mask",
+    "title": {
+      "zh": "噪声遮罩",
+      "en": "Noise Mask"
+    },
+    "aliases": {
+      "zh": [
+        "碎成灰烬",
+        "随机破洞",
+        "怪物消失",
+        "灰度噪声"
+      ],
+      "en": [
+        "holes in a mesh",
+        "enemy disappears",
+        "grayscale noise"
+      ]
+    },
+    "summary": {
+      "zh": "用连续的灰度值给表面各处排一个先后顺序。溶解时，这张图决定哪块表面先被裁掉。",
+      "en": "A grayscale field orders points on a surface. As the dissolve threshold rises, low values disappear first."
+    },
+    "tryIt": {
+      "zh": "切到噪声视图，找一块暗斑；调高阈值再切回材质，看那里是不是先出现孔洞。",
+      "en": "Locate a dark patch in the noise view, raise the threshold, then switch back to see where the first holes appear."
+    },
+    "demos": [
+      "noise-dissolve"
+    ]
+  },
+  {
+    "slug": "alpha-clip",
+    "title": {
+      "zh": "阈值裁剪",
+      "en": "Alpha Clipping"
+    },
+    "aliases": {
+      "zh": [
+        "透明测试",
+        "镂空",
+        "溶解",
+        "敌人消失"
+      ],
+      "en": [
+        "alpha test",
+        "cutout",
+        "discard"
+      ]
+    },
+    "summary": {
+      "zh": "着色器比较遮罩值和阈值，决定一个片元能否留下。留下的表面仍可以完全不透明。",
+      "en": "A shader compares a mask with a cutoff and discards fragments that fail. Surviving fragments can still be fully opaque."
+    },
+    "tryIt": {
+      "zh": "把边宽调到零，从 0 缓慢拖动阈值，观察完整表面如何变成清晰的小孔。",
+      "en": "Set the edge width to zero and sweep the cutoff from zero. Watch small, sharply bounded holes appear."
+    },
+    "demos": [
+      "noise-dissolve"
+    ]
+  },
+  {
+    "slug": "dissolve-edge",
+    "title": {
+      "zh": "溶解边带",
+      "en": "Dissolve Edge"
+    },
+    "aliases": {
+      "zh": [
+        "烧蚀边缘",
+        "洞边缘变色",
+        "消散一圈火"
+      ],
+      "en": [
+        "burn edge",
+        "colored dissolve border"
+      ]
+    },
+    "summary": {
+      "zh": "在还没被裁掉的遮罩值中，挑出最接近阈值的一小段，并给那一段单独着色。",
+      "en": "The surviving mask values just above the cutoff form a band that can receive a separate color."
+    },
+    "tryIt": {
+      "zh": "固定溶解进度，增加边宽。孔洞大小应一样，剩余表面上的色带会扩宽。",
+      "en": "Hold the cutoff still and increase edge width. The cutouts keep their shape while the colored band grows."
+    },
+    "demos": [
+      "noise-dissolve"
+    ]
+  },
+  {
+    "slug": "fresnel-rim",
+    "title": {
+      "zh": "菲涅尔边缘光",
+      "en": "Fresnel Rim Lighting"
+    },
+    "aliases": {
+      "zh": [
+        "边缘发光",
+        "轮廓发亮",
+        "选中高亮",
+        "瞄准敌人",
+        "边缘光"
+      ],
+      "en": [
+        "target highlight",
+        "glowing outline",
+        "rim light"
+      ]
+    },
+    "summary": {
+      "zh": "美术边缘光用法线与视线的夹角形成亮带。掠过表面的方向更亮，指数控制亮带的集中程度。实际介质的菲涅尔反射还依赖介质性质。",
+      "en": "An artistic rim mask brightens grazing angles using the normal and view direction. Its exponent controls the width. Physical Fresnel reflectance also depends on the two media."
+    },
+    "tryIt": {
+      "zh": "围绕物体拖动相机，再提高指数，观察亮带贴着当前可见轮廓收窄。",
+      "en": "Orbit the object and raise the exponent. Look for a narrower band along the new silhouette."
+    },
+    "demos": [
+      "fresnel-rim"
+    ]
+  },
+  {
+    "slug": "view-direction",
+    "title": {
+      "zh": "视线方向",
+      "en": "View Direction"
+    },
+    "aliases": {
+      "zh": [
+        "视角变化",
+        "掠射角",
+        "朝向镜头"
+      ],
+      "en": [
+        "grazing angle",
+        "facing camera"
+      ]
+    },
+    "summary": {
+      "zh": "从某个表面点指向相机的向量。它与表面法线的夹角控制边缘光、反射等视角相关效果。",
+      "en": "The vector from a surface point to the camera. Its angle to the surface normal drives view-dependent effects such as rim light."
+    },
+    "tryIt": {
+      "zh": "拖动视角，让某一块表面从正对相机变为斜对相机，比较其亮度。",
+      "en": "Orbit until a surface patch points away from you and compare its brightness."
+    },
+    "demos": [
+      "fresnel-rim",
+      "thin-film"
+    ]
+  },
+  {
+    "slug": "surface-normal",
+    "title": {
+      "zh": "表面法线",
+      "en": "Surface Normal"
+    },
+    "aliases": {
+      "zh": [
+        "表面朝向",
+        "垂直方向",
+        "法向量"
+      ],
+      "en": [
+        "surface orientation",
+        "normal vector"
+      ]
+    },
+    "summary": {
+      "zh": "表示局部表面朝向的向量。平滑插值后的法线可以让有限个三角形看起来像连续曲面。",
+      "en": "A vector describing the local orientation of a surface. Interpolated normals can make a triangle mesh shade like a smooth surface."
+    },
+    "tryIt": {
+      "zh": "观察边缘光从正面到侧面的变化，再到三向投影切到权重视图看三个方向的贡献。",
+      "en": "Compare the front and side of the rim-lit shape, then inspect the three directional weights in Triplanar Mapping."
+    },
+    "demos": [
+      "fresnel-rim",
+      "triplanar-mapping"
+    ]
+  },
+  {
+    "slug": "matcap",
+    "title": {
+      "zh": "材质捕捉",
+      "en": "MatCap"
+    },
+    "aliases": {
+      "zh": [
+        "陶土质感",
+        "黏土",
+        "铬球",
+        "金属预览",
+        "换一张图"
+      ],
+      "en": [
+        "material capture",
+        "clay shader",
+        "chrome ball"
+      ]
+    },
+    "summary": {
+      "zh": "一张球形查色图预先记录外观。根据观察方向下的表面朝向采样，可以快速表现陶土或金属般的外观。",
+      "en": "A spherical lookup image encodes a look. Sampling it from the surface orientation in view space can suggest clay or chrome."
+    },
+    "tryIt": {
+      "zh": "在相同模型上切换陶土与铬，再打开查色图，找找高光来自图上的哪一区。",
+      "en": "Switch the same mesh from clay to chrome. Show the lookup map and locate the highlight in it."
+    },
+    "demos": [
+      "matcap-lookdev"
+    ]
+  },
+  {
+    "slug": "view-space-normal",
+    "title": {
+      "zh": "观察空间法线",
+      "en": "View-Space Normal"
+    },
+    "aliases": {
+      "zh": [
+        "相机空间",
+        "法线查色",
+        "高光跟随镜头"
+      ],
+      "en": [
+        "camera-space normal",
+        "lookup coordinates"
+      ]
+    },
+    "summary": {
+      "zh": "用相机坐标轴表示表面的法线。旋转视角会改变它的分量，即使模型本身完全静止。",
+      "en": "A surface normal expressed relative to the camera. Its components change as the view rotates around a stationary object."
+    },
+    "tryIt": {
+      "zh": "固定同一张 MatCap 拖动相机，留意颜色如何随表面转向重新分布。",
+      "en": "Keep one MatCap selected and orbit. Watch the lookup colors rearrange as each patch turns toward or away from you."
+    },
+    "demos": [
+      "matcap-lookdev"
+    ]
+  },
+  {
+    "slug": "flow-map",
+    "title": {
+      "zh": "流向贴图",
+      "en": "Flow Map"
+    },
+    "aliases": {
+      "zh": [
+        "液体拐弯",
+        "水往哪流",
+        "方向场"
+      ],
+      "en": [
+        "water flow",
+        "vector field"
+      ]
+    },
+    "summary": {
+      "zh": "把二维流动方向编码到纹理通道。着色时读取方向来推动细节纹理，可以让一张表面不同位置朝不同方向流动。",
+      "en": "A texture encodes local two-dimensional directions. A shader uses the decoded vector to move surface details along different paths."
+    },
+    "tryIt": {
+      "zh": "切到方向视图，看局部方向如何变化，再切回表面观察纹理流动。",
+      "en": "Inspect the vector view, then switch back and follow details through patches with different directions."
+    },
+    "demos": [
+      "flow-map"
+    ]
+  },
+  {
+    "slug": "uv-advection",
+    "title": {
+      "zh": "UV 平流",
+      "en": "UV Advection"
+    },
+    "aliases": {
+      "zh": [
+        "流动纹理",
+        "纹理滚动",
+        "流速"
+      ],
+      "en": [
+        "advect texture",
+        "scrolling UV"
+      ]
+    },
+    "summary": {
+      "zh": "沿速度场偏移纹理坐标，让表面细节产生流动感。周期混合可以减轻单次平移重启的跳变。",
+      "en": "Offsetting texture coordinates along a velocity field makes detail appear to flow. Blending periodic samples can soften resets."
+    },
+    "tryIt": {
+      "zh": "先降低速度找准纹理细节，再提高流动强度，比较位移范围。",
+      "en": "Lower speed to identify a visible surface feature, then increase strength and compare its apparent displacement."
+    },
+    "demos": [
+      "flow-map"
+    ]
+  },
+  {
+    "slug": "triplanar-mapping",
+    "title": {
+      "zh": "三向投影",
+      "en": "Triplanar Mapping"
+    },
+    "aliases": {
+      "zh": [
+        "没展UV",
+        "贴图接缝",
+        "岩石纹理",
+        "三平面映射"
+      ],
+      "en": [
+        "rock texture",
+        "no UV unwrap",
+        "three-axis projection"
+      ]
+    },
+    "summary": {
+      "zh": "分别沿三条轴投影纹理，再按表面法线的方向混合。斜面通常能同时看到多个投影的贡献。",
+      "en": "A texture is projected along three axes and blended by the surface normal. Sloped faces often receive a mix from several projections."
+    },
+    "tryIt": {
+      "zh": "切到权重视图观察斜面的混合，再调锐度看过渡如何收紧。",
+      "en": "Inspect blend weights on a sloped face. Increase sharpness to narrow the transition."
+    },
+    "demos": [
+      "triplanar-mapping"
+    ]
+  },
+  {
+    "slug": "texture-stretch",
+    "title": {
+      "zh": "纹理拉伸",
+      "en": "Texture Stretching"
+    },
+    "aliases": {
+      "zh": [
+        "贴图拉长",
+        "斜面拉花",
+        "拉伸变形"
+      ],
+      "en": [
+        "stretched texture",
+        "warped UVs"
+      ]
+    },
+    "summary": {
+      "zh": "表面实际距离与纹理坐标距离的比例变化时，同样的纹理图案会在部分表面显得拉长。",
+      "en": "When surface distance and texture-coordinate distance scale differently, the same pattern can appear elongated on part of a mesh."
+    },
+    "tryIt": {
+      "zh": "切换 UV 与三向投影，挑相同的斜面观察纹理图案的长宽比例。",
+      "en": "Toggle UV and triplanar mapping. Compare the aspect ratio of detail on the same sloped region."
+    },
+    "demos": [
+      "triplanar-mapping"
+    ]
+  },
+  {
+    "slug": "thin-film",
+    "title": {
+      "zh": "薄膜干涉",
+      "en": "Thin-Film Interference"
+    },
+    "aliases": {
+      "zh": [
+        "肥皂泡彩虹",
+        "镭射材质",
+        "油膜变色",
+        "虹彩"
+      ],
+      "en": [
+        "soap bubble rainbow",
+        "oil slick",
+        "iridescence"
+      ]
+    },
+    "summary": {
+      "zh": "薄膜两侧反射的光到观察者的路程不同，不同波长的加强与减弱形成随膜厚和视角变化的颜色。",
+      "en": "Reflections from two film interfaces travel different optical paths. Wavelength-dependent interference changes the observed color with thickness and angle."
+    },
+    "tryIt": {
+      "zh": "选薄膜模式，固定视角调膜厚，再固定膜厚转动视角，比较两种情况下的颜色变化。",
+      "en": "In film mode, change thickness at a fixed view, then orbit at a fixed thickness. Compare the resulting color shifts."
+    },
+    "demos": [
+      "thin-film"
+    ]
+  },
+  {
+    "slug": "optical-path",
+    "title": {
+      "zh": "光程差",
+      "en": "Optical Path Difference"
+    },
+    "aliases": {
+      "zh": [
+        "膜厚变色",
+        "干涉条纹",
+        "折射率"
+      ],
+      "en": [
+        "interference colors",
+        "optical thickness"
+      ]
+    },
+    "summary": {
+      "zh": "相关光线路径的光程之差会影响相位差。薄膜示例用折射率、膜厚与角度来近似这一变化。",
+      "en": "A difference in optical path length changes relative phase. The film demo approximates this relationship using refractive index, thickness and angle."
+    },
+    "tryIt": {
+      "zh": "保持膜厚固定，调节折射率，再切换到色带近似作对照。",
+      "en": "Keep thickness fixed, vary the refractive index, then compare with the ramp approximation."
+    },
+    "demos": [
+      "thin-film"
+    ]
+  },
+  {
+    "slug": "coyote-time",
+    "title": {
+      "zh": "土狼时间",
+      "en": "Coyote Time"
+    },
+    "aliases": {
+      "zh": [
+        "跳台边缘容错",
+        "走出平台还能跳",
+        "晚跳"
+      ],
+      "en": [
+        "late jump",
+        "edge forgiveness"
+      ]
+    },
+    "summary": {
+      "zh": "角色刚走出平台后，短暂保留地面起跳资格。窗口通常以毫秒计，能调节平台跳跃的宽容度。",
+      "en": "A short grace period keeps a ground jump available immediately after walking off a ledge. Its duration changes how forgiving a jump feels."
+    },
+    "tryIt": {
+      "zh": "先用零毫秒尝试离地后起跳，再打开宽限窗口，在相近延迟下重试。",
+      "en": "Try jumping just after leaving the ledge with zero grace, then enable a grace window and repeat at a similar delay."
+    },
+    "demos": [
+      "coyote-time"
+    ]
+  },
+  {
+    "slug": "gpu-instancing",
+    "title": {
+      "zh": "GPU 实例化",
+      "en": "GPU Instancing"
+    },
+    "aliases": {
+      "zh": [
+        "满屏草",
+        "大量相同物体",
+        "合批"
+      ],
+      "en": [
+        "draw many grass blades",
+        "batch meshes"
+      ]
+    },
+    "summary": {
+      "zh": "多个物体共享几何和材质，单独提供实例变换等数据。合适的场景中，可以用较少的绘制调用提交这些物体。",
+      "en": "Multiple objects share geometry and material while supplying per-instance data. Compatible objects can be submitted in fewer draw calls."
+    },
+    "tryIt": {
+      "zh": "固定草的数量，在两种绘制方式之间切换，对照画面和绘制调用。",
+      "en": "Keep the blade count fixed. Toggle the rendering method and compare both the field and the draw-call count."
+    },
+    "demos": [
+      "instanced-grass"
+    ]
+  },
+  {
+    "slug": "draw-call",
+    "title": {
+      "zh": "绘制调用",
+      "en": "Draw Call"
+    },
+    "aliases": {
+      "zh": [
+        "绘制批次",
+        "渲染调用",
+        "drawcall"
+      ],
+      "en": [
+        "render calls",
+        "draw calls",
+        "batches"
+      ]
+    },
+    "summary": {
+      "zh": "渲染器向图形接口提交的一次绘制命令。物体数量、材质、渲染通道与批处理方式都会影响调用次数。",
+      "en": "A drawing command submitted by the renderer. Object count, materials, passes and batching all affect the total."
+    },
+    "tryIt": {
+      "zh": "切到单独绘制并增加草量，记录调用数；切回实例化再读一次。",
+      "en": "Increase the grass count in individual-mesh mode. Note the calls, then switch to instancing and read them again."
+    },
+    "demos": [
+      "instanced-grass"
+    ]
+  },
+  {
+    "slug": "frame-time",
+    "title": {
+      "zh": "帧耗时",
+      "en": "Frame Time"
+    },
+    "aliases": {
+      "zh": [
+        "卡顿",
+        "每帧多少毫秒",
+        "性能测试"
+      ],
+      "en": [
+        "milliseconds per frame",
+        "stutter",
+        "frame pacing"
+      ]
+    },
+    "summary": {
+      "zh": "产生或观察一帧所需的时间。网页的帧间隔包含调度与显示节奏，读数与使用的设备、浏览器及负载有关。",
+      "en": "The time associated with a frame. Browser frame intervals include scheduling and presentation effects and vary with the device and load."
+    },
+    "tryIt": {
+      "zh": "在同一设备同一视角逐步增加草量，并同时观察帧间隔与绘制调用。",
+      "en": "On the same device and view, increase grass count and observe frame timing alongside draw calls."
+    },
+    "demos": [
+      "instanced-grass"
+    ]
+  },
+  {
+    "slug": "uv-mapping",
+    "title": {
+      "zh": "UV 映射",
+      "en": "UV Mapping"
+    },
+    "aliases": {
+      "zh": [
+        "模型展开",
+        "二维纹理坐标",
+        "画到哪"
+      ],
+      "en": [
+        "texture coordinates",
+        "UV unwrap"
+      ]
+    },
+    "summary": {
+      "zh": "用二维坐标把网格表面的位置对应到一张纹理上。射线命中表面时可以查到该处的 UV。",
+      "en": "Two-dimensional coordinates map a mesh surface to a texture. A raycast hit can report the UV at its point of contact."
+    },
+    "tryIt": {
+      "zh": "在模型上点一下或画一笔，对照二维纹理中出现颜色的地方。",
+      "en": "Dab the mesh and locate that mark on the two-dimensional texture."
+    },
+    "demos": [
+      "mesh-painter"
+    ]
+  },
+  {
+    "slug": "texture-painting",
+    "title": {
+      "zh": "纹理绘制",
+      "en": "Texture Painting"
+    },
+    "aliases": {
+      "zh": [
+        "在模型上画遮罩",
+        "贴图笔刷",
+        "模型涂色"
+      ],
+      "en": [
+        "paint on a mesh",
+        "mask brush"
+      ]
+    },
+    "summary": {
+      "zh": "把表面命中点转换到纹理位置，修改纹理，并刷新网格采样到的画面。",
+      "en": "Project a surface hit into texture space, update that texture, and let the mesh sample the new pixels."
+    },
+    "tryIt": {
+      "zh": "改变笔刷颜色或大小，画两笔，同时检查模型和纹理上笔迹的变化。",
+      "en": "Change the brush color or size and paint twice. Compare the marks on the mesh and in its texture view."
+    },
+    "demos": [
+      "mesh-painter"
+    ]
+  },
+  {
+    "slug": "hit-stop",
+    "title": {
+      "zh": "命中停顿",
+      "en": "Hit Stop"
+    },
+    "aliases": {
+      "zh": [
+        "打击感",
+        "击中停一下",
+        "命中顿帧"
+      ],
+      "en": [
+        "hit pause",
+        "impact freeze"
+      ]
+    },
+    "summary": {
+      "zh": "命中时短暂放慢或暂停选定对象的动作，使接触瞬间更易感知。应用到角色、镜头和场景的范围可以分别安排。",
+      "en": "Briefly holding selected motion at impact makes contact easier to perceive. The attacker, target, camera and surrounding scene can use different time scales."
+    },
+    "tryIt": {
+      "zh": "重放同一次挥击，对照 0 和 100 毫秒命中停顿。看接触后的第一段动作何时继续，再打开水墨挥斩体验完整的出招反馈。",
+      "en": "Replay the same swing with zero and 100 milliseconds of hit stop. Compare when motion resumes after contact, then try a full attack in Ink Slash."
+    },
+    "demos": [
+      "ink-slash"
+    ]
+  },
+  {
+    "slug": "weapon-trail",
+    "title": {
+      "zh": "挥击拖尾",
+      "en": "Weapon Trail"
+    },
+    "aliases": {
+      "zh": [
+        "刀光",
+        "水墨拖尾",
+        "挥剑轨迹"
+      ],
+      "en": [
+        "sword arc",
+        "slash trail",
+        "brush stroke"
+      ]
+    },
+    "summary": {
+      "zh": "沿兵器挥动的路径绘制带状几何或一系列采样点，使快速运动留下可辨认的弧线。",
+      "en": "Ribbon geometry or sampled points along a swing reveal the path of a fast-moving weapon."
+    },
+    "tryIt": {
+      "zh": "向不同方向挥击，观察墨迹如何沿挥动轨迹展开，并用不同笔触预设比较轮廓。",
+      "en": "Strike in different directions and compare the arc silhouette across brush presets."
+    },
+    "demos": [
+      "ink-slash"
+    ]
+  }
+]

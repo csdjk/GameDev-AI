@@ -1,9 +1,236 @@
 import { defineConfig } from "vite";
-import { resolve } from "node:path";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  mkdirSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { zipSync } from "three/addons/libs/fflate.module.js";
+
+const base = "/GameDev-AI/";
+const site = "https://csdjk.github.io" + base;
+const folder = resolve("skills");
+const dist = resolve("dist");
+const json = (path) =>
+  JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
+const esc = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const validSlug = (s) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);
+function entries() {
+  return readdirSync(folder)
+    .filter((name) => existsSync(join(folder, name, "entry.json")))
+    .map((name) => {
+      const entry = json(join(folder, name, "entry.json"));
+      if (entry.slug !== name || !validSlug(name))
+        throw new Error("Invalid skill ID in " + name);
+      return entry;
+    });
+}
+function terms() {
+  const file = resolve("website/content/terms.json");
+  return existsSync(file) ? json(file) : [];
+}
+function archive(name) {
+  const pkg = join(folder, name);
+  const files = {};
+  // Bundle only public skill inputs. Build products and development dependencies never belong to a skill.
+  const keepFiles = [
+    "LICENSE",
+    "SKILL.md",
+    "README.md",
+    "entry.json",
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    "vite.config.js",
+    "vite.config.ts",
+    "index.html",
+  ];
+  function add(relative) {
+    const absolute = join(pkg, relative);
+    if (!existsSync(absolute)) return;
+    const nodes = readdirSync(absolute, { withFileTypes: true });
+    for (const node of nodes) {
+      if (
+        node.name.startsWith(".") ||
+        ["node_modules", "dist", "coverage"].includes(node.name) ||
+        node.isSymbolicLink()
+      )
+        continue;
+      const item = relative + "/" + node.name;
+      if (node.isDirectory()) add(item);
+      if (node.isFile())
+        files[name + "/" + item] = new Uint8Array(
+          readFileSync(join(pkg, item)),
+        );
+    }
+  }
+  for (const file of keepFiles)
+    if (existsSync(join(pkg, file)))
+      files[name + "/" + file] = new Uint8Array(readFileSync(join(pkg, file)));
+  for (const dir of [
+    "assets",
+    "src",
+    "examples",
+    "prompts",
+    "references",
+    "scripts",
+  ])
+    add(dir);
+  const sortedFiles = Object.fromEntries(Object.keys(files).sort().map((name) => [name, files[name]]));
+  // Static downloads should have the same bytes on Windows and on GitHub Pages.
+  return zipSync(sortedFiles, { level: 6, mtime: new Date(2000, 0, 1) });
+}
+function withMetadata(html, path, title, desc, image) {
+  const url = site + path;
+  const meta = [
+    "<title>" + esc(title) + " · GameDev-AI</title>",
+    '<meta name="description" content="' + esc(desc) + '">',
+    '<link rel="canonical" href="' + esc(url) + '">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:title" content="' + esc(title) + ' · GameDev-AI">',
+    '<meta property="og:description" content="' + esc(desc) + '">',
+    '<meta property="og:url" content="' + esc(url) + '">',
+    '<meta property="og:image" content="' + esc(site + image) + '">',
+    '<meta name="twitter:card" content="summary_large_image">',
+  ].join("\n");
+  return html
+    .replace(
+      /<!--meta:start-->[\s\S]*?<!--meta:end-->/,
+      "<!--meta:start-->" + meta + "<!--meta:end-->",
+    )
+    .replace(
+      /<div id="app">[\s\S]*?<\/div>/,
+      '<div id="app"><main><h1>' +
+        esc(title) +
+        "</h1><p>" +
+        esc(desc) +
+        "</p></main></div>",
+    );
+}
+const mime = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  avif: "image/avif",
+};
+function legacyAssets() {
+  const directory = join(folder, "ink-slash/assets");
+  return readdirSync(directory, { withFileTypes: true })
+    .filter(
+      (node) =>
+        node.isFile() &&
+        Object.hasOwn(mime, node.name.split(".").pop().toLowerCase()),
+    )
+    .map((node) => node.name);
+}
+const catalog = {
+  name: "effect-catalog",
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const url = new URL(req.url || "/", "http://local");
+      if (!url.pathname.startsWith(base)) return next();
+      const part = url.pathname.slice(base.length).replace(/^\/+|\/+$/g, "");
+      if (!part.includes("/") && legacyAssets().includes(part)) {
+        res.setHeader(
+          "Content-Type",
+          mime[part.split(".").pop().toLowerCase()],
+        );
+        return res.end(readFileSync(join(folder, "ink-slash/assets", part)));
+      }
+      const skills = entries();
+      if (part.endsWith(".zip")) {
+        const id = part.slice(0, -4);
+        if (id === "ink-slash" || skills.some((e) => e.slug === id)) {
+          res.setHeader("Content-Type", "application/zip");
+          res.setHeader(
+            "Content-Disposition",
+            'attachment; filename="' + id + '.zip"',
+          );
+          return res.end(Buffer.from(archive(id)));
+        }
+      }
+      if (
+        part === "terms" ||
+        terms().some((t) => part === "terms/" + t.slug) ||
+        skills.some((s) => s.slug === part)
+      )
+        req.url = base + "index.html" + url.search;
+      next();
+    });
+  },
+  generateBundle() {
+    const ids = new Set(["ink-slash", ...entries().map((e) => e.slug)]);
+    for (const id of ids)
+      this.emitFile({
+        type: "asset",
+        fileName: id + ".zip",
+        source: archive(id),
+      });
+    for (const asset of legacyAssets())
+      this.emitFile({
+        type: "asset",
+        fileName: asset,
+        source: readFileSync(join(folder, "ink-slash/assets", asset)),
+      });
+  },
+  writeBundle() {
+    const home = readFileSync(join(dist, "index.html"), "utf8");
+    const items = entries();
+    const glossary = terms();
+    const ids = new Set([...items.map((e) => e.slug), "ink-slash"]);
+    for (const t of glossary) {
+      if (
+        !validSlug(t.slug) ||
+        !t.demos.length ||
+        t.demos.some((s) => !ids.has(s))
+      )
+        throw new Error("Invalid glossary links: " + t.slug);
+    }
+    function page(path, title, description, image) {
+      const output = join(dist, path, "index.html");
+      mkdirSync(dirname(output), { recursive: true });
+      writeFileSync(
+        output,
+        withMetadata(home, path, title, description, image),
+      );
+    }
+    for (const item of items)
+      page(
+        item.slug + "/",
+        item.title.en,
+        item.summary.en,
+        "media/" + item.slug + ".jpg",
+      );
+    page(
+      "terms/",
+      "Game development glossary",
+      "Look up a game development term, then see it in action.",
+      "media/noise-dissolve.jpg",
+    );
+    for (const term of glossary)
+      page(
+        "terms/" + term.slug + "/",
+        term.title.en,
+        term.summary.en,
+        term.demos[0] === "ink-slash"
+          ? "ink.jpg"
+          : "media/" + term.demos[0] + ".jpg",
+      );
+  },
+};
 export default defineConfig({
   root: "website",
-  publicDir: "../skills/ink-slash/assets",
-  base: "/GameDev-AI/",
+  publicDir: "public",
+  base,
+  plugins: [catalog],
   build: {
     outDir: "../dist",
     emptyOutDir: true,

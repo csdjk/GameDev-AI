@@ -4,6 +4,24 @@
 
 可试玩、可复用的开源游戏开发 Skill。
 
+## 效果馆与术语图鉴
+
+可以搜“敌人消失”“边缘发光”等口语，也可以用中英文术语查询。打开效果、调整参数，即可复制带当前数值的完整提示词，或下载可独立运行的 Skill 包。
+
+| 在线预览 | GitHub |
+| --- | --- |
+| [噪声溶解](https://csdjk.github.io/GameDev-AI/noise-dissolve/) | [实现与 Skill](skills/noise-dissolve) |
+| [菲涅尔边缘光](https://csdjk.github.io/GameDev-AI/fresnel-rim/) | [实现与 Skill](skills/fresnel-rim) |
+| [MatCap 材质捕捉](https://csdjk.github.io/GameDev-AI/matcap-lookdev/) | [实现与 Skill](skills/matcap-lookdev) |
+| [流向贴图](https://csdjk.github.io/GameDev-AI/flow-map/) | [实现与 Skill](skills/flow-map) |
+| [三向投影](https://csdjk.github.io/GameDev-AI/triplanar-mapping/) | [实现与 Skill](skills/triplanar-mapping) |
+| [薄膜干涉](https://csdjk.github.io/GameDev-AI/thin-film/) | [实现与 Skill](skills/thin-film) |
+| [土狼时间](https://csdjk.github.io/GameDev-AI/coyote-time/) | [实现与 Skill](skills/coyote-time) |
+| [实例化草场](https://csdjk.github.io/GameDev-AI/instanced-grass/) | [实现与 Skill](skills/instanced-grass) |
+| [网格纹理绘制](https://csdjk.github.io/GameDev-AI/mesh-painter/) | [实现与 Skill](skills/mesh-painter) |
+
+[交互术语图鉴](https://csdjk.github.io/GameDev-AI/terms/) · [Unity 与 WebGL 同条件对照](docs/verification/material-reference.md) · [投稿短片与 X 草稿](docs/x-posts.md) · [Unity 迁移清单](docs/unity-migration-inventory.csv)
+
 ## [水墨挥斩](https://csdjk.github.io/GameDev-AI/ink-slash/)
 
 ![水墨挥斩与命中溅墨](skills/ink-slash/assets/ink.jpg)

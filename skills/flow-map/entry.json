@@ -1,0 +1,84 @@
+{
+  "slug": "flow-map",
+  "category": "material",
+  "title": {
+    "zh": "流向贴图",
+    "en": "Flow map"
+  },
+  "summary": {
+    "zh": "看向量如何携带水面的纹理绕过涡心，切换箭头查看局部方向。",
+    "en": "Follow a moving current, then reveal the vector field that steers its surface detail."
+  },
+  "aliases": {
+    "zh": ["水流方向", "流动水纹", "旋涡", "水纹方向"],
+    "en": ["water flow", "vector field", "flow texture", "current"]
+  },
+  "terms": ["flow-map", "uv-advection"],
+  "controls": [
+    {
+      "key": "speed",
+      "type": "range",
+      "label": {
+        "zh": "流速",
+        "en": "Speed"
+      },
+      "min": 0,
+      "max": 2,
+      "step": 0.05,
+      "default": 0.55
+    },
+    {
+      "key": "strength",
+      "type": "range",
+      "label": {
+        "zh": "偏移强度",
+        "en": "Strength"
+      },
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "default": 0.48
+    },
+    {
+      "key": "tiling",
+      "type": "range",
+      "label": {
+        "zh": "平铺密度",
+        "en": "Tiling"
+      },
+      "min": 1,
+      "max": 5,
+      "step": 0.1,
+      "default": 2
+    },
+    {
+      "key": "view",
+      "type": "select",
+      "label": {
+        "zh": "查看",
+        "en": "View"
+      },
+      "default": "surface",
+      "options": [
+        {
+          "value": "surface",
+          "label": {
+            "zh": "水面",
+            "en": "Surface"
+          }
+        },
+        {
+          "value": "vectors",
+          "label": {
+            "zh": "方向场",
+            "en": "Vector field"
+          }
+        }
+      ]
+    }
+  ],
+  "sourcePaths": [
+    "Assets/Scenes/OtherShader/FlowMap/FlowMap.shader",
+    "Assets/Scenes/OtherShader/FlowMap/FlowMap.unity"
+  ]
+}

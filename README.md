@@ -4,6 +4,24 @@
 
 Open-source game development skills with playable examples.
 
+## Explore the atlas
+
+Search the visual atlas by a term or a description such as “enemy disappears”. Open a demo, adjust its parameters and copy a complete prompt with those values, or download its independent Skill package.
+
+| Live demo | GitHub |
+| --- | --- |
+| [Noise dissolve](https://csdjk.github.io/GameDev-AI/noise-dissolve/) | [Source & skill](skills/noise-dissolve) |
+| [Fresnel rim lighting](https://csdjk.github.io/GameDev-AI/fresnel-rim/) | [Source & skill](skills/fresnel-rim) |
+| [MatCap look development](https://csdjk.github.io/GameDev-AI/matcap-lookdev/) | [Source & skill](skills/matcap-lookdev) |
+| [Flow mapping](https://csdjk.github.io/GameDev-AI/flow-map/) | [Source & skill](skills/flow-map) |
+| [Triplanar mapping](https://csdjk.github.io/GameDev-AI/triplanar-mapping/) | [Source & skill](skills/triplanar-mapping) |
+| [Thin-film interference](https://csdjk.github.io/GameDev-AI/thin-film/) | [Source & skill](skills/thin-film) |
+| [Coyote time](https://csdjk.github.io/GameDev-AI/coyote-time/) | [Source & skill](skills/coyote-time) |
+| [Instanced grass](https://csdjk.github.io/GameDev-AI/instanced-grass/) | [Source & skill](skills/instanced-grass) |
+| [Mesh painting](https://csdjk.github.io/GameDev-AI/mesh-painter/) | [Source & skill](skills/mesh-painter) |
+
+[Interactive glossary](https://csdjk.github.io/GameDev-AI/terms/) · [Unity/WebGL comparison](docs/verification/material-reference.md) · [Release clips and X drafts](docs/x-posts.md) · [Unity migration inventory](docs/unity-migration-inventory.csv)
+
 ## [Ink Slash](https://csdjk.github.io/GameDev-AI/ink-slash/)
 
 ![A curved ink stroke and scattered droplets](skills/ink-slash/assets/ink.jpg)

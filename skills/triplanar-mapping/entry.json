@@ -1,0 +1,79 @@
+{
+  "slug": "triplanar-mapping",
+  "category": "material",
+  "title": {
+    "zh": "三向投影",
+    "en": "Triplanar mapping"
+  },
+  "summary": {
+    "zh": "用同一张石纹比较 UV、三向投影和三个轴的混合权重。",
+    "en": "Compare UV mapping and three world-space projections on the same cut gemstone."
+  },
+  "aliases": {
+    "zh": ["贴图拉伸", "无UV贴图", "石头纹理接缝", "三平面映射"],
+    "en": ["texture stretch", "no UV", "projection seam", "triplanar"]
+  },
+  "terms": ["triplanar-mapping", "texture-stretch"],
+  "controls": [
+    {
+      "key": "mode",
+      "type": "select",
+      "label": {
+        "zh": "投影方式",
+        "en": "Mapping"
+      },
+      "default": "triplanar",
+      "options": [
+        {
+          "value": "triplanar",
+          "label": {
+            "zh": "三向投影",
+            "en": "Triplanar"
+          }
+        },
+        {
+          "value": "uv",
+          "label": {
+            "zh": "原始 UV",
+            "en": "Mesh UVs"
+          }
+        },
+        {
+          "value": "weights",
+          "label": {
+            "zh": "轴权重",
+            "en": "Axis weights"
+          }
+        }
+      ]
+    },
+    {
+      "key": "sharpness",
+      "type": "range",
+      "label": {
+        "zh": "混合锐度",
+        "en": "Blend sharpness"
+      },
+      "min": 1,
+      "max": 24,
+      "step": 0.5,
+      "default": 8
+    },
+    {
+      "key": "scale",
+      "type": "range",
+      "label": {
+        "zh": "纹理密度",
+        "en": "Texture scale"
+      },
+      "min": 0.4,
+      "max": 4,
+      "step": 0.1,
+      "default": 1.4
+    }
+  ],
+  "sourcePaths": [
+    "Assets/Scenes/TriplanarMapping/TriplanarMapping.shader",
+    "Assets/Scenes/TriplanarMapping/TriplanarMapping.unity"
+  ]
+}

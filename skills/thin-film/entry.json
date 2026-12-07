@@ -1,0 +1,84 @@
+{
+  "slug": "thin-film",
+  "category": "material",
+  "title": {
+    "zh": "薄膜干涉",
+    "en": "Thin-film interference"
+  },
+  "summary": {
+    "zh": "改变膜厚和观察角度，对比三波长干涉近似与美术色带。",
+    "en": "Vary the film thickness and compare an optical interference approximation with a painted color ramp."
+  },
+  "aliases": {
+    "zh": ["肥皂泡彩虹", "油膜", "镭射", "转动时变色", "虹彩"],
+    "en": ["soap bubble", "oil slick", "iridescence", "rainbow film"]
+  },
+  "terms": ["thin-film", "optical-path"],
+  "controls": [
+    {
+      "key": "model",
+      "type": "select",
+      "label": {
+        "zh": "着色模型",
+        "en": "Shading"
+      },
+      "default": "film",
+      "options": [
+        {
+          "value": "film",
+          "label": {
+            "zh": "三波长干涉",
+            "en": "Three wavelengths"
+          }
+        },
+        {
+          "value": "ramp",
+          "label": {
+            "zh": "美术色带",
+            "en": "Color ramp"
+          }
+        }
+      ]
+    },
+    {
+      "key": "thickness",
+      "type": "range",
+      "label": {
+        "zh": "膜厚 (nm)",
+        "en": "Thickness (nm)"
+      },
+      "min": 80,
+      "max": 1200,
+      "step": 5,
+      "default": 500
+    },
+    {
+      "key": "ior",
+      "type": "range",
+      "label": {
+        "zh": "膜折射率",
+        "en": "Film IOR"
+      },
+      "min": 1.05,
+      "max": 1.8,
+      "step": 0.01,
+      "default": 1.33
+    },
+    {
+      "key": "variation",
+      "type": "range",
+      "label": {
+        "zh": "膜厚变化",
+        "en": "Thickness variation"
+      },
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "default": 0.55
+    }
+  ],
+  "sourcePaths": [
+    "Assets/Scenes/FilmInterference/2.ThinFilm/SimpleFilmInterference.shader",
+    "Assets/Scenes/FilmInterference/FilmInterference.unity"
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "slug": "instanced-grass",
+  "category": "performance",
+  "title": {
+    "en": "Instanced Grass",
+    "zh": "草地实例化"
+  },
+  "summary": {
+    "en": "Render the same windswept patch blade by blade or in one batch. Compare measured draw calls and frame intervals.",
+    "zh": "在同一片随风摇曳的草地上切换逐株绘制与批量实例化，比较实测绘制调用和帧间隔。"
+  },
+  "aliases": {
+    "en": [
+      "instancing",
+      "draw calls",
+      "grass field",
+      "batching",
+      "too many objects"
+    ],
+    "zh": ["实例化", "画很多草", "批处理", "绘制调用", "草太多卡顿", "帧耗时"]
+  },
+  "terms": ["gpu-instancing", "draw-call", "frame-time"],
+  "controls": [
+    {
+      "key": "mode",
+      "type": "select",
+      "label": {
+        "en": "Rendering mode",
+        "zh": "绘制方式"
+      },
+      "default": "instanced",
+      "options": [
+        {
+          "value": "instanced",
+          "label": {
+            "en": "Instanced",
+            "zh": "实例化"
+          }
+        },
+        {
+          "value": "separate",
+          "label": {
+            "en": "Individual meshes",
+            "zh": "逐株网格"
+          }
+        }
+      ]
+    },
+    {
+      "key": "count",
+      "type": "range",
+      "label": {
+        "en": "Grass clumps",
+        "zh": "草丛数量"
+      },
+      "default": 1200,
+      "min": 100,
+      "max": 2400,
+      "step": 100
+    },
+    {
+      "key": "wind",
+      "type": "range",
+      "label": {
+        "en": "Wind strength",
+        "zh": "风力"
+      },
+      "default": 0.65,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "sourcePaths": [
+    "Assets/Scenes/GPUInstance/GrassSimulation/Grass.unity",
+    "Assets/Scenes/GPUInstance/GrassSimulation/Grass.shader"
+  ]
+}

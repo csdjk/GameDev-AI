@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GameDev-AI · standalone study</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #141a23;
+        color: #f1eee7;
+        font:
+          15px system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1000px;
+        margin: auto;
+        padding: 20px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: clamp(24px, 4vw, 40px);
+        margin: 0;
+      }
+      p {
+        color: #c0c8ce;
+      }
+      #stage {
+        position: relative;
+        isolation: isolate;
+        height: clamp(350px, 62vh, 640px);
+        overflow: hidden;
+        background: #18222d;
+        border-radius: 16px;
+      }
+      #stage > canvas:first-child {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      #settings {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 14px 0;
+      }
+      label {
+        display: grid;
+        gap: 5px;
+        min-width: 135px;
+      }
+      button,
+      select {
+        cursor: pointer;
+        font: inherit;
+        background: #283544;
+        color: #fff;
+        border: 1px solid #677783;
+        border-radius: 6px;
+        padding: 5px 10px;
+      }
+      input {
+        accent-color: #d4d787;
+      }
+      output {
+        color: #b7ddc1;
+        font-variant-numeric: tabular-nums;
+      }
+      #readout {
+        display: block;
+        min-height: 1.5em;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1></h1>
+        <button id="language" type="button">中文</button>
+      </header>
+      <p id="description"></p>
+      <section id="stage" aria-label="Interactive preview"></section>
+      <output id="readout" aria-live="off"></output>
+      <div id="settings"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

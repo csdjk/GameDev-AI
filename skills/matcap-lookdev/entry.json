@@ -1,0 +1,73 @@
+{
+  "slug": "matcap-lookdev",
+  "category": "material",
+  "title": {
+    "zh": "MatCap 材质捕捉",
+    "en": "MatCap lookdev"
+  },
+  "summary": {
+    "zh": "换一张小球贴图，让同一枚雕塑呈现陶土、铬或玉的质感。",
+    "en": "Switch the capture map to reshape the same sculpture in clay, chrome, or jade."
+  },
+  "aliases": {
+    "zh": ["陶土质感", "金属质感", "材质球", "用一张图打光"],
+    "en": ["clay sculpture", "material capture", "chrome", "capture sphere"]
+  },
+  "terms": ["matcap", "view-space-normal"],
+  "controls": [
+    {
+      "key": "finish",
+      "type": "select",
+      "label": {
+        "zh": "外观",
+        "en": "Finish"
+      },
+      "default": "clay",
+      "options": [
+        {
+          "value": "clay",
+          "label": {
+            "zh": "陶土",
+            "en": "Clay"
+          }
+        },
+        {
+          "value": "chrome",
+          "label": {
+            "zh": "镀铬",
+            "en": "Chrome"
+          }
+        },
+        {
+          "value": "jade",
+          "label": {
+            "zh": "青玉",
+            "en": "Jade"
+          }
+        }
+      ]
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "染色",
+        "en": "Tint"
+      },
+      "default": "#ffffff"
+    },
+    {
+      "key": "showMap",
+      "type": "toggle",
+      "label": {
+        "zh": "显示采样图",
+        "en": "Show capture map"
+      },
+      "default": true
+    }
+  ],
+  "sourcePaths": [
+    "Assets/Scenes/Matcap/SimpleMatcap.shader",
+    "Assets/Scenes/Matcap/Matcap.unity"
+  ]
+}

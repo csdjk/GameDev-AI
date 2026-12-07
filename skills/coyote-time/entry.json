@@ -1,0 +1,56 @@
+{
+  "slug": "coyote-time",
+  "category": "game-feel",
+  "title": {
+    "en": "Coyote Time",
+    "zh": "土狼时间"
+  },
+  "summary": {
+    "en": "Try a late jump at the cliff edge. Replay the same input and see exactly how many milliseconds saved the landing.",
+    "zh": "在悬崖边稍晚起跳。回放同一次输入，看清多少毫秒的宽限改变了落点。"
+  },
+  "aliases": {
+    "en": [
+      "late jump",
+      "ledge grace",
+      "walked off a platform",
+      "platformer jump"
+    ],
+    "zh": [
+      "郊狼时间",
+      "土狼时间",
+      "离地晚跳",
+      "走出平台还能跳",
+      "平台跳跃",
+      "延迟起跳"
+    ]
+  },
+  "terms": ["coyote-time"],
+  "controls": [
+    {
+      "key": "graceMs",
+      "type": "range",
+      "label": {
+        "en": "Grace window (ms)",
+        "zh": "离地宽限（毫秒）"
+      },
+      "default": 100,
+      "min": 0,
+      "max": 220,
+      "step": 5
+    },
+    {
+      "key": "delayMs",
+      "type": "range",
+      "label": {
+        "en": "Replay input delay (ms)",
+        "zh": "回放输入延迟（毫秒）"
+      },
+      "default": 80,
+      "min": 15,
+      "max": 210,
+      "step": 5
+    }
+  ],
+  "sourcePaths": []
+}

@@ -1,6 +1,6 @@
 node_modules/
 dist/
 Temp/
-Verification/
+/Verification/
 .env*
 *.log
