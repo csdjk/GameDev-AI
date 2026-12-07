@@ -1,4 +1,6 @@
 import * as T from "three";
+import { createInkCamera } from "./ink-camera";
+import { createStudio } from "./catalog/studio";
 import { createInkSlash, contact } from "../skills/ink-slash/src";
 const ease = (a: number, b: number, x: number) =>
   T.MathUtils.smoothstep(x, a, b);
@@ -9,24 +11,13 @@ export function scene(canvas: HTMLCanvasElement) {
     alpha: true,
     preserveDrawingBuffer: false,
   });
-  const world = new T.Scene(),
-    camera = new T.OrthographicCamera(-5, 5, 3, -3, 0.1, 60);
-  camera.position.set(0, 8, 12);
-  camera.lookAt(0, 0.7, 0);
-  world.add(new T.HemisphereLight(0xfffaf1, 0xccc6bb, 1.7));
-  const light = new T.DirectionalLight(0xfff5de, 2.2);
-  light.position.set(-4, 7, 2);
-  world.add(light);
-  const stamp = document.createElement("canvas");
-  stamp.width = stamp.height = 128;
-  const ctx = stamp.getContext("2d")!,
-    gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gradient.addColorStop(0, "#27221f91");
-  gradient.addColorStop(0.45, "#39332e37");
-  gradient.addColorStop(1, "#51474200");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 128, 128);
-  const shadowMap = new T.CanvasTexture(stamp);
+  const world = new T.Scene();
+  const camera = new T.PerspectiveCamera(37, 1, 0.08, 150);
+  const studio = createStudio(renderer, world, camera, "ink-slash");
+  const focus = new T.Vector3(0, 0.82, 0);
+  const orbit = createInkCamera(canvas, new T.Vector3(1.8, 4.1, 8), aim);
+  let halfWidth = 4.35;
+  let baseDistance = 8;
   function actor(x: number, color: number) {
     const base = new T.Group(),
       body = new T.Group();
@@ -35,7 +26,7 @@ export function scene(canvas: HTMLCanvasElement) {
     base.position.x = x;
     const shell = new T.Mesh(
       new T.CapsuleGeometry(0.34, 0.78, 8, 24),
-      new T.MeshStandardMaterial({ color, roughness: 0.78 }),
+      new T.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.23 }),
     );
     shell.position.y = 0.73;
     body.add(shell);
@@ -51,35 +42,12 @@ export function scene(canvas: HTMLCanvasElement) {
     );
     eye.position.set(0.34, 1.04, 0);
     body.add(eye);
-    const shadow = new T.Mesh(
-      new T.PlaneGeometry(2.35, 1.6),
-      new T.MeshBasicMaterial({
-        map: shadowMap,
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.renderOrder = -1;
-    base.add(shadow);
     return { base, body, shell };
   }
   const hero = actor(-1.35, 0x242327),
     target = actor(1.45, 0xb8b5ae);
   target.base.rotation.y = Math.PI;
-  const ground = new T.Mesh(
-    new T.PlaneGeometry(8, 3.6),
-    new T.MeshBasicMaterial({
-      map: shadowMap,
-      transparent: true,
-      opacity: 0.31,
-      depthWrite: false,
-    }),
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.01;
-  ground.renderOrder = -2;
-  world.add(ground);
+  studio.attachSubject([hero.base, target.base]);
   const fx = createInkSlash(world),
     dir = new T.Vector3(1, 0, 0),
     origin = new T.Vector3(-0.94, 0, 0);
@@ -100,15 +68,19 @@ export function scene(canvas: HTMLCanvasElement) {
   }
   function resize() {
     const w = canvas.clientWidth,
-      h = canvas.clientHeight,
-      half = Math.max(w < 620 ? 4.15 : 4.8, (2.65 * w) / h);
-    camera.left = -half;
-    camera.right = half;
-    camera.top = (half * h) / w;
-    camera.bottom = -camera.top;
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    // Maintain readable subjects in a portrait viewport without cropping the stroke.
+    halfWidth = Math.max(w < 620 ? 3.55 : 4.15, 2.24 * camera.aspect);
+    baseDistance =
+      halfWidth /
+      (camera.aspect * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(w, h, false);
+    studio.resize(w, h, renderer.getPixelRatio());
+    orbit.place(camera, focus, baseDistance, baseDistance);
   }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -124,13 +96,16 @@ export function scene(canvas: HTMLCanvasElement) {
       ),
       camera,
     );
+    if (ray.intersectObject(target.shell, false).length > 0) {
+      play(0);
+      return;
+    }
     const p = ray.ray.intersectPlane(floor, new T.Vector3());
     if (p) {
-      const near = Math.hypot(p.x - 1.45, p.z) < 1.5;
+      const near = Math.hypot(p.x - target.base.position.x, p.z) < 1.35;
       play(near ? 0 : Math.atan2(p.z, p.x + 1.35));
     }
   }
-  canvas.addEventListener("pointerdown", aim);
   function step(dt: number) {
     let delta = dt * (slow ? 0.32 : 1);
     if (stop > 0) {
@@ -173,32 +148,29 @@ export function scene(canvas: HTMLCanvasElement) {
       0,
       0,
     );
-    camera.position.x =
-      hit && !reduced
-        ? 0.07 * Math.sin(t * 206) * (1 - ease(0.36, 0.51, t))
-        : 0;
-    // Frame the outer bristles when the stroke sweeps toward the near edge.
     const framing = ease(0, 0.2, t) * (1 - ease(0.8, 1.16, t));
     const leftward = Math.min(1, 1 - dir.x);
-    camera.position.x -= reduced ? 1.1 : 1.65 * leftward * framing;
-    const reach = reduced ? 5.9 : 1.55 * fx.settings.radius;
-    const zoom =
-      1 / (1 + Math.max(0, reach / camera.right - 1) * (reduced ? 1 : framing));
-    if (camera.zoom !== zoom) {
-      camera.zoom = zoom;
-      camera.updateProjectionMatrix();
-    }
+    focus.x = -1.2 * leftward * (reduced ? 1 : framing);
+    if (hit && !reduced)
+      focus.x += 0.045 * Math.sin(t * 206) * (1 - ease(0.36, 0.51, t));
+    const pullback = Math.max(0, (1.45 * fx.settings.radius) / halfWidth - 1);
+    orbit.place(
+      camera,
+      focus,
+      baseDistance * (1 + pullback * (reduced ? 1 : framing)),
+      baseDistance,
+    );
     if (t > 1.22) {
       idle += delta;
       if (auto && idle > 0.42) play();
     }
-    renderer.render(world, camera);
+    studio.render();
   }
   function dispose() {
     observer.disconnect();
-    canvas.removeEventListener("pointerdown", aim);
+    orbit.dispose();
     fx.dispose();
-    shadowMap.dispose();
+    studio.dispose();
     world.traverse((o) => {
       if (o instanceof T.Mesh) {
         o.geometry.dispose();
@@ -210,6 +182,7 @@ export function scene(canvas: HTMLCanvasElement) {
   play();
   return {
     fx,
+    camera,
     play,
     step,
     dispose,

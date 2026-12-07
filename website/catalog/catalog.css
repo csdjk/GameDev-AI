@@ -592,14 +592,14 @@ h2 {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: #161d25;
+  background: #232426;
   color: #f4f7ee;
 }
 .preview-stage {
   width: 100%;
   position: relative;
   overflow: hidden;
-  background: #141b24;
+  background: #222426;
   min-height: 260px;
   aspect-ratio: 1.62;
   flex: 1;
@@ -617,6 +617,12 @@ h2 {
 .preview-stage > canvas {
   z-index: 1;
   touch-action: none;
+}
+.preview-stage > canvas[data-orbit="true"] {
+  cursor: grab;
+}
+.preview-stage > canvas[data-orbit="true"]:active {
+  cursor: grabbing;
 }
 .stage-poster {
   z-index: 3;
@@ -648,10 +654,16 @@ h2 {
 .stage-bar {
   padding: 10px 14px;
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  border-top: 1px solid #39413e;
-  background: #222923;
+  border-top: 1px solid #414345;
+  background: #292b2d;
+}
+.view-modes {
+  display: inline-flex;
+  gap: 3px;
+  margin-right: 4px;
 }
 .stage-bar span {
   margin-right: auto;
@@ -914,7 +926,7 @@ summary {
   }
 }
 .capture {
-  background: #141b24;
+  background: #222426;
 }
 .capture .mast,
 .capture .foot,
@@ -1149,6 +1161,9 @@ summary {
   }
   .stage-bar {
     padding: 8px;
+  }
+  .stage-bar:has(.view-modes) span {
+    flex-basis: 100%;
   }
   .stage-bar span {
     font-size: 11px;

@@ -231,9 +231,7 @@ const catalog = {
         "terms/" + term.slug + "/",
         term.title.en,
         term.summary.en,
-        term.demos[0] === "ink-slash"
-          ? "ink.jpg"
-          : "media/" + term.demos[0] + ".jpg",
+        "media/" + term.demos[0] + ".jpg",
       );
   },
 };

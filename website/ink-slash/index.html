@@ -20,10 +20,11 @@
     />
     <meta
       property="og:image"
-      content="https://csdjk.github.io/GameDev-AI/ink.jpg"
+      content="https://csdjk.github.io/GameDev-AI/media/ink-slash.jpg"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="./preview.css" />
   </head>
   <body>
     <header>
@@ -35,12 +36,22 @@
     </header>
     <main>
       <section id="stage">
-        <canvas></canvas>
+        <canvas
+          tabindex="0"
+          aria-label="Ink Slash / 水墨挥斩"
+          aria-describedby="camera-help"
+        ></canvas>
         <div class="caption">
           <h1 data-t="Ink Slash|水墨挥斩"></h1>
-          <span data-t="Tap to strike|点击场景挥斩"></span>
+          <span
+            id="camera-help"
+            data-t="Tap to strike · Drag to orbit · Scroll or pinch to zoom|点按挥斩 · 拖动环绕 · 滚轮或双指缩放"
+          ></span>
         </div>
-        <button id="clean" data-t="Clean view|纯净展示"></button>
+        <div class="view-actions">
+          <button id="reset-view" data-t="Reset view|复位视角"></button>
+          <button id="clean" data-t="Clean view|纯净展示"></button>
+        </div>
         <div id="bar">
           <button id="play" data-t="Replay|重播"></button
           ><button id="auto" data-t="Loop|循环"></button
@@ -68,7 +79,7 @@
           data-t="Use ink-slash to add a directional brush stroke to my Three.js character. Scatter ink on impact.|使用 ink-slash 为我的 Three.js 角色添加水墨挥斩，沿攻击方向展开笔触，命中时溅墨。"
         ></p>
         <small
-          data-t="Space to replay · Escape to leave clean view|空格重播 · Esc 退出纯净展示"
+          data-t="Space to replay · Arrow keys to orbit · + / − to zoom · Home to reset · Escape to leave clean view|空格重播 · 方向键环绕 · + / − 缩放 · Home 复位 · Esc 退出纯净展示"
         ></small>
       </article>
     </main>

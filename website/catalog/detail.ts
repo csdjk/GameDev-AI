@@ -21,6 +21,7 @@ type Context = {
   renderer: Three.WebGLRenderer;
   canvas: HTMLCanvasElement;
   container: HTMLDivElement;
+  cameraManagedByHost: boolean;
   lang: "zh" | "en";
 };
 type Demo = {
@@ -28,6 +29,8 @@ type Demo = {
   update: (time: number, delta?: number) => void;
   dispose: () => void;
   metrics?: () => string;
+  setInputEnabled?: (enabled: boolean) => void;
+  orbitAnchor?: Three.Object3D;
 };
 type Module = { createDemo: (ctx: Context) => Demo | Promise<Demo> };
 const modules = import.meta.glob<Module>("../../skills/*/src/index.ts");
@@ -51,6 +54,14 @@ export async function renderDetail(
 ) {
   document.title = entry.title[lang] + " · GameDev-AI";
   let values = readValues(entry);
+  const interactive =
+    entry.category === "game-feel" || entry.category === "tool";
+  const orbitHint = t(
+    "Drag to orbit · Scroll or pinch to zoom",
+    "拖动旋转 · 滚轮或双指缩放",
+  );
+  const actionLabel =
+    entry.category === "tool" ? t("Paint", "绘制") : t("Play", "试玩");
   const related = terms.filter(
     (term) =>
       entry.terms.includes(term.slug) || term.demos.includes(entry.slug),
@@ -63,7 +74,8 @@ export async function renderDetail(
       <img id="poster" class="stage-poster" src="${preview}" alt="${esc(entry.title[lang])}">
       <canvas id="demo-canvas" aria-label="${esc(entry.title[lang])}"></canvas><div id="demo-layer"></div>
       <span id="preview-message" class="preview-message" role="status">${t("Loading preview…", "正在加载预览…")}</span>
-    </div><div class="stage-bar"><span id="stage-hint">${entry.category === "game-feel" || entry.category === "tool" ? t("Interactive demo", "互动演示") : t("Drag to orbit · Scroll or pinch to zoom", "拖动旋转 · 滚轮或双指缩放")}</span><button id="pause" type="button">${t("Pause", "暂停")}</button><button id="reset" type="button">${t("Reset", "重置")}</button></div></div>
+    </div><div class="stage-bar"><span id="stage-hint">${interactive ? t("Interactive demo", "互动演示") : orbitHint}</span>
+      ${interactive ? `<div class="view-modes" role="group" aria-label="${t("Preview mode", "预览模式")}"><button type="button" id="mode-interact" aria-pressed="true">${actionLabel}</button><button type="button" id="mode-orbit" aria-pressed="false">${t("Orbit", "环绕")}</button></div>` : ""}<button id="pause" type="button">${t("Pause", "暂停")}</button><button id="reset" type="button">${t("Reset", "重置")}</button></div></div>
     <aside class="settings"><div class="settings-title"><h2>${t("Parameters", "参数")}</h2></div><div id="controls">${entry.controls.map((c) => controlMarkup(c, values)).join("")}</div>
     <div id="metrics" class="metrics" aria-live="off" hidden></div><button class="share" id="share" type="button">${t("Copy preview link", "复制预览链接")} <span aria-hidden="true">⤴</span></button><input hidden readonly id="manual-url" aria-label="${t("Preview URL", "预览地址")}"></aside></section>
     <section class="resources"><div class="prompt-panel"><div class="resource-head"><h2>${t("Build it with AI", "用 AI 复现")}</h2><button id="copy-prompt" type="button" class="solid">${t("Copy prompt", "复制提示词")}</button></div>
@@ -91,6 +103,9 @@ export async function renderDetail(
   );
   let paused = initialURL.searchParams.get("paused") === "1";
   let instance: Demo | undefined, camera: Three.PerspectiveCamera | undefined;
+  let focus: Three.Vector3 | undefined;
+  let inspecting =
+    !interactive || initialURL.searchParams.get("mode") === "orbit";
   let resetCamera = () => {},
     dispose = () => {};
   function updatePrompt() {
@@ -116,6 +131,20 @@ export async function renderDetail(
       url.searchParams.delete("paused");
       url.searchParams.delete("time");
     }
+    if (interactive) {
+      if (inspecting) url.searchParams.set("mode", "orbit");
+      else url.searchParams.delete("mode");
+    }
+    if (pushCamera && instance?.orbitAnchor && focus && inspecting)
+      url.searchParams.set(
+        "focus",
+        focus
+          .toArray()
+          .map((v) => v.toFixed(3))
+          .join(","),
+      );
+    else if (!instance?.orbitAnchor || !inspecting)
+      url.searchParams.delete("focus");
     if (pushCamera) url.searchParams.set("lang", lang);
     if (pushCamera && camera)
       url.searchParams.set(
@@ -169,6 +198,7 @@ export async function renderDetail(
     updatePause();
     const url = new URL(sync());
     url.searchParams.delete("orbit");
+    url.searchParams.delete("focus");
     history.replaceState(null, "", url);
   });
   function feedback(button: HTMLElement, success: boolean) {
@@ -214,13 +244,18 @@ export async function renderDetail(
       "当前设备无法启动交互预览，可在下方观看短片并复制提示词。",
     );
     pause.disabled = true;
+    for (const button of document.querySelectorAll<HTMLButtonElement>(
+      ".view-modes button",
+    ))
+      button.disabled = true;
   }
   try {
     const importer = modules["../../skills/" + entry.slug + "/src/index.ts"];
     if (!importer) throw Error("Demo module unavailable");
-    const [THREE, orbitModule, demo] = await Promise.all([
+    const [THREE, orbitModule, { createStudio }, demo] = await Promise.all([
       import("three"),
       import("three/addons/controls/OrbitControls.js"),
+      import("./studio"),
       importer(),
     ]);
     const renderer = new THREE.WebGLRenderer({
@@ -230,58 +265,116 @@ export async function renderDetail(
       powerPreference: "high-performance",
       preserveDrawingBuffer: capture,
     });
-    renderer.setClearColor(0x141b24, 1);
+    dispose = () => renderer.dispose();
+    renderer.setClearColor(0x222426, 1);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(38, 1, 0.05, 180);
     const cam = camera;
-    cam.position.set(2.6, 1.7, 3.4);
-    cam.lookAt(0, 0, 0);
-    const orbit = new orbitModule.OrbitControls(cam, canvas);
-    orbit.enableDamping = true;
-    orbit.enablePan = false;
-    orbit.minDistance = 1.4;
-    orbit.maxDistance = 18;
-    const overlayInput =
-      entry.category === "game-feel" || entry.category === "tool";
-    orbit.enabled = !overlayInput;
-    if (overlayInput) overlay.classList.add("input-layer");
-    orbit.saveState();
-    resetCamera = () => {
-      orbit.reset();
-      orbit.update();
+    const studio = createStudio(renderer, scene, cam, entry.slug);
+    dispose = () => {
+      studio.dispose();
+      renderer.dispose();
     };
-    const raw = initialURL.searchParams.get("orbit")?.split(",").map(Number);
-    if (raw?.length === 3 && raw.every(Number.isFinite)) {
-      const v = new THREE.Vector3(raw[0], raw[1], raw[2]);
-      if (v.length() >= 1.4 && v.length() <= 18) {
-        cam.position.copy(v);
-        cam.lookAt(0, 0, 0);
-      }
-    }
-    scene.add(new THREE.HemisphereLight(0xf1f5ff, 0x514738, 1.8));
-    const key = new THREE.DirectionalLight(0xfff1da, 3.1);
-    key.position.set(3, 5, 4);
-    scene.add(key);
-    const rim = new THREE.DirectionalLight(0xa6caff, 1.7);
-    rim.position.set(-3, 2, -2);
-    scene.add(rim);
-    let renderWidth = 0;
-    let renderHeight = 0;
+    const orbit = new orbitModule.OrbitControls(cam, canvas);
+    orbit.enablePan = false;
+    orbit.enableDamping = !capture;
+    orbit.dampingFactor = 0.11;
+    orbit.rotateSpeed = 0.82;
+    orbit.zoomSpeed = 1.0;
+    orbit.minDistance = entry.category === "game-feel" ? 0.8 : 1.4;
+    orbit.maxDistance = 18;
+    orbit.minPolarAngle = Math.PI * 0.025;
+    orbit.maxPolarAngle = Math.PI * 0.477;
+    orbit.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+    focus = orbit.target;
+    const homeTarget = new THREE.Vector3(0, interactive ? -0.04 : 0, 0);
+    const homeOffset = new THREE.Vector3();
+    const shift = new THREE.Vector3();
+    const target = new THREE.Vector3();
+    const axisY = new THREE.Vector3(0, 1, 0);
+    let renderWidth = 0,
+      renderHeight = 0;
+    let fit = 1;
+    // Preserve the inspection angle as the pane changes shape. Wide subjects
+    // need additional distance when the horizontal field of view narrows.
     function resize() {
-      const w = Math.max(1, stage.clientWidth),
-        h = Math.max(1, stage.clientHeight);
-      if (w === renderWidth && h === renderHeight) return;
+      const w = Math.max(1, stage.clientWidth);
+      const h = Math.max(1, stage.clientHeight);
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      if (
+        w === renderWidth &&
+        h === renderHeight &&
+        renderer.getPixelRatio() === pixelRatio
+      )
+        return;
       renderWidth = w;
       renderHeight = h;
+      renderer.setPixelRatio(pixelRatio);
       renderer.setSize(w, h, false);
       cam.aspect = w / h;
       cam.updateProjectionMatrix();
+      studio.resize(w, h, pixelRatio);
+      const referenceAspect = entry.category === "game-feel" ? 1.52 : 0.95;
+      const nextFit = Math.max(1, referenceAspect / cam.aspect);
+      if (fit !== nextFit && cam.position.distanceToSquared(orbit.target) > 0) {
+        cam.position
+          .sub(orbit.target)
+          .multiplyScalar(nextFit / fit)
+          .add(orbit.target);
+        orbit.update();
+      }
+      fit = nextFit;
     }
-    resize();
+    function moveFocus(next: Three.Vector3) {
+      shift.subVectors(next, orbit.target);
+      cam.position.add(shift);
+      orbit.target.copy(next);
+    }
+    function followSubject() {
+      if (!inspecting || !instance?.orbitAnchor) return;
+      instance.orbitAnchor.getWorldPosition(target);
+      target.y = Math.max(studio.floorY + 0.16, target.y);
+      moveFocus(target);
+    }
+    function setMode(next: boolean) {
+      if (interactive && !next && instance?.orbitAnchor) moveFocus(homeTarget);
+      inspecting = !interactive || next;
+      orbit.enabled = inspecting;
+      canvas.dataset.orbit = String(inspecting);
+      stage.dataset.mode = inspecting ? "orbit" : "interact";
+      if (!interactive) return;
+      overlay.classList.add("input-layer");
+      overlay.inert = inspecting;
+      instance?.setInputEnabled?.(!inspecting);
+      $("#mode-orbit").setAttribute("aria-pressed", String(inspecting));
+      $("#mode-interact").setAttribute("aria-pressed", String(!inspecting));
+      $("#stage-hint").textContent = inspecting
+        ? orbitHint
+        : entry.category === "tool"
+          ? t("Drag on the vessel to paint", "拖动陶罐表面绘制")
+          : t("Tap or press Space to jump", "轻触或按空格跳跃");
+      followSubject();
+      orbit.update();
+    }
+    function setHome() {
+      // Drain residual drag inertia before restoring the saved framing.
+      orbit.enableDamping = false;
+      orbit.update();
+      if (entry.category === "game-feel") homeOffset.set(0.85, 1.08, 4.98);
+      else if (entry.category === "tool") homeOffset.set(0.72, 1.1, 3.65);
+      else homeOffset.set(2.6, 1.7, 3.4);
+      orbit.target.copy(homeTarget);
+      cam.position.copy(homeOffset).multiplyScalar(fit).add(homeTarget);
+      orbit.update();
+      orbit.enableDamping = !capture;
+    }
+    resetCamera = () => {
+      setMode(!interactive);
+      setHome();
+    };
     const observer = new ResizeObserver(resize);
-    observer.observe(stage);
     let alive = true,
       raf = 0;
     dispose = () => {
@@ -291,8 +384,11 @@ export async function renderDetail(
       observer.disconnect();
       orbit.dispose();
       instance?.dispose();
+      studio.dispose();
       renderer.dispose();
     };
+    resize();
+    setHome();
     instance = await demo.createDemo({
       THREE,
       renderer,
@@ -301,14 +397,56 @@ export async function renderDetail(
       canvas,
       container: overlay,
       lang,
+      cameraManagedByHost: true,
     });
     instance.set({ ...values });
+    instance.update(time, 0);
+    studio.attachSubject();
+    setMode(inspecting);
+    const rawOrbit = initialURL.searchParams
+      .get("orbit")
+      ?.split(",")
+      .map(Number);
+    const rawFocus = initialURL.searchParams
+      .get("focus")
+      ?.split(",")
+      .map(Number);
+    if (rawOrbit?.length === 3 && rawOrbit.every(Number.isFinite)) {
+      target.copy(orbit.target);
+      if (
+        inspecting &&
+        instance.orbitAnchor &&
+        rawFocus?.length === 3 &&
+        rawFocus.every(Number.isFinite)
+      ) {
+        target.fromArray(rawFocus);
+      }
+      shift.fromArray(rawOrbit).sub(target);
+      if (shift.lengthSq() > 0.0001 && Number.isFinite(shift.lengthSq())) {
+        shift.clampLength(orbit.minDistance, orbit.maxDistance);
+        cam.position.copy(orbit.target).add(shift);
+        orbit.update();
+      }
+    }
+    const captureOffset = cam.position.clone().sub(orbit.target);
+    if (interactive) {
+      $("#mode-orbit").addEventListener("click", () => {
+        setMode(true);
+        sync();
+      });
+      $("#mode-interact").addEventListener("click", () => {
+        setMode(false);
+        sync();
+      });
+    }
+    observer.observe(stage);
     let previous = performance.now(),
       lastMetrics = 0;
     function draw(dt: number, now: number) {
-      instance!.update(time, dt);
       if (orbit.enabled) orbit.update();
-      renderer.render(scene, cam);
+      instance!.update(time, dt);
+      followSubject();
+      studio.render();
       if (instance!.metrics && (capture || now - lastMetrics > 240)) {
         const value = instance!.metrics!();
         metrics.textContent = value;
@@ -355,7 +493,11 @@ export async function renderDetail(
     );
     if (capture) {
       Object.assign(window, {
-        __atlasCapture: async (seconds: number, params?: Values) => {
+        __atlasCapture: async (
+          seconds: number,
+          params?: Values,
+          orbitOffsetRadians?: number,
+        ) => {
           if (params) {
             values = { ...values, ...params };
             setForm();
@@ -363,6 +505,17 @@ export async function renderDetail(
           const dt = Math.max(0, seconds - time);
           time = seconds;
           resize();
+          if (
+            entry.category === "material" &&
+            typeof orbitOffsetRadians === "number" &&
+            Number.isFinite(orbitOffsetRadians)
+          ) {
+            cam.position
+              .copy(captureOffset)
+              .applyAxisAngle(axisY, orbitOffsetRadians)
+              .add(orbit.target);
+            orbit.update();
+          }
           draw(dt, performance.now());
         },
       });

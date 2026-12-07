@@ -1,0 +1,93 @@
+#stage {
+  background: #24262b;
+}
+#stage::after {
+  display: none;
+}
+#stage canvas {
+  touch-action: none;
+  cursor: grab;
+}
+#stage canvas.orbiting {
+  cursor: grabbing;
+}
+#stage canvas:focus-visible {
+  outline: 2px solid #e9ac86;
+  outline-offset: -3px;
+}
+#stage .caption {
+  color: #f3f1ed;
+  max-width: calc(92% - 230px);
+  text-shadow: 0 1px 10px #0009;
+}
+#stage .caption span {
+  display: block;
+  color: #c6c8cc;
+  font-size: clamp(11px, 1.2vw, 14px);
+}
+.view-actions {
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+}
+#stage .view-actions button {
+  position: static;
+  color: #eeedef;
+  background: #21242bce;
+  border: 1px solid #7579837a;
+  backdrop-filter: blur(8px);
+}
+#stage .view-actions button:hover {
+  border-color: #c8cbd0;
+}
+.clean #reset-view {
+  display: none;
+}
+#stage
+  > #bar
+  button:not([aria-pressed="true"]):not([aria-expanded="true"]):not(#play) {
+  color: #eeedef;
+  background: #21242bda;
+  border-color: #7579839c;
+}
+#stage > #bar button[aria-pressed="true"],
+#stage > #bar button[aria-expanded="true"] {
+  background: #e7e5e0;
+  color: #191b1f;
+}
+#stage:has(#error:not([hidden])) {
+  background: #24262b url("/media/ink-slash.jpg") center / cover no-repeat;
+}
+#stage:has(#error:not([hidden])) :is(canvas, .view-actions, #bar, #camera-help) {
+  visibility: hidden;
+}
+#stage #error {
+  top: auto;
+  bottom: 16px;
+  left: 16px;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: #f2f0ea;
+  background: #202226e8;
+}
+@media (max-width: 690px) {
+  .view-actions {
+    top: 12px;
+    right: 10px;
+    flex-direction: column;
+    align-items: end;
+    gap: 4px;
+  }
+  #stage .view-actions button {
+    min-height: 34px;
+    padding: 5px 9px;
+  }
+  #stage .caption {
+    max-width: calc(90% - 92px);
+  }
+}

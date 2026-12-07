@@ -7,6 +7,7 @@ type Host = {
   renderer: Three.WebGLRenderer;
   canvas: HTMLCanvasElement;
   container: HTMLElement;
+  cameraManagedByHost?: boolean;
 };
 
 export function createDemo({
@@ -15,6 +16,7 @@ export function createDemo({
   camera,
   canvas,
   container,
+  cameraManagedByHost = false,
 }: Host) {
   const prevPos = camera.position.clone(),
     prevQuat = camera.quaternion.clone();
@@ -133,6 +135,7 @@ export function createDemo({
     radius = 10,
     strokes = 0,
     active: number | null = null;
+  let inputEnabled = true;
   let previous: { x: number; y: number } | undefined;
   const ray = new T.Raycaster(),
     ndc = new T.Vector2();
@@ -197,7 +200,7 @@ export function createDemo({
     tex.needsUpdate = true;
   }
   function down(e: PointerEvent) {
-    if (active !== null || e.button !== 0) return;
+    if (!inputEnabled || active !== null || e.button !== 0) return;
     active = e.pointerId;
     previous = undefined;
     canvas.setPointerCapture(e.pointerId);
@@ -221,7 +224,7 @@ export function createDemo({
   canvas.addEventListener("lostpointercapture", up);
   let aspect = -1;
   function frame() {
-    if (camera.aspect !== aspect) {
+    if (!cameraManagedByHost && camera.aspect !== aspect) {
       aspect = camera.aspect;
       const vertical = Math.tan((camera.fov * Math.PI) / 360);
       const distance = Math.max(
@@ -237,6 +240,18 @@ export function createDemo({
   }
   frame();
   return {
+    setInputEnabled(enabled: boolean) {
+      inputEnabled = enabled;
+      if (!enabled && active !== null) {
+        const pointerId = active;
+        active = null;
+        previous = undefined;
+        if (canvas.hasPointerCapture(pointerId))
+          canvas.releasePointerCapture(pointerId);
+      }
+      canvas.style.cursor = enabled ? "crosshair" : "";
+      clear.disabled = !enabled;
+    },
     set(params: Record<string, unknown>) {
       if (
         typeof params.color === "string" &&
@@ -251,6 +266,10 @@ export function createDemo({
       frame();
     },
     metrics() {
+      if (!inputEnabled)
+        return document.documentElement.lang.startsWith("zh")
+          ? "笔画 " + strokes
+          : strokes + " strokes";
       return document.documentElement.lang.startsWith("zh")
         ? "笔画 " + strokes + " · 拖动陶罐表面绘制"
         : strokes + " strokes · drag across the vessel to paint";

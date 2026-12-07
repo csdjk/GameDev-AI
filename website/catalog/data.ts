@@ -89,7 +89,7 @@ export const categories: Record<string, Text> = {
 export const categoryName = (category: string, language: Language) =>
   categories[category]?.[language] || category;
 export const imageURL = (slug: string) =>
-  base + (slug === "ink-slash" ? "ink.jpg" : "media/" + slug + ".jpg");
+  base + "media/" + slug + ".jpg";
 export const getPrompt = (slug: string, language: Language) =>
   prompts["../../skills/" + slug + "/prompts/" + language + ".md"] || "";
 export function localLanguage(): Language {

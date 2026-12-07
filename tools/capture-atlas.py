@@ -6,6 +6,7 @@ Chromium browser, and FFmpeg. Run python tools/capture-atlas.py --base URL.
 Pass a list of slugs to regenerate selected effects.
 """
 import argparse
+import base64
 import io
 import json
 import math
@@ -14,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,16 +92,59 @@ def font(size):
 
 def assert_subject(image, slug):
     sample = image.convert("RGB").resize((100, 56))
-    background = sample.getpixel((2, 2))
-    visible = sum(max(abs(a-b) for a,b in zip(pixel, background)) > 18 for pixel in (sample.getpixel((x,y)) for y in range(sample.height) for x in range(sample.width)))
-    if visible < 95:
-        raise ValueError(f"{slug}: the rendered subject is missing from the frame")
+    background = Image.new("RGB", sample.size, sample.getpixel((2, 2)))
+    # Exclude corner HUD panels, which remain visible even if the scene did not render.
+    red, green, blue = ImageChops.difference(sample, background).crop((20, 6, 80, 50)).split()
+    differences = ImageChops.lighter(ImageChops.lighter(red, green), blue).histogram()
+    if sum(differences[19:]) < 95:
+        raise ValueError(f"{slug}: the rendered frame is blank")
 
 
-def label_frame(data, title, caption, fonts, verify_subject=False):
-    frame = Image.open(io.BytesIO(data)).convert("RGB")
-    if verify_subject:
-        assert_subject(frame, title)
+def capture_frame(page, stage, slug, seconds, quality, has_overlay):
+    for attempt in range(3):
+        if attempt:
+            # Redraw the same simulation instant after layout and compositing settle.
+            page.evaluate("""async t => {
+                await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+                await window.__atlasCapture(t);
+            }""", seconds)
+        encoded = page.evaluate("""async ([quality, hasOverlay]) => {
+            const canvas = document.querySelector('#demo-canvas');
+            const gl = canvas.getContext('webgl2');
+            if (!gl || gl.isContextLost() || document.querySelector('#preview-stage').dataset.ready !== 'true')
+                throw new Error('The WebGL preview is unavailable during capture');
+            // Read the preserved drawing buffer, independent of GPU presentation.
+            const data = canvas.toDataURL('image/jpeg', hasOverlay ? .99 : quality);
+            if (!hasOverlay) return data.split(',')[1];
+
+            // A decoded image gives Chromium an ordinary compositing layer under
+            // the live HTML controls. Keep the underlying canvas hit-testable for painting.
+            let image = document.getElementById('capture-surface');
+            if (!image) {
+                image = new Image();
+                image.id = 'capture-surface';
+                image.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';
+                canvas.before(image);
+                canvas.style.opacity = '0';
+            }
+            image.src = data;
+            await image.decode();
+            return null;
+        }""", [quality / 100, has_overlay])
+        data = stage.screenshot(type="jpeg", quality=quality) if has_overlay else base64.b64decode(encoded)
+        with Image.open(io.BytesIO(data)) as decoded:
+            if decoded.size != (1920, 1080):
+                raise ValueError(f"{slug}: unexpected capture size {decoded.size}")
+            frame = decoded.convert("RGB")
+        try:
+            assert_subject(frame, slug)
+            return data, frame
+        except ValueError:
+            if attempt == 2:
+                raise
+
+
+def label_frame(frame, title, caption, fonts):
     overlay = Image.new("RGBA", frame.size)
     draw = ImageDraw.Draw(overlay)
     x, y = 42, 37
@@ -122,8 +166,8 @@ def capture(slug, base, posters_only):
         page.wait_for_function("typeof window.__atlasCapture === 'function' && document.querySelector('#preview-stage')?.dataset.ready === 'true'",timeout=45000)
         page.add_style_tag(content="#preview-stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;padding:0!important;border:0!important;border-radius:0!important}")
         page.wait_for_timeout(150)
-        def seek(t, p):
-            page.evaluate("([t,p]) => window.__atlasCapture(t,p)", [t,p])
+        def seek(t, p, orbit_offset=None):
+            page.evaluate("([t,p,a]) => window.__atlasCapture(t, p, a ?? undefined)", [t, p, orbit_offset])
         def draw_stroke(span):
             x,y=span
             page.mouse.move(x-100,y);page.mouse.down()
@@ -139,19 +183,9 @@ def capture(slug, base, posters_only):
             seek(0,poster_params)
             draw_stroke((640,365))
         seek(1.52,poster_params)
-        target = Path(staging) / (slug+".jpg")
-        for attempt in range(3):
-            page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
-            seek(1.52, poster_params)
-            stage.screenshot(path=target,type="jpeg",quality=92)
-            with Image.open(target) as im:
-                if im.size != (1920,1080): raise ValueError(f"{slug} unexpected image size {im.size}")
-                try:
-                    assert_subject(im, slug)
-                    break
-                except ValueError:
-                    if attempt == 2: raise
-        (OUTPUT/(slug+".jpg")).write_bytes(target.read_bytes())
+        has_overlay = page.locator("#demo-layer > *").count() > 0
+        poster, _ = capture_frame(page, stage, slug, 1.52, 92, has_overlay)
+        (OUTPUT/(slug+".jpg")).write_bytes(poster)
         if posters_only:
             browser.close()
             return
@@ -166,7 +200,11 @@ def capture(slug, base, posters_only):
             for i in range(FPS*SECONDS):
                 t=i/FPS
                 p,caption=settings(slug,t)
-                seek(t,p)
+                orbit_offset = None
+                if ENTRIES[slug]["category"] == "material":
+                    # A gentle loop makes the grazing-angle response and grid perspective legible.
+                    orbit_offset = math.radians(13) * math.sin(math.tau * t / SECONDS)
+                seek(t, p, orbit_offset)
                 if slug=="mesh-painter":
                     j=i%72
                     if j==2: page.mouse.move(555,350+(i//72)*39);page.mouse.down()
@@ -177,8 +215,8 @@ def capture(slug, base, posters_only):
                     calls = page.locator("#metrics").text_content() or ""
                     if "scene draw calls" in calls:
                         caption += "  /  " + calls.split("·")[0].strip()
-                raw=stage.screenshot(type="jpeg",quality=90)
-                encoder.stdin.write(label_frame(raw,NAMES[slug],caption,fonts,verify_subject=i in (12, 112)))
+                _, frame = capture_frame(page, stage, slug, t, 90, has_overlay)
+                encoder.stdin.write(label_frame(frame, NAMES[slug], caption, fonts))
             encoder.stdin.close()
             if encoder.wait()!=0:raise RuntimeError("FFmpeg failed for "+slug)
         finally:

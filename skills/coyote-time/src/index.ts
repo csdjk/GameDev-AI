@@ -7,6 +7,7 @@ type Host = {
   renderer: Three.WebGLRenderer;
   canvas: HTMLCanvasElement;
   container: HTMLElement;
+  cameraManagedByHost?: boolean;
 };
 
 const edge = -0.48,
@@ -22,6 +23,7 @@ export function createDemo({
   camera,
   canvas,
   container,
+  cameraManagedByHost = false,
 }: Host) {
   const oldPos = camera.position.clone(),
     oldQuat = camera.quaternion.clone();
@@ -277,14 +279,16 @@ export function createDemo({
   function doReplay() {
     restart(true);
   }
+  let inputEnabled = true;
   function press(e: PointerEvent) {
-    if (e.button === 0) {
+    if (inputEnabled && e.button === 0) {
       canvas.focus({ preventScroll: true });
       manualJump();
       e.preventDefault();
     }
   }
   function key(e: KeyboardEvent) {
+    if (!inputEnabled) return;
     if (e.code === "Space" || e.code === "ArrowUp") {
       e.preventDefault();
       if (!e.repeat) manualJump();
@@ -323,7 +327,7 @@ export function createDemo({
       );
       m.scale.setScalar(1 - u);
     });
-    if (camera.aspect !== aspect) {
+    if (!cameraManagedByHost && camera.aspect !== aspect) {
       aspect = camera.aspect;
       const tangent = Math.tan((camera.fov * Math.PI) / 360);
       const distance = Math.max(
@@ -347,6 +351,11 @@ export function createDemo({
   restart(true);
   draw();
   return {
+    orbitAnchor: body,
+    setInputEnabled(enabled: boolean) {
+      inputEnabled = enabled;
+      jumpButton.disabled = replayButton.disabled = !enabled;
+    },
     set(p: Record<string, unknown>) {
       const nextGrace = Math.max(0, Math.min(220, Number(p.graceMs ?? 100)));
       const nextDelay = Math.max(15, Math.min(210, Number(p.delayMs ?? 80)));
@@ -368,6 +377,7 @@ export function createDemo({
       draw();
     },
     metrics() {
+      if (!inputEnabled) return "";
       return document.documentElement.lang.startsWith("zh")
         ? "触摸或空格跳跃 · R 重放"
         : "Tap or Space to jump · R to replay";
