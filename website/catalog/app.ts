@@ -1,3 +1,4 @@
+import unityExamples from "../content/unity-term-examples.json";
 import { bindBrowseBack } from "./navigation";
 import {
   base,
@@ -30,6 +31,7 @@ function header() {
     <nav aria-label="${t("Main navigation", "主导航")}">
       <a href="${base}#catalog" ${page === "effects" ? 'aria-current="page"' : ""}>${t("Effects", "效果馆")}</a>
       <a href="${base}terms/" ${page === "terms" ? 'aria-current="page"' : ""}>${t("Glossary", "术语图鉴")}</a>
+      <a href="${base}unity/?lang=${lang}">${t("Unity studies", "Unity 实验")}</a>
     </nav><div class="mast-actions"><button class="lang-switch" id="language" type="button">${t("中文", "EN")}</button>
     <a class="repo" href="${repo}">GitHub <span aria-hidden="true">↗</span></a></div>
   </div></header>`;
@@ -162,13 +164,37 @@ function glossary() {
 }
 function termPage(term: Term) {
   document.title = term.title[lang] + " · GameDev-AI";
+  const originals =
+    (unityExamples as Record<string, { name: string; id: string }[]>)[
+      term.slug
+    ] ?? [];
+  const nativeLinks = originals.length
+    ? '<div class="source-study-links"><h2>' +
+      t("Original Unity studies", "原工程对应实验") +
+      "</h2>" +
+      originals
+        .map(
+          (s) =>
+            '<a href="' +
+            base +
+            "unity/?lang=" +
+            lang +
+            "&amp;case=" +
+            s.id +
+            '">' +
+            esc(s.name) +
+            " ↗</a>",
+        )
+        .join(" · ") +
+      "</div>"
+    : "";
   const demos = term.demos
     .map((slug) => entries.find((e) => e.slug === slug))
     .filter((e): e is Entry => Boolean(e));
   render(`<a class="back" href="${base}terms/">← ${t("Glossary", "术语图鉴")}</a>
     <section class="term-heading"><h1>${esc(term.title[lang])}</h1><p lang="${lang === "en" ? "zh-CN" : "en"}" class="alternate">${esc(term.title[lang === "en" ? "zh" : "en"])}</p><p class="term-definition">${esc(term.summary[lang])}</p></section>
     <div class="try-panel"><h2>${t("Try it", "动手验证")}</h2><p>${esc(term.tryIt[lang])}</p></div>
-    ${term.slug === "hit-stop" ? '<section class="hit-comparison" id="hit-comparison"></section>' : ""}<section class="term-demos"><h2>${t("Explore the effect", "打开演示")}</h2><div class="effect-grid">${demos.map(card).join("")}</div></section>`);
+    ${term.slug === "hit-stop" ? '<section class="hit-comparison" id="hit-comparison"></section>' : ""}<section class="term-demos"><h2>${t("Explore the effect", "打开演示")}</h2><div class="effect-grid">${demos.map(card).join("")}</div>${nativeLinks}</section>`);
   if (term.slug === "hit-stop")
     import("./hit-stop").then(({ mountHitStop }) =>
       mountHitStop(document.querySelector("#hit-comparison")!),

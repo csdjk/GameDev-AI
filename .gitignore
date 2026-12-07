@@ -4,3 +4,4 @@ Temp/
 /Verification/
 .env*
 *.log
+__pycache__/

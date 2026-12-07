@@ -24,6 +24,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node tools/check-catalog.mjs
+      - run: node tools/check-unity.mjs
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:

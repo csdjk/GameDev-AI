@@ -1,0 +1,361 @@
+import * as T from "three";
+import index from "./shaders/index.json";
+import type { UnityMaterial } from "../unity-assets/types";
+import { attachGrab } from "./shaders-grab";
+import { applyUnityState } from "./shaders-state";
+import { initialUnityBuffers } from "./shaders-buffer";
+export { bindUnityBuffer } from "./shaders-buffer";
+import { attachUnityFrame } from "./shaders-frame";
+
+interface PassInfo {
+  index: number;
+  name: string;
+  mode: string;
+  reason?: string;
+  adapter?: string;
+  sourceIssue?: string;
+  buffers?: Record<string, number>;
+  action?: string;
+  texture?: string;
+}
+export interface ShaderInfo {
+  name: string;
+  source: string;
+  primary: number | null;
+  passes: PassInfo[];
+  needs: string[];
+  grabTexture?: string;
+}
+interface Program {
+  index: number;
+  state: Record<string, string>;
+  vertex: string;
+  fragment: string;
+  keywords?: string[];
+}
+interface Bundle {
+  defaults: { name: string; type: string; value: number[]; texture: string }[];
+  programs: Program[];
+}
+type Descriptor = Partial<UnityMaterial>;
+const catalogue: Record<string, ShaderInfo> = index;
+const byName = new Map<string, string>(),
+  byPath = new Map<string, string>();
+for (const [id, item] of Object.entries(catalogue)) {
+  byPath.set(item.source, id);
+  if (!byName.has(item.name)) byName.set(item.name, id);
+}
+const resolve = (key: string) =>
+  catalogue[key]
+    ? key
+    : (byPath.get(key.replaceAll("\\", "/")) ?? byName.get(key));
+export function lookupUnityShader(key: string): ShaderInfo | undefined {
+  return catalogue[resolve(key) ?? ""];
+}
+const files = import.meta.glob<string>("./shaders/programs/*.unityshader", {
+  eager: true,
+  query: "?url&no-inline",
+  import: "default",
+});
+const bundles = new Map<string, Promise<Bundle>>();
+function loadBundle(id: string) {
+  let promise = bundles.get(id);
+  if (!promise) {
+    promise = fetch(files["./shaders/programs/" + id + ".unityshader"]).then(
+      (response) => {
+        if (!response.ok)
+          throw Error(
+            "Could not load shader " + id + " (" + response.status + ")",
+          );
+        return response.json() as Promise<Bundle>;
+      },
+    );
+    bundles.set(id, promise);
+    promise.catch(() => bundles.delete(id));
+  }
+  return promise;
+}
+
+const neutral = new Map<string, T.Texture>();
+function fallback(name: string, preset: string, kind: string): T.Texture {
+  const role =
+    kind === "sampler3D"
+      ? "volume"
+      : name === "_CameraDepthTexture"
+        ? "black"
+        : name === "_LightTexture0"
+          ? "attenuation"
+          : /unity_SpecCube/.test(name)
+            ? "probe"
+            : preset.toLowerCase() || "white";
+  const cached = neutral.get(role);
+  if (cached) return cached;
+  let texture: T.Texture;
+  if (role === "volume") {
+    const volume = new T.Data3DTexture(
+      new Uint8Array([255, 255, 255, 255]),
+      1,
+      1,
+      1,
+    );
+    volume.format = T.RGBAFormat;
+    volume.needsUpdate = true;
+    texture = volume;
+  } else {
+    const size = role === "attenuation" || role === "probe" ? 64 : 1;
+    const data = new Uint8Array(size * 4);
+    for (let i = 0; i < size; i++) {
+      const t = i / (size - 1 || 1);
+      const value =
+        role === "attenuation"
+          ? Math.round((255 * (1 - t) * (1 - t)) / (1 + 8 * t))
+          : role === "gray" || role === "grey" || role === "_skybox"
+            ? 128
+            : role === "black"
+              ? 0
+              : 255;
+      const pixel =
+        role === "bump" || role === "normal"
+          ? [128, 128, 255, 255]
+          : role === "probe"
+            ? [32 + 67 * t, 36 + 76 * t, 43 + 91 * t, 255]
+            : [value, value, value, 255];
+      data.set(pixel, i * 4);
+    }
+    texture = new T.DataTexture(
+      data,
+      role === "probe" ? 1 : size,
+      role === "probe" ? size : 1,
+      T.RGBAFormat,
+    );
+    texture.magFilter = T.LinearFilter;
+    texture.minFilter = T.LinearFilter;
+    texture.needsUpdate = true;
+  }
+  neutral.set(role, texture);
+  return texture;
+}
+function initialUniform(type: string, n: number) {
+  const width = Number(type.match(/(?:vec|mat)(\d)/)?.[1] ?? 1);
+  const size = (type.startsWith("mat") ? width * width : width) * n;
+  if (size === 1) return 0;
+  const value = new Float32Array(size);
+  if (type.startsWith("mat"))
+    for (let i = 0; i < width; i++) value[i * (width + 1)] = 1;
+  return value;
+}
+function put(
+  u: Record<string, T.IUniform>,
+  name: string,
+  value: number | number[],
+) {
+  if (!u[name]) return;
+  if (Array.isArray(value)) {
+    const prev = u[name].value;
+    u[name].value =
+      typeof prev === "number"
+        ? (value[0] ?? 0)
+        : new Float32Array(value.slice(0, prev?.length ?? value.length));
+  } else u[name].value = value;
+}
+export async function createUnityShaderMaterial(
+  d: Descriptor,
+  textures: Map<string, T.Texture> = new Map(),
+  passIndex?: number,
+): Promise<T.ShaderMaterial | null> {
+  const id = [d.shaderGuid, d.shaderPath, d.shader]
+    .filter((v): v is string => !!v)
+    .map(resolve)
+    .find(Boolean);
+  if (!id) return null;
+  const info = catalogue[id];
+  const step = passIndex ?? info.primary;
+  if (step === null) return null;
+  const pass = info.passes.find((p) => p.index === step);
+  if (!pass || pass.reason || pass.action) return null;
+  if (pass.adapter === "shadow-receiver") {
+    const lib = T.ShaderLib.shadow,
+      tint = d.colors?.find((v) => v.name === "_Color")?.value ?? [1, 1, 1, 1];
+    const uniforms = T.UniformsUtils.clone(lib.uniforms);
+    uniforms._Color = { value: new T.Vector4().fromArray(tint) };
+    const fragment = lib.fragmentShader
+      .replace("uniform vec3 color;", "uniform vec4 _Color;")
+      .replace(
+        "vec4( color, opacity * ( 1.0 - getShadowMask() ) )",
+        "_Color * getShadowMask()",
+      )
+      .replace("#include <colorspace_fragment>", "");
+    const material = new T.ShaderMaterial({
+      uniforms,
+      vertexShader: lib.vertexShader,
+      fragmentShader: fragment,
+      lights: true,
+      toneMapped: false,
+    });
+    material.name = d.name ?? info.name;
+    material.userData.unityShader = { id, passIndex: step, needs: info.needs };
+    return material;
+  }
+  const bundle = await loadBundle(id),
+    options = bundle.programs.filter((p) => p.index === step);
+  const active = new Set(d.keywords ?? []);
+  let program = options[0],
+    score = 0;
+  for (const option of options)
+    for (const variant of option.keywords ?? []) {
+      const keys = variant.split(" ").filter(Boolean);
+      if (keys.length > score && keys.every((key) => active.has(key))) {
+        program = option;
+        score = keys.length;
+      }
+    }
+  if (!program) return null;
+  const u: Record<string, T.IUniform> = {};
+  const kinds = new Map<string, string>();
+  const text = program.vertex + "\n" + program.fragment;
+  for (const m of text.matchAll(
+    /(?:\buniform|\bUNITY_UNIFORM)\s+(?:(?:lowp|mediump|highp)\s+)?(\w+)\s+(\w+)(?:\[(\d+)\])?\s*;/g,
+  )) {
+    const [, type, name, n] = m;
+    if (
+      [
+        "modelViewMatrix",
+        "projectionMatrix",
+        "modelMatrix",
+        "normalMatrix",
+        "viewMatrix",
+      ].includes(name)
+    )
+      continue;
+    u[name] = { value: initialUniform(type, Number(n ?? 1)) };
+    kinds.set(name, type);
+  }
+  // Render-state properties can be optimized out of the GLSL and still govern the pass.
+  for (const item of bundle.defaults) {
+    if (item.type === "Texture") continue;
+    if (!u[item.name])
+      u[item.name] = {
+        value:
+          item.value.length > 1
+            ? new Float32Array(item.value)
+            : (item.value[0] ?? 0),
+      };
+    put(u, item.name, item.value);
+  }
+  for (const prop of [
+    ...(d.floats ?? []),
+    ...(d.colors ?? []),
+    ...(d.vectors ?? []),
+  ]) {
+    if (!u[prop.name]) u[prop.name] = { value: prop.value };
+    put(u, prop.name, prop.value);
+  }
+  const owned = new Set<T.Texture>();
+  for (const [name, type] of kinds) {
+    if (!type.includes("sampler") || type === "usampler2D") continue;
+    const slot = d.textures?.find((s) => s.name === name);
+    const supplied = slot ? textures.get(slot.id) : undefined;
+    let texture =
+      supplied ??
+      fallback(
+        name,
+        bundle.defaults.find((p) => p.name === name)?.texture ?? "",
+        type,
+      );
+    // The original Gamma project samples sRGB byte values directly. Keep the loader's
+    // texture untouched so conventional Three materials can use their linear workflow.
+    if (
+      supplied?.colorSpace === T.SRGBColorSpace ||
+      (info.name === "lcl/TextureSamplerState" && name === "_MainTex")
+    ) {
+      texture = texture.clone();
+      texture.colorSpace = T.NoColorSpace;
+      texture.needsUpdate = true;
+      owned.add(texture);
+    }
+    u[name].value = texture;
+    const image = texture.image as { width?: number; height?: number } | null;
+    const w = image?.width || 1,
+      h = image?.height || 1;
+    put(u, name + "_TexelSize", [1 / w, 1 / h, w, h]);
+    put(u, name + "_ST", [
+      ...(slot?.scale ?? [1, 1]),
+      ...(slot?.offset ?? [0, 0]),
+    ]);
+  }
+  for (const [name] of kinds) {
+    if (name.endsWith("_ST") && u[name].value.every((n: number) => n === 0))
+      put(u, name, [1, 1, 0, 0]);
+  }
+  put(u, "unity_WorldTransformParams", [0, 0, 0, 1]);
+  put(u, "unity_LightmapST", [1, 1, 0, 0]);
+  put(u, "unity_OcclusionMaskSelector", [1, 0, 0, 0]);
+  put(u, "unity_SpecCube0_HDR", [1, 1, 0, 0]);
+  put(u, "unity_SpecCube1_HDR", [1, 1, 0, 0]);
+  put(u, "unity_MaxOutputValue", 65504);
+  put(u, "unity_OneOverOutputBoost", 1);
+  const mat = new T.RawShaderMaterial({
+    name: d.name ?? info.name,
+    glslVersion: T.GLSL3,
+    uniforms: u,
+    vertexShader: program.vertex,
+    fragmentShader: program.fragment,
+    toneMapped: false,
+  });
+  mat.defaultAttributeValues = {
+    ...mat.defaultAttributeValues,
+    color: [1, 1, 1],
+    normal: [0, 1, 0],
+    tangent: [1, 0, 0, 1],
+    uv: [0, 0],
+    uv1: [0, 0],
+    uv2: [0, 0],
+    uv3: [0, 0],
+  } as typeof mat.defaultAttributeValues;
+  applyUnityState(mat, program.state, u, d.queue ?? 2000);
+  mat.userData.unityShader = {
+    id,
+    passIndex: step,
+    needs: info.needs,
+    adapter: pass.adapter,
+    lightmap: options.some((o) =>
+      o.keywords?.some((k) => k.split(" ").includes("LIGHTMAP_ON")),
+    ),
+  };
+  if (pass.buffers) initialUnityBuffers(mat, pass.buffers);
+  attachUnityFrame(mat, pass.mode, textures);
+  if (info.grabTexture) attachGrab(mat, info.grabTexture);
+  if (info.name === "lcl/TextureSamplerState" && u._MainTex) {
+    const update = mat.onBeforeRender,
+      map = u._MainTex.value as T.Texture;
+    const old = [map.wrapS, map.wrapT, map.magFilter, map.minFilter] as const;
+    let selected = -1;
+    mat.onBeforeRender = function (...args) {
+      update.apply(this, args);
+      const mode = Math.round(u._SamplerState.value);
+      if (mode === selected) return;
+      selected = mode;
+      map.wrapS =
+        mode === 0
+          ? old[0]
+          : mode <= 2
+            ? T.RepeatWrapping
+            : mode === 5 || mode === 6
+              ? T.MirroredRepeatWrapping
+              : T.ClampToEdgeWrapping;
+      map.wrapT =
+        mode === 0 ? old[1] : mode === 9 ? T.RepeatWrapping : map.wrapS;
+      map.magFilter =
+        mode === 0
+          ? old[2]
+          : mode % 2 === 1 && mode !== 9
+            ? T.NearestFilter
+            : T.LinearFilter;
+      map.minFilter = mode === 0 ? old[3] : map.magFilter;
+      map.needsUpdate = true;
+    };
+  }
+  mat.addEventListener("dispose", () => owned.forEach((t) => t.dispose()));
+  return mat;
+}
+export { installUnityPasses } from "./shaders-passes";

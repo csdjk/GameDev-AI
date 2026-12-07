@@ -37,3 +37,5 @@ Copy [the entire skill directory](skills/ink-slash) to `~/.agents/skills/ink-sla
 Run the gallery locally with Node 24, `npm ci` and `npm run dev`. Open the printed URL. Build with `npm run build`. To run the example independently, copy the skill to an empty directory, install three@0.187.0 and Vite there, run `npx vite` and open `/examples/`.
 
 [MIT](LICENSE)
+
+[Explore all 162 original Unity studies](https://csdjk.github.io/GameDev-AI/unity/?lang=en) · [Source assets, local edition and reproduction](docs/unity-studies.md)

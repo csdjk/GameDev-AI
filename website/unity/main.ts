@@ -1,0 +1,652 @@
+import "./style.css";
+import { localLanguage } from "../language";
+import { copyText } from "../clipboard";
+import type { Archive, Item, Program, Study } from "./index-types";
+import type { View } from "./viewer";
+
+const lang = localLanguage(),
+  zh = lang === "zh";
+const t = (en: string, cn: string) => (zh ? cn : en);
+const el = <E extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as E;
+const link = (text: string, href: string) =>
+  Object.assign(document.createElement("a"), { textContent: text, href });
+const option = (label: string, value: string) => new Option(label, value);
+const base = import.meta.env.BASE_URL,
+  assets = base + "unity-assets/";
+document.documentElement.lang = zh ? "zh-CN" : "en";
+const labels: Record<string, string> = {
+  "effects-link": t("Effects", "效果馆"),
+  "terms-link": t("Glossary", "术语图鉴"),
+  language: zh ? "EN" : "中文",
+  "gallery-title": t("Unity shader studies", "Unity 着色器实验"),
+  intro: t(
+    "Open a study to explore its original scene and compare it with a frame rendered by Unity.",
+    "打开实验，可环绕观察原场景，并与 Unity 渲染的参考帧并排对照。",
+  ),
+  back: t("← All studies", "← 全部实验"),
+  reset: t("Reset camera", "复位镜头"),
+  pause: t("Pause", "暂停"),
+  compare: t("Compare with Unity", "对照 Unity"),
+  copy: t("Copy implementation prompt", "复制复现提示词"),
+  "prompt-label": t("Implementation prompt", "查看复现提示词"),
+  "assets-label": t("Source files and dependencies", "源文件与依赖"),
+  "source-link": t("Open original source ↗", "查看原始源码 ↗"),
+};
+for (const [id, value] of Object.entries(labels)) el(id).textContent = value;
+el("language").onclick = () => {
+  const url = new URL(location.href);
+  url.searchParams.set("lang", zh ? "en" : "zh");
+  location.assign(url);
+};
+const search = el<HTMLInputElement>("search"),
+  group = el<HTMLSelectElement>("group"),
+  kind = el<HTMLSelectElement>("kind");
+search.placeholder = t(
+  "Search a filename, shader or category",
+  "搜索文件名、着色器或分类",
+);
+search.ariaLabel = search.placeholder;
+group.ariaLabel = t("Topic", "专题");
+kind.ariaLabel = t("Entry type", "类型");
+const title = (x: Item) =>
+  x.name
+    .replace(/_/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .trim();
+const kindLabel = (type: string) =>
+  type === "scene"
+    ? t("Scene", "场景")
+    : type === "shader"
+      ? "ShaderLab"
+      : "Compute";
+const browseURL = () => {
+  const url = new URL(location.href);
+  for (const name of ["case", "scene", "ref", "t"])
+    url.searchParams.delete(name);
+  return url;
+};
+function detailURL(id: string, scene?: string) {
+  const url = browseURL();
+  url.searchParams.set("case", id);
+  if (scene) url.searchParams.set("scene", scene);
+  return url.href;
+}
+function detailLink(text: string, id: string, scene?: string) {
+  return link(text, detailURL(id, scene));
+}
+let archive: Archive,
+  rows: Item[],
+  byId: Map<string, Item>,
+  programs: Map<string, Program>,
+  references = new Map<string, string>();
+let previewThumbs=new Set<string>();
+let playFrames = new Map<string, { id: string; notes: string[] }>();
+let view: View | undefined,
+  ticket = 0,
+  paused = false,
+  compare = false,
+  current: Item | undefined,
+  limit = 36;
+function source(path: string) {
+  const sub = archive.modules?.find((s) => path.startsWith(s.path + "/"));
+  const file = sub ? path.slice(sub.path.length + 1) : path;
+  return (
+    (sub?.url ?? archive.source) +
+    "/blob/" +
+    (sub?.revision ?? archive.revision) +
+    "/" +
+    file.split("/").map(encodeURIComponent).join("/")
+  );
+}
+function groupName(g: string) {
+  return zh ? (archive.groups[g] ?? g) : g.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+function words(s: string) {
+  return s
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+function list() {
+  const query = words(search.value);
+  const k = kind.value;
+  const items = rows.filter(
+    (r) =>
+      (k === "all" || r.kind === k) &&
+      (!group.value || r.group === group.value) &&
+      (!query ||
+        words(
+          [
+            r.name,
+            r.path,
+            r.group,
+            archive.groups[r.group],
+            r.kind === "scene"
+              ? r.programs.map((x) => programs.get(x)?.name ?? "").join(" ")
+              : r.shaderName,
+          ].join(" "),
+        ).includes(query)),
+  );
+  el("count").textContent = t(items.length + " matches", items.length + " 项");
+  const results = el("results");
+  results.replaceChildren();
+  for (const row of items.slice(0, limit)) {
+    const a = detailLink("", row.id);
+    a.className = "card";
+    const thumb = document.createElement("picture");
+    const ref = references.get(row.id);
+    if (ref || previewThumbs.has(row.id)) {
+      const img = new Image();
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.src = ref ? assets + ref : base+"unity-thumbs/"+row.id+".jpg";
+      img.alt = "";
+      thumb.append(img);
+    } else {
+      const code = document.createElement("code");
+      code.textContent = kindLabel(row.kind);
+      thumb.append(code);
+    }
+    const meta = document.createElement("span");
+    meta.className = "meta";
+    const b = document.createElement("b"),
+      small = document.createElement("small");
+    b.textContent = title(row);
+    small.textContent = groupName(row.group) + " · " + kindLabel(row.kind);
+    meta.append(b, small);
+    a.append(thumb, meta);
+    results.append(a);
+  }
+  if (items.length > limit) {
+    const b = document.createElement("button");
+    b.id = "more";
+    b.textContent = t("Show more", "显示更多");
+    b.onclick = () => {
+      limit += 36;
+      list();
+    };
+    results.append(b);
+  }
+}
+function filters() {
+  const u = browseURL();
+  for (const [k, v] of [
+    ["q", search.value],
+    ["group", group.value],
+    ["kind", kind.value],
+  ]) {
+    if (v && (k !== "kind" || v !== "scene")) u.searchParams.set(k, v);
+    else u.searchParams.delete(k);
+  }
+  history.replaceState({}, "", u);
+  limit = 36;
+  list();
+}
+el("finder").onsubmit = (e) => e.preventDefault();
+search.oninput = filters;
+group.onchange = filters;
+kind.onchange = filters;
+function related(label: string, items: Item[], sceneContext?: string) {
+  if (!items.length) return;
+  const h = document.createElement("h2");
+  h.textContent = label;
+  const wrap = document.createElement("div");
+  wrap.className = "links";
+  for (const other of items)
+    wrap.append(detailLink(title(other), other.id, sceneContext));
+  el("relations").append(h, wrap);
+}
+function content(item: Item, study?: Study) {
+  const src = el<HTMLAnchorElement>("source-link");
+  src.href = source(item.path);
+  const files = el("files");
+  files.replaceChildren();
+  const deps = study
+    ? [...study.models, ...study.textures, ...study.materials, ...study.scripts]
+    : [];
+  const ul = document.createElement("ul");
+  for (const path of [
+    ...new Set([
+      item.path,
+      ...(view?.manifest?.dependencies ?? deps.map((d) => d.path)),
+    ]),
+  ]) {
+    const li = document.createElement("li");
+    li.append(link(path, source(path)));
+    ul.append(li);
+  }
+  files.append(ul);
+  const lines = [
+    t(
+      "Recreate this LearnUnityShader study in Three.js and WebGL2.",
+      "用 Three.js 和 WebGL2 复现这个 LearnUnityShader 实验。",
+    ),
+    source(item.path),
+  ];
+  if (study)
+    lines.push(
+      t(
+        "Rebuild the scene hierarchy, camera projection, transforms, lights, original mesh submeshes, texture transforms and sampling in ",
+        "按此原场景还原层级、相机投影、变换、灯光、子网格和贴图采样参数：",
+      ) + source(study.path),
+    );
+  const selected =
+    item.kind === "scene"
+      ? item.programs.flatMap((id) => programs.get(id) ?? [])
+      : [item];
+  for (const p of selected) {
+    lines.push(p.shaderName + " — " + source(p.path));
+    if (p.kernels.length) lines.push("Kernels: " + p.kernels.join(", "));
+    if (p.properties.length)
+      lines.push(p.properties.map((v) => v.key + "=" + v.default).join(", "));
+  }
+  if (study?.scripts.length)
+    lines.push(...study.scripts.map((s) => source(s.path)));
+  if (view?.manifest)
+    for (const m of view.manifest.materials) {
+      const props = [...m.floats, ...m.colors, ...m.vectors].map(
+        (v) => v.name + "=" + JSON.stringify(v.value),
+      );
+      const samples = m.textures
+        .filter((x) => x.id)
+        .map(
+          (x) =>
+            x.name +
+            "=" +
+            (x.source || x.id) +
+            " × " +
+            x.scale.join(",") +
+            " + " +
+            x.offset.join(","),
+        );
+      lines.push(
+        m.name + " [" + m.shader + "] " + [...props, ...samples].join(", "),
+      );
+    }
+  if (view)
+    for (const [name, fields] of view.parameters) {
+      if (fields.length)
+        lines.push(
+          name +
+            " → " +
+            fields
+              .map(
+                (f) =>
+                  f.label.split(" · ")[0] +
+                  "=" +
+                  Number(f.value.toPrecision(6)),
+              )
+              .join(", "),
+        );
+    }
+  lines.push(
+    t(
+      "Provide runnable code. Compare the initial frame at the authored camera, then verify movement, material response and interactions separately.",
+      "交付可运行代码，先在原镜头对照初始帧，再逐项验证动画、材质响应和交互。",
+    ),
+  );
+  el("prompt").textContent = lines.join("\n\n");
+}
+function syncCompare() {
+  el("ref-frame").hidden = !compare;
+  el("compare").setAttribute("aria-pressed", String(compare));
+}
+async function detail(item: Item, seq: number) {
+  let study: Study | undefined;
+  if (item.kind === "scene") study = item;
+  else {
+    const preferred = new URL(location.href).searchParams.get("scene");
+    const id =
+      preferred === "standalone"
+        ? ""
+        : preferred && item.scenes.includes(preferred)
+          ? preferred
+          : item.scenes[0];
+    const match = byId.get(id);
+    if (match?.kind === "scene") study = match;
+  }
+  document.title = title(item) + " · GameDev-AI";
+  el("source-path").textContent = item.path;
+  el("case-title").textContent = title(item);
+  el("group-name").textContent =
+    groupName(item.group) + " / " + kindLabel(item.kind);
+  el<HTMLAnchorElement>("back").href = browseURL().href;
+  for (const key of ["reset", "pause"])
+    el<HTMLButtonElement>(key).disabled = true;
+  el("copy").textContent = labels.copy;
+  el("pause").textContent = labels.pause;
+  el("pause").setAttribute("aria-pressed", "false");
+  el("context-picker").replaceChildren();
+  el("diagnostics").hidden = true;
+  el("issues").replaceChildren();
+  el("properties").replaceChildren();
+  el("relations").replaceChildren();
+  el("stage").replaceChildren();
+  for (const key of ["ready", "failed", "notes", "behaviors"])
+    delete el("stage").dataset[key];
+  el("compare").hidden = true;
+  compare = false;
+  syncCompare();
+  paused = false;
+  el("ref-label").textContent = "Unity";
+  el("live-label").textContent = study
+    ? "Three.js · " + study.name
+    : t("Three.js · Standalone preview", "Three.js · 独立预览");
+  el("state").textContent = t("Loading scene assets…", "正在载入场景资源…");
+  const refSelect = el<HTMLSelectElement>("ref-mode");
+  const sync = el<HTMLButtonElement>("match-frame");
+  sync.textContent = t("Replay at reference time", "按参考时刻重播");
+  sync.onclick = () => {
+    const u = new URL(location.href);
+    const play = refSelect.value === "play";
+    u.searchParams.set("t", play ? String(8 / 30) : "0");
+    u.searchParams.set("ref", play ? "play" : "edit");
+    history.replaceState({}, "", u);
+    route();
+  };
+  refSelect.hidden = true;
+  refSelect.replaceChildren();
+  const refImage = el<HTMLImageElement>("reference");
+  refImage.removeAttribute("src");
+  refImage.alt = t("Unity reference render", "Unity 参考渲染");
+  function showReference(url: string) {
+    refImage.src = assets + url;
+    el("compare").hidden = false;
+    const runtime = study && playFrames.get(study.id);
+    if (runtime) {
+      refSelect.hidden = false;
+      refSelect.ariaLabel = t("Unity reference phase", "Unity 对照阶段");
+      refSelect.replaceChildren(
+        option(t("Scene opened", "打开场景"), "edit"),
+        option(t("Play · frame 8", "运行第 8 帧"), "play"),
+      );
+      refSelect.onchange = () => {
+        const play = refSelect.value === "play";
+        refImage.src = play
+          ? base + "unity-play/frames/" + runtime.id + ".jpg"
+          : assets + url;
+        el("ref-label").textContent = play
+          ? "Unity · Play"
+          : view?.reference?.mode === "framed"
+            ? t("Unity · Framed", "Unity · 自动取景")
+            : t("Unity · Authored camera", "Unity · 原相机");
+      };
+    }
+  }
+  const ref = study && references.get(study.id);
+  if (ref) showReference(ref);
+  if (item.kind !== "scene" && item.scenes.length) {
+    const section = el("context-picker"),
+      label = document.createElement("label"),
+      picker = document.createElement("select");
+    label.textContent = t("Preview context ", "预览场景 ");
+    picker.add(option(t("Standalone program", "独立程序"), "standalone"));
+    for (const id of item.scenes) {
+      const linked = byId.get(id);
+      if (linked) picker.add(option(linked.path, id));
+    }
+    picker.value = study?.id ?? "standalone";
+    picker.onchange = () => {
+      history.pushState({}, "", detailURL(item.id, picker.value));
+      route();
+    };
+    label.append(picker);
+    section.append(label);
+  }
+  content(item, study);
+  if (item.kind === "scene")
+    related(
+      t("Scene programs", "场景使用的着色器"),
+      item.programs.flatMap((id) => programs.get(id) ?? []),
+      item.id,
+    );
+  else
+    related(
+      t("Scenes using this program", "使用此程序的场景"),
+      item.scenes.flatMap((id) => byId.get(id) ?? []),
+    );
+  try {
+    const { startView } = await import("./viewer");
+    if (seq !== ticket) return;
+    const mount = document.createElement("div");
+    mount.style.cssText = "width:100%;height:100%";
+    el("stage").append(mount);
+    const opened = await startView(mount, item, study, programs, assets);
+    if (seq !== ticket) {
+      opened.dispose();
+      return;
+    }
+    view = opened;
+    el("stage").dataset.ready = "true";
+    el("stage").dataset.notes = JSON.stringify(view.notes);
+    el("stage").dataset.behaviors = JSON.stringify(view.behaviors);
+    if (new URL(location.href).searchParams.has("t")) {
+      paused = true;
+      el("pause").textContent = t("Resume", "继续");
+      el("pause").setAttribute("aria-pressed", "true");
+    }
+    if (view.reference?.file) {
+      showReference(view.reference.file);
+      el("ref-label").textContent =
+        view.reference.mode === "authored"
+          ? t("Unity · Authored camera, editor frame", "Unity · 原相机编辑器帧")
+          : t("Unity · Bounds-framed camera", "Unity · 自动取景参考帧");
+    }
+    const phase = new URL(location.href).searchParams.get("ref");
+    if (phase === "play" || phase === "edit") {
+      compare = true;
+      syncCompare();
+      if (phase === "play" && !refSelect.hidden) {
+        refSelect.value = "play";
+        refSelect.dispatchEvent(new Event("change"));
+      }
+    }
+    const hints = [
+      ...view.notes,
+      ...(view.reference?.warnings ?? []),
+      ...(study
+        ? (playFrames
+            .get(study.id)
+            ?.notes.map(
+              (n) => t("Unity Play log · ", "Unity 运行日志 · ") + n,
+            ) ?? [])
+        : []),
+    ];
+    el("state").textContent = t(
+      "Drag to orbit · Scroll or pinch to zoom",
+      "拖动环绕 · 滚轮或双指缩放",
+    );
+    if (view.manifest?.withheld?.length) {
+      el("state").textContent +=
+        " · " +
+        t(
+          "Some original assets are available in the local edition.",
+          "部分原资源在本地完整版中显示。",
+        );
+    }
+    if (hints.length) {
+      el("diagnostics").hidden = false;
+      el("diagnostics-label").textContent =
+        t("Render notes", "还原说明") + " (" + hints.length + ")";
+      for (const h of hints) {
+        const li = document.createElement("li");
+        li.textContent = h;
+        el("issues").append(li);
+      }
+    }
+
+    for (const key of ["reset", "pause"])
+      el<HTMLButtonElement>(key).disabled = false;
+    if (opened.outputs?.length && opened.setOutput) {
+      const wrap = el("properties"),
+        label = document.createElement("label"),
+        picker = document.createElement("select");
+      label.textContent = t("Render output ", "渲染输出 ");
+      picker.add(option(t("Scene camera", "场景相机"), ""));
+      for (const name of opened.outputs) picker.add(option(name, name));
+      picker.onchange = () => opened.setOutput?.(picker.value || null);
+      label.append(picker);
+      wrap.append(label);
+    }
+    const fields = [...view.parameters].filter(([, values]) => values.length);
+    if (fields.length) {
+      const wrap = el("properties"),
+        picker = document.createElement("select"),
+        controls = document.createElement("div");
+      picker.ariaLabel = t("Material", "材质");
+      controls.className = "controls";
+      for (const [name] of fields) picker.add(option(name, name));
+      const draw = () => {
+        controls.replaceChildren();
+        for (const f of opened.parameters.get(picker.value) ?? []) {
+          const label = document.createElement("label"),
+            input = document.createElement("input");
+          const text = document.createElement("span");
+          input.type = "range";
+          input.min = String(f.min);
+          input.max = String(f.max);
+          input.step = String(f.step);
+          input.value = String(f.value);
+          const write = () => {
+            text.textContent = f.label + " · " + Number(f.value.toPrecision(4));
+          };
+          write();
+          input.oninput = () => {
+            f.set(+input.value);
+            write();
+            content(item, study);
+          };
+          label.append(text, input);
+          controls.append(label);
+        }
+      };
+      picker.onchange = draw;
+      wrap.append(picker, controls);
+      draw();
+    }
+    content(item, study);
+  } catch (err) {
+    if (seq === ticket) {
+      el("stage").dataset.failed = "true";
+      el("state").textContent =
+        t("Interactive preview could not load. ", "实时预览未能载入。") +
+        String(err);
+      if (ref) {
+        compare = true;
+        syncCompare();
+      }
+    }
+  }
+}
+function route() {
+  const seq = ++ticket;
+  view?.dispose();
+  view = undefined;
+  const q = new URL(location.href).searchParams,
+    id = q.get("case");
+  current = id ? byId.get(id) : undefined;
+  el("error").textContent =
+    id && !current ? t("Unknown case ID.", "找不到这个案例。") : "";
+  el("library").hidden = !!current;
+  el("detail").hidden = !current;
+  if (current) {
+    void detail(current, seq);
+    return;
+  }
+  document.title = labels["gallery-title"] + " · GameDev-AI";
+  search.value = q.get("q") ?? "";
+  group.value = q.get("group") ?? "";
+  kind.value = q.get("kind") ?? "scene";
+  if (!kind.value) kind.value = "scene";
+  list();
+}
+el("pause").onclick = () => {
+  paused = !paused;
+  view?.pause(paused);
+  el("pause").setAttribute("aria-pressed", String(paused));
+  el("pause").textContent = paused ? t("Resume", "继续") : labels.pause;
+};
+el("reset").onclick = () => view?.reset();
+el("compare").onclick = () => {
+  compare = !compare;
+  syncCompare();
+};
+el("copy").onclick = async () => {
+  if (await copyText(el("prompt").textContent ?? "")) {
+    el("copy").textContent = t("Copied", "已复制");
+  } else {
+    el<HTMLDetailsElement>("prompt-panel").open = true;
+    el("prompt").scrollIntoView();
+  }
+};
+document.addEventListener("click", (e) => {
+  if (
+    e.defaultPrevented ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.shiftKey ||
+    e.altKey ||
+    e.button !== 0
+  )
+    return;
+  const a = (e.target as Element).closest("a");
+  if (!a || a.target) return;
+  const u = new URL(a.href);
+  if (u.origin === location.origin && u.pathname === location.pathname) {
+    e.preventDefault();
+    history.pushState({}, "", u);
+    route();
+    window.scrollTo(0, 0);
+  }
+});
+window.addEventListener("popstate", () => route());
+window.addEventListener("pagehide", () => {
+  view?.dispose();
+  view = undefined;
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && archive) route();
+});
+async function init() {
+  const [i, refs, plays, thumbs] = await Promise.all([
+    fetch(base + "unity-index.json").then((r) => {
+      if (!r.ok) throw Error(String(r.status));
+      return r.json();
+    }),
+    fetch(assets + "index.json")
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => []),
+    fetch(base + "unity-play/index.json")
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => []),
+    fetch(base+"unity-thumbs/index.json").then(r=>r.ok?r.json():[]).catch(()=>[]),
+  ]);
+  previewThumbs=new Set(thumbs);
+  playFrames = new Map(
+    plays.map((p: { id: string; notes: string[] }) => [p.id, p]),
+  );
+  archive = i;
+  references = new Map(
+    refs
+      .filter((x: { reference?: string }) => x.reference)
+      .map((x: { id: string; reference: string }) => [x.id, x.reference]),
+  );
+  rows = [...archive.scenes, ...archive.programs];
+  byId = new Map(rows.map((x) => [x.id, x]));
+  programs = new Map(archive.programs.map((x) => [x.id, x]));
+  group.add(option(t("All topics", "全部专题"), ""));
+  for (const g of [...new Set(rows.map((r) => r.group))].sort())
+    group.add(option(groupName(g), g));
+  for (const [key, text] of [
+    ["scene", t("Scenes", "场景")],
+    ["shader", "ShaderLab"],
+    ["compute", "Compute"],
+    ["all", t("All entries", "全部类型")],
+  ])
+    kind.add(option(text, key));
+  route();
+}
+void init().catch((e) => {
+  el("error").textContent = String(e);
+});

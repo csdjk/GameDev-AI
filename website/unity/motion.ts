@@ -1,0 +1,306 @@
+import * as T from "three";
+import type { SceneResources } from "./viewer";
+import type { UnityBehaviour } from "../unity-assets/types";
+import { localLanguage } from "../language";
+type Motion = { update(time: number, dt: number): void; dispose(): void };
+const prop = (b: UnityBehaviour, name: string) =>
+  b.properties.find((x) => x.name === name)?.value;
+const num = (b: UnityBehaviour, name: string, initial: number) =>
+  Number(prop(b, name) ?? initial);
+function dynamics(
+  data: SceneResources,
+  root: T.Group,
+  b: UnityBehaviour,
+): Motion {
+  const cloth = b.type === "Cloth",
+    simple = b.type === "DemoLine1",
+    n = num(b, "massCount", 10),
+    rows = cloth ? n : 1,
+    count = n * rows;
+  const len = num(b, "restLen", 0.3),
+    mass = cloth
+      ? num(b, "clothMass", 1) / count
+      : num(b, "pointMass", simple ? 0.1 : 1);
+  const ks = num(b, "ks", simple ? 100 : 35000),
+    kd = num(b, "kd", simple ? 1 : 150),
+    drag = num(b, "drag", 1),
+    loops = num(b, "looper", 1);
+  const dt = num(b, "simulateStep", 0.01) / loops,
+    explicit = !!prop(b, "isExplicit"),
+    external = (prop(b, "externalForce") ?? [0, 0, 0]) as number[];
+  const pos = new Float32Array(count * 3),
+    vel = new Float32Array(count * 3),
+    forces = new Float32Array(count * 3),
+    uv = new Float32Array(count * 2);
+  const springs: { a: number; b: number; len: number; k: number }[] = [],
+    tri: number[] = [];
+  const index = (i: number, j: number) => i * rows + j;
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < rows; j++) {
+      const v = index(i, j);
+      pos[v * 3] = (simple ? -1 : 1) * i * len;
+      pos[v * 3 + 1] = -j * len;
+      uv[v * 2] = i / (n - 1);
+      uv[v * 2 + 1] = j / Math.max(1, rows - 1);
+      const join = (x: number, y: number, l: number, k: number) => {
+        if (x < n && y >= 0 && y < rows)
+          springs.push({
+            a: v * 3,
+            b: index(x, y) * 3,
+            len: l * len,
+            k: k * ks,
+          });
+      };
+      join(i + 1, j, 1, 1);
+      if (cloth) {
+        join(i, j + 1, 1, 1);
+        join(i + 1, j + 1, Math.SQRT2, 0.7);
+        join(i + 1, j - 1, Math.SQRT2, 0.7);
+        join(i + 2, j, 2, 0.5);
+        join(i, j + 2, 2, 0.5);
+        if (i < n - 1 && j < rows - 1)
+          tri.push(v, v + 1, v + rows, v + 1, v + rows + 1, v + rows);
+      }
+    }
+  const pin = index(n - 1, 0) * 3;
+  if (cloth) {
+    pos[pin] -= 0.3;
+    pos[pin + 2] -= 0.1;
+  }
+  const owned: T.Material[] = [],
+    generated: T.Object3D[] = [],
+    geometries: T.BufferGeometry[] = [];
+  const ver = new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage);
+  const clothGeo = new T.BufferGeometry();
+  clothGeo.setAttribute("position", ver);
+  clothGeo.setAttribute("uv", new T.BufferAttribute(uv, 2));
+  clothGeo.setIndex(tri);
+  geometries.push(clothGeo);
+  if (cloth) {
+    const saved = data.materials.get(String(prop(b, "clothMat")));
+    const existing = root.children.find((c) => c instanceof T.Mesh) as
+      T.Mesh | undefined;
+    const mat =
+      saved ??
+      (existing
+        ? Array.isArray(existing.material)
+          ? existing.material[0]
+          : existing.material
+        : undefined) ??
+      new T.MeshStandardMaterial({ color: 0xc9cac9, side: T.DoubleSide });
+    if (!saved && !existing) owned.push(mat);
+    if (existing) existing.visible = false;
+    const sheet = new T.Mesh(clothGeo, mat);
+    sheet.frustumCulled = false;
+    sheet.layers.mask = root.layers.mask;
+    root.add(sheet);
+    generated.push(sheet);
+  }
+  let balls: T.InstancedMesh | undefined;
+  if (!cloth || prop(b, "showMass")) {
+    const ball = new T.SphereGeometry(num(b, "massSize", 0.1) * 0.5, 10, 8),
+      m = new T.MeshStandardMaterial({ color: 0xc3c3c3 });
+    geometries.push(ball);
+    owned.push(m);
+    balls = new T.InstancedMesh(ball, m, count);
+    balls.frustumCulled = false;
+    balls.layers.mask = root.layers.mask;
+    root.add(balls);
+    generated.push(balls);
+  }
+  const matrix = new T.Matrix4(),
+    localSphere = new T.Vector3(),
+    sphere = data.nodes.find((g) =>
+      g.userData.unity?.components.includes("SphereCollider"),
+    );
+  const radius = sphere
+    ? new T.Box3().setFromObject(sphere).getSize(new T.Vector3()).x / 2
+    : 0;
+  function draw() {
+    ver.needsUpdate = true;
+    if (cloth) clothGeo.computeVertexNormals();
+    if (balls) {
+      for (let v = 0; v < count; v++)
+        balls.setMatrixAt(
+          v,
+          matrix.makeTranslation(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]),
+        );
+      balls.instanceMatrix.needsUpdate = true;
+    }
+  }
+  draw();
+  let accumulator = 0;
+  return {
+    update(_time, elapsed) {
+      accumulator += Math.min(elapsed, 0.05) * 60;
+      if (sphere) root.worldToLocal(sphere.getWorldPosition(localSphere));
+      while (accumulator >= 1) {
+        accumulator--;
+        for (let k = 0; k < loops; k++) {
+          for (let v = 0; v < count; v++) {
+            const i = 3 * v;
+            forces[i] = external[0] - drag * vel[i];
+            forces[i + 1] = external[1] - 9.81 * mass - drag * vel[i + 1];
+            forces[i + 2] = -external[2] - drag * vel[i + 2];
+          }
+          for (const s of springs) {
+            const a = s.a,
+              b = s.b,
+              dx = pos[b] - pos[a],
+              dy = pos[b + 1] - pos[a + 1],
+              dz = pos[b + 2] - pos[a + 2],
+              l = Math.hypot(dx, dy, dz) || 1e-6;
+            const damping =
+              ((vel[a] - vel[b]) * dx +
+                (vel[a + 1] - vel[b + 1]) * dy +
+                (vel[a + 2] - vel[b + 2]) * dz) /
+              l;
+            const f = (s.k * (l - s.len) - kd * damping) / l;
+            forces[a] += dx * f;
+            forces[b] -= dx * f;
+            forces[a + 1] += dy * f;
+            forces[b + 1] -= dy * f;
+            forces[a + 2] += dz * f;
+            forces[b + 2] -= dz * f;
+          }
+          for (let i = 3; i < count * 3; i += 3) {
+            if (cloth && i === pin) continue;
+            for (let axis = 0; axis < 3; axis++) {
+              const p = i + axis;
+              if (explicit) pos[p] += vel[p] * dt;
+              vel[p] += (forces[p] / mass) * dt;
+              if (!explicit) pos[p] += vel[p] * dt;
+            }
+            if (cloth && sphere) {
+              const x = pos[i] - localSphere.x,
+                y = pos[i + 1] - localSphere.y,
+                z = pos[i + 2] - localSphere.z,
+                d = Math.hypot(x, y, z);
+              if (d > 0 && d < radius) {
+                const f = radius / d;
+                pos[i] = localSphere.x + x * f;
+                pos[i + 1] = localSphere.y + y * f;
+                pos[i + 2] = localSphere.z + z * f;
+              }
+            }
+          }
+        }
+      }
+      draw();
+    },
+    dispose() {
+      for (const m of generated) m.removeFromParent();
+      owned.forEach((m) => m.dispose());
+      geometries.forEach((g) => g.dispose());
+      balls?.dispose();
+    },
+  };
+}
+export function installMotion(data: SceneResources, host: HTMLElement) {
+  const actions: Motion[] = [],
+    types = new Set<string>(),
+    moves: (() => void)[] = [];
+  for (let i = 0; i < data.nodes.length; i++) {
+    const root = data.nodes[i],
+      node = data.manifest.nodes[i];
+    if (!node.active) continue;
+    for (const b of node.behaviours) {
+      if (!b.enabled) continue;
+      if (["Cloth", "Rope", "DemoLine1"].includes(b.type)) {
+        actions.push(dynamics(data, root, b));
+        types.add(b.type);
+        continue;
+      }
+      const start = root.position.clone();
+      if (b.type === "WaterBob") {
+        const offset = Math.sin((i + 1) * 17.71);
+        actions.push({
+          update(t) {
+            root.position.y =
+              start.y -
+              Math.sin((t + offset) * num(b, "period", 1)) *
+                num(b, "height", 0.1);
+          },
+          dispose() {},
+        });
+        types.add(b.type);
+        continue;
+      }
+      if (b.type !== "WaterBottle" && b.type !== "Ghost") continue;
+      types.add(b.type);
+      const mats = new Set<T.ShaderMaterial>();
+      root.traverse((n) => {
+        if (n instanceof T.Mesh)
+          for (const m of Array.isArray(n.material) ? n.material : [n.material])
+            if (m instanceof T.ShaderMaterial) mats.add(m);
+      });
+      const last = root.position.clone(),
+        dir = new T.Vector3();
+      let impulse = -1,
+        wx = 0,
+        wz = 0;
+      moves.push(() => {
+        impulse = 0;
+      });
+      actions.push({
+        update(t, dt) {
+          if (impulse >= 0) {
+            impulse += dt;
+            const arc = Math.min(1, impulse / 0.8);
+            root.position.x =
+              start.x + Math.sin(arc * Math.PI * 2) * Math.exp(-arc * 2) * 0.8;
+            if (arc === 1) {
+              impulse = -1;
+              root.position.copy(start);
+            }
+          }
+          dir.copy(last).sub(root.position);
+          const length = dir.length();
+          if (b.type === "WaterBottle") {
+            const max = num(b, "MaxWobble", 0.03),
+              wave = Math.sin(2 * Math.PI * num(b, "WobbleSpeed", 1) * t);
+            wx *= 1 - dt;
+            wz *= 1 - dt;
+            for (const m of mats) {
+              if (m.uniforms._WobbleX) m.uniforms._WobbleX.value = wx * wave;
+              if (m.uniforms._WobbleZ) m.uniforms._WobbleZ.value = wz * wave;
+            }
+            if (dt > 0) {
+              wx += T.MathUtils.clamp((dir.x / dt) * max, -max, max);
+              wz += T.MathUtils.clamp((-dir.z / dt) * max, -max, max);
+            }
+          } else {
+            dir.normalize();
+            for (const m of mats) {
+              const u = m.uniforms;
+              if (u._Direction) u._Direction.value = [dir.x, dir.y, -dir.z, 0];
+              if (u._Power) u._Power.value = length * num(b, "power", 1);
+              if (u._GhostColor) u._GhostColor.value = prop(b, "ghostColor");
+            }
+          }
+          last.copy(root.position);
+        },
+        dispose() {},
+      });
+    }
+  }
+  if (!actions.length) return null;
+  let button: HTMLButtonElement | undefined;
+  if (moves.length) {
+    button = document.createElement("button");
+    button.type = "button";
+    button.textContent = localLanguage() === "zh" ? "移动模型" : "Move model";
+    button.onclick = () => moves.forEach((m) => m());
+    (host.closest(".viewport") ?? host).after(button);
+  }
+  return {
+    implemented: [...types],
+    update(time: number, dt: number) {
+      for (const a of actions) a.update(time, dt);
+    },
+    dispose() {
+      button?.remove();
+      actions.forEach((a) => a.dispose());
+    },
+  };
+}

@@ -1,0 +1,45 @@
+import type * as THREE from "three";
+
+export interface UnityBehaviorContext {
+  id: string;
+  sourcePath: string;
+  scene: THREE.Scene;
+  camera: THREE.Camera;
+  renderer: THREE.WebGLRenderer;
+  manifest: unknown;
+  textures?: Map<string, THREE.Texture>;
+  materials?: Map<string, THREE.Material>;
+  geometries?: Map<string, THREE.BufferGeometry>;
+  nodes?: THREE.Object3D[];
+  element: HTMLElement;
+}
+
+export interface UnityBehavior {
+  implemented: string[];
+  outputs?: string[];
+  setOutput?(name: string | null): void;
+  update?(time: number, dt: number): void;
+  render?(): void;
+  resize?(width: number, height: number): void;
+  dispose(): void;
+}
+
+export interface SerializedBehavior {
+  script: string;
+  node: string;
+  enabled: boolean;
+  values: Record<string, unknown>;
+}
+
+export function numberValue(
+  source: SerializedBehavior,
+  name: string,
+  fallback: number,
+) {
+  const value = source.values[name];
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+export function vectorValue(source: SerializedBehavior, name: string) {
+  return (source.values[name] || {}) as Record<string, number>;
+}

@@ -1,0 +1,237 @@
+import * as T from "three";
+
+const mirror = new T.Matrix4().makeScale(1, 1, -1);
+const eye = new T.Vector3();
+const target = new T.Vector3();
+const lightPosition = new T.Vector3();
+const drawingSize = new T.Vector2();
+const objectToWorld = new T.Matrix4();
+const worldToObject = new T.Matrix4();
+const view = new T.Matrix4();
+const inverseView = new T.Matrix4();
+const vp = new T.Matrix4();
+const inverseVP = new T.Matrix4();
+const worldToLight = new T.Matrix4();
+const start = performance.now();
+
+export function attachUnityFrame(
+  mat: T.RawShaderMaterial,
+  mode: string,
+  textures: Map<string, T.Texture>,
+) {
+  const u = mat.uniforms;
+  // hlslcc indexes arrays of vec4; Three uploads the column-major arrays directly.
+  const matrix = (key: string, value: T.Matrix4) => {
+    if (u[key]) u[key].value = value.elements;
+  };
+  const vector = (key: string, x: number, y: number, z: number, w = 0) => {
+    const a = u[key]?.value;
+    if (!a || typeof a === "number") return;
+    a[0] = x;
+    a[1] = y;
+    if (a.length > 2) a[2] = z;
+    if (a.length > 3) a[3] = w;
+  };
+  let previous = performance.now();
+  let lastScene: T.Scene | undefined;
+  let frame = -1;
+  let light: T.DirectionalLight | T.PointLight | T.SpotLight | undefined;
+  mat.onBeforeRender = (renderer, scene, cam, _geometry, object) => {
+    const now = performance.now();
+    const seconds =
+      typeof scene.userData.unityTime === "number"
+        ? scene.userData.unityTime
+        : (now - start) * 0.001;
+    const camera = cam as T.PerspectiveCamera;
+    objectToWorld.copy(mirror).multiply(object.matrixWorld).multiply(mirror);
+    view.copy(camera.matrixWorldInverse).multiply(mirror);
+    vp.multiplyMatrices(camera.projectionMatrix, view);
+    matrix("hlslcc_mtx4x4unity_ObjectToWorld", objectToWorld);
+    matrix("hlslcc_mtx4x4mesh_Object2World", objectToWorld);
+    matrix(
+      "hlslcc_mtx4x4unity_WorldToObject",
+      worldToObject.copy(objectToWorld).invert(),
+    );
+    matrix("hlslcc_mtx4x4unity_MatrixVP", vp);
+    matrix("hlslcc_mtx4x4unity_MatrixV", view);
+    matrix("hlslcc_mtx4x4unity_MatrixInvV", inverseView.copy(view).invert());
+    matrix("hlslcc_mtx4x4unity_CameraToWorld", inverseView);
+    matrix(
+      "hlslcc_mtx4x4unity_CameraInvProjection",
+      camera.projectionMatrixInverse,
+    );
+    matrix("hlslcc_mtx4x4glstate_matrix_projection", camera.projectionMatrix);
+    matrix("hlslcc_mtx4x4_InverseVPMatrix", inverseVP.copy(vp).invert());
+    matrix("hlslcc_mtx4x4_CameraMatxVP", vp);
+    camera.getWorldPosition(eye);
+    vector("_WorldSpaceCameraPos", eye.x, eye.y, -eye.z, 1);
+    vector(
+      "unity_WorldTransformParams",
+      0,
+      0,
+      0,
+      objectToWorld.determinant() < 0 ? -1 : 1,
+    );
+    renderer.getDrawingBufferSize(drawingSize);
+    const rt = renderer.getRenderTarget();
+    const w = rt?.width ?? drawingSize.x,
+      h = rt?.height ?? drawingSize.y;
+    vector("_ScreenParams", w, h, 1 + 1 / w, 1 + 1 / h);
+    const near = camera.near,
+      far = camera.far;
+    const ratio = far / Math.max(1e-6, near);
+    vector("_ProjectionParams", 1, near, far, 1 / far);
+    vector("_ZBufferParams", 1 - ratio, ratio, (1 - ratio) / far, ratio / far);
+    vector("_Time", seconds / 20, seconds, seconds * 2, seconds * 3);
+    vector(
+      "_SinTime",
+      Math.sin(seconds / 8),
+      Math.sin(seconds / 4),
+      Math.sin(seconds / 2),
+      Math.sin(seconds),
+    );
+    vector(
+      "_CosTime",
+      Math.cos(seconds / 8),
+      Math.cos(seconds / 4),
+      Math.cos(seconds / 2),
+      Math.cos(seconds),
+    );
+    if (lastScene !== scene || frame !== renderer.info.render.frame) {
+      const dt = Math.max(0.001, (now - previous) * 0.001);
+      previous = now;
+      vector("unity_DeltaTime", dt, 1 / dt, dt, 1 / dt);
+      frame = renderer.info.render.frame;
+      lastScene = scene;
+      light = undefined;
+      if (
+        u._WorldSpaceLightPos0 ||
+        u._LightColor0 ||
+        u.hlslcc_mtx4x4unity_WorldToLight
+      ) {
+        scene.traverseVisible((node) => {
+          if (!(
+            node instanceof T.DirectionalLight ||
+            node instanceof T.PointLight ||
+            node instanceof T.SpotLight
+          ))
+            return;
+          const preferPoint = mode === "FORWARDADD";
+          const preferred = preferPoint
+            ? node instanceof T.PointLight
+            : node instanceof T.DirectionalLight;
+          const alreadyPreferred = preferPoint
+            ? light instanceof T.PointLight
+            : light instanceof T.DirectionalLight;
+          if (!light || (preferred && !alreadyPreferred)) light = node;
+        });
+      }
+    }
+    if (light) {
+      const lamp = light as T.DirectionalLight | T.PointLight | T.SpotLight;
+      lamp.getWorldPosition(lightPosition);
+      if (lamp instanceof T.DirectionalLight)
+        lightPosition.sub(lamp.target.getWorldPosition(target)).normalize();
+      vector(
+        "_WorldSpaceLightPos0",
+        lightPosition.x,
+        lightPosition.y,
+        -lightPosition.z,
+        lamp instanceof T.DirectionalLight ? 0 : 1,
+      );
+      const source = lamp.userData.unity?.light;
+      const c = source?.color ?? lamp.color.toArray();
+      const power = source?.intensity ?? lamp.intensity;
+      vector("_LightColor0", c[0] * power, c[1] * power, c[2] * power, 1);
+      if (u.hlslcc_mtx4x4unity_WorldToLight) {
+        worldToLight
+          .copy(mirror)
+          .multiply(lamp.matrixWorld)
+          .multiply(mirror)
+          .invert();
+        const range =
+          lamp instanceof T.PointLight || lamp instanceof T.SpotLight
+            ? lamp.distance
+            : 1;
+        if (range > 0)
+          worldToLight.premultiply(
+            new T.Matrix4().makeScale(1 / range, 1 / range, 1 / range),
+          );
+        matrix("hlslcc_mtx4x4unity_WorldToLight", worldToLight);
+      }
+    } else {
+      vector("_WorldSpaceLightPos0", 0.36, 0.8, -0.48, 0);
+      vector("_LightColor0", 1, 0.98, 0.93, 1);
+    }
+    const env = scene.userData.unity?.environment;
+    const ambient = env?.ambientMode === "Flat" ? env.ambient : env?.sky;
+    const [r, g, b] = ambient ?? [0.23, 0.25, 0.3];
+    const strength = env?.ambientIntensity ?? 1;
+    vector(
+      "glstate_lightmodel_ambient",
+      r * strength,
+      g * strength,
+      b * strength,
+      1,
+    );
+    vector("unity_SHAr", 0, 0, 0, r * strength);
+    vector("unity_SHAg", 0, 0, 0, g * strength);
+    vector("unity_SHAb", 0, 0, 0, b * strength);
+    const baked = object.userData.unity?.baked;
+    const sh = (baked?.probe ?? env?.ambientProbe) as number[] | undefined;
+    const lightmap =
+      scene.userData.unity?.lighting?.lightmaps?.[baked?.lightmap];
+    if (lightmap) {
+      for (const [key, id] of [
+        ["unity_Lightmap", lightmap.color],
+        ["unity_LightmapInd", lightmap.direction],
+        ["unity_ShadowMask", lightmap.shadow],
+      ]) {
+        if (u[key] && textures.has(id)) u[key].value = textures.get(id);
+      }
+      const st = baked.scaleOffset;
+      if (st) vector("unity_LightmapST", st[0], st[1], st[2], st[3]);
+    }
+    if (sh?.length === 27) {
+      ["r", "g", "b"].forEach((channel, k) => {
+        vector(
+          "unity_SHA" + channel,
+          sh[9 + k],
+          sh[3 + k],
+          sh[6 + k],
+          sh[k] - sh[18 + k],
+        );
+        vector(
+          "unity_SHB" + channel,
+          sh[12 + k],
+          sh[15 + k],
+          3 * sh[18 + k],
+          sh[21 + k],
+        );
+      });
+      vector("unity_SHC", sh[24], sh[25], sh[26], 1);
+    }
+    if (
+      scene.environment &&
+      scene.environment.mapping === T.EquirectangularReflectionMapping &&
+      u.unity_SpecCube0
+    ) {
+      u.unity_SpecCube0.value = scene.environment;
+      vector("unity_SpecCube0_HDR", env?.reflectionIntensity ?? 1, 1, 0, 0);
+    }
+    const reflections = baked?.reflections ?? [];
+    for (let i = 0; i < Math.min(2, reflections.length); i++) {
+      const choice = reflections[i],
+        datum = scene.userData.unity?.nodes?.[choice.node]?.reflectionProbe;
+      const key = "unity_SpecCube" + i,
+        map = textures.get(datum?.texture);
+      if (datum && map && u[key]) {
+        u[key].value = map;
+        vector(key + "_HDR", datum.intensity ?? 1, 1, 0, 0);
+        if (i === 0 && u.unity_SpecCube0_BoxMin)
+          u.unity_SpecCube0_BoxMin.value[3] = choice.weight;
+      }
+    }
+    mat.uniformsNeedUpdate = true;
+  };
+}

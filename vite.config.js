@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { localUnityAssets } from "./tools/unity-local.js";
 import {
   existsSync,
   readdirSync,
@@ -239,7 +240,7 @@ export default defineConfig({
   root: "website",
   publicDir: "public",
   base,
-  plugins: [catalog],
+  plugins: [catalog, localUnityAssets(base)],
   build: {
     outDir: "../dist",
     emptyOutDir: true,
@@ -247,6 +248,7 @@ export default defineConfig({
       input: {
         home: resolve("website/index.html"),
         slash: resolve("website/ink-slash/index.html"),
+        unity: resolve("website/unity/index.html"),
       },
     },
   },
