@@ -75,9 +75,10 @@ export async function renderDetail(
       <canvas id="demo-canvas" aria-label="${esc(entry.title[lang])}"></canvas><div id="demo-layer"></div>
       <span id="preview-message" class="preview-message" role="status">${t("Loading preview…", "正在加载预览…")}</span>
     </div><div class="stage-bar"><span id="stage-hint">${interactive ? t("Interactive demo", "互动演示") : orbitHint}</span>
-      ${interactive ? `<div class="view-modes" role="group" aria-label="${t("Preview mode", "预览模式")}"><button type="button" id="mode-interact" aria-pressed="true">${actionLabel}</button><button type="button" id="mode-orbit" aria-pressed="false">${t("Orbit", "环绕")}</button></div>` : ""}<button id="pause" type="button">${t("Pause", "暂停")}</button><button id="reset" type="button">${t("Reset", "重置")}</button></div></div>
+      ${interactive ? `<div class="view-modes" role="group" aria-label="${t("Preview mode", "预览模式")}"><button type="button" id="mode-interact" aria-pressed="true">${actionLabel}</button><button type="button" id="mode-orbit" aria-pressed="false">${t("Orbit", "环绕")}</button></div>` : ""}<button id="pause" type="button">${t("Pause", "暂停")}</button><button id="reset" type="button">${t("Reset", "重置")}</button><button id="expand-stage" type="button" aria-haspopup="dialog" aria-controls="expanded-preview">${t("Expand", "放大预览")}</button></div></div>
     <aside class="settings"><div class="settings-title"><h2>${t("Parameters", "参数")}</h2></div><div id="controls">${entry.controls.map((c) => controlMarkup(c, values)).join("")}</div>
     <div id="metrics" class="metrics" aria-live="off" hidden></div><button class="share" id="share" type="button">${t("Copy preview link", "复制预览链接")} <span aria-hidden="true">⤴</span></button><input hidden readonly id="manual-url" aria-label="${t("Preview URL", "预览地址")}"></aside></section>
+    <dialog id="expanded-preview" aria-label="${esc(entry.title[lang])}"></dialog>
     <section class="resources"><div class="prompt-panel"><div class="resource-head"><h2>${t("Build it with AI", "用 AI 复现")}</h2><button id="copy-prompt" type="button" class="solid">${t("Copy prompt", "复制提示词")}</button></div>
     <p>${t("The prompt includes the parameters from your preview.", "提示词会带上当前预览的参数。")}</p><details id="prompt-details"><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details></div>
     <div class="package"><h2>${t("Skill package", "获取 Skill")}</h2><p>${t("Source, integration instructions and a standalone example.", "包含源码、接入说明及可独立运行的示例。")}</p><a class="package-download" href="${base}${entry.slug}.zip" download>${t("Download ZIP", "下载 ZIP")} <span aria-hidden="true">↓</span></a>
@@ -90,6 +91,28 @@ export async function renderDetail(
     poster = $("#poster"),
     message = $("#preview-message"),
     canvas = $<HTMLCanvasElement>("#demo-canvas");
+  const panel = $(".preview-main");
+  const expand = $<HTMLButtonElement>("#expand-stage");
+  const dialog = $<HTMLDialogElement>("#expanded-preview");
+  const placeholder = document.createElement("div");
+  expand.addEventListener("click", () => {
+    if (dialog.open) {
+      dialog.close();
+      return;
+    }
+    // Keep the article in place and move the same live canvas into the top layer.
+    placeholder.style.height = panel.offsetHeight + "px";
+    panel.before(placeholder);
+    dialog.append(panel);
+    expand.textContent = t("Collapse", "收起预览");
+    dialog.showModal();
+    expand.focus({ preventScroll: true });
+  });
+  dialog.addEventListener("close", () => {
+    placeholder.replaceWith(panel);
+    expand.textContent = t("Expand", "放大预览");
+    expand.focus({ preventScroll: true });
+  });
   const overlay = $<HTMLDivElement>("#demo-layer"),
     pause = $<HTMLButtonElement>("#pause"),
     metrics = $("#metrics");

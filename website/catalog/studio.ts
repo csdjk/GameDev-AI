@@ -1,106 +1,216 @@
 import * as T from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
 import { createStudioPipeline } from "./studio-post";
 
-const skyFunction = /* glsl */ `
-vec3 studioSky(vec2 screen) {
-  vec2 p = screen - vec2(.51, .56);
-  float softbox = exp(-dot(p * vec2(1.55, 2.45), p * vec2(1.55, 2.45)));
-  return mix(vec3(.016, .017, .019), vec3(.050, .052, .056), softbox);
-}`;
+// The floor and background converge on the same world-direction radiance.
+// An orbit sees the same distant softboxes from a different angle.
+const backdrop = /* glsl */ `
+vec3 backdropLight(vec3 ray) {
+  vec2 yaw = ray.xz / max(length(ray.xz), .001);
+  float altitude = (ray.y - .015) / .34;
+  float wall = exp(-altitude * altitude);
+  float wide = max(0., dot(yaw, vec2(-.935, -.355)));
+  float edge = max(0., dot(yaw, vec2(.18, -.984)));
+  vec3 graphite = vec3(.013, .014, .017);
+  vec3 wash = vec3(.021, .023, .027)
+    + vec3(.028, .026, .024)*pow(wide, 4.)
+    + vec3(.009, .014, .020)*pow(edge, 5.);
+  return graphite + wall * wash;
+}
+`;
 
-// Analytic screen derivatives keep individual lines legible under perspective.
-// Fine lines fade out before they become smaller than a pixel.
-const floorCode = /* glsl */ `
-uniform vec2 studioResolution;
-uniform float studioUnit;
-varying vec3 studioPosition;
-${skyFunction}
-float studioGrid(vec2 coord, float width) {
-  vec2 footprint = max(fwidth(coord), vec2(.00001));
-  vec2 toLine = abs(fract(coord + .5) - .5);
-  vec2 line = 1. - smoothstep(footprint * max(.0, width - .50), footprint * (width + .60), toLine);
-  line *= 1. - smoothstep(vec2(.12), vec2(.46), footprint);
-  return max(line.x, line.y);
-}`;
-
-function makeFloor(resolution: T.Vector2) {
-  const tile = { value: 0.46 };
-  const material = new T.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.79,
-    metalness: 0.022,
-    envMapIntensity: 0.30,
+function makeFloor(reflect: boolean, benchmark: boolean, ink: boolean) {
+  const scale = { value: 2 };
+  const geometry = new T.PlaneGeometry(320, 320);
+  const floorMaterial = new T.MeshStandardMaterial({
+    roughness: 0.9,
+    metalness: 0.0,
+    envMapIntensity: 0.12,
   });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.studioUnit = tile;
-    shader.uniforms.studioResolution = { value: resolution };
+  const floor = new T.Mesh(geometry, floorMaterial);
+  floor.name = "Satin graphite floor";
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+
+  // A small, mip-filtered reflection catches the color of the actual subject,
+  // its cutouts and animation. The performance comparison retains a single scene pass.
+  const reflector = reflect
+    ? new Reflector(geometry, {
+        textureWidth: 256,
+        textureHeight: 256,
+        multisample: 0,
+        clipBias: 0.001,
+      })
+    : undefined;
+  if (reflector) {
+    const target = reflector.getRenderTarget();
+    target.texture.generateMipmaps = true;
+    target.texture.minFilter = T.LinearMipmapLinearFilter;
+    floor.onBeforeRender = (renderer, scene, camera, geo, mat, group) => {
+      reflector.matrixWorld.copy(floor.matrixWorld);
+      floor.visible = false;
+      try {
+        reflector.onBeforeRender(renderer, scene, camera, geo, mat, group);
+      } finally {
+        floor.visible = true;
+      }
+    };
+  }
+
+  floorMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.stageScale = scale;
+    shader.uniforms.keyExposure = { value: ink ? 1.36 : 1 };
+    if (reflector) {
+      const mirrorUniforms = (reflector.material as T.ShaderMaterial).uniforms;
+      shader.uniforms.mirrorMap = mirrorUniforms.tDiffuse;
+      shader.uniforms.mirrorMatrix = mirrorUniforms.textureMatrix;
+    }
     shader.vertexShader =
-      "varying vec3 studioPosition;\n" +
+      (reflector
+        ? "uniform mat4 mirrorMatrix; varying vec4 mirrorCoord;\n"
+        : "") +
+      "varying vec3 stagePoint;\n" +
       shader.vertexShader.replace(
         "#include <worldpos_vertex>",
-        "#include <worldpos_vertex>\nstudioPosition = (modelMatrix * vec4(transformed, 1.)).xyz;",
+        "#include <worldpos_vertex>\nstagePoint = (modelMatrix * vec4(transformed,1.)).xyz;\n" +
+          (reflector
+            ? "mirrorCoord = mirrorMatrix * vec4(transformed,1.);\n"
+            : ""),
       );
     shader.fragmentShader =
-      floorCode +
-      "\n" +
+      (reflector
+        ? "uniform sampler2D mirrorMap; varying vec4 mirrorCoord;\n"
+        : "") +
+      "uniform float stageScale, keyExposure; varying vec3 stagePoint;\n" +
+      backdrop +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
           /* glsl */ `
         #include <color_fragment>
-        vec2 tileUV = studioPosition.xz / studioUnit;
-        float distanceFromCenter = length(studioPosition.xz) / studioUnit;
-        float falloff = exp(-distanceFromCenter * distanceFromCenter * .0032);
-        float checks = sin(3.14159265 * tileUV.x) * sin(3.14159265 * tileUV.y);
-        float checker = smoothstep(-.09, .09, checks);
-        float filtered = 1. - smoothstep(.15, .55, max(fwidth(tileUV.x), fwidth(tileUV.y)));
-        float minor = studioGrid(tileUV, .43);
-        float major = studioGrid(tileUV * .25, .62);
-        float marks = max(minor * .52, major);
-        vec3 graphite = mix(vec3(.014, .015, .017), vec3(.024, .025, .028), falloff);
-        graphite += (checker - .5) * .0028 * filtered * falloff;
-        // Smoked translucent grid ink over graphite; the floor itself writes depth.
-        diffuseColor.rgb = mix(graphite, vec3(.10,.114,.128), marks * (.18 + .25 * falloff));
+        vec2 p = stagePoint.xz / stageScale;
+        vec2 pool = p - vec2(-.48, -.31);
+        vec2 along = vec2(dot(pool, vec2(.853, .522)), dot(pool, vec2(-.522,.853)));
+        float wash = exp(-dot(along*vec2(.42,.73), along*vec2(.42,.73)));
+        vec2 bounce = (p - vec2(1.65,-1.9))*vec2(.35,.48);
+        vec3 graphite = vec3(.012, .0135, .016)
+          + vec3(.027, .026, .024)*wash
+          + vec3(.004, .006, .009)*exp(-dot(bounce,bounce));
+        diffuseColor.rgb = graphite * keyExposure;
       `,
         )
         .replace(
           "#include <opaque_fragment>",
           /* glsl */ `
-        float horizon = smoothstep(10., 40., length(studioPosition.xz) / studioUnit);
-        outgoingLight = mix(outgoingLight, studioSky(gl_FragCoord.xy / studioResolution), horizon);
+        float distanceOnSweep = length(p);
+        ${benchmark ? "outgoingLight *= 1. - .35*exp(-dot(p,p)*5.8);" : ""}
+        ${
+          reflector
+            ? /* glsl */ `
+          vec2 reflectedUV = mirrorCoord.xy / mirrorCoord.w;
+          vec2 uv = clamp(reflectedUV, 0., 1.);
+          vec2 blur = vec2(.012, .016);
+          vec3 reflected = .25 * (
+            textureLod(mirrorMap, uv + blur, 2.45).rgb +
+            textureLod(mirrorMap, uv - blur, 2.45).rgb +
+            textureLod(mirrorMap, uv + vec2(blur.x, -blur.y), 2.45).rgb +
+            textureLod(mirrorMap, uv - vec2(blur.x, -blur.y), 2.45).rgb);
+          float glaze = .075 * exp(-distanceOnSweep*distanceOnSweep*.40);
+          outgoingLight = mix(outgoingLight, min(reflected, vec3(1.2)), glaze);
+        `
+            : ""
+        }
+        vec3 ray = normalize(stagePoint - cameraPosition);
+        float curve = smoothstep(2.1, 9., distanceOnSweep);
+        outgoingLight = mix(outgoingLight, backdropLight(ray), curve);
         #include <opaque_fragment>
       `,
         );
   };
-  const floor = new T.Mesh(new T.PlaneGeometry(320, 320), material);
-  floor.name = "Graphite floor";
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  return { floor, tile };
+  return {
+    floor,
+    scale,
+    dispose() {
+      reflector?.dispose();
+      geometry.dispose();
+      floorMaterial.dispose();
+    },
+  };
 }
 
 function makeSky() {
   const material = new T.ShaderMaterial({
+    uniforms: { inverseProjection: { value: new T.Matrix4() } },
     depthWrite: false,
     depthTest: false,
-    vertexShader:
-      "varying vec2 screen; void main(){screen=uv;gl_Position=vec4(position.xy,.99999,1.);}",
-    fragmentShader: /* glsl */ `
-      varying vec2 screen;
-      ${skyFunction}
+    vertexShader: /* glsl */ `
+      uniform mat4 inverseProjection;
+      varying vec3 worldRay;
       void main(){
-        gl_FragColor=vec4(studioSky(screen),1.);
+        vec3 viewRay = (inverseProjection * vec4(position.xy, 1., 1.)).xyz;
+        worldRay = viewRay * mat3(viewMatrix);
+        gl_Position=vec4(position.xy,.99999,1.);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 worldRay;
+      ${backdrop}
+      void main(){
+        gl_FragColor=vec4(backdropLight(normalize(worldRay)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
     `,
   });
   const sky = new T.Mesh(new T.PlaneGeometry(2, 2), material);
-  sky.name = "Studio backdrop";
+  sky.name = "Studio sweep";
   sky.frustumCulled = false;
   sky.renderOrder = -10000;
+  sky.onBeforeRender = (_renderer, _scene, camera) => {
+    material.uniforms.inverseProjection.value
+      .copy(camera.projectionMatrix)
+      .invert();
+  };
   return sky;
+}
+
+function createSoftboxEnvironment(renderer: T.WebGLRenderer) {
+  const room = new T.Scene();
+  room.background = new T.Color().setRGB(0.1, 0.105, 0.115);
+  const geometry = new T.PlaneGeometry(1, 1);
+  const panels: T.MeshBasicMaterial[] = [];
+  function panel(
+    x: number,
+    y: number,
+    z: number,
+    width: number,
+    height: number,
+    tint: number,
+    power: number,
+  ) {
+    const material = new T.MeshBasicMaterial({
+      color: new T.Color(tint).multiplyScalar(power),
+    });
+    panels.push(material);
+    const card = new T.Mesh(geometry, material);
+    card.position.set(x, y, z);
+    card.lookAt(0, 0, 0);
+    card.scale.set(width, height, 1);
+    room.add(card);
+  }
+  // The long key and narrow kicker leave legible bands on polished surfaces.
+  panel(-3.6, 4.8, 3.0, 3.8, 5.2, 0xfff5e9, 4.8);
+  panel(3.8, 2.8, 1.7, 1.05, 4.6, 0xe3ecff, 2.9);
+  panel(0.2, 3.5, -4, 4.6, 1.8, 0xecf1ff, 3.9);
+  panel(1.6, -1.3, 4.8, 3.6, 1.8, 0xe3e9f4, 1.55);
+  const generator = new T.PMREMGenerator(renderer);
+  try {
+    return generator.fromScene(room, 0.045, 0.1, 60, { size: 128 });
+  } finally {
+    generator.dispose();
+    geometry.dispose();
+    panels.forEach((material) => material.dispose());
+  }
 }
 
 // The cutout's own uniforms are reused. Holes and the fully dissolved endpoint
@@ -149,36 +259,36 @@ export function createStudio(
     shadowType: renderer.shadowMap.type,
   };
   const hdr = renderer.extensions.has("EXT_color_buffer_float");
-  let environment: T.WebGLRenderTarget | undefined;
-  if (hdr) {
-    const room = new RoomEnvironment();
-    const generator = new T.PMREMGenerator(renderer);
-    try {
-      environment = generator.fromScene(room, 0.025, 0.1, 100, { size: 128 });
-      scene.environment = environment.texture;
-      scene.environmentIntensity = 0.56;
-    } finally {
-      room.dispose();
-      generator.dispose();
-    }
+  const environment = hdr ? createSoftboxEnvironment(renderer) : undefined;
+  if (environment) {
+    scene.environment = environment.texture;
+    scene.environmentIntensity = 0.78;
   }
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.02;
   const benchmark = slug === "instanced-grass";
   renderer.shadowMap.enabled = !benchmark;
-  renderer.shadowMap.type = T.PCFShadowMap;
-  const key = new T.DirectionalLight(0xfff3e3, 2.25);
-  key.position.set(-3.5, 5.8, 3.6);
+  renderer.shadowMap.type = hdr ? T.VSMShadowMap : T.PCFShadowMap;
+  const key = new T.DirectionalLight(0xfff2e5, 2.14);
+  key.position.set(-2.6, 7.8, 3.0);
   key.castShadow = !benchmark;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.bias = -0.00022;
+  key.shadow.mapSize.set(512, 512);
+  key.shadow.bias = -0.00035;
   key.shadow.normalBias = 0.012;
-  key.shadow.radius = 2.6;
-  const fill = new T.HemisphereLight(0xe1ebff, 0x554c43, 1.25);
-  const rim = new T.DirectionalLight(0xdce9ff, 1.65);
-  rim.position.set(2.8, 3.1, -3.1);
-  const resolution = new T.Vector2(1, 1);
-  const { floor, tile } = makeFloor(resolution);
+  key.shadow.intensity = 0.74;
+  key.shadow.blurSamples = 12;
+  key.shadow.radius = hdr ? 13 : 4;
+  const fill = new T.HemisphereLight(0xf0f2ff, 0x645d58, 1.12);
+  const rim = new T.DirectionalLight(0xdbe6fb, 1.24);
+  rim.position.set(2.3, 3.8, -3.2);
+  const coarse =
+    typeof matchMedia !== "undefined" && matchMedia("(pointer:coarse)").matches;
+  const surface = makeFloor(
+    hdr && !benchmark && !coarse,
+    benchmark,
+    slug === "ink-slash",
+  );
+  const floor = surface.floor;
   const sky = makeSky();
   root.add(key, key.target, fill, rim, floor, sky);
   scene.add(root);
@@ -216,8 +326,7 @@ export function createStudio(
           ? bounds.min.y - 0.34
           : bounds.min.y - 0.018 * scale;
     floor.position.y = y;
-    tile.value =
-      slug === "ink-slash" ? 0.65 : T.MathUtils.clamp(scale * 0.245, 0.32, 0.7);
+    surface.scale.value = scale;
     const coverage =
       slug === "ink-slash"
         ? 6
@@ -225,6 +334,9 @@ export function createStudio(
             1.6,
             Math.min(12, span * 0.94 + 0.7, Math.max(size.y, span) * 1.85),
           );
+    key.shadow.radius = hdr
+      ? T.MathUtils.clamp((22 * scale) / coverage, 13, 29)
+      : 4;
     const shadowCam = key.shadow.camera;
     shadowCam.left = shadowCam.bottom = -coverage;
     shadowCam.right = shadowCam.top = coverage;
@@ -276,11 +388,10 @@ export function createStudio(
       height: number,
       pixelRatio = renderer.getPixelRatio(),
     ) {
-      resolution.set(
+      pipeline.resize(
         Math.max(1, Math.floor(width * pixelRatio)),
         Math.max(1, Math.floor(height * pixelRatio)),
       );
-      resolution.copy(pipeline.resize(resolution.x, resolution.y));
     },
     render() {
       pipeline.render();
@@ -295,8 +406,7 @@ export function createStudio(
       }
       for (const mat of depthMaterials) mat.dispose();
       key.shadow.dispose();
-      floor.geometry.dispose();
-      floor.material.dispose();
+      surface.dispose();
       sky.geometry.dispose();
       sky.material.dispose();
       if (environment) {

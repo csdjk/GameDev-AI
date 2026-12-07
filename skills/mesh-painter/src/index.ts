@@ -27,26 +27,13 @@ export function createDemo({
   sheet.width = sheet.height = size;
   const ctx = sheet.getContext("2d")!;
   function blank() {
-    ctx.fillStyle = "#eee4d2";
+    const glaze = ctx.createLinearGradient(0, 0, 0, size);
+    glaze.addColorStop(0, "#d7cbb7");
+    glaze.addColorStop(0.23, "#ede5d6");
+    glaze.addColorStop(0.7, "#e9dfcf");
+    glaze.addColorStop(1, "#d1c3ad");
+    ctx.fillStyle = glaze;
     ctx.fillRect(0, 0, size, size);
-    for (let j = 0; j < 16; j++) {
-      for (let i = 0; i < 16; i++) {
-        if ((i + j) % 2 === 0) {
-          ctx.fillStyle = "#e7ddca";
-          ctx.fillRect(i * 32, j * 32, 32, 32);
-        }
-      }
-    }
-    ctx.strokeStyle = "rgba(108,93,83,.17)";
-    ctx.lineWidth = 1;
-    for (let i = 32; i < size; i += 32) {
-      ctx.beginPath();
-      ctx.moveTo(i + 0.5, 0);
-      ctx.lineTo(i + 0.5, size);
-      ctx.moveTo(0, i + 0.5);
-      ctx.lineTo(size, i + 0.5);
-      ctx.stroke();
-    }
     ctx.fillStyle = "#397977";
     ctx.fillRect(0, 37, size, 5);
     ctx.fillRect(0, 49, size, 2);
@@ -91,8 +78,8 @@ export function createDemo({
   );
   const mat = new T.MeshStandardMaterial({
     map: tex,
-    roughness: 0.5,
-    metalness: 0.03,
+    roughness: 0.38,
+    metalness: 0,
     side: T.DoubleSide,
   });
   const vessel = new T.Mesh(geom, mat);
@@ -109,10 +96,17 @@ export function createDemo({
   cap.position.y = 0.681;
   root.add(cap);
   const standMat = new T.MeshStandardMaterial({
-    color: 0x665e59,
-    roughness: 0.92,
+    color: 0x403e3b,
+    roughness: 0.62,
   });
-  const standGeo = new T.CylinderGeometry(0.76, 0.83, 0.115, 80);
+  const standGeo = new T.LatheGeometry(
+    [
+      [0, -0.0575], [0.77, -0.0575], [0.79, -0.052],
+      [0.80, -0.042], [0.80, 0.032], [0.796, 0.043],
+      [0.785, 0.053], [0.765, 0.0575], [0, 0.0575],
+    ].map(([r, y]) => new T.Vector2(r, y)),
+    96,
+  );
   const stand = new T.Mesh(standGeo, standMat);
   stand.position.y = -0.883;
   root.add(stand);
