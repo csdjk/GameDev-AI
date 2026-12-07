@@ -116,6 +116,7 @@ export async function renderDetail(
       url.searchParams.delete("paused");
       url.searchParams.delete("time");
     }
+    if (pushCamera) url.searchParams.set("lang", lang);
     if (pushCamera && camera)
       url.searchParams.set(
         "orbit",

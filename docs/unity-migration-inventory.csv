@@ -48,12 +48,12 @@ Assets/Scenes/Depth/DepthReconstructWorldCoordinates/Test/Test.unity,Unity 场�
 Assets/Scenes/Depth/DepthScan/DepthScan.shader,ShaderLab,深度与重建,专项评估,,已盘点,确认渲染输入、浏览器替代路径及复现范围,
 Assets/Scenes/Depth/DepthScan/DepthScan.unity,Unity 场景,深度与重建,专项评估,,已盘点,确认渲染输入、浏览器替代路径及复现范围,
 Assets/Scenes/FilmInterference/1.ColorRamp/SimpleColorRamp.shader,ShaderLab,薄膜与虹彩,第二批,thin-film,已盘点,分级对照，逐项选择实现,
-Assets/Scenes/FilmInterference/2.ThinFilm/SimpleFilmInterference.shader,ShaderLab,薄膜与虹彩,第二批,thin-film,已实现并通过浏览器验证,分级对照，逐项选择实现,https://csdjk.github.io/GameDev-AI/thin-film/
+Assets/Scenes/FilmInterference/2.ThinFilm/SimpleFilmInterference.shader,ShaderLab,薄膜与虹彩,第二批,thin-film,已发布并通过浏览器验证,分级对照，逐项选择实现,https://csdjk.github.io/GameDev-AI/thin-film/
 Assets/Scenes/FilmInterference/3.LaserMatcap/LaserMatcap.shader,ShaderLab,薄膜与虹彩,第二批,thin-film,已盘点,分级对照，逐项选择实现,
 Assets/Scenes/FilmInterference/4.LaserPBR/LaserPBR.shader,ShaderLab,薄膜与虹彩,第二批,thin-film,已盘点,分级对照，逐项选择实现,
 Assets/Scenes/FilmInterference/5.LaserPBRFilm/LaserPBRFilm.shader,ShaderLab,薄膜与虹彩,第二批,thin-film,已盘点,分级对照，逐项选择实现,
 Assets/Scenes/FilmInterference/6.LaserPBR_Reflect/LaserPBR_Reflect.shader,ShaderLab,薄膜与虹彩,第二批,thin-film,已盘点,分级对照，逐项选择实现,
-Assets/Scenes/FilmInterference/FilmInterference.unity,Unity 场景,薄膜与虹彩,第二批,thin-film,已实现并通过浏览器验证,分级对照，逐项选择实现,https://csdjk.github.io/GameDev-AI/thin-film/
+Assets/Scenes/FilmInterference/FilmInterference.unity,Unity 场景,薄膜与虹彩,第二批,thin-film,已发布并通过浏览器验证,分级对照，逐项选择实现,https://csdjk.github.io/GameDev-AI/thin-film/
 Assets/Scenes/GPUInstance/Example/GpuInstanceExample.shader,ShaderLab,实例化与剔除,性能扩展,,已盘点,固定同一场景，记录本机指标,
 Assets/Scenes/GPUInstance/Example/GpuInstanceExample.unity,Unity 场景,实例化与剔除,性能扩展,,已盘点,固定同一场景，记录本机指标,
 Assets/Scenes/GPUInstance/Example2/GpuInstanceExample2.shader,ShaderLab,实例化与剔除,性能扩展,,已盘点,固定同一场景，记录本机指标,
@@ -62,8 +62,8 @@ Assets/Scenes/GPUInstance/Example3/GpuInstanceExample3.shader,ShaderLab,实例�
 Assets/Scenes/GPUInstance/Example3/GpuInstanceExample3.unity,Unity 场景,实例化与剔除,性能扩展,,已盘点,固定同一场景，记录本机指标,
 Assets/Scenes/GPUInstance/Example4/GpuInstanceExample4.shader,ShaderLab,实例化与剔除,性能扩展,,已盘点,固定同一场景，记录本机指标,
 Assets/Scenes/GPUInstance/Example4/GpuInstanceExample4.unity,Unity 场景,实例化与剔除,性能扩展,,已盘点,固定同一场景，记录本机指标,
-Assets/Scenes/GPUInstance/GrassSimulation/Grass.shader,ShaderLab,实例化与剔除,性能扩展,instanced-grass,已实现并通过浏览器验证,固定同一场景，记录本机指标,https://csdjk.github.io/GameDev-AI/instanced-grass/
-Assets/Scenes/GPUInstance/GrassSimulation/Grass.unity,Unity 场景,实例化与剔除,性能扩展,instanced-grass,已实现并通过浏览器验证,固定同一场景，记录本机指标,https://csdjk.github.io/GameDev-AI/instanced-grass/
+Assets/Scenes/GPUInstance/GrassSimulation/Grass.shader,ShaderLab,实例化与剔除,性能扩展,instanced-grass,已发布并通过浏览器验证,固定同一场景，记录本机指标,https://csdjk.github.io/GameDev-AI/instanced-grass/
+Assets/Scenes/GPUInstance/GrassSimulation/Grass.unity,Unity 场景,实例化与剔除,性能扩展,instanced-grass,已发布并通过浏览器验证,固定同一场景，记录本机指标,https://csdjk.github.io/GameDev-AI/instanced-grass/
 Assets/Scenes/GPUInstance/GrassSimulation/Grass2.shader,ShaderLab,实例化与剔除,性能扩展,,已盘点,固定同一场景，记录本机指标,
 Assets/Scenes/GPUInstance/GrassSimulation/Grass3.shader,ShaderLab,实例化与剔除,性能扩展,,已盘点,固定同一场景，记录本机指标,
 Assets/Scenes/GPUInstance/ViewFrustumCulling/ViewFrustumCulling.unity,Unity 场景,实例化与剔除,性能扩展,,已盘点,固定同一场景，记录本机指标,
@@ -142,15 +142,15 @@ Assets/Scenes/Mask/SphereMask/SphereMask.shader,ShaderLab,遮罩,后续选题,,�
 Assets/Scenes/Mask/SphereMask/SphereMask.unity,Unity 场景,遮罩,后续选题,,已盘点,待核对依赖并归并效果,
 Assets/Scenes/Mask/UniversalMask2D/UniversalMask2D.shader,ShaderLab,遮罩,后续选题,,已盘点,待核对依赖并归并效果,
 Assets/Scenes/Mask/UniversalMask2D/UniversalMask2D.unity,Unity 场景,遮罩,后续选题,,已盘点,待核对依赖并归并效果,
-Assets/Scenes/Matcap/Matcap.unity,Unity 场景,MatCap,首批,matcap-lookdev,已实现并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/matcap-lookdev/
+Assets/Scenes/Matcap/Matcap.unity,Unity 场景,MatCap,首批,matcap-lookdev,已发布并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/matcap-lookdev/
 Assets/Scenes/Matcap/MatcapReflection.shader,ShaderLab,MatCap,后续选题,,已盘点,待核对依赖并归并效果,
-Assets/Scenes/Matcap/SimpleMatcap.shader,ShaderLab,MatCap,首批,matcap-lookdev,已实现并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/matcap-lookdev/
+Assets/Scenes/Matcap/SimpleMatcap.shader,ShaderLab,MatCap,首批,matcap-lookdev,已发布并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/matcap-lookdev/
 Assets/Scenes/Matcap/SimpleWindow.shader,ShaderLab,MatCap,后续选题,,已盘点,待核对依赖并归并效果,
 Assets/Scenes/Noise/Noise.shader,ShaderLab,程序噪声,后续选题,,已盘点,待核对依赖并归并效果,
 Assets/Scenes/Noise/Noise.unity,Unity 场景,程序噪声,后续选题,,已盘点,待核对依赖并归并效果,
-Assets/Scenes/OtherShader/Dissolve/Dissolve.unity,Unity 场景,专项效果,首批,noise-dissolve,已实现并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/noise-dissolve/
+Assets/Scenes/OtherShader/Dissolve/Dissolve.unity,Unity 场景,专项效果,首批,noise-dissolve,已发布并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/noise-dissolve/
 Assets/Scenes/OtherShader/Dissolve/Shader/Dissolve.shader,ShaderLab,专项效果,变体储备,noise-dissolve,已盘点,与基准效果对照后作为预设或变体,
-Assets/Scenes/OtherShader/Dissolve/Shader/DissolveEdgeColor.shader,ShaderLab,专项效果,首批,noise-dissolve,已实现并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/noise-dissolve/
+Assets/Scenes/OtherShader/Dissolve/Shader/DissolveEdgeColor.shader,ShaderLab,专项效果,首批,noise-dissolve,已发布并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/noise-dissolve/
 Assets/Scenes/OtherShader/Dissolve/Shader/DissolveEdgeColorBlend.shader,ShaderLab,专项效果,变体储备,noise-dissolve,已盘点,与基准效果对照后作为预设或变体,
 Assets/Scenes/OtherShader/Dissolve/Shader/DissolveEdgeColorBlend1.shader,ShaderLab,专项效果,变体储备,noise-dissolve,已盘点,与基准效果对照后作为预设或变体,
 Assets/Scenes/OtherShader/Dissolve/Shader/DissolveEdgeColorBlendAlphaParticle.shader,ShaderLab,专项效果,变体储备,noise-dissolve,已盘点,与基准效果对照后作为预设或变体,
@@ -162,10 +162,10 @@ Assets/Scenes/OtherShader/EnergyBall/energyBallCenter.shader,ShaderLab,专项效
 Assets/Scenes/OtherShader/EnergyBall/energyBallSurface.shader,ShaderLab,专项效果,后续选题,,已盘点,待核对依赖并归并效果,
 Assets/Scenes/OtherShader/FlipBook/FlipBook.unity,Unity 场景,专项效果,后续选题,,已盘点,待核对依赖并归并效果,
 Assets/Scenes/OtherShader/FlipBook/flipBook.shader,ShaderLab,专项效果,后续选题,,已盘点,待核对依赖并归并效果,
-Assets/Scenes/OtherShader/FlowMap/FlowMap.shader,ShaderLab,专项效果,第二批,flow-map,已实现并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/flow-map/
-Assets/Scenes/OtherShader/FlowMap/FlowMap.unity,Unity 场景,专项效果,第二批,flow-map,已实现并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/flow-map/
-Assets/Scenes/OtherShader/Fresnel/Fresnel.unity,Unity 场景,专项效果,首批,fresnel-rim,已实现并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/fresnel-rim/
-Assets/Scenes/OtherShader/Fresnel/Fresnel1.shader,ShaderLab,专项效果,首批,fresnel-rim,已实现并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/fresnel-rim/
+Assets/Scenes/OtherShader/FlowMap/FlowMap.shader,ShaderLab,专项效果,第二批,flow-map,已发布并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/flow-map/
+Assets/Scenes/OtherShader/FlowMap/FlowMap.unity,Unity 场景,专项效果,第二批,flow-map,已发布并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/flow-map/
+Assets/Scenes/OtherShader/Fresnel/Fresnel.unity,Unity 场景,专项效果,首批,fresnel-rim,已发布并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/fresnel-rim/
+Assets/Scenes/OtherShader/Fresnel/Fresnel1.shader,ShaderLab,专项效果,首批,fresnel-rim,已发布并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/fresnel-rim/
 Assets/Scenes/OtherShader/GaussianBlur_qianmo/GaussianBlur_qianmo.shader,ShaderLab,专项效果,后续选题,,已盘点,待核对依赖并归并效果,
 Assets/Scenes/OtherShader/GaussianBlur_qianmo/GaussianBlur_qianmo.unity,Unity 场景,专项效果,后续选题,,已盘点,待核对依赖并归并效果,
 Assets/Scenes/OtherShader/Ghost/Ghost.shader,ShaderLab,专项效果,后续选题,,已盘点,待核对依赖并归并效果,
@@ -359,7 +359,7 @@ Assets/Scenes/Test/rand/InterleavedGradientNoise.shader,ShaderLab,实验与测�
 Assets/Scenes/Test/rand/rand.shader,ShaderLab,实验与测试,基础与实验,,已盘点,先核对被谁引用，再决定独立展示或并入词条,
 Assets/Scenes/TexturePainter/PaintTest.shader,ShaderLab,纹理绘制,工具扩展,,已盘点,设计输入、操作与输出示例,
 Assets/Scenes/TexturePainter/PainterBaseUV/DrawShaderUV.shader,ShaderLab,纹理绘制,工具扩展,,已盘点,设计输入、操作与输出示例,
-Assets/Scenes/TexturePainter/PainterBaseUV/PainterBaseUV.unity,Unity 场景,纹理绘制,工具扩展,mesh-painter,已实现并通过浏览器验证,设计输入、操作与输出示例,https://csdjk.github.io/GameDev-AI/mesh-painter/
+Assets/Scenes/TexturePainter/PainterBaseUV/PainterBaseUV.unity,Unity 场景,纹理绘制,工具扩展,mesh-painter,已发布并通过浏览器验证,设计输入、操作与输出示例,https://csdjk.github.io/GameDev-AI/mesh-painter/
 Assets/Scenes/TexturePainter/PainterBaseWorldPos/PainterBaseWorldPos.unity,Unity 场景,纹理绘制,工具扩展,,已盘点,设计输入、操作与输出示例,
 Assets/Scenes/TexturePainter/PainterBaseWorldPos/Shader/BrushShader.shader,ShaderLab,纹理绘制,工具扩展,,已盘点,设计输入、操作与输出示例,
 Assets/Scenes/TexturePainter/PainterBaseWorldPos/Shader/DrawShaderWorldPos.shader,ShaderLab,纹理绘制,工具扩展,,已盘点,设计输入、操作与输出示例,
@@ -388,8 +388,8 @@ Assets/Scenes/ToonShading/Toon/ToonOutline.unity,Unity 场景,卡通渲染,后�
 Assets/Scenes/ToonShading/YuanShen/YuanShen_Body.shader,ShaderLab,卡通渲染,来源核对,,已盘点,先查素材与实现来源，必要时采用自制样例,
 Assets/Scenes/ToonShading/YuanShen/YuanShen_Face.shader,ShaderLab,卡通渲染,来源核对,,已盘点,先查素材与实现来源，必要时采用自制样例,
 Assets/Scenes/ToonShading/YuanShen/YuanShen_Hair.shader,ShaderLab,卡通渲染,来源核对,,已盘点,先查素材与实现来源，必要时采用自制样例,
-Assets/Scenes/TriplanarMapping/TriplanarMapping.shader,ShaderLab,三向投影,第二批,triplanar-mapping,已实现并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/triplanar-mapping/
-Assets/Scenes/TriplanarMapping/TriplanarMapping.unity,Unity 场景,三向投影,第二批,triplanar-mapping,已实现并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/triplanar-mapping/
+Assets/Scenes/TriplanarMapping/TriplanarMapping.shader,ShaderLab,三向投影,第二批,triplanar-mapping,已发布并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/triplanar-mapping/
+Assets/Scenes/TriplanarMapping/TriplanarMapping.unity,Unity 场景,三向投影,第二批,triplanar-mapping,已发布并通过浏览器验证,基准实现或对照场景,https://csdjk.github.io/GameDev-AI/triplanar-mapping/
 Assets/Scenes/ViewSampleTexture/ViewSampleTexture.shader,ShaderLab,纹理采样,后续选题,,已盘点,待核对依赖并归并效果,
 Assets/Scenes/ViewSampleTexture/ViewSampleTexture.unity,Unity 场景,纹理采样,后续选题,,已盘点,待核对依赖并归并效果,
 Assets/Scenes/Water/StylizedWater/StylizedWater.shader,ShaderLab,水体,专项评估,,已盘点,确认渲染输入、浏览器替代路径及复现范围,

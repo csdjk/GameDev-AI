@@ -52,6 +52,17 @@ function archive(name) {
     "vite.config.ts",
     "index.html",
   ];
+  function storeFile(relative) {
+    const bytes = readFileSync(join(pkg, relative));
+    const isText =
+      relative === "LICENSE" ||
+      /\.(?:ts|js|json|md|html|css|glsl|vert|frag|txt|yaml|yml)$/i.test(
+        relative,
+      );
+    files[name + "/" + relative] = isText
+      ? Buffer.from(bytes.toString("utf8").replace(/\r\n/g, "\n"))
+      : bytes;
+  }
   function add(relative) {
     const absolute = join(pkg, relative);
     if (!existsSync(absolute)) return;
@@ -65,15 +76,11 @@ function archive(name) {
         continue;
       const item = relative + "/" + node.name;
       if (node.isDirectory()) add(item);
-      if (node.isFile())
-        files[name + "/" + item] = new Uint8Array(
-          readFileSync(join(pkg, item)),
-        );
+      if (node.isFile()) storeFile(item);
     }
   }
   for (const file of keepFiles)
-    if (existsSync(join(pkg, file)))
-      files[name + "/" + file] = new Uint8Array(readFileSync(join(pkg, file)));
+    if (existsSync(join(pkg, file))) storeFile(file);
   for (const dir of [
     "assets",
     "src",
@@ -83,7 +90,11 @@ function archive(name) {
     "scripts",
   ])
     add(dir);
-  const sortedFiles = Object.fromEntries(Object.keys(files).sort().map((name) => [name, files[name]]));
+  const sortedFiles = Object.fromEntries(
+    Object.keys(files)
+      .sort()
+      .map((name) => [name, files[name]]),
+  );
   // Static downloads should have the same bytes on Windows and on GitHub Pages.
   return zipSync(sortedFiles, { level: 6, mtime: new Date(2000, 0, 1) });
 }
