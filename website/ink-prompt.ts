@@ -10,7 +10,7 @@ export function makeInkPrompt(
   extra: string[],
 ) {
   const zh = lang === "zh";
-  let prompt = renderPromptTemplate(template, settings);
+  let prompt = renderPromptTemplate(template, settings).replace(/\r\n?/g, "\n");
   function appendBefore(heading: string, text: string) {
     const boundary = "\n\n## " + heading;
     prompt = prompt.replace(boundary, "\n" + text + boundary);

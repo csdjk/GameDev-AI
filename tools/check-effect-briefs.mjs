@@ -114,6 +114,17 @@ try {
           "Bloom 0.63",
         ]);
         check(combo, lang, "ink three-hit combo");
+        assert.equal(
+          makeInkPrompt(
+            localized.replaceAll("\n", "\r\n"),
+            lang,
+            settings,
+            true,
+            ["Bloom 0.63"],
+          ),
+          combo,
+          "Windows checkout must retain all combo sections",
+        );
         assert.match(combo, /2\.04/);
         assert.match(combo, /Bloom 0\.63/);
         const single = makeInkPrompt(localized, lang, settings, false, []);
