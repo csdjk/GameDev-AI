@@ -91,3 +91,11 @@ https://csdjk.github.io/GameDev-AI/mesh-painter/
 在三维表面画一笔，马上看见它落在二维纹理的哪个位置。模型和 UV 是怎么对应上的？
 
 [互动预览](https://csdjk.github.io/GameDev-AI/mesh-painter/) · [短片](../website/public/media/mesh-painter.mp4) · [封面](../website/public/media/mesh-painter.jpg)
+
+## 水墨挥斩
+
+Drag to choose a view, tap to strike, then switch between ink, dry brush and vermilion. The brush opens along the attack direction, and a hit sends ink droplets across the floor.
+
+来回拖动镜头，点一下挥刀。把浓墨换成飞白或朱砂，看看挥斩边缘和命中墨点的变化。调好手感后，可以把当前参数连同提示词一起复制。
+
+[互动预览](https://csdjk.github.io/GameDev-AI/ink-slash/) · [短片](../website/public/media/ink-slash.mp4) · [封面](../website/public/media/ink-slash.jpg)

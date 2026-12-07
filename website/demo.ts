@@ -48,7 +48,7 @@ export function start() {
   });
   const fields: [keyof Settings, string, number?, number?, number?][] = [
     ["radius", "Reach|范围", 1, 3.4, 0.05],
-    ["speed", "Speed|速度", 0.4, 2, 0.05],
+    ["speed", "Speed|速度", 0.4, 2, 0.01],
     ["color", "Ink|墨色"],
     ["dry", "Dry brush|飞白", 0, 1, 0.01],
     ["count", "Splatter|溅墨", 0, 180, 1],

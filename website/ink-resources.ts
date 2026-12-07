@@ -1,0 +1,79 @@
+import english from "../skills/ink-slash/prompts/en.md?raw";
+import chinese from "../skills/ink-slash/prompts/zh.md?raw";
+import { presets } from "../skills/ink-slash/src/presets";
+import { copyText } from "./clipboard";
+
+type Key = keyof typeof presets.ink;
+const keys = Object.keys(presets.ink) as Key[];
+const limits = { radius: [1, 3.4, .05], speed: [.4, 2, .01], dry: [0, 1, .01], count: [0, 180, 1] };
+const isChinese = () => document.documentElement.lang.startsWith("zh");
+
+export function bindInkResources() {
+  const prompt = document.querySelector<HTMLElement>("#ink-prompt")!;
+  const manual = document.querySelector<HTMLTextAreaElement>("#ink-manual")!;
+  const status = document.querySelector<HTMLElement>("#ink-status")!;
+  const requested = new URLSearchParams(location.search);
+  const input = (key: string) => document.getElementById(key) as HTMLInputElement | null;
+  const controls = () => Array.from(document.querySelectorAll<HTMLInputElement>("#fields input, #advanced input"));
+  const presetId = requested.get("preset") || "";
+  const fallbackPreset = presetId.replace(/Preset$/, "");
+  const fallback = { ...(Object.hasOwn(presets, fallbackPreset) ? presets[fallbackPreset as keyof typeof presets] : presets.ink) };
+  for (const key of keys) {
+    const raw = requested.get(key);
+    if (raw === null || !raw.trim()) continue;
+    if (key === "color") {
+      if (/^#[a-f\d]{6}$/i.test(raw)) fallback.color = raw;
+    } else if (Number.isFinite(Number(raw))) {
+      const [low, high, step] = limits[key];
+      fallback[key] = Number(Math.min(high, Math.max(low, low + step * Math.round((Number(raw) - low) / step))).toFixed(4));
+    }
+  }
+  function refresh() {
+    const template = isChinese() ? chinese : english;
+    const intro = document.querySelector<HTMLElement>("#ink-brief")?.textContent?.trim();
+    const body = template.trim().replace(/\{\{(\w+)\}\}/g, (_, key: Key) => String(input(key)?.value ?? fallback[key]));
+    const extra = controls().filter(field => !keys.includes(field.id as Key)).map(field => {
+      const label = field.labels?.[0]?.querySelector("span")?.textContent || field.id;
+      return label + " " + field.value;
+    });
+    prompt.textContent = [intro, body, extra.join(isChinese() ? "，" : ", ")].filter(Boolean).join("\n\n");
+    status.textContent = "";
+    manual.hidden = true;
+  }
+  function ready() {
+    Array.from(document.querySelectorAll<HTMLButtonElement>("#presets button")).find(button => button.id === presetId)?.click();
+    for (const field of controls()) {
+      const value = requested.get(field.id);
+      if (!value?.trim()) continue;
+      if (field.type === "color" ? !/^#[a-f\d]{6}$/i.test(value) : !Number.isFinite(Number(value))) continue;
+      const previous = field.value;
+      field.value = value;
+      if (previous !== field.value) field.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    refresh();
+  }
+  function shareURL() {
+    const url = new URL(location.pathname, location.origin);
+    url.searchParams.set("lang", isChinese() ? "zh" : "en");
+    const selected = document.querySelector<HTMLButtonElement>('#presets button[aria-pressed="true"]');
+    if (selected) url.searchParams.set("preset", selected.id);
+    for (const key of keys) url.searchParams.set(key, String(input(key)?.value ?? fallback[key]));
+    for (const field of controls()) url.searchParams.set(field.id, field.value);
+    return url.href;
+  }
+  async function copy(value: string) {
+    const ok = await copyText(value);
+    status.textContent = ok ? (isChinese() ? "已复制" : "Copied") : (isChinese() ? "请选择并复制下方文本" : "Select and copy the text below");
+    manual.hidden = ok;
+    if (!ok) { manual.value = value; manual.focus(); manual.select(); }
+  }
+  document.querySelector("#ink-copy")!.addEventListener("click", () => copy(prompt.textContent || ""));
+  document.querySelector("#ink-share")!.addEventListener("click", () => copy(shareURL()));
+  document.querySelector("#stage")!.addEventListener("input", event => {
+    if (event.target instanceof Element && event.target.closest("#fields, #advanced")) refresh();
+  });
+  document.querySelector("#stage")!.addEventListener("click", event => {
+    if (event.target instanceof Element && event.target.closest("#presets button")) refresh();
+  });
+  return { ready, refresh };
+}

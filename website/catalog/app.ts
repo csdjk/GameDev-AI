@@ -1,3 +1,4 @@
+import { bindBrowseBack } from "./navigation";
 import {
   base,
   repo,
@@ -38,6 +39,8 @@ function footer() {
 }
 function render(body: string) {
   app.innerHTML = header() + `<main class="page">${body}</main>` + footer();
+  const back = app.querySelector<HTMLAnchorElement>("a.back");
+  if (back) bindBrowseBack(back, base, lang, page === "terms");
   document.querySelector("#language")!.addEventListener("click", () => {
     const next = lang === "en" ? "zh" : "en";
     try {
@@ -45,7 +48,8 @@ function render(body: string) {
     } catch {}
     const url = new URL(location.href);
     url.searchParams.set("lang", next);
-    location.assign(url.toString());
+    history.replaceState(history.state, "", url);
+    location.reload();
   });
 }
 function card(item: Entry) {
@@ -68,6 +72,9 @@ function library() {
   const foundCategories = Object.keys(categories).filter((c) =>
     entries.some((e) => e.category === c),
   );
+  const query = new URL(location.href).searchParams;
+  const category = query.get("category") || "";
+  let selected = foundCategories.includes(category) ? category : "";
   render(`<section class="hero"><div class="hero-copy"><h1>${t("Game effects<br>&amp; tools.", "游戏效果<br>与开发工具")}</h1>
       <p>${t("Try a real-time demo, tune it to your game, then take the prompt or the source.", "实时试玩材质、特效和开发工具。把效果调到满意，再带走提示词和源码。")}</p>
       <a class="jump" href="#catalog">${t("Browse the collection", "浏览效果库")} <span aria-hidden="true">↓</span></a></div>
@@ -75,12 +82,10 @@ function library() {
       <div class="feature-shade"></div><div class="feature-label"><span>${featuredTerm}</span><strong>${esc(feature.title[lang])}</strong></div><span class="feature-open" aria-hidden="true">↗</span></a></section>
       <section class="catalogue" id="catalog"><div class="section-head"><h2>${t("Effect library", "效果库")}</h2>
       ${searchBox(t("Search an effect, phrase or term", "搜索效果、口语描述或术语"))}</div>
-      <div class="filters" id="filters"><button type="button" data-category="" aria-pressed="true">${t("All effects", "全部效果")}</button>
-      ${foundCategories.map((k) => `<button type="button" data-category="${k}" aria-pressed="false">${esc(categoryName(k, lang))}</button>`).join("")}</div>
-      <div id="results" class="effect-grid"></div><div id="related"></div></section>`);
+      <div class="filters" id="filters"><button type="button" data-category="" aria-pressed="${!selected}">${t("All effects", "全部效果")}</button>
+      ${foundCategories.map((k) => `<button type="button" data-category="${k}" aria-pressed="${k === selected}">${esc(categoryName(k, lang))}</button>`).join("")}</div>
+      <p id="search-status" class="search-status" role="status"></p><div id="results" class="effect-grid"></div><div id="related"></div></section>`);
   const field = document.querySelector<HTMLInputElement>("#search")!;
-  let selected = "";
-  const query = new URL(location.href).searchParams;
   field.value = query.get("q") || "";
   function draw() {
     const items = ranked(
@@ -93,10 +98,19 @@ function library() {
     const related = field.value.trim()
       ? ranked(terms, (term) => termScore(term, field.value))
       : [];
+    document.querySelector("#search-status")!.textContent =
+      field.value.trim() || selected
+        ? t(
+            `${items.length} ${items.length === 1 ? "effect" : "effects"} · ${related.length} matching ${related.length === 1 ? "term" : "terms"}`,
+            `${items.length} 个效果 · ${related.length} 个相关术语`,
+          )
+        : "";
     document.querySelector("#related")!.innerHTML = related.length
-      ? `<h2 class="related-title">${t("Matching terms", "相关术语")}</h2><div class="term-grid">${related.slice(0, 6).map(termCard).join("")}</div>`
+      ? `<h2 class="related-title">${t("Matching terms", "相关术语")}</h2><div class="term-grid">${related.map(termCard).join("")}</div>`
       : "";
     const url = new URL(location.href);
+    if (selected) url.searchParams.set("category", selected);
+    else url.searchParams.delete("category");
     if (field.value.trim()) url.searchParams.set("q", field.value.trim());
     else url.searchParams.delete("q");
     history.replaceState(null, "", url);
@@ -118,7 +132,7 @@ function glossary() {
     t("Game development glossary", "游戏开发术语图鉴") + " · GameDev-AI";
   render(`<section class="text-intro"><h1>${t("Visual glossary", "术语图鉴")}</h1>
     <p>${t("Find a name for what you see or feel in a game. Open a term to test it in a real demo.", "把看见的画面、玩到的手感，变成能说给 AI 听的专业术语。每个词条都附有可验证的演示。")}</p></section>
-    <section class="glossary-list"><div class="section-head"><h2>${t("Browse terms", "浏览词条")}</h2>${searchBox(t("Search a term or describe what you see", "输入术语，或描述你看到的现象"))}</div><div class="term-grid" id="term-grid"></div></section>`);
+    <section class="glossary-list"><div class="section-head"><h2>${t("Browse terms", "浏览词条")}</h2>${searchBox(t("Search a term or describe what you see", "输入术语，或描述你看到的现象"))}</div><p id="search-status" class="search-status" role="status"></p><div class="term-grid" id="term-grid"></div></section>`);
   const field = document.querySelector<HTMLInputElement>("#search")!;
   field.value = new URL(location.href).searchParams.get("q") || "";
   function draw() {
@@ -129,6 +143,12 @@ function glossary() {
       ),
     );
     const items = ranked(alphabetical, (term) => termScore(term, field.value));
+    document.querySelector("#search-status")!.textContent = field.value.trim()
+      ? t(
+          `${items.length} matching ${items.length === 1 ? "term" : "terms"}`,
+          `${items.length} 个相关术语`,
+        )
+      : "";
     document.querySelector("#term-grid")!.innerHTML = items.length
       ? items.map(termCard).join("")
       : `<p class="empty">${t("No matching terms. Try a visual description or an English name.", "没有匹配词条。可以试试描述画面，或输入英文名。")}</p>`;

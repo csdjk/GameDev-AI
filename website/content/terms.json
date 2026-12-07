@@ -107,7 +107,9 @@
       "en": [
         "target highlight",
         "glowing outline",
-        "rim light"
+        "rim light",
+        "aim highlight",
+        "enemy glow"
       ]
     },
     "summary": {
@@ -431,11 +433,14 @@
       "zh": [
         "跳台边缘容错",
         "走出平台还能跳",
+        "走下平台",
+        "踩空还能起跳",
         "晚跳"
       ],
       "en": [
         "late jump",
-        "edge forgiveness"
+        "edge forgiveness",
+        "jump after leaving a ledge"
       ]
     },
     "summary": {
@@ -577,11 +582,13 @@
     "aliases": {
       "zh": [
         "在模型上画遮罩",
+        "模型上画画",
         "贴图笔刷",
         "模型涂色"
       ],
       "en": [
         "paint on a mesh",
+        "paint a model",
         "mask brush"
       ]
     },

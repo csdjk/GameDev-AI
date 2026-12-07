@@ -437,6 +437,11 @@ h2 {
 .related-title {
   margin: 38px 0 20px;
 }
+.search-status:not(:empty) {
+  margin: 0 0 14px;
+  color: var(--dim);
+  font-size: 13px;
+}
 .empty {
   grid-column: 1/-1;
   padding: 28px 0;

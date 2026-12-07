@@ -91,3 +91,16 @@
     max-width: calc(90% - 92px);
   }
 }
+
+.ink-resources { display: block; max-width: 820px; margin: 28px auto 52px; }
+.ink-resources h2 { margin-top: 17px; }
+.ink-resources p { margin: 10px 0 14px; }
+.ink-actions, .ink-links { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.ink-actions .primary { float: none; }
+.ink-resources details { margin: 16px 0; }
+.ink-resources summary { cursor: pointer; }
+.ink-resources pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; padding: 15px; background: #f0eee7; border-radius: 8px; }
+.ink-links { margin: 14px 0; font-weight: 600; }
+.ink-links a, #ink-back { text-decoration: underline; text-underline-offset: 3px; }
+#ink-manual { width: 100%; font: inherit; margin-top: 8px; }
+#ink-status:not(:empty) { display: block; margin-top: 6px; }

@@ -1,4 +1,5 @@
-export type Language = "en" | "zh";
+import { localLanguage, type Language } from "../language";
+export type { Language } from "../language";
 export type Text = Record<Language, string>;
 type Aliases = Record<Language, string[]>;
 export type Values = Record<string, string | number | boolean>;
@@ -88,28 +89,10 @@ export const categories: Record<string, Text> = {
 };
 export const categoryName = (category: string, language: Language) =>
   categories[category]?.[language] || category;
-export const imageURL = (slug: string) =>
-  base + "media/" + slug + ".jpg";
+export const imageURL = (slug: string) => base + "media/" + slug + ".jpg";
 export const getPrompt = (slug: string, language: Language) =>
   prompts["../../skills/" + slug + "/prompts/" + language + ".md"] || "";
-export function localLanguage(): Language {
-  const query = new URLSearchParams(location.search).get("lang");
-  if (query === "zh" || query === "en") {
-    try {
-      localStorage.setItem("language", query);
-    } catch {
-      /* Storage can be disabled in private sessions. */
-    }
-    return query;
-  }
-  try {
-    if (localStorage.getItem("language"))
-      return localStorage.getItem("language")!.startsWith("zh") ? "zh" : "en";
-  } catch {
-    /* Private browsing. */
-  }
-  return navigator.language.startsWith("zh") ? "zh" : "en";
-}
+export { localLanguage } from "../language";
 export const lang = localLanguage();
 export const t = (en: string, zh: string) => (lang === "zh" ? zh : en);
 export const esc = (s: unknown): string =>
@@ -124,13 +107,21 @@ export const searchText = (s: string) =>
   s
     .toLocaleLowerCase()
     .normalize("NFKC")
-    .replace(/[\s_–—-]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 function normalized(value: string) {
   return searchText(value)
     .replace(/发亮|泛光亮起/g, "发光")
-    .replace(/怪兽|怪物/g, "敌人");
+    .replace(/怪兽|怪物/g, "敌人")
+    .replace(/\b(?:enemies|monsters?)\b/g, "enemy")
+    .replace(/\b(?:3d )?models?\b/g, "mesh")
+    .replace(/\bglowing\b/g, "glow");
 }
+const queryStopwords = new Set(
+  "a an the at in of on to i my how do can want make when with them it is after around into like from 3d".split(
+    " ",
+  ),
+);
 function score(item: Entry | Term, query: string) {
   const needle = normalized(query);
   if (!needle) return 1;
@@ -146,23 +137,37 @@ function score(item: Entry | Term, query: string) {
     [names.join(" "), item.summary.en, item.summary.zh].join(" "),
   );
   if (body.includes(needle)) return 90;
-  const words = needle
-    .split(" ")
-    .filter(
-      (w) =>
-        w &&
-        !["a", "an", "the", "my", "to", "i", "want", "how", "do"].includes(w),
-    );
-  if (words.length > 1 && words.every((word) => body.includes(word))) return 75;
+  // A visitor can embed a known visual description in a much longer request.
+  // Keep Latin word boundaries so "ink" never matches "blinking".
+  const contained = names.some((name) =>
+    /[\u3400-\u9fff]/.test(name)
+      ? name.length >= 2 && needle.includes(name)
+      : name.length >= 3 && (" " + needle + " ").includes(" " + name + " "),
+  );
+  if (contained) return 78;
+  const words = new Set(
+    (needle.match(/[a-z0-9]+/g) || []).filter(
+      (word) => !queryStopwords.has(word),
+    ),
+  );
+  if (words.size > 1) {
+    const available = new Set(body.match(/[a-z0-9]+/g));
+    const matched = [...words].filter((word) => available.has(word)).length;
+    if (matched >= 2 && matched / words.size >= 0.5)
+      return 44 + Math.round((30 * matched) / words.size);
+  }
   // Character pairs also match natural Chinese queries when phrases are separated by particles.
   const chinese = needle
-    .replace(/我想要?|想让|希望|身上|逐渐|怎么|如何|能不能|帮我|一个/g, " ")
+    .replace(
+      /我想要?|想让|希望|身上|身边|逐渐|怎么|如何|能不能|帮我|一个|出现|一圈|以后|之后|还想|一下/g,
+      " ",
+    )
     .replace(/[让的了]/g, " ");
   const pairs = new Set<string>();
   for (const part of chinese.match(/[\u3400-\u9fff]{2,}/g) || [])
     for (let i = 1; i < part.length; i++) pairs.add(part.slice(i - 1, i + 1));
   const hits = [...pairs].filter((pair) => body.includes(pair)).length;
-  if (hits >= 2 && hits >= pairs.size * 0.43)
+  if (hits >= 2 && hits >= pairs.size * 0.4)
     return 24 + Math.round((35 * hits) / pairs.size);
   return 0;
 }
@@ -231,26 +236,4 @@ export function makePrompt(entry: Entry, values: Values) {
     (_, key: string) => String(values[key] ?? ""),
   );
 }
-export async function copyText(value: string) {
-  if (navigator.clipboard && window.isSecureContext) {
-    try {
-      await navigator.clipboard.writeText(value);
-      return true;
-    } catch {
-      /* Try selection fallback. */
-    }
-  }
-  const field = document.createElement("textarea");
-  field.value = value;
-  field.style.cssText = "position:fixed;left:-10000px;top:0";
-  document.body.append(field);
-  field.select();
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {
-    /* Display manual fallback at caller. */
-  }
-  field.remove();
-  return ok;
-}
+export { copyText } from "../clipboard";

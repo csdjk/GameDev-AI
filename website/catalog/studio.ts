@@ -82,6 +82,16 @@ function makeFloor(reflect: boolean, benchmark: boolean, ink: boolean) {
         ? "uniform sampler2D mirrorMap; varying vec4 mirrorCoord;\n"
         : "") +
       "uniform float stageScale, keyExposure; varying vec3 stagePoint;\n" +
+      /* glsl */ `
+// Box-filter the parity of filled world-space squares over the pixel footprint.
+float tileCoverage(vec2 uv) {
+  vec2 width = max(fwidth(uv), vec2(.001));
+  vec2 left = abs(mod(uv - .5 * width, 2.) - 1.);
+  vec2 right = abs(mod(uv + .5 * width, 2.) - 1.);
+  vec2 parity = clamp((left - right) / width, -1., 1.);
+  return .5 + .5 * parity.x * parity.y;
+}
+` +
       backdrop +
       shader.fragmentShader
         .replace(
@@ -96,7 +106,13 @@ function makeFloor(reflect: boolean, benchmark: boolean, ink: boolean) {
         vec3 graphite = vec3(.012, .0135, .016)
           + vec3(.027, .026, .024)*wash
           + vec3(.004, .006, .009)*exp(-dot(bounce,bounce));
-        diffuseColor.rgb = graphite * keyExposure;
+        vec2 tileUV = p * 3.1 + vec2(.28, -.21);
+        float coverage = tileCoverage(tileUV);
+        float viewY = abs(normalize(cameraPosition - stagePoint).y);
+        float visible = (1. - smoothstep(1.2, 5.8, length(p)))
+          * smoothstep(.025, .24, viewY);
+        vec3 film = mix(vec3(.007,.008,.010), vec3(.110,.118,.128), coverage);
+        diffuseColor.rgb = mix(graphite, film, ${ink ? ".13" : ".16"} * visible) * keyExposure;
       `,
         )
         .replace(

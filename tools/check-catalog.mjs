@@ -51,4 +51,14 @@ for (const slug of folders) {
     for (const key of fields) assert.ok(tokens.has(key), slug + " prompt omits setting " + key + " (" + lang + ")");
   }
 }
-console.log(`Validated ${folders.length} catalog packages, ${terms.length} glossary entries, and their bilingual prompt parameters.`);
+const ink = path.join("skills", "ink-slash");
+for (const lang of ["en", "zh"]) {
+  const keys = [...read(path.join(ink, "prompts", lang + ".md")).matchAll(/\{\{(\w+)\}\}/g)].map(match => match[1]);
+  assert.deepEqual(new Set(keys), new Set(["radius", "speed", "color", "dry", "count"]), "Ink prompt parameters");
+}
+for (const slug of demos) {
+  for (const ext of ["jpg", "mp4"]) assert.ok(fs.statSync(path.join("website/public/media", slug + "." + ext)).size > 0, slug + " missing media");
+  const manifest = load(path.join("skills", slug, "package.json"));
+  assert.ok(manifest.scripts.dev && manifest.scripts.build, slug + " missing standalone commands");
+}
+console.log(`Validated ${demos.size} skill packages, bilingual prompts, poster/clip pairs and ${terms.length} glossary entries.`);

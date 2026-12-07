@@ -5,7 +5,7 @@ description: Add or customize a directional ink brush slash in a Three.js game. 
 
 # Ink Slash
 
-Inspect the host's Three.js version, render loop, world scale, up axis, animation events and hit detection. Use the host renderer. Copy the two TypeScript modules in `src/` together into its effects directory. They require Three.js and a browser canvas. See [integration](references/integration.md) and the [minimal example](examples/main.ts).
+Inspect the host's Three.js version, render loop, world scale, up axis, animation events and hit detection. Use the host renderer. Copy the complete `src/` folder into its effects directory. They require Three.js and a browser canvas. See [integration](references/integration.md) and the [minimal example](examples/main.ts).
 
 1. Create one effect per concurrent stroke under a stable Y-up parent. Reuse it for successive attacks. Trigger at the planted foot position with a horizontal forward direction in parent space.
 2. Align the animation contact frame with `contact`. Call `impact` once on a confirmed hit, passing the point in slash-local space. Keep misses clean.

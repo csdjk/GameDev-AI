@@ -33,6 +33,7 @@ CAPTION_TITLES = {
 }
 FPS, SECONDS = 24, 6
 NAMES = {slug: CAPTION_TITLES.get(slug, entry["title"]["en"]) for slug, entry in ENTRIES.items()}
+NAMES["ink-slash"] = "Ink slash"
 OUTPUT = ROOT / "website" / "public" / "media"
 
 
@@ -156,10 +157,98 @@ def label_frame(frame, title, caption, fonts):
     return frame.tobytes()
 
 
+def movie_encoder(path):
+    return subprocess.Popen([
+        "ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
+        "-s", "1920x1080", "-r", str(FPS), "-i", "pipe:0", "-an", "-c:v", "libx264",
+        "-threads", "3", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart", str(path),
+    ], stdin=subprocess.PIPE)
+
+
+def capture_ink(browser, base, posters_only, staging):
+    page = browser.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=1, locale="en-US")
+    # This standalone demo runs its own RAF loop. Advance the actual production
+    # loop in fixed steps and read pixels in the same task as three.js renders them.
+    page.add_init_script("""(() => {
+        let clock = 0, handle = 0, seed = 305419896;
+        const pending = new Map();
+        Math.random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+        performance.now = () => clock;
+        window.requestAnimationFrame = fn => { pending.set(++handle, fn); return handle };
+        window.cancelAnimationFrame = id => pending.delete(id);
+        window.advanceInk = milliseconds => {
+            clock += milliseconds;
+            for (const id of [...pending.keys()]) {
+                const render = pending.get(id);
+                if (render) { pending.delete(id); render(clock) }
+            }
+        };
+    })()""")
+    page.goto(base.rstrip("/") + "/ink-slash/?lang=en", wait_until="domcontentloaded")
+    page.wait_for_function("!!document.querySelector('#inkPreset')?.onclick", polling=50, timeout=45000)
+    page.evaluate("""() => {
+        document.querySelector('#clean').click();
+        const auto = document.querySelector('#auto');
+        if (auto.getAttribute('aria-pressed') === 'true') auto.click();
+    }""")
+    page.wait_for_function("document.querySelector('canvas').width === 1920", polling=50)
+    page.evaluate("""() => {
+        window.advanceInk(0);
+        document.querySelector('canvas').dispatchEvent(new WheelEvent('wheel', {deltaY:68, cancelable:true}));
+        document.querySelector('#inkPreset').click();
+    }""")
+
+    def frame(milliseconds, steps=1):
+        encoded = page.evaluate("""([ms, steps]) => {
+            const canvas = document.querySelector('canvas');
+            for (let i = 0; i < steps; i++) window.advanceInk(ms);
+            return canvas.toDataURL('image/jpeg', .94).split(',')[1];
+        }""", [milliseconds, steps])
+        raw = base64.b64decode(encoded)
+        with Image.open(io.BytesIO(raw)) as image:
+            if image.size != (1920, 1080):
+                raise ValueError(f"Unexpected ink capture dimensions: {image.size}")
+            rgb = image.convert("RGB")
+        assert_subject(rgb, "ink-slash")
+        return raw, rgb
+
+    poster, _ = frame(1000 / FPS, 13)
+    (OUTPUT / "ink-slash.jpg").write_bytes(poster)
+    if posters_only:
+        return
+    movie = Path(staging) / "ink-slash.mp4"
+    presets = [("ink", "Black ink"), ("dry", "Dry brush"), ("red", "Vermilion")]
+    fonts = (font(32), font(22))
+    encoder = movie_encoder(movie)
+    try:
+        for index in range(FPS * SECONDS):
+            preset, caption = presets[index // (2 * FPS)]
+            if index % (2 * FPS) == 0:
+                page.evaluate("name => document.getElementById(name + 'Preset').click()", preset)
+            _, rgb = frame(700 / FPS)
+            encoder.stdin.write(label_frame(rgb, NAMES["ink-slash"], caption, fonts))
+        encoder.stdin.close()
+        if encoder.wait() != 0:
+            raise RuntimeError("FFmpeg failed for ink-slash")
+    finally:
+        if encoder.poll() is None:
+            encoder.kill()
+            encoder.wait()
+    (OUTPUT / movie.name).write_bytes(movie.read_bytes())
+    print("ink-slash captured", flush=True)
+
+
 def capture(slug, base, posters_only):
     OUTPUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw, TemporaryDirectory() as staging:
         browser = pw.chromium.launch(args=["--enable-webgl", "--enable-unsafe-swiftshader"])
+        if slug == "ink-slash":
+            try:
+                capture_ink(browser, base, posters_only, staging)
+            finally:
+                browser.close()
+            return
         page = browser.new_page(viewport={"width":1280, "height":720},device_scale_factor=1.5,locale="en-US")
         page.goto(base.rstrip("/") + "/" + slug + "/?capture=1&lang=en",wait_until="domcontentloaded")
         stage = page.locator("#preview-stage")
@@ -195,7 +284,7 @@ def capture(slug, base, posters_only):
             page.add_style_tag(content="#preview-stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;padding:0!important;border:0!important;border-radius:0!important}")
         fonts=(font(32),font(22))
         movie=Path(staging)/(slug+".mp4")
-        encoder=subprocess.Popen(["ffmpeg","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s","1920x1080","-r",str(FPS),"-i","pipe:0","-an","-c:v","libx264","-threads","3","-preset","veryfast","-crf","19","-pix_fmt","yuv420p","-movflags","+faststart",str(movie)],stdin=subprocess.PIPE)
+        encoder = movie_encoder(movie)
         try:
             for i in range(FPS*SECONDS):
                 t=i/FPS

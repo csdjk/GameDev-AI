@@ -1,0 +1,3 @@
+Build a runnable directional ink slash for a Three.js character using TypeScript and Vite. Use a curved, tapered ribbon and layered bristle masks to create broken dry-brush edges. Reveal the stroke from hilt to tip, then let it disperse. Orient it along the horizontal attack direction in a Y-up scene. Emit ink droplets at the collision point only on a confirmed hit. Let them fall under gravity and spread on the ground.
+
+Use reach {{radius}} scene units, playback speed {{speed}}×, sRGB ink {{color}}, dry-brush amount {{dry}} (0–1), and {{count}} droplets on impact. Keep attack timing independent of frame rate and reuse the effect across attacks. Include a hit, a miss and a reverse-direction replay, editable controls, cleanup on disposal, and commands to run the demo.

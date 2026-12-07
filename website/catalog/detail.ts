@@ -177,7 +177,7 @@ export async function renderDetail(
           .map((v) => v.toFixed(3))
           .join(","),
       );
-    history.replaceState(null, "", url);
+    history.replaceState(history.state, "", url);
     return url.href;
   }
   function setForm() {
@@ -222,16 +222,21 @@ export async function renderDetail(
     const url = new URL(sync());
     url.searchParams.delete("orbit");
     url.searchParams.delete("focus");
-    history.replaceState(null, "", url);
+    history.replaceState(history.state, "", url);
   });
+  const feedbackTimers = new WeakMap<HTMLElement, { label: string; timer: number }>();
   function feedback(button: HTMLElement, success: boolean) {
-    const label = button.innerHTML;
+    const last = feedbackTimers.get(button);
+    const label = last?.label ?? button.innerHTML;
+    if (last) clearTimeout(last.timer);
     button.textContent = success
       ? t("Copied ✓", "已复制 ✓")
       : t("Select and copy below", "请在下方选择并复制");
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       button.innerHTML = label;
+      feedbackTimers.delete(button);
     }, 1600);
+    feedbackTimers.set(button, { label, timer });
   }
   $("#copy-prompt").addEventListener("click", async () => {
     const ok = await copyText(promptBody.textContent || "");

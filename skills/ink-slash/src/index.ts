@@ -1,11 +1,7 @@
 import * as T from "three";
 import { brush, vertexShader, fragmentShader } from "./brush";
-export const presets = {
-  ink: { radius: 2.55, speed: 1, color: "#151619", dry: 0.25, count: 86 },
-  dry: { radius: 2.85, speed: 0.86, color: "#383733", dry: 0.91, count: 60 },
-  red: { radius: 2.65, speed: 1.14, color: "#bd3020", dry: 0.45, count: 125 },
-};
-export type Settings = typeof presets.ink;
+import { presets } from "./presets";
+export { presets, type Settings } from "./presets";
 const clamp = T.MathUtils.clamp;
 export const contact = 0.36;
 export function createInkSlash(parent: T.Object3D) {

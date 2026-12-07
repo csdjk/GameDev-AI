@@ -68,19 +68,23 @@
         </aside>
         <p id="error" role="alert" hidden></p>
       </section>
-      <article>
-        <a
-          class="primary"
-          href="https://github.com/csdjk/GameDev-AI/tree/main/skills/ink-slash"
-          data-t="Get Skill ↗|获取 Skill ↗"
-        ></a>
-        <h2 data-t="Try this prompt|使用示例"></h2>
-        <p
-          data-t="Use ink-slash to add a directional brush stroke to my Three.js character. Scatter ink on impact.|使用 ink-slash 为我的 Three.js 角色添加水墨挥斩，沿攻击方向展开笔触，命中时溅墨。"
-        ></p>
-        <small
-          data-t="Space to replay · Arrow keys to orbit · + / − to zoom · Home to reset · Escape to leave clean view|空格重播 · 方向键环绕 · + / − 缩放 · Home 复位 · Esc 退出纯净展示"
-        ></small>
+      <article class="ink-resources">
+        <a id="ink-back" href="%BASE_URL%#catalog" data-t="← Effect library|← 效果库"></a>
+        <h2 data-t="Build it with AI|用 AI 复现"></h2>
+        <p id="ink-brief" data-t="Apply this effect to a Three.js character using the ink-slash Skill, or implement it from these requirements.|为 Three.js 角色接入 ink-slash Skill，或按下述要求实现该效果。"></p>
+        <div class="ink-actions">
+          <button id="ink-copy" class="primary" type="button" data-t="Copy prompt|复制提示词"></button>
+          <button id="ink-share" type="button" data-t="Copy settings link|复制参数链接"></button>
+        </div>
+        <span id="ink-status" role="status"></span>
+        <textarea id="ink-manual" rows="3" readonly hidden aria-label="Copy / 复制"></textarea>
+        <details><summary data-t="Read the prompt|查看完整提示词"></summary><pre id="ink-prompt"></pre></details>
+        <div class="ink-links">
+          <a download href="%BASE_URL%ink-slash.zip" data-t="Download Skill ZIP ↓|下载 Skill ZIP ↓"></a>
+          <a href="%BASE_URL%media/ink-slash.mp4" data-t="Preview clip ↗|观看演示短片 ↗"></a>
+          <a href="https://github.com/csdjk/GameDev-AI/tree/main/skills/ink-slash" data-t="View source ↗|查看源码 ↗"></a>
+        </div>
+        <small data-t="Space to replay · Arrow keys to orbit · + / − to zoom · Home to reset · Escape to leave clean view|空格重播 · 方向键环绕 · + / − 缩放 · Home 复位 · Esc 退出纯净展示"></small>
       </article>
     </main>
     <script type="module" src="../main.ts"></script>
