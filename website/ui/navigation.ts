@@ -1,5 +1,6 @@
 import type { Language } from "../language";
 import "./glass.css";
+import { motionControl } from "./preferences";
 
 type Section = "effects" | "terms" | "unity";
 
@@ -47,6 +48,7 @@ export function siteHeader(
       <a class="gd-brand" href="${base + query}" aria-label="GameDev-AI"><img class="gd-mark" src="${base}brand.svg" width="32" height="32" alt=""><span>GameDev<span class="gd-brand-end">-AI</span></span></a>
       <nav class="gd-links" aria-label="${zh ? "主导航" : "Main navigation"}">${links}</nav>
       <div class="gd-actions">
+        ${motionControl(lang)}
         <button class="gd-lang" id="${languageID}" type="button" title="${languageLabel}" aria-label="${languageLabel}">${icon("language")}<span>${zh ? "EN" : "中文"}</span></button>
         <a class="gd-github" href="https://github.com/csdjk/GameDev-AI" title="${repoLabel}" aria-label="${repoLabel}">${icon("github")}</a>
       </div>

@@ -10,6 +10,7 @@ import {
 } from "./workspace-ui";
 import { localLanguage } from "../language";
 import { copyText } from "../clipboard";
+import { clearCopyFeedback, showCopyFeedback } from "../ui/feedback";
 import type { Archive, Item, Program, Study } from "./index-types";
 import type { View } from "./viewer";
 
@@ -259,10 +260,13 @@ function list() {
   if (items.length > limit) {
     const b = document.createElement("button");
     b.id = "more";
-    b.textContent = t("Show more", "显示更多");
-    b.onclick = () => {
-      limit += 36;
+    const batchSize = Math.min(36, items.length - limit);
+    b.textContent = t(`Show ${batchSize} more`, `再显示 ${batchSize} 项`);
+    b.onclick = (event) => {
+      const firstAdded = limit;
+      limit += batchSize;
       list();
+      if (event.detail === 0) results.querySelectorAll<HTMLAnchorElement>(".card")[firstAdded]?.focus();
     };
     results.append(b);
   }
@@ -325,6 +329,7 @@ function content(item: Item, study?: Study) {
   writePrompt(item, study);
 }
 function writePrompt(item: Item, study?: Study) {
+  clearCopyFeedback(el("copy"));
   buttonLabel("copy", labels.copy, "copy");
   el("copy-status").textContent = "";
   const lines = [
@@ -699,21 +704,15 @@ el("compare").onclick = () => {
   syncCompare();
 };
 el("copy").onclick = async () => {
-  if (await copyText(el("prompt").textContent ?? "")) {
-    const done = t("Copied", "已复制");
-    buttonLabel("copy", done, "check");
-    el("copy-status").textContent = done;
-  } else {
+  const copied = await copyText(el("prompt").textContent ?? "");
+  showCopyFeedback(el("copy"), copied, el("copy-status"));
+  if (!copied) {
     activateTab("prompt", true);
     const range = document.createRange();
     range.selectNodeContents(el("prompt"));
     const selection = window.getSelection();
     selection?.removeAllRanges();
     selection?.addRange(range);
-    el("copy-status").textContent = t(
-      "Select and copy the prompt.",
-      "请选中并复制提示词。",
-    );
   }
 };
 document.addEventListener("click", (e) => {

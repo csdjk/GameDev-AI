@@ -9,7 +9,7 @@ icon.rel = "icon";
 icon.href = import.meta.env.BASE_URL + "brand.svg";
 const theme = document.createElement("meta");
 theme.name = "theme-color";
-theme.content = "#0b1019";
+theme.content = "#000000";
 document.head.append(icon, theme);
 
 const el = (id: string) => document.getElementById(id)!;

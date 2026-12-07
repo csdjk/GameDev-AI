@@ -14,7 +14,7 @@ export function mountInkWorkbench() {
   const settings = stage.querySelector("aside")!;
   const tune = byId<HTMLButtonElement>("tune");
   const guide = element("button", "ink-tab");
-  const tabs = element("div", "ink-tabs");
+  const tabs = element("div", "ink-tabs gd-tab-rail");
   const intro = element("div", "ink-heading");
   const preview = element("div", "ink-preview-panel gd-glass gd-rim");
   const viewport = stage.querySelector<HTMLElement>(".viewport") || element("div", "viewport");

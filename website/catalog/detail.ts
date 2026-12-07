@@ -12,6 +12,7 @@ import {
   makePrompt,
   copyText,
 } from "./data";
+import { showCopyFeedback } from "../ui/feedback";
 import type { Entry, Values, Control } from "./data";
 import type * as Three from "three";
 type Context = {
@@ -78,7 +79,7 @@ export async function renderDetail(
       <div class="player-actions"><button id="pause" type="button">${t("Pause", "暂停")}</button><button id="reset" type="button">${t("Reset", "重置")}</button><button id="expand-stage" type="button" aria-haspopup="dialog" aria-controls="expanded-preview">${t("Expand", "放大预览")}</button></div>
       <span id="stage-hint">${interactive ? t("Interactive demo", "互动演示") : orbitHint}</span></div></div>
     <aside class="settings gd-rim" aria-label="${t("Preview settings and resources", "预览设置与资源")}">
-      <div class="inspector-tabs" role="tablist" aria-label="${t("Inspector", "检查器")}">
+      <div class="inspector-tabs gd-tab-rail" role="tablist" aria-label="${t("Inspector", "检查器")}">
         <button type="button" id="tab-parameters" role="tab" aria-selected="true" aria-controls="panel-parameters" tabindex="0">${t("Parameters", "参数")}</button>
         <button type="button" id="tab-resources" role="tab" aria-selected="false" aria-controls="panel-resources" tabindex="-1">${t("Prompt & files", "提示词与文件")}</button></div>
       <section class="inspector-pane" id="panel-parameters" role="tabpanel" aria-labelledby="tab-parameters">
@@ -92,6 +93,7 @@ export async function renderDetail(
         <a class="clip-link" href="${base}media/${entry.slug}.mp4">${t("Watch preview clip", "观看演示短片")} <span aria-hidden="true">↗</span></a></div></section>
       <div class="inspector-foot"><button id="copy-prompt" type="button" class="solid">${t("Copy prompt", "复制提示词")}</button>
       <button class="share" id="share" type="button">${t("Copy preview link", "复制预览链接")}</button>
+      <span id="copy-status" class="gd-copy-announcement" role="status"></span>
       <input hidden readonly id="manual-url" aria-label="${t("Preview URL", "预览地址")}"></div></aside></section>
     <dialog id="expanded-preview" aria-label="${esc(entry.title[lang])}"></dialog>
     ${related.length ? `<section class="term-links"><h2>${t("Related terms", "关联术语")}</h2><div>${related.map((term) => `<a href="${base}terms/${term.slug}/">${esc(term.title[lang])} <span aria-hidden="true">↗</span></a>`).join("")}</div></section>` : ""}
@@ -272,23 +274,10 @@ export async function renderDetail(
     url.searchParams.delete("focus");
     history.replaceState(history.state, "", url);
   });
-  const feedbackTimers = new WeakMap<HTMLElement, { label: string; timer: number }>();
-  function feedback(button: HTMLElement, success: boolean) {
-    const last = feedbackTimers.get(button);
-    const label = last?.label ?? button.innerHTML;
-    if (last) clearTimeout(last.timer);
-    button.textContent = success
-      ? t("Copied ✓", "已复制 ✓")
-      : t("Select and copy below", "请在下方选择并复制");
-    const timer = window.setTimeout(() => {
-      button.innerHTML = label;
-      feedbackTimers.delete(button);
-    }, 1600);
-    feedbackTimers.set(button, { label, timer });
-  }
   $("#copy-prompt").addEventListener("click", async () => {
     const ok = await copyText(promptBody.textContent || "");
-    feedback($("#copy-prompt"), ok);
+    $("#manual-url").hidden = true;
+    showCopyFeedback($("#copy-prompt"), ok, $("#copy-status"));
     if (!ok) {
       selectTab($<HTMLButtonElement>("#tab-resources"));
       $<HTMLDetailsElement>("#prompt-details").open = true;
@@ -302,11 +291,12 @@ export async function renderDetail(
   $("#share").addEventListener("click", async () => {
     const url = sync(true),
       ok = await copyText(url);
-    feedback($("#share"), ok);
+    showCopyFeedback($("#share"), ok, $("#copy-status"));
+    const input = $<HTMLInputElement>("#manual-url");
+    input.hidden = ok;
     if (!ok) {
-      const input = $<HTMLInputElement>("#manual-url");
-      input.hidden = false;
       input.value = url;
+      input.focus();
       input.select();
     }
   });

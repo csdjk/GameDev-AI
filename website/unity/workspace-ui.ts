@@ -17,7 +17,6 @@ const glyphs = {
   expand: '<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
   collapse: '<path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/>',
   copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
-  check: '<path d="m4 12 5 5L20 6"/>',
   external:
     '<path d="M14 3h7v7m0-7L10 14"/><path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/>',
   scene: '<path d="m12 2 9 5v10l-9 5-9-5V7zm-9 5 9 5 9-5m-9 5v10"/>',
@@ -72,8 +71,10 @@ export function activateTab(key: string, focus = false) {
   if (body) body.scrollTop = 0;
 }
 export function bindTabs() {
+  const rail = document.querySelector<HTMLElement>(".tab-strip")!;
+  rail.classList.add("gd-tab-rail");
   const tabs = Array.from(
-    document.querySelectorAll<HTMLButtonElement>(".tab-strip [role=tab]"),
+    rail.querySelectorAll<HTMLButtonElement>("[role=tab]"),
   );
   tabs.forEach((tab, index) => {
     tab.onclick = () => activateTab(tab.id.slice(4));

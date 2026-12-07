@@ -1,0 +1,142 @@
+/* The selection marker follows the real ARIA state, including programmatic and keyboard changes. */
+@supports selector(:has(> button)) {
+  .gd-tab-rail[role="tablist"] {
+    --gd-tab-count: 2;
+    --gd-tab-index: 0;
+    --gd-tab-space: 3px;
+    --gd-tab-gap: 2px;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(var(--gd-tab-count), minmax(0, 1fr));
+    gap: var(--gd-tab-gap);
+    padding: var(--gd-tab-space);
+    background: #101010;
+    border-color: #323232;
+  }
+  .gd-tab-rail:has(> button:nth-of-type(3)) {
+    --gd-tab-count: 3;
+  }
+  .gd-tab-rail:has(> button:nth-of-type(2)[aria-selected="true"]) {
+    --gd-tab-index: 1;
+  }
+  .gd-tab-rail:has(> button:nth-of-type(3)[aria-selected="true"]) {
+    --gd-tab-index: 2;
+  }
+  .gd-tab-rail[role="tablist"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: var(--gd-tab-space);
+    left: var(--gd-tab-space);
+    width: calc(
+      (100% - var(--gd-tab-space) * 2 + var(--gd-tab-gap)) /
+        var(--gd-tab-count) - var(--gd-tab-gap)
+    );
+    box-sizing: border-box;
+    border: 1px solid #5a5a5a;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #363636, #272727);
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 9%),
+      0 1px 3px rgb(0 0 0 / 35%);
+    transform: translateX(
+      calc((100% + var(--gd-tab-gap)) * var(--gd-tab-index))
+    );
+    pointer-events: none;
+  }
+  .gd-tab-rail[role="tablist"] > button[role="tab"][aria-selected] {
+    min-width: 0;
+    background: transparent;
+    box-shadow: none;
+    border-color: transparent;
+    color: var(--gd-muted, #b8b8b8);
+  }
+  .gd-tab-rail[role="tablist"] > button[role="tab"][aria-selected="true"] {
+    color: var(--gd-text, #f7f7f7);
+  }
+}
+button[data-copy-state] {
+  position: relative;
+}
+.gd-copy-feedback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  border-radius: inherit;
+  background: #d5efdc;
+  color: #173320;
+  font: inherit;
+  pointer-events: none;
+}
+[data-copy-state="manual"] > .gd-copy-feedback {
+  background: #e6e6e6;
+  color: #232323;
+}
+.gd-copy-feedback svg {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+}
+.gd-copy-feedback path {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.gd-copy-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-ui-motion="off"]) .gd-tab-rail[role="tablist"]::before {
+    transition: transform 240ms cubic-bezier(0.24, 0.72, 0.2, 1);
+  }
+  html:not([data-ui-motion="off"])
+    [data-copy-state="success"]
+    > .gd-copy-feedback
+    svg {
+    animation: gd-copy-appear 180ms ease-out both;
+  }
+  html:not([data-ui-motion="off"])
+    [data-copy-state="success"]
+    > .gd-copy-feedback
+    path {
+    stroke-dasharray: 1;
+    animation: gd-copy-check 230ms ease-out both;
+  }
+}
+@keyframes gd-copy-appear {
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes gd-copy-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (forced-colors: active) {
+  .gd-tab-rail[role="tablist"]::before {
+    border: 2px solid Highlight;
+  }
+  .gd-copy-feedback {
+    background: ButtonFace;
+    color: ButtonText;
+  }
+}

@@ -2,6 +2,7 @@ import english from "../skills/ink-slash/prompts/en.md?raw";
 import chinese from "../skills/ink-slash/prompts/zh.md?raw";
 import { presets } from "../skills/ink-slash/src/presets";
 import { copyText } from "./clipboard";
+import { clearCopyFeedback, showCopyFeedback } from "./ui/feedback";
 
 type Key = keyof typeof presets.ink;
 const keys = Object.keys(presets.ink) as Key[];
@@ -12,6 +13,8 @@ export function bindInkResources() {
   const prompt = document.querySelector<HTMLElement>("#ink-prompt")!;
   const manual = document.querySelector<HTMLTextAreaElement>("#ink-manual")!;
   const status = document.querySelector<HTMLElement>("#ink-status")!;
+  const copyButton = document.querySelector<HTMLButtonElement>("#ink-copy")!;
+  const shareButton = document.querySelector<HTMLButtonElement>("#ink-share")!;
   const requested = new URLSearchParams(location.search);
   const input = (key: string) => document.getElementById(key) as HTMLInputElement | null;
   const controls = () => Array.from(document.querySelectorAll<HTMLInputElement>("#fields input, #advanced input"));
@@ -37,6 +40,8 @@ export function bindInkResources() {
       return label + " " + field.value;
     });
     prompt.textContent = [intro, body, extra.join(isChinese() ? "，" : ", ")].filter(Boolean).join("\n\n");
+    clearCopyFeedback(copyButton);
+    clearCopyFeedback(shareButton);
     status.textContent = "";
     manual.hidden = true;
   }
@@ -61,14 +66,15 @@ export function bindInkResources() {
     for (const field of controls()) url.searchParams.set(field.id, field.value);
     return url.href;
   }
-  async function copy(value: string) {
+  async function copy(button: HTMLButtonElement, value: string) {
     const ok = await copyText(value);
-    status.textContent = ok ? (isChinese() ? "已复制" : "Copied") : (isChinese() ? "请选择并复制下方文本" : "Select and copy the text below");
+    status.classList.toggle("gd-copy-announcement", ok);
+    showCopyFeedback(button, ok, status);
     manual.hidden = ok;
     if (!ok) { manual.value = value; manual.focus(); manual.select(); }
   }
-  document.querySelector("#ink-copy")!.addEventListener("click", () => copy(prompt.textContent || ""));
-  document.querySelector("#ink-share")!.addEventListener("click", () => copy(shareURL()));
+  copyButton.addEventListener("click", () => copy(copyButton, prompt.textContent || ""));
+  shareButton.addEventListener("click", () => copy(shareButton, shareURL()));
   document.querySelector("#stage")!.addEventListener("input", event => {
     if (event.target instanceof Element && event.target.closest("#fields, #advanced")) refresh();
   });

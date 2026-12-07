@@ -75,35 +75,35 @@
   border-radius: 10px;
   border: 1px solid var(--gd-border);
   color: var(--gd-text);
-  background: rgb(137 169 207 / 7%);
+  background: rgb(166 166 166 / 7%);
   font: 580 13px/1.3 var(--gd-font);
   cursor: pointer;
   transition: color .15s, border-color .15s, background-color .15s;
 }
 .ink-shell #stage .view-actions button {
   position: static;
-  color: #edf5ff;
-  border-color: rgb(209 231 250 / 25%);
-  background: rgb(22 33 46 / 92%);
+  color: #f4f4f4;
+  border-color: rgb(228 228 228 / 25%);
+  background: rgb(32 32 32 / 92%);
 }
 @supports (backdrop-filter:blur(1px)) {
   .ink-shell #stage .view-actions button {
-    background: rgb(22 33 46 / 77%);
+    background: rgb(32 32 32 / 77%);
     backdrop-filter: blur(12px);
   }
 }
 .ink-shell button:not(:disabled):hover, .ink-shell #stage .view-actions button:hover {
-  color: #f4faff;
-  background-color: #34485c;
-  border-color: #6e8aa6;
+  color: #f9f9f9;
+  background-color: #464646;
+  border-color: #878787;
 }
 .ink-shell button:disabled { cursor: default; opacity: .55; }
 .ink-shell #play, .ink-shell .ink-actions #ink-copy {
-  color: #102334;
-  background: #aed9fa linear-gradient(135deg, #c2ecff, #9bc5f0);
-  border-color: #bfddf9;
+  color: #212121;
+  background: #d3d3d3 linear-gradient(135deg, #e5e5e5, #c0c0c0);
+  border-color: #d9d9d9;
 }
-.ink-shell #play:hover, .ink-shell .ink-actions #ink-copy:hover { color: #102334; background: #d8efff; }
+.ink-shell #play:hover, .ink-shell .ink-actions #ink-copy:hover { color: #212121; background: #ececec; }
 .ink-shell #play::before {
   content: "";
   width: 0;
@@ -130,10 +130,10 @@
 }
 .ink-shell #timeline { width: 100%; cursor: pointer; margin: 0; accent-color: var(--gd-accent); }
 .ink-shell #stage button[aria-pressed=true] {
-  border-color: #799ab6;
-  color: #e0f4ff;
-  background: #344b60;
-  box-shadow: inset 0 1px rgb(235 247 255 / 12%);
+  border-color: #969696;
+  color: #f1f1f1;
+  background: #484848;
+  box-shadow: inset 0 1px rgb(245 245 245 / 12%);
 }
 .ink-tabs {
   display: grid;
@@ -143,7 +143,7 @@
   padding: 3px;
   border: 1px solid var(--gd-border);
   border-radius: 12px;
-  background: rgb(8 16 26 / 55%);
+  background: rgb(15 15 15 / 55%);
 }
 .ink-tabs .ink-tab {
   padding-inline: 4px;
@@ -152,10 +152,10 @@
   background: transparent;
 }
 .ink-tabs .ink-tab[aria-selected=true] {
-  color: #e7f7ff;
+  color: #f4f4f4;
   border-color: var(--gd-border);
-  background: linear-gradient(125deg, #30495b, #2c3650);
-  box-shadow: inset 0 1px rgb(230 246 255 / 11%);
+  background: linear-gradient(125deg, #454545, #373737);
+  box-shadow: inset 0 1px rgb(243 243 243 / 11%);
 }
 .ink-inspector :is(#ink-material-controls,.ink-resources) {
   position: static;
@@ -189,10 +189,10 @@
   height: 12px;
   margin-right: 6px;
   border-radius: 50%;
-  border: 1px solid rgb(250 250 255 / 35%);
+  border: 1px solid rgb(251 251 251 / 35%);
 }
-.ink-shell #inkPreset::before { background: #17171c; }
-.ink-shell #dryPreset::before { background: linear-gradient(120deg, #222 20%, #abb2bd 45%, #333 60%, #6e7175 83%); }
+.ink-shell #inkPreset::before { background: #181818; }
+.ink-shell #dryPreset::before { background: linear-gradient(120deg, #222 20%, #b2b2b2 45%, #333 60%, #717171 83%); }
 .ink-shell #redPreset::before { background: #bd3020; }
 .ink-inspector :is(#fields,#advanced) { display: grid; grid-template-columns: 1fr; gap: 0; }
 .ink-inspector label {
@@ -202,7 +202,7 @@
   align-items: center;
   margin: 0;
   padding-block: 7px;
-  border-top: 1px solid rgb(178 199 226 / 12%);
+  border-top: 1px solid rgb(197 197 197 / 12%);
   font: 510 13px/1.45 var(--gd-font);
 }
 .ink-inspector label :is(span,output) { grid-row: 1; }
@@ -221,7 +221,7 @@
   accent-color: var(--gd-accent);
   cursor: pointer;
 }
-.ink-inspector input[type=color] { border: 1px solid var(--gd-border); border-radius: 6px; padding: 2px; background: #1b2532; }
+.ink-inspector input[type=color] { border: 1px solid var(--gd-border); border-radius: 6px; padding: 2px; background: #242424; }
 .ink-inspector .ink-inspector-footer { border-top: 1px solid var(--gd-border); padding: 14px; }
 .ink-inspector:has(#ink-guide-tab[aria-selected=true]) .ink-inspector-footer { border-top: 0; border-bottom: 1px solid var(--gd-border); }
 .ink-inspector-footer .ink-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -232,7 +232,7 @@
   margin-top: 8px;
   padding: 8px;
   border: 1px solid var(--gd-border);
-  background: #111b29;
+  background: #1a1a1a;
   color: var(--gd-text);
   font: inherit;
 }
@@ -248,15 +248,15 @@
   border-radius: 8px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: #dfebfc;
-  background: rgb(8 16 25 / 65%);
+  color: #eaeaea;
+  background: rgb(15 15 15 / 65%);
   font: 12px/1.65 ui-monospace, Consolas, monospace;
 }
 .ink-resources .ink-links { display: grid; gap: 0; padding: 8px 0; }
 .ink-resources .ink-links a { display: flex; align-items: center; min-height: 44px; color: var(--gd-accent); font: 550 14px/1.5 var(--gd-font); }
 .ink-resources .ink-links a:hover { text-decoration: underline; }
 .ink-resources small { display: block; }
-.ink-shell #stage:has(#error:not([hidden])) .viewport { background: #24262b url("/media/ink-slash.jpg") center / cover no-repeat; }
+.ink-shell #stage:has(#error:not([hidden])) .viewport { background: #262626 url("/media/ink-slash.jpg") center / cover no-repeat; }
 .ink-shell #stage:has(#error:not([hidden])) :is(canvas,.controls,.view-actions) { visibility: hidden; }
 .ink-shell #stage:has(#error:not([hidden])) .controls { display: none; }
 .ink-shell #error {
@@ -266,8 +266,8 @@
   margin: 0;
   padding: 9px 13px;
   border-radius: 9px;
-  color: #f4f7ff;
-  background: #16212de8;
+  color: #f7f7f7;
+  background: #202020e8;
   font-size: 13px;
 }
 .clean .ink-heading, .clean .ink-inspector, .clean .ink-preview-panel .controls, .clean #reset-view { display: none; }
@@ -311,5 +311,5 @@
   .ink-shell *, .ink-shell *::before { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .ink-shell #stage .view-actions button { backdrop-filter: none; background: #1b2938; }
+  .ink-shell #stage .view-actions button { backdrop-filter: none; background: #282828; }
 }

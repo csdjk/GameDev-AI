@@ -1,3 +1,4 @@
+import { bindCardPreviews } from "./card-preview";
 import { siteHeader } from "../ui/navigation";
 import unityExamples from "../content/unity-term-examples.json";
 import { bindBrowseBack } from "./navigation";
@@ -29,6 +30,8 @@ document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
 function footer() {
   return `<footer class="foot"><a href="${base}" class="foot-mark">GameDev–AI</a><span>${t("Open-source game development skills", "开源游戏开发技能库")}</span><a href="${repo}/blob/main/LICENSE">MIT ↗</a></footer>`;
 }
+const stopCardPreview = bindCardPreviews(app);
+
 function render(body: string) {
   app.innerHTML = siteHeader(page, lang) + `<main class="page" id="main-content" tabindex="-1">${body}</main>` + footer();
   const back = app.querySelector<HTMLAnchorElement>("a.back");
@@ -45,7 +48,7 @@ function render(body: string) {
   });
 }
 function card(item: Entry, index: number) {
-  return `<a class="effect-card" href="${base}${item.slug}/">
+  return `<a class="effect-card" data-clip="${base}media/${item.slug}.mp4" href="${base}${item.slug}/">
     <div class="thumb"><img src="${imageURL(item.slug)}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async" width="720" height="405"></div>
     <div class="card-copy"><span class="card-meta">${esc(categoryName(item.category, lang))}</span>
     <div class="card-title"><h3>${esc(item.title[lang])}</h3><span aria-hidden="true">↗</span></div><p>${esc(item.summary[lang])}</p></div></a>`;
@@ -57,7 +60,7 @@ function termCard(term: Term) {
     <p>${esc(term.summary[lang])}</p></a>`;
 }
 function searchBox(placeholder: string) {
-  return `<label class="finder"><i aria-hidden="true"></i><input id="search" type="search" autocomplete="off" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></label>`;
+  return `<label class="finder"><i aria-hidden="true"></i><input id="search" type="search" aria-keyshortcuts="/" autocomplete="off" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></label>`;
 }
 function library() {
   const feature =
@@ -71,25 +74,33 @@ function library() {
   const query = new URL(location.href).searchParams;
   const category = query.get("category") || "";
   let selected = foundCategories.includes(category) ? category : "";
-  render(`<section class="hero gd-rim"><div class="hero-copy"><h1>${t("Game effects<br>and tools", "游戏材质、特效<br>与开发工具")}</h1>
+  render(`<section class="hero"><div class="hero-copy"><h1>${t("Game effects<br>and tools", "游戏材质、特效<br>与开发工具")}</h1>
       <p>${t("Explore real-time effects, adjust their parameters, and take the prompt or source into your own game.", "打开实时演示，调整材质和特效，再把当前参数连同提示词或源码带回自己的游戏。")}</p>
       <div class="hero-actions"><a class="jump" href="#catalog">${t("Browse effects", "浏览效果")} <span aria-hidden="true">↓</span></a>
       <a class="hero-secondary" href="${base}terms/">${t("Visual glossary", "术语图鉴")} <span aria-hidden="true">→</span></a></div></div>
-      <a class="feature" href="${base}${feature.slug}/"><img src="${imageURL(feature.slug)}" alt="" fetchpriority="high" width="960" height="540">
+      <a class="feature" data-clip="${base}media/${feature.slug}.mp4" href="${base}${feature.slug}/"><img src="${imageURL(feature.slug)}" alt="" fetchpriority="high" width="960" height="540">
       <div class="feature-label"><span>${featuredTerm} · Three.js</span><strong>${esc(feature.title[lang])}</strong></div>
       <span class="feature-open" aria-hidden="true">↗</span></a></section>
-      <section class="catalogue" id="catalog"><div class="section-head"><h2>${t("Effect library", "效果库")} <span class="result-count">${entries.length}</span></h2>
-      ${searchBox(t("Search effects or describe a look", "搜索效果，或描述你想要的画面"))}</div>
-      <div class="filters" id="filters" role="group" aria-label="${t("Effect category", "效果分类")}"><button type="button" data-category="" aria-pressed="${!selected}">${t("All effects", "全部效果")}</button>
-      ${foundCategories.map((k) => `<button type="button" data-category="${k}" aria-pressed="${k === selected}">${esc(categoryName(k, lang))}</button>`).join("")}</div>
-      <p id="search-status" class="search-status" role="status"></p><div id="results" class="effect-grid"></div><div id="related"></div></section>`);
+      <section class="catalogue" id="catalog"><div class="section-head"><h2>${t("Effect library", "效果库")}</h2></div>
+      <div class="browse-tools"><div class="filters" id="filters" role="group" aria-label="${t("Effect category", "效果分类")}">
+        ${["", ...foundCategories].map((k) => `<button type="button" data-category="${k}" aria-pressed="${k === selected}">${k ? esc(categoryName(k, lang)) : t("All", "全部")} <span class="filter-count"></span></button>`).join("")}
+      </div>${searchBox(t("Search effects or describe a look", "搜索效果，或描述你想要的画面"))}</div>
+      <div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear filters", "清除筛选")}</button></div>
+      <div id="results" class="effect-grid"></div><div id="related"></div></section>`);
   const field = document.querySelector<HTMLInputElement>("#search")!;
   field.value = query.get("q") || "";
   function draw() {
-    const items = ranked(
-      entries.filter((entry) => !selected || entry.category === selected),
-      (entry) => entryScore(entry, field.value),
-    );
+    stopCardPreview();
+    const matches = ranked(entries, (entry) => entryScore(entry, field.value));
+    const items = selected ? matches.filter((entry) => entry.category === selected) : matches;
+    for (const tab of app.querySelectorAll<HTMLButtonElement>("[data-category]")) {
+      const key = tab.dataset.category;
+      tab.setAttribute("aria-pressed", String(key === selected));
+      tab.querySelector(".filter-count")!.textContent = String(
+        key ? matches.filter((entry) => entry.category === key).length : matches.length,
+      );
+    }
+    app.querySelector<HTMLButtonElement>("#clear-browse")!.hidden = !selected && !field.value.trim();
     document.querySelector("#results")!.innerHTML = items.length
       ? items.map(card).join("")
       : `<p class="empty">${t("No matching effects. Try a different phrase or category.", "没有匹配的效果，试试其他描述或分类。")}</p>`;
@@ -118,12 +129,15 @@ function library() {
   document.querySelectorAll<HTMLButtonElement>("[data-category]").forEach((b) =>
     b.addEventListener("click", () => {
       selected = b.dataset.category || "";
-      document
-        .querySelectorAll<HTMLButtonElement>("[data-category]")
-        .forEach((k) => k.setAttribute("aria-pressed", String(k === b)));
       draw();
     }),
   );
+  app.querySelector<HTMLButtonElement>("#clear-browse")!.onclick = () => {
+    selected = "";
+    field.value = "";
+    draw();
+    field.focus();
+  };
   field.addEventListener("input", draw);
   draw();
 }
@@ -133,10 +147,17 @@ function glossary() {
   render(`<section class="glossary-list"><div class="glossary-head gd-rim"><div class="text-intro"><h1>${t("Visual glossary", "术语图鉴")} <span class="result-count">${terms.length}</span></h1>
     <p>${t("Describe what you see or feel in a game. Each term has a working demo you can try.", "用画面或手感来找词，打开对应的演示，再把专业术语写进提示词。")}</p></div>
     ${searchBox(t("Search a term or describe what you see", "搜索术语，或描述你看到的现象"))}</div>
-    <p id="search-status" class="search-status" role="status"></p><div class="term-grid" id="term-grid"></div></section>`);
+    <div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear search", "清除搜索")}</button></div><div class="term-grid" id="term-grid"></div></section>`);
   const field = document.querySelector<HTMLInputElement>("#search")!;
   field.value = new URL(location.href).searchParams.get("q") || "";
+  const clear = app.querySelector<HTMLButtonElement>("#clear-browse")!;
+  clear.onclick = () => {
+    field.value = "";
+    draw();
+    field.focus();
+  };
   function draw() {
+    clear.hidden = !field.value.trim();
     const alphabetical = [...terms].sort((a, b) =>
       a.title[lang].localeCompare(
         b.title[lang],
