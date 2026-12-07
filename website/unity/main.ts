@@ -1,4 +1,4 @@
-import { listed, redirectUnlisted } from "../catalog/visibility";
+import { listed, mergedSkillPackages, redirectUnlisted } from "../catalog/visibility";
 import { makeStudyPrompt } from "./effect-brief";
 import { galleryReturnURL } from "../catalog/study-route";
 import { studyName, studyEnglishName } from "../catalog/study-names";
@@ -290,6 +290,17 @@ function related(label: string, items: Item[], sceneContext?: string) {
 function content(item: Item, study?: Study) {
   const src = el<HTMLAnchorElement>("source-link");
   src.href = source(item.path);
+  const downloads = mergedSkillPackages("unity", item.id).flatMap((slug) => {
+    const filename = slug + ".zip";
+    const name = t("Download Skill", "下载 Skill");
+    const anchor = link(name + " · " + slug + " ↓", base + filename);
+    anchor.download = filename;
+    anchor.className = "source-action";
+    const lesson = link(t("Parameter exercise", "参数练习"), base + slug + "/?lesson=1&lang=" + lang);
+    lesson.className = "source-action";
+    return [lesson, anchor];
+  });
+  el("merged-packages").replaceChildren(...downloads);
   el<HTMLAnchorElement>("manage-entry").href = galleryManagerURL(lang, "unity:" + item.id);
   const files = el("files");
   files.replaceChildren();

@@ -17,7 +17,7 @@ import io
 import json
 import os
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 from PIL import Image, ImageChops, ImageStat
 from playwright.async_api import Error as BrowserError
@@ -338,7 +338,7 @@ async def run(args):
     queue = asyncio.Queue()
     hidden = (
         set(read(ROOT / "website/content/gallery-curation.json")["hidden"])
-        if args.verify
+        if args.verify or urlparse(base).hostname not in {"localhost", "127.0.0.1", "::1"}
         else set()
     )
     for source in sources:
@@ -408,6 +408,8 @@ async def run(args):
                     viewport={"width": 1152, "height": 710}, device_scale_factor=1
                 )
                 await ctx.add_init_script(INIT)
+                if not args.verify:
+                    await ctx.add_init_script("window.__recordOriginalGalleryItem = true;")
                 while not queue.empty():
                     source, key, name, path = queue.get_nowait()
                     row = {"collection": source, "id": key, "name": name}

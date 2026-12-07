@@ -91,6 +91,11 @@ assert.deepEqual(
   new Set(readdirSync(publicDir + "/effect-covers/skills")),
   new Set(skillMedia),
 );
+const equivalents = json("website/content/gallery-duplicates.json");
+for (const [source, keep] of Object.entries(equivalents)) {
+  assert.ok(keys.has(source) && keys.has(keep), "Unknown duplicate or representative: " + source);
+  assert.ok(source !== keep && !(keep in equivalents), "Duplicate redirects must lead directly to a representative: " + source);
+}
 const curation = readCuration(process.cwd());
 for (const key of curation.hidden)
   assert.ok(keys.has(key), "Unknown unlisted gallery entry: " + key);

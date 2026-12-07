@@ -13,6 +13,7 @@ import {
   makePrompt,
   copyText,
 } from "./data";
+import { effectURL, mergedSkillPackages, visibleKey } from "./visibility";
 import { galleryManagerURL } from "../ui/navigation";
 import { showCopyFeedback } from "../ui/feedback";
 import type { Entry, Values, Control } from "./data";
@@ -74,10 +75,14 @@ export async function renderDetail(
       entry.terms.includes(term.slug) || term.demos.includes(entry.slug),
   );
   const preview = urp ? base + "effect-covers/urp/" + urp.id + ".webp" : imageURL(entry.slug);
+  const ownKey = "skills:" + entry.slug;
+  const representative = !urp && visibleKey(ownKey);
+  const isExercise = representative && representative !== ownKey;
+  const backURL = isExercise ? effectURL(representative, lang) : urp ? galleryReturnURL() : base + "#catalog";
   const original = urp
     ? "https://github.com/csdjk/LearnURP/blob/" + (await import("../urp/catalog")).urpRevision + "/" + urp.sourcePath.split("/").map(encodeURIComponent).join("/")
     : repo + "/tree/main/skills/" + entry.slug;
-  render(`<a class="back" href="${urp ? esc(galleryReturnURL()) : base + "#catalog"}">← ${t("Effect library", "效果馆")}</a>
+  render(`<a class="back" href="${esc(backURL)}">← ${isExercise ? t("Back to the main preview", "返回效果主预览") : t("Effect library", "效果馆")}</a>
     <section class="detail-head"><div class="detail-title"><h1>${esc(entry.title[lang])}</h1><span class="kind">${esc(categoryName(entry.category, lang))}</span></div><p>${esc(entry.summary[lang])}</p></section>
     <section class="workbench" aria-label="${t("Interactive preview", "交互预览")}"><div class="preview-main"><div id="preview-stage" class="preview-stage">
       <img id="poster" class="stage-poster" src="${preview}" alt="${esc(entry.title[lang])}">
@@ -97,7 +102,8 @@ export async function renderDetail(
       <section class="inspector-pane" id="panel-resources" role="tabpanel" aria-labelledby="tab-resources" hidden>
         <p class="prompt-note">${t("The prompt includes your current preview settings.", "提示词会包含当前预览参数。")}</p>
         <details id="prompt-details"><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details>
-        <div class="resource-files">${urp ? `<a href="${original}">${t("Source file", "效果源码")} ↗</a>` : `<a class="package-download" href="${base}${entry.slug}.zip" download>${t("Download skill ZIP", "下载 Skill 压缩包")} <span aria-hidden="true">↓</span></a>
+        <div class="resource-files">${urp ? `${mergedSkillPackages("urp", urp.id).map(slug =>
+          `<a href="${base}${esc(slug)}/?lesson=1&amp;lang=${lang}">${t("Parameter exercise", "参数练习")}</a><a class="package-download" href="${base}${esc(slug)}.zip" download>${t("Download Skill", "下载 Skill")} · ${esc(slug)} ↓</a>`).join("")}<a href="${original}">${t("Source file", "效果源码")} ↗</a>` : `<a class="package-download" href="${base}${entry.slug}.zip" download>${t("Download skill ZIP", "下载 Skill 压缩包")} <span aria-hidden="true">↓</span></a>
         <a href="${original}">${t("Skill source", "Skill 源码")} <span aria-hidden="true">↗</span></a>
         <a class="clip-link" href="${cardClipURL(entry.slug)}">${t("Watch preview clip", "观看演示短片")} <span aria-hidden="true">↗</span></a>`}<a href="${esc(galleryManagerURL(lang, urp ? "urp:" + urp.id : "skills:" + entry.slug))}">${t("Manage this effect", "管理此效果")}</a></div></section>
       <div class="inspector-foot"><button id="copy-prompt" type="button" class="solid">${t("Copy prompt", "复制提示词")}</button>

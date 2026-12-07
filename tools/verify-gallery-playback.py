@@ -80,7 +80,7 @@ def main():
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         verify(page, site, DISSOLVE_SCENE, "#stage", '#properties input[aria-label*="Threshold"]', "#prompt")
-        verify(page, site, "noise-dissolve/?lang=zh", "#preview-stage", "#control-threshold", "#prompt-text")
+        verify(page, site, "noise-dissolve/?lesson=1&lang=zh", "#preview-stage", "#control-threshold", "#prompt-text")
         assert not errors, errors
         browser.close()
 

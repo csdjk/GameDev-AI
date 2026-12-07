@@ -155,8 +155,11 @@ function legacyAssets() {
 }
 function shareCover(slugs) {
   const hidden = new Set(readCuration(resolve(".")).hidden);
-  const slug = slugs.find((id) => !hidden.has("skills:" + id));
-  return slug ? "effect-covers/skills/" + slug + ".webp" : "brand.svg";
+  const equivalents = json(resolve("website/content/gallery-duplicates.json"));
+  const keys = slugs.map(slug => "skills:" + slug);
+  const cover = keys.find(key => !hidden.has(key)) ??
+    keys.map(key => equivalents[key]).find(key => key && !hidden.has(key));
+  return cover ? "effect-covers/" + cover.replace(":", "/") + ".webp" : "brand.svg";
 }
 const catalog = {
   name: "effect-catalog",

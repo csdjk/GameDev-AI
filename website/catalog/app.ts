@@ -1,5 +1,5 @@
-import { listed, redirectUnlisted } from "./visibility";
-import { caseURL } from "./study-route";
+import { listed, redirectUnlisted, visibleKey } from "./visibility";
+import type { GalleryItem } from "./gallery-items";
 import { bindCardPreviews } from "./card-preview";
 import { siteHeader } from "../ui/navigation";
 import unityExamples from "../content/unity-term-examples.json";
@@ -9,16 +9,13 @@ import {
   repo,
   entries,
   terms,
-  categoryName,
   lang,
   t,
   esc,
-  imageURL,
-  cardClipURL,
   termScore,
   ranked,
 } from "./data";
-import type { Entry, Term } from "./data";
+import type { Term } from "./data";
 const app = document.querySelector<HTMLDivElement>("#app")!;
 const route = decodeURI(location.pathname)
   .slice(base.length)
@@ -48,16 +45,19 @@ function render(body: string) {
     location.reload();
   });
 }
-function card(item: Entry, index: number) {
-  return `<a class="effect-card" data-case-id="${esc(item.slug)}" data-collection="skills" data-clip="${cardClipURL(item.slug)}" href="${base}${item.slug}/?lang=${lang}">
-    <div class="thumb"><img src="${imageURL(item.slug)}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async" width="720" height="405"></div>
-    <div class="card-copy"><span class="card-meta">${esc(categoryName(item.category, lang))}</span>
-    <div class="card-title"><h3>${esc(item.title[lang])}</h3><span aria-hidden="true">↗</span></div><p>${esc(item.summary[lang])}</p></div></a>`;
+const termStudies: Record<string, { id: string }[]> = unityExamples;
+
+function studyKeys(term: Term) {
+  return (termStudies[term.slug] ?? []).map(item => "unity:" + item.id);
+}
+function demoKeys(term: Term) {
+  return term.demos.map(id => "skills:" + id);
 }
 function termCard(term: Term) {
-  const sample = term.demos.find(id=>listed("skills",id));
+  const sample = [...demoKeys(term), ...studyKeys(term)].map(visibleKey).find(Boolean);
+  const cover = sample && base + "effect-covers/" + sample.replace(":", "/") + ".webp";
   return `<a class="term-card" href="${base}terms/${esc(term.slug)}/?lang=${lang}">
-    <div class="term-card-head">${sample ? `<img class="term-sample" src="${imageURL(sample)}" width="64" height="64" loading="lazy" decoding="async" alt="">` : ""}
+    <div class="term-card-head">${cover ? `<img class="term-sample" src="${esc(cover)}" width="64" height="64" loading="lazy" decoding="async" alt="">` : ""}
     <div><h3>${esc(term.title[lang])}</h3><span class="term-alt" lang="${lang === "en" ? "zh" : "en"}">${esc(term.title[lang === "en" ? "zh" : "en"])}</span></div><span class="open-term" aria-hidden="true">↗</span></div>
     <p>${esc(term.summary[lang])}</p></a>`;
 }
@@ -107,41 +107,70 @@ function glossary() {
 }
 function termPage(term: Term) {
   document.title = term.title[lang] + " · GameDev-AI";
-  const originals =
-    (unityExamples as Record<string, { name: string; id: string }[]>)[
-      term.slug
-    ] ?? [];
-  const studyLinks = originals.filter(item=>listed("unity",item.id)).map(item => ({href:caseURL("unity",item.id,lang), label:item.name}));
-  const linksMarkup = (links: typeof studyLinks) => links.map(link =>
-    `<a href="${esc(link.href)}">${esc(link.label)} ↗</a>`).join("");
-  const nativeLinks = `<section class="source-study-links" id="related-studies" ${studyLinks.length ? "" : "hidden"}>
-    <h2>${t("Related effects","相关效果")}</h2><div>${linksMarkup(studyLinks)}</div></section>`;
-  const demos = term.demos.filter(id=>listed("skills",id))
-    .map((slug) => entries.find((e) => e.slug === slug))
-    .filter((e): e is Entry => Boolean(e));
+  const lessons = term.demos.flatMap(id => {
+    const key = "skills:" + id;
+    const resolved = visibleKey(key);
+    const entry = resolved && resolved !== key && entries.find(item => item.slug === id);
+    return entry ? [`<a href="${esc(base + id + "/?lesson=1&lang=" + lang)}">${esc(entry.title[lang])} ↗</a>`] : [];
+  });
   render(`<a class="back" href="${base}terms/">← ${t("Glossary", "术语图鉴")}</a>
     <div class="term-overview"><section class="term-heading"><h1>${esc(term.title[lang])}</h1><p lang="${lang === "en" ? "zh-CN" : "en"}" class="alternate">${esc(term.title[lang === "en" ? "zh" : "en"])}</p><p class="term-definition">${esc(term.summary[lang])}</p></section>
-    <aside class="try-panel"><h2>${t("Try it", "动手验证")}</h2><p>${esc(term.tryIt[lang])}</p></aside></div>
-    ${term.slug === "hit-stop" && listed("skills","ink-slash") ? '<section class="hit-comparison" id="hit-comparison"></section>' : ""}${demos.length ? `<section class="term-demos"><h2>${t("Explore the effect", "打开演示")}</h2><div class="effect-grid">${demos.map(card).join("")}</div></section>` : ""}${nativeLinks}`);
-  void import("../urp/catalog").then(({urpEntries}) => {
-    const matches = urpEntries.filter(entry => entry.kind === "scene" && listed("urp",entry.id) && entry.terms.includes(term.slug));
-    const distinct = new Set<string>();
-    for (const entry of matches) {
-      if (distinct.has(entry.kernel)) continue;
-      distinct.add(entry.kernel);
-      studyLinks.push({href:caseURL("urp",entry.id,lang),label:entry.title[lang]});
-      if (distinct.size === 6) break;
-    }
-    const container = document.getElementById("related-studies");
-    if (container && distinct.size) {
-      container.hidden = false;
-      container.querySelector("div")!.innerHTML = linksMarkup(studyLinks);
-    }
-  }).catch(() => {});
+    <aside class="try-panel"><h2>${t("Try it", "动手验证")}</h2><p>${esc(term.tryIt[lang])}</p>${lessons.length ? `<div class="source-study-links"><h3>${t("Interactive practice", "交互练习")}</h3><div>${lessons.join("")}</div></div>` : ""}</aside></div>
+    ${term.slug === "hit-stop" && listed("skills","ink-slash") ? '<section class="hit-comparison" id="hit-comparison"></section>' : ""}
+    <section class="term-demos" hidden><h2>${t("Explore the effect", "打开演示")}</h2><div class="effect-grid"></div></section>
+    <section class="source-study-links" id="related-studies" hidden><h2>${t("Related effects", "相关效果")}</h2><div></div></section>`);
+  void showTermExamples(term).catch(() => {});
   if (term.slug === "hit-stop" && listed("skills","ink-slash"))
     import("./hit-stop").then(({ mountHitStop }) =>
       mountHitStop(document.querySelector("#hit-comparison")!),
     );
+}
+async function showTermExamples(term: Term) {
+  const [{ skills, loadUnityCards, loadUrpCards }, { effectCard }] = await Promise.all([
+    import("./gallery-items"),
+    import("./browse"),
+  ]);
+  const [unity, urp, urpCatalog] = await Promise.allSettled([
+    loadUnityCards(), loadUrpCards(), import("../urp/catalog"),
+  ]);
+  const items = [
+    ...skills,
+    ...(unity.status === "fulfilled" ? unity.value : []),
+    ...(urp.status === "fulfilled" ? urp.value : []),
+  ];
+  const byKey = new Map(items.map(item => [item.collection + ":" + item.id, item]));
+  const used = new Set<string>();
+  function take(key: string, group: GalleryItem[]) {
+    const resolved = visibleKey(key);
+    if (!resolved || used.has(resolved)) return false;
+    const item = byKey.get(resolved);
+    if (!item) return false;
+    used.add(resolved);
+    group.push(item);
+    return true;
+  }
+  const demos: GalleryItem[] = [], related: GalleryItem[] = [];
+  for (const key of demoKeys(term)) take(key, demos);
+  for (const key of studyKeys(term)) take(key, demos.length ? related : demos);
+  if (demos.length) {
+    const section = app.querySelector<HTMLElement>(".term-demos")!;
+    section.querySelector(".effect-grid")!.innerHTML = demos.map(effectCard).join("");
+    section.hidden = false;
+  }
+  if (urpCatalog.status === "fulfilled") {
+    const kernels = new Set<string>();
+    for (const entry of urpCatalog.value.urpEntries) {
+      if (entry.kind !== "scene" || !entry.terms.includes(term.slug) || kernels.has(entry.kernel)) continue;
+      if (take("urp:" + entry.id, related)) kernels.add(entry.kernel);
+      if (kernels.size === 6) break;
+    }
+  }
+  if (related.length) {
+    const section = app.querySelector<HTMLElement>("#related-studies")!;
+    section.querySelector("div")!.innerHTML = related.map(item =>
+      `<a href="${esc(item.href)}">${esc(item.title[lang])} ↗</a>`).join("");
+    section.hidden = false;
+  }
 }
 if (!route) {
   const {showGallery} = await import("./browse");
@@ -165,7 +194,7 @@ else if (
   termPage(terms.find((term) => term.slug === route.slice(6))!);
 else {
   const entry = entries.find((e) => e.slug === route);
-  if (entry && redirectUnlisted("skills",entry.slug)) {
+  if (entry && redirectUnlisted("skills", entry.slug, entry.controls.map(control => control.key))) {
     // The gallery explains the status of a saved link.
   } else if (entry && entry.slug !== "ink-slash") {
     const detail = await import("./detail");

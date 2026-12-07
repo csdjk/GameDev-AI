@@ -1,4 +1,4 @@
-import { listed } from "./visibility";
+import { listed, visibleKey } from "./visibility";
 import {
   base,
   categories,
@@ -25,7 +25,7 @@ import {
 const batch = 24;
 const option = (value: string, label: string) =>
   `<option value="${esc(value)}">${esc(label)}</option>`;
-function effectCard(item: GalleryItem, index: number) {
+export function effectCard(item: GalleryItem, index: number) {
   const alternate = item.title[lang === "zh" ? "en" : "zh"];
   const detail = item.groupLabel || collectionNames[item.collection][lang];
   return `<a class="effect-card" data-case-id="${esc(item.id)}" data-collection="${item.collection}" data-kind="${esc(item.kind)}" ${item.clip ? `data-clip="${esc(item.clip)}"` : ""} href="${esc(item.href)}">
@@ -85,12 +85,17 @@ export async function showGallery(
   );
   $("search-status").textContent = t("Loading effects…", "正在载入效果…");
   const lists = await Promise.allSettled([loadUnityCards(), loadUrpCards()]);
-  const all = galleryOrder([
-    ...visibleSkills,
-    ...lists.flatMap((result) =>
-      result.status === "fulfilled" ? result.value.filter(item => listed(item.collection,item.id)) : [],
-    ),
-  ]);
+  const inventory = [...skills, ...lists.flatMap(result => result.status === "fulfilled" ? result.value : [])];
+  const all = galleryOrder(inventory.filter(item => listed(item.collection, item.id)));
+  const merged = new Map<string, GalleryItem[]>();
+  for (const item of inventory) {
+    const key = item.collection + ":" + item.id;
+    const keep = visibleKey(key);
+    if (!keep || keep === key) continue;
+    const aliases = merged.get(keep) ?? [];
+    aliases.push(item);
+    merged.set(keep, aliases);
+  }
   const unavailable = lists.flatMap((r, i) =>
     r.status === "rejected"
       ? [collectionNames[i === 0 ? "unity" : "urp"][lang]]
@@ -155,7 +160,10 @@ export async function showGallery(
         (!group || item.group === group),
     );
     const matches = needle
-      ? ranked(pool, (item) => galleryScore(item, needle))
+      ? ranked(pool, (item) => Math.max(
+          galleryScore(item, needle),
+          ...(merged.get(item.collection + ":" + item.id) ?? []).map(alias => galleryScore(alias, needle)),
+        ))
       : pool;
     const items = category
       ? matches.filter((item) => item.category === category)
