@@ -3,79 +3,189 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#181b20" />
+    <meta name="theme-color" content="#111923" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%brand.svg" />
     <meta
       name="description"
       content="Explore the original LearnUnityShader studies in Three.js, with scene assets, shader parameters and Unity reference renders."
     />
     <title>Unity Studies · GameDev-AI</title>
   </head>
-  <body>
-    <header>
-      <a class="brand" href="../">GameDev–AI</a>
-      <nav>
-        <a href="../#catalog" id="effects-link"></a
-        ><a href="../terms/" id="terms-link"></a>
-      </nav>
-      <button id="language"></button>
-    </header>
-    <main>
-      <section id="library" hidden>
-        <h1 id="gallery-title"></h1>
-        <p id="intro"></p>
-        <form id="finder" role="search">
-          <input type="search" id="search" autocomplete="off" /><select
-            id="group"
-          ></select
-          ><select id="kind"></select>
+  <body class="unity-site">
+    <div id="site-header"></div>
+    <main id="main-content" class="unity-main" tabindex="-1">
+      <section id="library" hidden aria-labelledby="gallery-title">
+        <div class="library-heading">
+          <div>
+            <h1 id="gallery-title"></h1>
+            <p id="intro"></p>
+          </div>
+          <a
+            id="archive-source"
+            class="source-action"
+            target="_blank"
+            rel="noreferrer"
+            data-icon="external"
+            >LearnUnityShader</a
+          >
+        </div>
+        <form id="finder" class="glass-panel gd-rim" role="search">
+          <label class="search-box" data-icon="search"
+            ><input type="search" id="search" autocomplete="off"
+          /></label>
+          <label class="filter-box"
+            ><span id="group-filter-label"></span
+            ><select id="group"></select
+          ></label>
+          <label class="filter-box"
+            ><span id="kind-filter-label"></span
+            ><select id="kind"></select
+          ></label>
         </form>
-        <p id="count" role="status"></p>
+        <div class="result-heading">
+          <h2 id="results-label"></h2>
+          <p id="count" role="status"></p>
+          <button type="button" id="clear-filters" hidden></button>
+        </div>
         <div id="results"></div>
       </section>
-      <section id="detail" hidden>
-        <a id="back"></a>
-        <p class="eyebrow" id="group-name"></p>
-        <h1 id="case-title"></h1>
-        <p class="source" id="source-path"></p>
-        <div id="context-picker"></div>
-        <div class="buttons" id="tools">
-          <button id="reset"></button
-          ><button id="pause" aria-pressed="false"></button
-          ><button id="compare" aria-pressed="false" hidden></button>
+      <section id="detail" hidden aria-labelledby="case-title">
+        <div class="detail-heading">
+          <div class="case-crumb">
+            <a id="back" data-icon="chevron-left"></a
+            ><span aria-hidden="true">/</span><span id="group-name"></span>
+          </div>
+          <h1 id="case-title"></h1>
         </div>
-        <div class="frames">
-          <figure id="live-frame">
-            <div class="viewport" id="stage"></div>
-            <figcaption id="live-label">Three.js</figcaption>
-          </figure>
-          <figure id="ref-frame" hidden>
-            <div class="viewport"><img id="reference" alt="" /></div>
-            <figcaption>
-              <span id="ref-label">Unity</span>
-              <select id="ref-mode" hidden></select>
-              <button id="match-frame" type="button"></button>
-            </figcaption>
-          </figure>
+        <div class="workspace">
+          <section
+            class="viewer glass-panel gd-rim"
+            id="viewer"
+            aria-labelledby="viewport-title"
+          >
+            <div class="viewer-bar">
+              <h2 class="panel-title" data-icon="viewport">
+                <span id="viewport-title"></span>
+              </h2>
+              <div id="tools">
+                <button type="button" id="pause" aria-pressed="false">
+                  <span></span>
+                </button>
+                <button type="button" id="reset"><span></span></button>
+                <button type="button" id="compare" aria-pressed="false" hidden>
+                  <span></span>
+                </button>
+                <button type="button" id="expand" class="icon-only" hidden>
+                  <span></span>
+                </button>
+              </div>
+            </div>
+            <div class="frames">
+              <figure id="live-frame">
+                <div class="viewport" id="stage"></div>
+                <figcaption><span id="live-label">Three.js</span></figcaption>
+              </figure>
+              <figure id="ref-frame" hidden>
+                <div class="viewport"><img id="reference" alt="" /></div>
+                <figcaption>
+                  <span id="ref-label">Unity</span
+                  ><select id="ref-mode" hidden></select>
+                  <button id="match-frame" type="button"></button>
+                </figcaption>
+              </figure>
+            </div>
+            <p id="state" role="status"></p>
+          </section>
+          <aside
+            class="inspector glass-panel gd-rim"
+            aria-labelledby="inspector-title"
+          >
+            <h2 class="panel-title" data-icon="sliders">
+              <span id="inspector-title"></span>
+            </h2>
+            <div
+              class="tab-strip"
+              role="tablist"
+              aria-labelledby="inspector-title"
+            >
+              <button
+                role="tab"
+                id="tab-parameters"
+                type="button"
+                aria-controls="pane-parameters"
+                aria-selected="true"
+              ></button>
+              <button
+                role="tab"
+                id="tab-prompt"
+                type="button"
+                aria-controls="pane-prompt"
+                aria-selected="false"
+                tabindex="-1"
+              ></button>
+              <button
+                role="tab"
+                id="tab-source"
+                type="button"
+                aria-controls="pane-source"
+                aria-selected="false"
+                tabindex="-1"
+              ></button>
+            </div>
+            <div class="inspector-body">
+              <section
+                id="pane-parameters"
+                role="tabpanel"
+                aria-labelledby="tab-parameters"
+                tabindex="0"
+              >
+                <div id="context-picker"></div>
+                <div id="properties"></div>
+                <p id="parameter-message"></p>
+              </section>
+              <section
+                id="pane-prompt"
+                role="tabpanel"
+                aria-labelledby="tab-prompt"
+                tabindex="0"
+                hidden
+              >
+                <h3 id="prompt-label"></h3>
+                <pre id="prompt"></pre>
+              </section>
+              <section
+                id="pane-source"
+                role="tabpanel"
+                aria-labelledby="tab-source"
+                tabindex="0"
+                hidden
+              >
+                <h3 id="source-label"></h3>
+                <p class="source" id="source-path"></p>
+                <a
+                  id="source-link"
+                  class="source-action"
+                  data-icon="external"
+                  target="_blank"
+                  rel="noreferrer"
+                ></a>
+                <details id="diagnostics" hidden>
+                  <summary id="diagnostics-label"></summary>
+                  <ul id="issues"></ul>
+                </details>
+                <div id="relations"></div>
+                <details id="assets">
+                  <summary id="assets-label"></summary>
+                  <div id="files"></div>
+                </details>
+              </section>
+            </div>
+            <div class="inspector-footer">
+              <button type="button" id="copy"><span></span></button
+              ><span id="copy-status" role="status" class="sr-label"></span>
+            </div>
+          </aside>
         </div>
-        <p id="state" role="status"></p>
-        <details id="diagnostics" hidden>
-          <summary id="diagnostics-label"></summary>
-          <ul id="issues"></ul>
-        </details>
-        <div id="properties"></div>
-        <div class="buttons">
-          <button id="copy"></button
-          ><a id="source-link" target="_blank" rel="noreferrer"></a>
-        </div>
-        <details id="prompt-panel">
-          <summary id="prompt-label"></summary>
-          <pre id="prompt"></pre>
-        </details>
-        <div id="relations"></div>
-        <details id="assets">
-          <summary id="assets-label"></summary>
-          <div id="files"></div>
-        </details>
       </section>
       <p id="error" role="alert"></p>
       <footer class="credits">

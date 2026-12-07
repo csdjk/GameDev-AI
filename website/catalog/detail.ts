@@ -69,24 +69,72 @@ export async function renderDetail(
   const preview = imageURL(entry.slug),
     original = repo + "/tree/main/skills/" + entry.slug;
   render(`<a class="back" href="${base}#catalog">← ${t("Effect library", "效果库")}</a>
-    <section class="detail-head"><div><span class="kind">${esc(categoryName(entry.category, lang))}</span><h1>${esc(entry.title[lang])}</h1><p>${esc(entry.summary[lang])}</p></div><a href="${original}" class="source-link">${t("View source", "查看源码")} ↗</a></section>
+    <section class="detail-head"><div class="detail-title"><h1>${esc(entry.title[lang])}</h1><span class="kind">${esc(categoryName(entry.category, lang))}</span></div><p>${esc(entry.summary[lang])}</p></section>
     <section class="workbench" aria-label="${t("Interactive preview", "交互预览")}"><div class="preview-main"><div id="preview-stage" class="preview-stage">
       <img id="poster" class="stage-poster" src="${preview}" alt="${esc(entry.title[lang])}">
       <canvas id="demo-canvas" aria-label="${esc(entry.title[lang])}"></canvas><div id="demo-layer"></div>
       <span id="preview-message" class="preview-message" role="status">${t("Loading preview…", "正在加载预览…")}</span>
-    </div><div class="stage-bar"><span id="stage-hint">${interactive ? t("Interactive demo", "互动演示") : orbitHint}</span>
-      ${interactive ? `<div class="view-modes" role="group" aria-label="${t("Preview mode", "预览模式")}"><button type="button" id="mode-interact" aria-pressed="true">${actionLabel}</button><button type="button" id="mode-orbit" aria-pressed="false">${t("Orbit", "环绕")}</button></div>` : ""}<button id="pause" type="button">${t("Pause", "暂停")}</button><button id="reset" type="button">${t("Reset", "重置")}</button><button id="expand-stage" type="button" aria-haspopup="dialog" aria-controls="expanded-preview">${t("Expand", "放大预览")}</button></div></div>
-    <aside class="settings"><div class="settings-title"><h2>${t("Parameters", "参数")}</h2></div><div id="controls">${entry.controls.map((c) => controlMarkup(c, values)).join("")}</div>
-    <div id="metrics" class="metrics" aria-live="off" hidden></div><button class="share" id="share" type="button">${t("Copy preview link", "复制预览链接")} <span aria-hidden="true">⤴</span></button><input hidden readonly id="manual-url" aria-label="${t("Preview URL", "预览地址")}"></aside></section>
+    </div><div class="stage-bar">${interactive ? `<div class="view-modes" role="group" aria-label="${t("Preview mode", "预览模式")}"><button type="button" id="mode-interact" aria-pressed="true">${actionLabel}</button><button type="button" id="mode-orbit" aria-pressed="false">${t("Orbit", "环绕")}</button></div>` : ""}
+      <div class="player-actions"><button id="pause" type="button">${t("Pause", "暂停")}</button><button id="reset" type="button">${t("Reset", "重置")}</button><button id="expand-stage" type="button" aria-haspopup="dialog" aria-controls="expanded-preview">${t("Expand", "放大预览")}</button></div>
+      <span id="stage-hint">${interactive ? t("Interactive demo", "互动演示") : orbitHint}</span></div></div>
+    <aside class="settings gd-rim" aria-label="${t("Preview settings and resources", "预览设置与资源")}">
+      <div class="inspector-tabs" role="tablist" aria-label="${t("Inspector", "检查器")}">
+        <button type="button" id="tab-parameters" role="tab" aria-selected="true" aria-controls="panel-parameters" tabindex="0">${t("Parameters", "参数")}</button>
+        <button type="button" id="tab-resources" role="tab" aria-selected="false" aria-controls="panel-resources" tabindex="-1">${t("Prompt & files", "提示词与文件")}</button></div>
+      <section class="inspector-pane" id="panel-parameters" role="tabpanel" aria-labelledby="tab-parameters">
+        <div id="controls">${entry.controls.map((c) => controlMarkup(c, values)).join("")}</div>
+        <div id="metrics" class="metrics" aria-live="off" hidden></div></section>
+      <section class="inspector-pane" id="panel-resources" role="tabpanel" aria-labelledby="tab-resources" hidden>
+        <p class="prompt-note">${t("The prompt includes your current preview settings.", "提示词会包含当前预览参数。")}</p>
+        <details id="prompt-details"><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details>
+        <div class="resource-files"><a class="package-download" href="${base}${entry.slug}.zip" download>${t("Download skill ZIP", "下载 Skill 压缩包")} <span aria-hidden="true">↓</span></a>
+        <a href="${original}">${t("Skill source", "Skill 源码")} <span aria-hidden="true">↗</span></a>
+        <a class="clip-link" href="${base}media/${entry.slug}.mp4">${t("Watch preview clip", "观看演示短片")} <span aria-hidden="true">↗</span></a></div></section>
+      <div class="inspector-foot"><button id="copy-prompt" type="button" class="solid">${t("Copy prompt", "复制提示词")}</button>
+      <button class="share" id="share" type="button">${t("Copy preview link", "复制预览链接")}</button>
+      <input hidden readonly id="manual-url" aria-label="${t("Preview URL", "预览地址")}"></div></aside></section>
     <dialog id="expanded-preview" aria-label="${esc(entry.title[lang])}"></dialog>
-    <section class="resources"><div class="prompt-panel"><div class="resource-head"><h2>${t("Build it with AI", "用 AI 复现")}</h2><button id="copy-prompt" type="button" class="solid">${t("Copy prompt", "复制提示词")}</button></div>
-    <p>${t("The prompt includes the parameters from your preview.", "提示词会带上当前预览的参数。")}</p><details id="prompt-details"><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details></div>
-    <div class="package"><h2>${t("Skill package", "获取 Skill")}</h2><p>${t("Source, integration instructions and a standalone example.", "包含源码、接入说明及可独立运行的示例。")}</p><a class="package-download" href="${base}${entry.slug}.zip" download>${t("Download ZIP", "下载 ZIP")} <span aria-hidden="true">↓</span></a>
-    <a class="clip-link" href="${base}media/${entry.slug}.mp4">${t("Watch the preview clip", "查看演示短片")} ↗</a></div></section>
-    ${related.length ? `<section class="term-links"><h2>${t("Related terms", "关联术语")}</h2><div>${related.map((term) => `<a href="${base}terms/${term.slug}/">${esc(term.title[lang])} ↗</a>`).join("")}</div></section>` : ""}
+    ${related.length ? `<section class="term-links"><h2>${t("Related terms", "关联术语")}</h2><div>${related.map((term) => `<a href="${base}terms/${term.slug}/">${esc(term.title[lang])} <span aria-hidden="true">↗</span></a>`).join("")}</div></section>` : ""}
     ${entry.sourcePaths?.length ? `<details class="sources"><summary>${t("Unity reference files", "Unity 原工程参考")}</summary><ul>${entry.sourcePaths.map((path) => `<li><a href="${sourceRepo}${path.split("/").map(encodeURIComponent).join("/")}">${esc(path)} ↗</a></li>`).join("")}</ul></details>` : ""}`);
   const $ = <E extends HTMLElement = HTMLElement>(selector: string) =>
     document.querySelector<E>(selector)!;
+  const compactInspector = window.matchMedia("(max-width: 780px)");
+  const actions = $(".inspector-foot");
+  function positionActions() {
+    // Keep reading and keyboard order aligned with the compact layout.
+    const focused = document.activeElement;
+    const restoreFocus = focused instanceof HTMLElement && actions.contains(focused);
+    if (compactInspector.matches) $("#panel-parameters").before(actions);
+    else $("#panel-resources").after(actions);
+    if (restoreFocus) focused.focus({ preventScroll: true });
+  }
+  positionActions();
+  compactInspector.addEventListener("change", positionActions);
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>(".inspector-tabs [role=tab]")];
+  function selectTab(active: HTMLButtonElement) {
+    for (const tab of tabs) {
+      const selected = tab === active;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      document.getElementById(tab.getAttribute("aria-controls")!)!.hidden = !selected;
+    }
+  }
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      let target: HTMLButtonElement;
+      switch (event.key) {
+        case "ArrowLeft":
+        case "ArrowRight": target = tabs[1 - tabs.indexOf(tab)]; break;
+        case "Home": target = tabs[0]; break;
+        case "End": target = tabs[tabs.length - 1]; break;
+        default: return;
+      }
+      event.preventDefault();
+      selectTab(target);
+      target.focus();
+    });
+  }
   const stage = $("#preview-stage"),
     poster = $("#poster"),
     message = $("#preview-message"),
@@ -242,6 +290,7 @@ export async function renderDetail(
     const ok = await copyText(promptBody.textContent || "");
     feedback($("#copy-prompt"), ok);
     if (!ok) {
+      selectTab($<HTMLButtonElement>("#tab-resources"));
       $<HTMLDetailsElement>("#prompt-details").open = true;
       const range = document.createRange();
       range.selectNodeContents(promptBody);
@@ -268,8 +317,8 @@ export async function renderDetail(
     poster.hidden = false;
     message.hidden = false;
     message.textContent = t(
-      "Interactive preview unavailable. The clip and prompt are available below.",
-      "当前设备无法启动交互预览，可在下方观看短片并复制提示词。",
+      "Interactive preview unavailable. Open Prompt & files to watch the clip.",
+      "当前设备无法启动交互预览，可在「提示词与文件」中观看短片。",
     );
     pause.disabled = true;
     for (const button of document.querySelectorAll<HTMLButtonElement>(

@@ -1,4 +1,13 @@
+import { siteHeader } from "../ui/navigation";
 import "./style.css";
+import {
+  activateTab,
+  addIcons,
+  bindTabs,
+  buttonLabel,
+  icon,
+  renderFields,
+} from "./workspace-ui";
 import { localLanguage } from "../language";
 import { copyText } from "../clipboard";
 import type { Archive, Item, Program, Study } from "./index-types";
@@ -15,27 +24,87 @@ const option = (label: string, value: string) => new Option(label, value);
 const base = import.meta.env.BASE_URL,
   assets = base + "unity-assets/";
 document.documentElement.lang = zh ? "zh-CN" : "en";
+el("site-header").outerHTML = siteHeader("unity", lang);
 const labels: Record<string, string> = {
   "asset-credits": t("Model & texture credits", "模型与贴图署名"),
   "shader-credits": t("Shader credits & licenses", "着色器署名与许可"),
-  "effects-link": t("Effects", "效果馆"),
-  "terms-link": t("Glossary", "术语图鉴"),
-  language: zh ? "EN" : "中文",
+  "viewport-title": t("Live preview", "实时预览"),
+  "inspector-title": t("Inspector", "检查器"),
+  "tab-parameters": t("Parameters", "参数"),
+  "tab-prompt": t("Prompt", "提示词"),
+  "tab-source": t("Source", "资料"),
+  "source-label": t("Unity asset path", "Unity 资源路径"),
+  "group-filter-label": t("Topic", "专题"),
+  "kind-filter-label": t("Type", "类型"),
+  "results-label": t("Study index", "实验目录"),
+  "clear-filters": t("Clear filters", "清除筛选"),
   "gallery-title": t("Unity shader studies", "Unity 着色器实验"),
   intro: t(
     "Open a study to explore its original scene and compare it with a frame rendered by Unity.",
     "打开实验，可环绕观察原场景，并与 Unity 渲染的参考帧并排对照。",
   ),
-  back: t("← All studies", "← 全部实验"),
+  back: t("All studies", "全部实验"),
   reset: t("Reset camera", "复位镜头"),
   pause: t("Pause", "暂停"),
-  compare: t("Compare with Unity", "对照 Unity"),
+  compare: t("Compare", "对照 Unity"),
   copy: t("Copy implementation prompt", "复制复现提示词"),
-  "prompt-label": t("Implementation prompt", "查看复现提示词"),
+  "prompt-label": t("Implementation prompt", "复现提示词"),
   "assets-label": t("Source files and dependencies", "源文件与依赖"),
-  "source-link": t("Open original source ↗", "查看原始源码 ↗"),
+  "source-link": t("Open original source", "查看原始源码"),
 };
 for (const [id, value] of Object.entries(labels)) el(id).textContent = value;
+addIcons();
+bindTabs();
+buttonLabel("reset", labels.reset, "reset");
+const narrowWorkspace = matchMedia("(max-width: 840px)");
+function arrangeInspector() {
+  const body = document.querySelector<HTMLElement>(".inspector-body")!;
+  const actions = document.querySelector<HTMLElement>(".inspector-footer")!;
+  const focus = document.activeElement;
+  if (narrowWorkspace.matches) body.before(actions);
+  else body.after(actions);
+  if (focus instanceof HTMLElement && actions.contains(focus))
+    focus.focus({ preventScroll: true });
+  buttonLabel(
+    "compare",
+    narrowWorkspace.matches ? t("Compare", "对照") : labels.compare,
+    "compare",
+  );
+  el("compare").title = t("Compare with Unity", "对照 Unity");
+  el("compare").setAttribute("aria-label", el("compare").title);
+}
+arrangeInspector();
+narrowWorkspace.addEventListener("change", arrangeInspector);
+const stagePanel = el("viewer");
+const expand = el<HTMLButtonElement>("expand");
+function updateExpand() {
+  const active = document.fullscreenElement === stagePanel;
+  const label = active
+    ? t("Exit fullscreen", "退出全屏")
+    : t("Fullscreen preview", "全屏预览");
+  buttonLabel("expand", label, active ? "collapse" : "expand");
+  expand.setAttribute("aria-pressed", String(active));
+}
+if (
+  document.fullscreenEnabled &&
+  typeof stagePanel.requestFullscreen === "function"
+) {
+  expand.hidden = false;
+  updateExpand();
+  expand.onclick = async () => {
+    try {
+      if (document.fullscreenElement === stagePanel)
+        await document.exitFullscreen();
+      else await stagePanel.requestFullscreen();
+    } catch {
+      el("state").textContent = t(
+        "Fullscreen is unavailable in this window.",
+        "当前窗口无法打开全屏。",
+      );
+    }
+  };
+  document.addEventListener("fullscreenchange", updateExpand);
+}
 el("language").onclick = () => {
   const url = new URL(location.href);
   url.searchParams.set("lang", zh ? "en" : "zh");
@@ -131,24 +200,51 @@ function list() {
         ).includes(query)),
   );
   el("count").textContent = t(items.length + " matches", items.length + " 项");
+  el("clear-filters").hidden =
+    !search.value && !group.value && kind.value === "scene";
   const results = el("results");
   results.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-results";
+    empty.textContent = t(
+      "No studies match. Try another term or clear the filters.",
+      "没有匹配的实验，换个关键词或清除筛选即可重新浏览。",
+    );
+    results.append(empty);
+  }
   for (const row of items.slice(0, limit)) {
     const a = detailLink("", row.id);
     a.className = "card";
     const thumb = document.createElement("picture");
-    const ref = references.get(row.id);
-    if (ref || previewThumbs.has(row.id)) {
+    const previewId =
+      references.has(row.id) || previewThumbs.has(row.id)
+        ? row.id
+        : row.kind !== "scene"
+          ? row.scenes.find((id) => references.has(id) || previewThumbs.has(id))
+          : undefined;
+    if (previewId) {
+      const ref = references.get(previewId);
       const img = new Image();
-      img.loading = "lazy";
+      img.loading = results.childElementCount < 4 ? "eager" : "lazy";
       img.decoding = "async";
-      img.src = ref ? assets + ref : base + "unity-thumbs/" + row.id + ".jpg";
+      img.src = ref
+        ? assets + ref
+        : base + "unity-thumbs/" + previewId + ".jpg";
+      if (previewId !== row.id)
+        thumb.title = t("Preview from a linked scene", "关联场景预览");
       img.alt = "";
       thumb.append(img);
     } else {
       const code = document.createElement("code");
-      code.textContent = kindLabel(row.kind);
-      thumb.append(code);
+      code.textContent =
+        row.kind === "scene"
+          ? ".unity"
+          : row.kind === "shader"
+            ? ".shader"
+            : ".compute";
+      thumb.className = "source-tile";
+      thumb.append(icon(row.kind), code);
     }
     const meta = document.createElement("span");
     meta.className = "meta";
@@ -186,6 +282,13 @@ function filters() {
   list();
 }
 el("finder").onsubmit = (e) => e.preventDefault();
+el("clear-filters").onclick = () => {
+  search.value = "";
+  group.value = "";
+  kind.value = "scene";
+  filters();
+  search.focus();
+};
 search.oninput = filters;
 group.onchange = filters;
 kind.onchange = filters;
@@ -219,6 +322,11 @@ function content(item: Item, study?: Study) {
     ul.append(li);
   }
   files.append(ul);
+  writePrompt(item, study);
+}
+function writePrompt(item: Item, study?: Study) {
+  buttonLabel("copy", labels.copy, "copy");
+  el("copy-status").textContent = "";
   const lines = [
     t(
       "Recreate this LearnUnityShader study in Three.js and WebGL2.",
@@ -301,6 +409,7 @@ function content(item: Item, study?: Study) {
   el("prompt").textContent = lines.join("\n\n");
 }
 function syncCompare() {
+  stagePanel.classList.toggle("is-comparing", compare);
   el("ref-frame").hidden = !compare;
   el("compare").setAttribute("aria-pressed", String(compare));
 }
@@ -326,8 +435,14 @@ async function detail(item: Item, seq: number) {
   el<HTMLAnchorElement>("back").href = browseURL().href;
   for (const key of ["reset", "pause"])
     el<HTMLButtonElement>(key).disabled = true;
-  el("copy").textContent = labels.copy;
-  el("pause").textContent = labels.pause;
+  activateTab("parameters");
+  buttonLabel("pause", labels.pause, "pause");
+  el("parameter-message").textContent = t(
+    "Loading parameters…",
+    "正在读取参数…",
+  );
+  el<HTMLDetailsElement>("diagnostics").open = false;
+  el<HTMLDetailsElement>("assets").open = false;
   el("pause").setAttribute("aria-pressed", "false");
   el("context-picker").replaceChildren();
   el("diagnostics").hidden = true;
@@ -398,6 +513,7 @@ async function detail(item: Item, seq: number) {
       const linked = byId.get(id);
       if (linked) picker.add(option(linked.path, id));
     }
+    for (const choice of picker.options) choice.title = choice.text;
     picker.value = study?.id ?? "standalone";
     picker.onchange = () => {
       history.pushState({}, "", detailURL(item.id, picker.value));
@@ -435,7 +551,7 @@ async function detail(item: Item, seq: number) {
     el("stage").dataset.behaviors = JSON.stringify(view.behaviors);
     if (new URL(location.href).searchParams.has("t")) {
       paused = true;
-      el("pause").textContent = t("Resume", "继续");
+      buttonLabel("pause", t("Resume", "继续"), "play");
       el("pause").setAttribute("aria-pressed", "true");
     }
     if (view.reference?.file) {
@@ -509,38 +625,32 @@ async function detail(item: Item, seq: number) {
       picker.ariaLabel = t("Material", "材质");
       controls.className = "controls";
       for (const [name] of fields) picker.add(option(name, name));
-      const draw = () => {
-        controls.replaceChildren();
-        for (const f of opened.parameters.get(picker.value) ?? []) {
-          const label = document.createElement("label"),
-            input = document.createElement("input");
-          const text = document.createElement("span");
-          input.type = "range";
-          input.min = String(f.min);
-          input.max = String(f.max);
-          input.step = String(f.step);
-          input.value = String(f.value);
-          const write = () => {
-            text.textContent = f.label + " · " + Number(f.value.toPrecision(4));
-          };
-          write();
-          input.oninput = () => {
-            f.set(+input.value);
-            write();
-            content(item, study);
-          };
-          label.append(text, input);
-          controls.append(label);
-        }
-      };
+      const materialLabel = document.createElement("label");
+      materialLabel.textContent = t("Material", "材质");
+      picker.id = "material-select";
+      materialLabel.htmlFor = picker.id;
+      const draw = () =>
+        renderFields(controls, opened.parameters.get(picker.value) ?? [], () =>
+          writePrompt(item, study),
+        );
       picker.onchange = draw;
-      wrap.append(picker, controls);
+      wrap.append(materialLabel, picker, controls);
       draw();
     }
+    el("parameter-message").textContent = el("properties").childElementCount
+      ? ""
+      : t(
+          "This study has no editable material parameters.",
+          "这个实验没有可调的材质参数。",
+        );
     content(item, study);
   } catch (err) {
     if (seq === ticket) {
       el("stage").dataset.failed = "true";
+      el("parameter-message").textContent = t(
+        "Parameters require the interactive preview.",
+        "预览加载成功后可调节参数。",
+      );
       el("state").textContent =
         t("Interactive preview could not load. ", "实时预览未能载入。") +
         String(err);
@@ -577,7 +687,11 @@ el("pause").onclick = () => {
   paused = !paused;
   view?.pause(paused);
   el("pause").setAttribute("aria-pressed", String(paused));
-  el("pause").textContent = paused ? t("Resume", "继续") : labels.pause;
+  buttonLabel(
+    "pause",
+    paused ? t("Resume", "继续") : labels.pause,
+    paused ? "play" : "pause",
+  );
 };
 el("reset").onclick = () => view?.reset();
 el("compare").onclick = () => {
@@ -586,10 +700,20 @@ el("compare").onclick = () => {
 };
 el("copy").onclick = async () => {
   if (await copyText(el("prompt").textContent ?? "")) {
-    el("copy").textContent = t("Copied", "已复制");
+    const done = t("Copied", "已复制");
+    buttonLabel("copy", done, "check");
+    el("copy-status").textContent = done;
   } else {
-    el<HTMLDetailsElement>("prompt-panel").open = true;
-    el("prompt").scrollIntoView();
+    activateTab("prompt", true);
+    const range = document.createRange();
+    range.selectNodeContents(el("prompt"));
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    el("copy-status").textContent = t(
+      "Select and copy the prompt.",
+      "请选中并复制提示词。",
+    );
   }
 };
 document.addEventListener("click", (e) => {
@@ -605,7 +729,11 @@ document.addEventListener("click", (e) => {
   const a = (e.target as Element).closest("a");
   if (!a || a.target) return;
   const u = new URL(a.href);
-  if (u.origin === location.origin && u.pathname === location.pathname) {
+  if (
+    !u.hash &&
+    u.origin === location.origin &&
+    u.pathname === location.pathname
+  ) {
     e.preventDefault();
     history.pushState({}, "", u);
     route();
@@ -641,6 +769,7 @@ async function init() {
     plays.map((p: { id: string; notes: string[] }) => [p.id, p]),
   );
   archive = i;
+  el<HTMLAnchorElement>("archive-source").href = archive.source;
   references = new Map(
     refs
       .filter((x: { reference?: string }) => x.reference)

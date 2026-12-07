@@ -1,0 +1,55 @@
+import type { Language } from "../language";
+import "./glass.css";
+
+type Section = "effects" | "terms" | "unity";
+
+const symbols = {
+  effects:
+    '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  unity:
+    '<path d="m12 2.8 8.4 4.7v9L12 21.2l-8.4-4.7v-9zM3.9 7.7l8.1 4.7 8.1-4.7M12 12.4v8.5"/>',
+  terms:
+    '<path d="M3 4.7c3.2-.8 6.1-.3 9 1.3 2.9-1.6 5.8-2.1 9-1.3v14c-3.2-.7-6.2-.1-9 1.4-2.8-1.5-5.8-2.1-9-1.4zM12 6v14"/>',
+  language:
+    '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.5 9h17M3.5 15h17"/>',
+  github:
+    '<path fill="currentColor" stroke="none" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.75-.24.75-.53v-2.07c-3.06.66-3.7-1.3-3.7-1.3-.5-1.28-1.22-1.62-1.22-1.62-1-.68.08-.67.08-.67 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.57 1.19 3.2.91.1-.71.38-1.2.69-1.48-2.45-.28-5.02-1.22-5.02-5.45 0-1.2.43-2.19 1.14-2.96-.11-.28-.5-1.4.11-2.92 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.11-1.44 3.04-1.14 3.04-1.14.61 1.53.23 2.65.12 2.92.7.77 1.14 1.76 1.14 2.96 0 4.24-2.58 5.16-5.04 5.44.4.35.75 1.02.75 2.05V22c0 .3.2.64.76.53A11.1 11.1 0 0 0 12 .9Z"/>',
+};
+
+function icon(name: keyof typeof symbols) {
+  return `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${symbols[name]}</svg>`;
+}
+
+export function siteHeader(
+  section: Section,
+  lang: Language,
+  languageID: "language" | "lang" = "language",
+) {
+  const zh = lang === "zh";
+  const base = import.meta.env.BASE_URL;
+  const query = `?lang=${lang}`;
+  const destinations: [Section, string, string][] = [
+    ["effects", base + query + "#catalog", zh ? "效果馆" : "Effects"],
+    ["unity", base + "unity/" + query, zh ? "Unity 实验" : "Unity studies"],
+    ["terms", base + "terms/" + query, zh ? "术语图鉴" : "Glossary"],
+  ];
+  const languageLabel = zh ? "Switch to English" : "切换到中文";
+  const repoLabel = zh ? "在 GitHub 查看项目" : "View project on GitHub";
+  const links = destinations
+    .map(
+      ([id, href, label]) =>
+        `<a href="${href}"${section === id ? ' aria-current="page"' : ""}>${icon(id)}<span>${label}</span></a>`,
+    )
+    .join("");
+  return `<header class="gd-header">
+    <a class="gd-skip" href="#main-content">${zh ? "跳到主要内容" : "Skip to content"}</a>
+    <div class="gd-bar">
+      <a class="gd-brand" href="${base + query}" aria-label="GameDev-AI"><img class="gd-mark" src="${base}brand.svg" width="32" height="32" alt=""><span>GameDev<span class="gd-brand-end">-AI</span></span></a>
+      <nav class="gd-links" aria-label="${zh ? "主导航" : "Main navigation"}">${links}</nav>
+      <div class="gd-actions">
+        <button class="gd-lang" id="${languageID}" type="button" title="${languageLabel}" aria-label="${languageLabel}">${icon("language")}<span>${zh ? "EN" : "中文"}</span></button>
+        <a class="gd-github" href="https://github.com/csdjk/GameDev-AI" title="${repoLabel}" aria-label="${repoLabel}">${icon("github")}</a>
+      </div>
+    </div>
+  </header>`;
+}
