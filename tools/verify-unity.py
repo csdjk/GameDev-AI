@@ -8,7 +8,7 @@ import asyncio
 import io
 import json
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urlencode, urljoin
 from urllib.request import urlopen
 
 import numpy as np
@@ -32,11 +32,16 @@ async def run(args):
     base=args.site.rstrip("/")+"/";args.out.mkdir(exist_ok=True,parents=True)
     frames=args.out/"frames";frames.mkdir(exist_ok=True)
     index=json.load(urlopen(base+"unity-index.json"))
-    scenes=[s for s in index["scenes"] if not args.ids or s["id"] in args.ids or s["name"] in args.ids]
+    hidden=set(json.load(urlopen(base+"gallery-curation.json"))["hidden"])
+    scenes=[s for s in index["scenes"] if "unity:"+s["id"] not in hidden
+            and (not args.ids or s["id"] in args.ids or s["name"] in args.ids)]
     plays={r["id"] for r in json.load(urlopen(base+"unity-play/index.json"))} if args.phase=="play" else set()
     previous=[]
     if args.resume and (args.out/"report.json").is_file():
-        previous=[r for r in json.loads((args.out/"report.json").read_text("utf8")) if r["drawn"] and not r["errors"]]
+        requested={s["id"] for s in scenes}
+        previous=[r for r in json.loads((args.out/"report.json").read_text("utf8"))
+                  if r["id"] in requested and r.get("phase")==args.phase and r.get("requestedView")==args.view
+                  and r["drawn"] and not r["errors"] and (frames/(r["id"]+".jpg")).is_file()]
         successful={r["id"] for r in previous}
         scenes=[s for s in scenes if s["id"] not in successful]
     queue=asyncio.Queue()
@@ -48,14 +53,16 @@ async def run(args):
         async def worker():
             while not queue.empty():
                 scene=queue.get_nowait();id=scene["id"];errors=[];page=await browser.new_page(viewport={"width":1040,"height":800},device_scale_factor=1)
-                row={"id":id,"path":scene["path"]}
+                row={"id":id,"path":scene["path"],"phase":args.phase,"requestedView":args.view}
                 def console(m):
                     if m.type=="error" and m.text not in errors:errors.append(m.text[:460])
                 page.on("console",console)
                 page.on("pageerror",lambda e:errors.append(str(e)[:460]))
                 try:
-                    await page.goto(base+"unity/?lang=en&t="+("0" if args.phase=="edit" else str(8/30))+"&case="+id,wait_until="domcontentloaded",timeout=60000)
-                    await page.wait_for_function("document.querySelector('#stage').dataset.ready || document.querySelector('#stage').dataset.failed",timeout=90000)
+                    query={"case":id,"collection":"unity","lang":"en","t":"0" if args.phase=="edit" else str(8/30)}
+                    if args.view=="source":query["ref"]=args.phase
+                    await page.goto(base+"effects/?"+urlencode(query),wait_until="domcontentloaded",timeout=60000)
+                    await page.wait_for_function("document.querySelector('#stage')?.dataset.ready || document.querySelector('#stage')?.dataset.failed",timeout=90000)
                     if await page.locator("#stage").get_attribute("data-failed"):
                         raise RuntimeError(await page.locator("#state").inner_text())
                     await page.evaluate("new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))")
@@ -66,9 +73,14 @@ async def run(args):
                     row["behaviors"]=await page.locator("#stage").get_attribute("data-behaviors")
                     if args.phase=="play":
                         ref=urljoin(base,"unity-play/frames/"+id+".jpg") if id in plays else None
+                    row["view"]=await page.locator("#stage > div[data-studio]").get_attribute("data-studio")
                     if ref and (args.phase=="play" or not await page.locator("#compare").is_hidden()):
+                        if args.view=="source" and row["view"]!="source":
+                            raise RuntimeError("Unity reference available but scene camera was not used")
                         response=await page.request.get(urljoin(base,ref))
-                        if response.ok:row.update(compare(shot,await response.body()))
+                        if not response.ok or not response.headers.get("content-type","").startswith("image/"):
+                            raise RuntimeError(f"Expected a Unity reference image at {ref}: HTTP {response.status}")
+                        row.update(compare(shot,await response.body()))
                     row["drawn"]=True
                 except Exception as exc:row.update(drawn=False,failure=str(exc)[:750])
                 finally:
@@ -83,5 +95,6 @@ async def run(args):
     return all(row["drawn"]and not row["errors"] for row in records)
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--view", choices=["source","studio"], default="source", help="Use Unity scene lighting and camera, or the gallery studio")
     parser.add_argument("--resume",action="store_true");parser.add_argument("--phase",choices=["edit","play"],default="edit");parser.add_argument("site");parser.add_argument("--out",type=Path,default=Path("Temp/unity-qa"));parser.add_argument("--jobs",type=int,default=2);parser.add_argument("--ids",nargs="+")
     raise SystemExit(0 if asyncio.run(run(parser.parse_args()))else 1)

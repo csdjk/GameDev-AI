@@ -237,6 +237,13 @@ export async function createUnityShaderMaterial(
     u[name] = { value: initialUniform(type, Number(n ?? 1)) };
     kinds.set(name, type);
   }
+  if (info.source.endsWith("/ShaderToy/fog.shader")) {
+    put(u, "hlslcc_mtx3x3m3", [
+      0.33338, -0.87887, 0.15162, 0,
+      0.56034, 0.32651, 0.69596, 0,
+      -0.71817, -0.15323, 0.61339, 0,
+    ].map(value => value * 1.93));
+  }
   // Render-state properties can be optimized out of the GLSL and still govern the pass.
   for (const item of bundle.defaults) {
     if (item.type === "Texture") continue;
@@ -266,7 +273,10 @@ export async function createUnityShaderMaterial(
       supplied ??
       fallback(
         name,
-        bundle.defaults.find((p) => p.name === name)?.texture ?? "",
+        bundle.defaults.find((p) => p.name === name)?.texture ??
+          // This undeclared global sampler uses Unity's gray default until Start
+          // binds the snow camera's render texture. It is absent from Properties.
+          (name === "_MaskTex" && info.source.endsWith("/SnowGround2/Shader/SnowGround.shader") ? "gray" : ""),
         type,
       );
     // The original Gamma project samples sRGB byte values directly. Keep the loader's
@@ -319,6 +329,25 @@ export async function createUnityShaderMaterial(
     uv2: [0, 0],
     uv3: [0, 0],
   } as typeof mat.defaultAttributeValues;
+  // Unity's Gamma shaders write display RGB. Only the studio's linear color
+  // attachments need decoding; depth/mask captures and direct output retain the
+  // original bytes. Wrap main so early returns and live shader variants agree.
+  u.unityDecodeDisplayRGB = { value: false };
+  mat.onBeforeCompile = (shader) => {
+    const fragment = shader.fragmentShader;
+    const output = fragment.match(/\bout\s+(?:(?:highp|mediump|lowp)\s+)?vec4\s+(SV_Target0)\s*;/i)?.[1];
+    if (!output) return;
+    shader.fragmentShader = fragment.replace(/void\s+main\s*\(\s*\)/, "void unitySurface()") + `
+      uniform bool unityDecodeDisplayRGB;
+      void main() {
+        unitySurface();
+        if (unityDecodeDisplayRGB) {
+          vec3 c = max(${output}.rgb, vec3(0.0));
+          ${output}.rgb = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)),
+                               greaterThan(c, vec3(0.04045)));
+        }
+      }`;
+  };
   applyUnityState(mat, program.state, u, d.queue ?? 2000);
   mat.userData.unityShader = {
     id,

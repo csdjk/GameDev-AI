@@ -74,6 +74,10 @@ export function attachUnityFrame(
     );
     renderer.getDrawingBufferSize(drawingSize);
     const rt = renderer.getRenderTarget();
+    if (u.unityDecodeDisplayRGB)
+      u.unityDecodeDisplayRGB.value =
+        rt?.texture.colorSpace === T.LinearSRGBColorSpace &&
+        scene.userData.unity?.colorSpace !== "Linear";
     const w = rt?.width ?? drawingSize.x,
       h = rt?.height ?? drawingSize.y;
     vector("_ScreenParams", w, h, 1 + 1 / w, 1 + 1 / h);
@@ -109,7 +113,7 @@ export function attachUnityFrame(
         u._LightColor0 ||
         u.hlslcc_mtx4x4unity_WorldToLight
       ) {
-        scene.traverseVisible((node) => {
+        const consider = (node: T.Object3D) => {
           if (!(
             node instanceof T.DirectionalLight ||
             node instanceof T.PointLight ||
@@ -124,7 +128,10 @@ export function attachUnityFrame(
             ? light instanceof T.PointLight
             : light instanceof T.DirectionalLight;
           if (!light || (preferred && !alreadyPreferred)) light = node;
-        });
+        };
+        const authored = scene.userData.unityPreviewLights as T.Light[] | undefined;
+        if (authored?.length) authored.forEach(consider);
+        else scene.traverseVisible(consider);
       }
     }
     if (light) {
@@ -169,9 +176,10 @@ export function attachUnityFrame(
     const strength = env?.ambientIntensity ?? 1;
     vector(
       "glstate_lightmodel_ambient",
-      r * strength,
-      g * strength,
-      b * strength,
+      // UnityCG defines UNITY_LIGHTMODEL_AMBIENT as twice this binding.
+      r * strength * 0.5,
+      g * strength * 0.5,
+      b * strength * 0.5,
       1,
     );
     vector("unity_SHAr", 0, 0, 0, r * strength);

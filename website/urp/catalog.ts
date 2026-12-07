@@ -48,7 +48,9 @@ const primary: Partial<Record<UrpKernel, [string, string]>> = {
   tree: ["Wind bend", "风力弯曲"],
   skin: ["Pose amplitude", "动作幅度"],
   vat: ["Motion amplitude", "运动幅度"],
-  dither: ["Coverage", "像素覆盖率"],
+  dither: ["Gradient exponent", "渐变指数"],
+  depth: ["Eye-depth frequency", "眼深条带频率"],
+  coords: ["Coordinate output blend", "坐标显示混合"],
   outline: ["Outline width", "描边宽度"],
   rim: ["Rim intensity", "边缘光强度"],
   hbao: ["Occlusion", "遮蔽强度"],
@@ -65,22 +67,31 @@ const primary: Partial<Record<UrpKernel, [string, string]>> = {
   blur: ["Filter radius", "滤波半径"],
   chromatic: ["Channel separation", "通道分离"],
 };
+function defaultStrength(kernel: UrpKernel, variant: number) {
+  if (kernel === "volume" && variant === 1) return .5;
+  if (kernel === "dither") return 2.2;
+  if (kernel === "depth") return .02;
+  if (kernel === "sdf" && variant === 0) return .5;
+  if (kernel === "outline") return variant === 1 ? .25 : .7;
+  return ["coords", "green", "rim", "glint"].includes(kernel) ? 1 : .7;
+}
 export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
   const kernel = row.kernel as UrpKernel;
   const recipe = recipes[kernel];
   const [en, zh] =
     kernel === "pbr" && row.variant === 1
       ? ["Roughness", "粗糙度"]
+      : kernel === "cloudshell" && row.variant < 2 ? ["Shell thickness", "云壳厚度"]
       : (primary[kernel] ?? ["Effect amount", "效果强度"]);
   const controls: Control[] = [
     {
       key: "strength",
       type: "range",
       label: { en, zh },
-      default: 0.7,
+      default: defaultStrength(kernel, row.variant),
       min: 0,
-      max: 1,
-      step: 0.01,
+      max: kernel === "dither" ? 5 : kernel === "depth" ? 0.1 : 1,
+      step: kernel === "depth" ? 0.001 : 0.01,
     },
   ];
   const isStaticVariant = (kernel === "volume" && row.variant > 0) || (kernel === "ripple" && row.variant === 1);

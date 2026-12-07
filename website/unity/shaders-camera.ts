@@ -87,6 +87,20 @@ export function screenSky(scene: T.Scene, material: T.ShaderMaterial, aspect?: n
   };
 }
 
+/** Render the source camera's depth geometry. The display floor and sky are presentation-only. */
+export function renderUnityDepth(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
+  const added = (scene.userData.studioBackdrop as T.Object3D[] | undefined)?.filter(o => o.visible) ?? [];
+  const replaced = (scene.userData.unityReplacedFloors as T.Object3D[] | undefined)?.filter(o => !o.visible) ?? [];
+  for (const object of added) object.visible = false;
+  for (const object of replaced) object.visible = true;
+  try {
+    renderer.render(scene, camera);
+  } finally {
+    for (const object of replaced) object.visible = false;
+    for (const object of added) object.visible = true;
+  }
+}
+
 /** Bind the source cameras' requested depth textures; cameras with mode None keep
  * their Unity default. Color capture, compute and other scene behavior run independently. */
 export function depthCapture(scene: T.Scene, materials: T.ShaderMaterial[]) {
@@ -137,7 +151,7 @@ export function depthCapture(scene: T.Scene, materials: T.ShaderMaterial[]) {
         scene.overrideMaterial = drawNormals ? normals : depth;
         renderer.setRenderTarget(target);
         renderer.clear();
-        renderer.render(scene, camera);
+        renderUnityDepth(renderer, scene, camera);
       } finally {
         scene.background = bg;
         scene.overrideMaterial = old;

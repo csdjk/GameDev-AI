@@ -4,37 +4,62 @@ import type { UrpEntry, UrpKernel } from "./catalog";
 import type { Controls } from "./surfaces";
 
 const bodies: Partial<Record<UrpKernel, string>> = {
-  green: "outC=mix(src,vec3(0.,src.g,0.),amount);",
+  green: `if (VARIANT == 0) outC = vec3(0., src.g * amount, 0.);
+  else outC = mix(src, vec3(0., src.g, 0.), amount);`,
   tint: "outC=mix(src,src*tint,amount);",
   gamma:
     "outC=mix(src,pow(max(src,vec3(.00001)),vec3(amount<.5?2.2:.45)),abs(amount-.5)*2.);",
   heavy: `vec3 c=src;for(int i=0;i<36;i++){c=.5+.5*cos(vec3(0.,2.1,4.2)+c.yzx*3.+float(i)*.12);}outC=mix(src,c,amount*.075);`,
   chromatic: `vec2 d=uv-.5;vec2 off=d*dot(d,d)*amount*.22;outC=vec3(texture2D(beauty,clamp(uv+off,.001,.999)).r,src.g,texture2D(beauty,clamp(uv-off,.001,.999)).b);`,
-  blur: `vec3 sum=vec3(0.);float weight=0.;
- if(VARIANT==0){
-   for(int i=-3;i<=3;i++){float w=exp(-.2*float(i*i));sum+=texture2D(beauty,uv+axis*pixel*float(i)*amount*3.).rgb*w;weight+=w;}
- }else{
-   float z=pointAt(uv).z;
-   for(int x=-3;x<=3;x++)for(int y=-3;y<=3;y++){
-     vec2 sampleUV=clamp(uv+vec2(float(x),float(y))*pixel*amount*3.,0.,1.);
-     vec3 col=texture2D(beauty,sampleUV).rgb;
-     float w=exp(-.2*float(x*x+y*y)-abs(z-pointAt(sampleUV).z)*11.-length(col-src)*8.);
-     sum+=col*w;weight+=w;
-   }
- }
- outC=sum/max(weight,.001);`,
-  depth: `if(depth<.99999){float z=-pointAt(uv).z;outC=vec3(fract(z*(.4+4.*amount)));}`,
+  blur: `vec3 sum = src * .4026;
+  float weights = .4026;
+  for (int i = -2; i <= 2; ++i) {
+    if (i == 0) continue;
+    float weight = abs(i) == 1 ? .2442 : .0545;
+    vec2 tapUV = clamp(uv + axis * pixel * float(i) * amount * 3., 0., 1.);
+    vec3 tap = texture2D(beauty, tapUV).rgb;
+    if (VARIANT == 1) {
+      float luminanceDelta = abs(dot(src - tap, vec3(.2126,.7152,.0722)));
+      weight *= smoothstep(.8, 1., 1.-luminanceDelta);
+    }
+    sum += tap * weight;
+    weights += weight;
+  }
+  outC = sum / weights;`,
+  depth: `if (depth < .99999) outC = vec3(fract(-pointAt(uv).z * amount * .1));`,
   coords: `if(depth<.99999){
    vec3 eye=pointAt(uv),pos=eye;
    if(VARIANT==0)pos=(invModel*invV*vec4(eye,1.)).xyz;
+   if(VARIANT==1)pos=vec3(eye.x,eye.y,-eye.z);
    if(VARIANT==2)pos=(invVP*vec4(uv*2.-1.,depth*2.-1.,1.)).xyz/(invVP*vec4(uv*2.-1.,depth*2.-1.,1.)).w;
    if(VARIANT==3){vec3 ray=mix(mix(corner[0],corner[1],uv.x),mix(corner[2],corner[3],uv.x),uv.y);pos=invV[3].xyz-ray*eye.z;}
    if(VARIANT==4){vec2 ndc=uv*2.-1.;vec3 ray=normalize(vec3(ndc.x/proj[0][0],ndc.y/proj[1][1],-1.));pos=invV[3].xyz+mat3(invV)*ray*eye.z/ray.z;}
    if(VARIANT==5){vec3 surface=(invV*vec4(eye,1.)).xyz;vec3 toEye=invV[3].xyz-surface;float clipW=(proj*vec4(eye,1.)).w;pos=invV[3].xyz+eye.z*toEye/max(.00001,clipW);}
-   outC=mix(src,.5+.45*sin(pos*(2.+amount*4.)),.85);
+   // Unity view depth points forward; the studio reflects world Z into Three.js space.
+   if (VARIANT != 1) pos.z = -pos.z;
+   outC = mix(src, max(pos, vec3(0.)), amount);
  }`,
   decal: `if(depth<.99999){vec3 w=(invV*vec4(pointAt(uv),1.)).xyz;vec3 pin=w-vec3(.03,.05,0.);if(all(lessThan(abs(pin),vec3(.67,.85,.65)))){vec2 a=pin.xz+vec2(.17,.06)*pin.y;float r=length(a);float ring=smoothstep(.025,.005,abs(r-.44));float stripe=step(.74,fract((a.x+a.y)*8.));float ink=max(ring,.8*stripe*(1.-smoothstep(.32,.40,r)));outC=mix(src,vec3(1.2,.34,.028),amount*ink);}}`,
-  rim: `if(depth<.99999){vec3 p=pointAt(uv),n=normalAt(uv);vec2 d=VARIANT==0?vec2(1.,.25):normalize(n.xy+vec2(.0001));float dz=max(0.,p.z-pointAt(uv+d*pixel*(1.6+5.*amount)).z);outC+=vec3(.5,.87,1.3)*smoothstep(.04,.25,dz)*amount;}`,
+  rim: `if (depth < .99999) {
+    vec3 eye = pointAt(uv);
+    vec3 wp = (invV * vec4(eye,1.)).xyz;
+    bool normalSubject = all(lessThanEqual(abs((invModel*vec4(wp,1.)).xyz), vec3(.501)));
+    bool mask = all(lessThanEqual(abs((invMaskModel*vec4(wp,1.)).xyz), vec3(.501)));
+    if (normalSubject || mask) {
+      // DepthRim uses projected normals; the second cube in the scene outputs its raw directional mask.
+      if (VARIANT == 0 && !mask) {
+        vec2 offset = normalAt(uv).xy * (.005 * amount);
+        float delta = eye.z - pointAt(clamp(uv+offset, 0., 1.)).z;
+        // The source uses dark gray albedo on the diffuse PBR body.
+        outC = src * .075 + vec3(step(.5, delta));
+      } else {
+        vec2 offset = vec2(.0371 * amount / (-eye.z + 3.), 0.);
+        float relativeDepth = (eye.z-pointAt(clamp(uv+offset,0.,1.)).z) / farPlane;
+        float shaped = (pow(max(relativeDepth, .000001), .015) - .82) * 12.5;
+        outC = vec3(smoothstep(.975,1.,shaped));
+      }
+    }
+  }`,
   hbao: `if(depth<.99999){vec3 p=pointAt(uv),n=normalAt(uv);float occ=0.;for(int i=0;i<8;i++){float angle=float(i)*.785398;vec2 dir=vec2(cos(angle),sin(angle));float horizon=0.;for(int j=1;j<=5;j++){vec3 v=pointAt(uv+pixel*dir*float(j)*(1.4+2.*amount))-p;float dist=length(v);horizon=max(horizon,max(0.,dot(n,v/max(.001,dist))-.07)*exp(-dist*2.));}occ+=horizon;}outC=src*(1.-min(.82,occ*.19*amount));}`,
   ssr: `if(depth<.99999){vec3 p=pointAt(uv),n=normalAt(uv);if(VARIANT==1){outC=mix(src,n*.5+.5,amount);}else{vec3 world=(invV*vec4(p,1.)).xyz;vec3 wn=mat3(invV)*n;if(wn.y>.75&&world.y<-.39){if(SHOW_RAW==1)outC=mix(src,vec3(.025),amount);vec3 ray=reflect(normalize(p),n);vec3 hit=p+n*.055;for(int i=0;i<64;i++){hit+=ray*.041;vec4 cp=proj*vec4(hit,1.);vec2 dst=cp.xy/cp.w*.5+.5;if(any(lessThan(dst,vec2(.001)))||any(greaterThan(dst,vec2(.999))))break;float dz=pointAt(dst).z-hit.z;if(dz>.02&&dz<.18){float fade=smoothstep(0.,.09,min(min(dst.x,1.-dst.x),min(dst.y,1.-dst.y)));vec3 reflection=texture2D(beauty,dst).rgb;float fres=.22+.78*pow(1.-abs(dot(n,normalize(-p))),3.);outC=mix(outC,reflection,amount*fade*(VARIANT==2?fres:.93));break;}}}}}`,
   sspr: `if(depth<.99999){vec3 w=(invV*vec4(pointAt(uv),1.)).xyz;if(w.y<mirrorY+.065){vec4 reflected=texture2D(aux,uv);if(VARIANT==1&&reflected.a<.1){for(int i=1;i<=3;i++){vec4 b=texture2D(aux,uv+vec2(0.,float(i))*pixel*1.7);if(b.a>reflected.a)reflected=b;}}outC=VARIANT==0?mix(src,reflected.rgb,amount):mix(src,reflected.rgb,clamp(reflected.a,0.,1.)*amount*.82);}}`,
@@ -51,6 +76,7 @@ export function installPost(
   u: Controls,
   subject: T.Object3D,
   register: (fn?: StudioPostEffect) => void,
+  maskSubject?: T.Object3D,
 ) {
   const targetOptions = {
     type: renderer.extensions.has("EXT_color_buffer_float")
@@ -62,7 +88,7 @@ export function installPost(
   const out = new T.WebGLRenderTarget(1, 1, targetOptions),
     history = item.kernel === "taa" ? out.clone() : null;
   const scratch =
-    item.kernel === "blur" && item.variant === 0 ? out.clone() : null;
+    item.kernel === "blur" ? out.clone() : null;
   const mirror =
     item.kernel === "sspr"
       ? new T.WebGLRenderTarget(1, 1, { ...targetOptions, depthBuffer: true })
@@ -82,9 +108,11 @@ export function installPost(
     proj: { value: camera.projectionMatrix },
     invV: { value: camera.matrixWorld },
     invModel: { value: new T.Matrix4() },
+    invMaskModel: { value: new T.Matrix4() },
     previousVP: { value: new T.Matrix4() },
     historyReady: { value: 0 },
     tint: { value: new T.Color(0.55, 0.8, 0.62) },
+    farPlane: { value: camera.far },
     mirrorY: { value: -0.69 },
     lightUV: { value: new T.Vector2() },
   };
@@ -102,7 +130,7 @@ export function installPost(
       depthWrite: false,
       vertexShader:
         "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
-      fragmentShader: `uniform sampler2D beauty,depthMap,aux;uniform float amount,clock,historyReady,mirrorY;uniform vec2 pixel,lightUV,axis;uniform vec3 corner[4];uniform vec3 tint;uniform mat4 invP,proj,invV,invModel,previousVP,invVP;varying vec2 vUv;
+      fragmentShader: `uniform sampler2D beauty,depthMap,aux;uniform float amount,clock,historyReady,mirrorY,farPlane;uniform vec2 pixel,lightUV,axis;uniform vec3 corner[4];uniform vec3 tint;uniform mat4 invP,proj,invV,invModel,invMaskModel,previousVP,invVP;varying vec2 vUv;
  vec3 pointAt(vec2 uv){vec4 v=invP*vec4(uv*2.-1.,texture2D(depthMap,uv).r*2.-1.,1.);return v.xyz/v.w;}
  vec3 normalAt(vec2 uv){vec3 p=pointAt(uv);vec3 r=pointAt(uv+vec2(pixel.x,0.))-p,l=p-pointAt(uv-vec2(pixel.x,0.));vec3 t=pointAt(uv+vec2(0.,pixel.y))-p,b=p-pointAt(uv-vec2(0.,pixel.y));return normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b)+vec3(.0000001));}
  void main(){vec2 uv=vUv;float depth=texture2D(depthMap,uv).x;vec3 src=texture2D(beauty,uv).rgb,outC=src;${bodies[item.kernel]}gl_FragColor=vec4(max(outC,0.),1.);}`,
@@ -163,6 +191,7 @@ export function installPost(
     attrs.beauty.value = color;
     attrs.depthMap.value = depth;
     attrs.invModel.value.copy(subject.matrixWorld).invert();
+    if (maskSubject) attrs.invMaskModel.value.copy(maskSubject.matrixWorld).invert();
     attrs.pixel.value.set(1 / w, 1 / h);
     attrs.invVP.value.multiplyMatrices(
       camera.matrixWorld,

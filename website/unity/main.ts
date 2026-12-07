@@ -388,9 +388,19 @@ async function detail(item: Item, seq: number) {
     ? "Three.js · " + study.name
     : t("Three.js · Standalone preview", "Three.js · 独立预览");
   el("state").textContent = t("Loading scene assets…", "正在载入场景资源…");
+  const query = new URL(location.href).searchParams;
+  const requestedPhase = query.get("ref");
+  const sourceView = !!study && references.has(study.id) && (requestedPhase === "edit" || requestedPhase === "play");
+  const phase = requestedPhase === "play" && study && playFrames.has(study.id) ? "play" : "edit";
+  if (sourceView && (!query.has("t") || requestedPhase !== phase)) {
+    const url = new URL(location.href);
+    url.searchParams.set("ref", phase);
+    url.searchParams.set("t", phase === "play" ? String(8 / 30) : "0");
+    history.replaceState(history.state, "", url);
+  }
   const refSelect = el<HTMLSelectElement>("ref-mode");
   const sync = el<HTMLButtonElement>("match-frame");
-  sync.textContent = t("Replay at reference time", "按参考时刻重播");
+  sync.textContent = t("Reset to reference frame", "重置为参考帧");
   sync.onclick = () => {
     const u = new URL(location.href);
     const play = refSelect.value === "play";
@@ -415,17 +425,12 @@ async function detail(item: Item, seq: number) {
         option(t("Scene opened", "打开场景"), "edit"),
         option(t("Play · frame 8", "运行第 8 帧"), "play"),
       );
-      refSelect.onchange = () => {
-        const play = refSelect.value === "play";
-        refImage.src = play
-          ? base + "unity-play/frames/" + runtime.id + ".jpg"
-          : assets + url;
-        el("ref-label").textContent = play
-          ? "Unity · Play"
-          : view?.reference?.mode === "framed"
-            ? t("Unity · Framed", "Unity · 自动取景")
-            : t("Unity · Authored camera", "Unity · 原相机");
-      };
+      refSelect.value = sourceView && phase === "play" ? "play" : "edit";
+      if (refSelect.value === "play") {
+        refImage.src = base + "unity-play/frames/" + runtime.id + ".jpg";
+        el("ref-label").textContent = t("Unity · Play, frame 8", "Unity · 运行第 8 帧");
+      }
+      refSelect.onchange = () => sync.click();
     }
   }
   const ref = study && references.get(study.id);
@@ -468,7 +473,7 @@ async function detail(item: Item, seq: number) {
     const mount = document.createElement("div");
     mount.style.cssText = "width:100%;height:100%";
     el("stage").append(mount);
-    const opened = await startView(mount, item, study, programs, assets);
+    const opened = await startView(mount, item, study, programs, assets, sourceView);
     if (seq !== ticket) {
       opened.dispose();
       return;
@@ -490,14 +495,12 @@ async function detail(item: Item, seq: number) {
           ? t("Unity · Authored camera, editor frame", "Unity · 原相机编辑器帧")
           : t("Unity · Bounds-framed camera", "Unity · 自动取景参考帧");
     }
-    const phase = new URL(location.href).searchParams.get("ref");
-    if (phase === "play" || phase === "edit") {
+    if (sourceView) {
       compare = true;
       syncCompare();
-      if (phase === "play" && !refSelect.hidden) {
-        refSelect.value = "play";
-        refSelect.dispatchEvent(new Event("change"));
-      }
+      el("live-label").textContent = t("Three.js · Unity scene", "Three.js · Unity 原场景");
+      if (phase === "play" && !refSelect.hidden)
+        el("ref-label").textContent = t("Unity · Play, frame 8", "Unity · 运行第 8 帧");
     }
     const hints = [
       ...view.notes,
@@ -643,9 +646,22 @@ el("pause").onclick = () => {
 };
 el("tab-prompt").addEventListener("click", () => currentPrompt?.());
 el("reset").onclick = () => view?.reset();
+let previousTime: { id: string | null; value: string | null } | undefined;
 el("compare").onclick = () => {
-  compare = !compare;
-  syncCompare();
+  const url = new URL(location.href);
+  if (compare) {
+    url.searchParams.delete("ref");
+    const saved = previousTime?.id === url.searchParams.get("case") ? previousTime?.value : null;
+    if (saved == null) url.searchParams.delete("t");
+    else url.searchParams.set("t", saved);
+    previousTime = undefined;
+  } else {
+    previousTime = { id: url.searchParams.get("case"), value: url.searchParams.get("t") };
+    url.searchParams.set("ref", "edit");
+    url.searchParams.set("t", "0");
+  }
+  history.replaceState(history.state, "", url);
+  route();
 };
 el("copy").onclick = async () => {
   currentPrompt?.();

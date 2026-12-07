@@ -16,6 +16,7 @@ import hashlib
 import io
 import json
 import os
+import time
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
 
@@ -216,6 +217,17 @@ async def frame(page, cdp, selector, layered, dt=0):
     return image
 
 
+def publish_capture(part, path):
+    # On Windows a concurrent thumbnail reader can briefly hold the previous frame open.
+    for delay in (0.05, 0.15, 0.4, 0.8):
+        try:
+            os.replace(part, path)
+            return
+        except PermissionError:
+            time.sleep(delay)
+    os.replace(part, path)
+
+
 def output_file(path, image):
     part = path.with_suffix(".partial.webp")
     image.save(part, format="WEBP", quality=86, method=4)
@@ -231,7 +243,7 @@ def output_file(path, image):
         )
     if error > 2.5:
         image.save(part, format="WEBP", lossless=True, method=4)
-    os.replace(part, path)
+    publish_capture(part, path)
 
 
 async def clip(page, cdp, selector, layered, first, path):
@@ -280,7 +292,7 @@ async def clip(page, cdp, selector, layered, first, path):
         encoder.stdin.close()
         if await encoder.wait():
             raise RuntimeError("FFmpeg failed")
-        os.replace(temp, path)
+        publish_capture(temp, path)
     finally:
         if encoder.returncode is None:
             encoder.kill()

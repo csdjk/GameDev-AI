@@ -23,26 +23,6 @@ export function transparency(item: UrpEntry, u: Controls) {
   return new T.Mesh(new T.BoxGeometry(2.4, 1.9, 2), mat);
 }
 
-export function flame(u: Controls) {
-  const group = new T.Group();
-  const geo = new T.PlaneGeometry(1.35, 1.8, 2, 16);
-  const mat = new T.ShaderMaterial({
-    uniforms: u,
-    transparent: true,
-    side: T.DoubleSide,
-    depthWrite: false,
-    blending: T.AdditiveBlending,
-    vertexShader: `uniform float clock,amount;varying vec2 tc;void main(){tc=uv;vec3 pp=position;pp.x+=sin(clock*2.8+uv.y*6.)*.075*uv.y*amount;gl_Position=projectionMatrix*modelViewMatrix*vec4(pp,1.);}`,
-    fragmentShader: `uniform float clock,amount;varying vec2 tc;${shaderLibrary}void main(){float y=tc.y;float x=tc.x*2.-1.;float warp=noise(vec2(x*3.,y*4.-clock*1.4))-.5;float falloff=(1.-y)*(.58+.35*amount);float mask=falloff-abs(x+warp*.62*y+.12*sin(y*8.-clock*2.));mask+=.22*noise(vec2(x*8.,y*12.-clock*2.));float a=smoothstep(.02,.19,mask)*smoothstep(0.,.09,y);if(a<.01)discard;float hot=clamp(mask*1.8+(1.-y)*.45,0.,1.);vec3 c=mix(vec3(1.3,.065,.008),vec3(1.9,1.03,.18),hot);gl_FragColor=vec4(c,a*.76);}`,
-  });
-  for (let i = 0; i < 4; i++) {
-    let o = new T.Mesh(geo, mat);
-    o.rotation.y = (i * Math.PI) / 4;
-    group.add(o);
-  }
-  return group;
-}
-
 function basis(d: T.Vector3) {
   const { x, y, z } = d;
   return [
@@ -133,21 +113,52 @@ export function calibration(u: Controls) {
   };
 }
 export function outlined(item: UrpEntry, u: Controls) {
-  const g = new T.TorusKnotGeometry(0.51, 0.2, 90, 14),
-    group = new T.Group();
-  const primary = new T.Mesh(
-    g,
-    new T.MeshStandardMaterial({ color: 0x9baeda, roughness: 0.65 }),
-  );
-  group.add(primary);
-  for (let i = 0; i < (item.variant === 1 ? 2 : 1); i++) {
-    const m = new T.ShaderMaterial({
-      uniforms: u,
-      side: T.BackSide,
-      vertexShader: `uniform float amount;void main(){vec3 p=position+normal*(.008+amount*${i === 0 ? ".095" : ".043"});gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-      fragmentShader: `void main(){gl_FragColor=vec4(${item.variant === 1 && i === 0 ? ".85,.35,.10" : "0.012,.02,.045"},1.);}`,
+  // SimpleOutline renders the URP Lit unit cube with the material's orange-red back-face pass.
+  // The stylized scene also contains a sphere carrying its black outline mask.
+  const simple = item.variant === 0;
+  const g = simple ? new T.BoxGeometry(1.18, 1.18, 1.18) : new T.SphereGeometry(.76, 52, 36);
+  const group = new T.Group();
+  const fill = new T.Mesh(g, new T.ShaderMaterial({
+    vertexShader: `varying vec3 norm;void main(){norm=transpose(inverse(mat3(modelMatrix)))*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec3 norm;void main(){float light=max(dot(normalize(norm),normalize(vec3(-.62,.78,-.1))),0.);
+      gl_FragColor=vec4(vec3(.006)+vec3(1.,.956,.839)*light,1.);}`,
+  }));
+  group.add(fill);
+  if (simple) {
+    const outer = new T.ShaderMaterial({
+      uniforms: u, side: T.BackSide, depthWrite: false,
+      vertexShader: `uniform float amount;
+        void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*(.0418*amount),1.);}`,
+      fragmentShader: "void main(){gl_FragColor=vec4(1.,.0248,0.,1.);}",
     });
-    group.add(new T.Mesh(g, m));
+    group.add(new T.Mesh(g, outer));
+  } else {
+    // The original material first stamps a narrower hull into stencil, then
+    // draws only pixels of the outer hull that the first pass did not cover.
+    for (const mask of [true, false]) {
+      const material = new T.ShaderMaterial({
+        uniforms: u,
+        side: T.BackSide,
+        colorWrite: !mask,
+        depthWrite: false,
+        depthTest: !mask,
+        stencilWrite: true,
+        stencilRef: 1,
+        stencilFunc: mask ? T.AlwaysStencilFunc : T.NotEqualStencilFunc,
+        stencilZPass: mask ? T.ReplaceStencilOp : T.KeepStencilOp,
+        vertexShader: `uniform float amount; varying vec2 tc; ${shaderLibrary}
+          void main(){
+            tc=uv;
+            float variation=noise(uv*12.)*2.-1.;
+            float width=max(0., amount*5.+variation${mask ? "-.29" : ""});
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*width*.0152,1.);
+          }`,
+        fragmentShader: "void main(){gl_FragColor=vec4(0.,0.,0.,1.);}",
+      });
+      const shell = new T.Mesh(g, material);
+      shell.renderOrder = mask ? 9 : 10;
+      group.add(shell);
+    }
   }
   return group;
 }

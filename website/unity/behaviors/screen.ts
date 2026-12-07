@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Edit } from "../material-inputs";
 import { CameraPasses, type PassUniforms } from "./renderer";
 import {
   numberValue,
@@ -11,7 +12,9 @@ import {
 const effects: Record<string, string> = {
   DepthTexture: "return vec3(-viewPosition(uv).z/cameraFar);",
   DepthScan: `float z=-viewPosition(uv).z/cameraFar; vec3 base=sampleInput(uv);
-    return (z>scanValue && z<scanValue+scanLineWidth) ? base*scanLightStrength*scanLineColor : base;`,
+    float threshold=min(.95,1.-scanValue);
+    if(threshold<.0005) threshold=1.;
+    return (z>threshold && z<threshold+scanLineWidth) ? base*scanLightStrength*scanLineColor : base;`,
   ReconstructPositionViewPortRay:
     "return (cameraWorld*vec4(viewPosition(uv),1.)).xyz*vec3(1.,1.,-1.);",
   ReconstructPositionViewPortRay2:
@@ -80,6 +83,45 @@ function params(source: SerializedBehavior): PassUniforms {
   return uniforms;
 }
 
+// Public controls on the original camera MonoBehaviours. Keep edits on the actual
+// uniforms read by the post pass, including when its clock is paused.
+function screenControls(effect: string, uniforms: PassUniforms): Edit[] {
+  const controls: Edit[] = [];
+  function slider(name: string, min: number, max: number, step: number) {
+    const uniform = uniforms[name];
+    if (!uniform || typeof uniform.value !== "number") return;
+    controls.push({
+      label: name, min, max, step, value: uniform.value,
+      read: () => uniform.value,
+      set(value) { uniform.value = this.value = value; },
+    });
+  }
+  function tint(name: string) {
+    const value = uniforms[name]?.value;
+    if (!(value instanceof THREE.Vector3)) return;
+    ["r","g","b"].forEach((channel, axis) => {
+      controls.push({
+        label: name + "." + channel, min: 0, max: 1, step: .001,
+        value: value.getComponent(axis), read: () => value.getComponent(axis),
+        set(next) { value.setComponent(axis, next); this.value = next; },
+      });
+    });
+  }
+  if (effect === "DepthScan") {
+    slider("scanValue", 0, 1, .0001);
+    slider("scanLineWidth", 0, .1, .0001);
+    slider("scanLightStrength", 0, 10, .01);
+    tint("scanLineColor");
+  } else if (effect === "BrightnessSaturationAndContrast") {
+    for (const name of ["brightness", "saturation", "contrast"]) slider(name, 0, 3, .01);
+  } else if (effect === "EdgeDetection") {
+    slider("edgesOnly", 0, 1, .001);
+    tint("edgeColor");
+    tint("backgroundColor");
+  }
+  return controls;
+}
+
 export function installScreen(
   ctx: UnityBehaviorContext,
   effect: string,
@@ -107,6 +149,8 @@ export function installScreen(
   }
   const base = {
     implemented: [data.script],
+    controls: screenControls(effect, properties),
+    timeDependent: ["GlitchArt", "MotionBlur", "WaterWaveEffect_L"].includes(effect),
     update: (time: number) => program.update(time),
     resize: () => program.resize(),
     dispose: () => {

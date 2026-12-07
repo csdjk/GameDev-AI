@@ -27,7 +27,6 @@ const concepts: Record<string, string[]> = {
   aniso: ["surface-normal", "view-direction"],
   ssr: ["view-direction", "view-space-normal"],
   ripple: ["surface-normal"],
-  dither: ["alpha-clip"],
   vat: ["gpu-instancing"],
   heavy: ["frame-time"],
   pbr: ["surface-normal", "view-direction"],

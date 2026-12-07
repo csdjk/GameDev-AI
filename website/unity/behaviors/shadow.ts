@@ -59,6 +59,8 @@ export function installShadow(
   );
   const k = numberValue(entry, "expConst", 0),
     creator = new T.ShaderMaterial({
+      // ShadowMapCreator.shader uses Cull Front. A single-sided floor only receives the shadow.
+      side: T.BackSide,
       uniforms: { coefficient: { value: k } },
       vertexShader:
         "void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
@@ -67,7 +69,7 @@ export function installShadow(
         (index === 5
           ? "gl_FragColor=vec4(z,z*z,0.,1.);"
           : (index === 4 ? "z=exp(z*coefficient);" : "") +
-            "vec4 p=fract(z*vec4(1.,255.,65025.,16581375.));p-=p.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=p;") +
+            "vec4 p=fract(z*vec4(1.,255.,65025.,16581375.));p-=p.yzww/255.;gl_FragColor=p;") +
         "}",
     });
   const originals = receivers.map((m) => m.material);
@@ -102,6 +104,10 @@ export function installShadow(
         return;
       }
       replacement = material;
+      material.userData.unity = d;
+      // The inspector edits the archived material while the ESM variant renders it.
+      if (sourceMat instanceof T.ShaderMaterial && sourceMat.uniforms._Color)
+        material.uniforms._Color = sourceMat.uniforms._Color;
       for (const [name, value] of Object.entries(params))
         if (material.uniforms[name]) material.uniforms[name].value = value;
       if (material.uniforms._gShadowMapTexture)

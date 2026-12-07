@@ -6,7 +6,7 @@ Assets/Scenes/BakeTexture/BakeTexture.unity	bake	0	UV-space texture bake	UV 空�
 Assets/Scenes/ChromaticDistortion/ChromaticDistortion.unity	chromatic	0	Radial chromatic distortion	径向色差扭曲
 Assets/Scenes/Cloth/Stockings/Stockings.unity	stocking	0	Sheer stockings	半透明丝袜
 Assets/Scenes/Cloud/MultiPassCloud/MultiPassCloud.unity	cloudshell	0	Layered cloud lighting	多层云体光照
-Assets/Scenes/Cloud/VolumeCloud/VolumeCloud.unity	volume	0	Ray-marched cloud density	光线步进体积云
+Assets/Scenes/Cloud/VolumeCloud/VolumeCloud.unity	volume	1	Baked cloud transmittance	云体透射率烘焙
 Assets/Scenes/ColorCalibrator/ColorCalibrator.unity	calibrator	0	Color calibration chart	标准色卡校准
 Assets/Scenes/ComputerShader/ComputerShader.unity	dispatch	0	Compute workgroup indices	计算线程组索引
 Assets/Scenes/Decal/Decal.unity	decal	0	Depth-projected decal	深度投影贴花
@@ -44,14 +44,14 @@ Assets/Scenes/RainRipple/Rain.unity	wet	0	Wet floor with drop ripples	积水地�
 Assets/Scenes/RenderDoc/RenderDoc.unity	flow	1	Flaming cloth dissolve	火焰布料溶解
 Assets/Scenes/Rim/DepthRim.unity	rim	0	Depth threshold rim	深度差边缘光
 Assets/Scenes/SDF/SDF-FaceShadow/SDF-FaceShadow.unity	face	0	SDF face shadow	距离场脸部阴影
-Assets/Scenes/SDF/SDF-Texture/SDF.unity	sdf	1	Generate mask distance field	生成遮罩距离场
+Assets/Scenes/SDF/SDF-Texture/SDF.unity	sdf	0	Signed-distance mask display	有符号距离场显示
 Assets/Scenes/Specular/AnisoFlowmap.unity	aniso	0	Flow-directed anisotropy	流向图各向异性
 Assets/Scenes/SSPR/SSPR.unity	sspr	1	Planar screen-space resolve	屏幕平面反射采样
 Assets/Scenes/SSR/SSR.unity	ssr	0	Screen-space ray trace	屏幕空间反射追踪
 Assets/Scenes/TAA/TAAScene.unity	taa	0	Temporal antialiasing	时间抗锯齿
 Assets/Scenes/Temp/Ripple/Ripple.unity	ripple	0	Single radial wave	单中心径向波
 Assets/Scenes/Test/Test.unity	bands	2	Toon diffuse response	卡通漫反射
-Assets/Scenes/Trick/Dither/Dither.unity	dither	0	Ordered coverage dither	有序抖动透明
+Assets/Scenes/Trick/Dither/Dither.unity	dither	0	Bayer gradient dithering	Bayer 灰阶抖动
 Assets/Scenes/VAT/vat.unity	vat	0	Rigid VAT 2 position and rotation	VAT 2 刚体位置与旋转
 Assets/Scenes/VolumeLight/VolumeLight.unity	shafts	0	Occluded radial light shafts	遮挡体积光束
 Assets/Scenes/A_Examples/ColorBlit/ColorBlit.shader	green	0	Green-channel blit	绿通道屏幕拷贝
@@ -145,7 +145,7 @@ Assets/Scenes/Temp/Ripple/TillingRipple.shader	ripple	2	Tiled expanding ripples	
 Assets/Scenes/Test/ASE_Test.shader	graph	0	Lit graph test surface	节点材质测试
 Assets/Scenes/Test/Test.shadergraph	graph	1	View-driven texture blend	视向纹理混合
 Assets/Scenes/Test/ToonShading.shader	bands	2	Toon diffuse response	卡通漫反射
-Assets/Scenes/Trick/Dither/DitherTest.shader	dither	0	Ordered coverage dither	有序抖动透明
+Assets/Scenes/Trick/Dither/DitherTest.shader	dither	0	Bayer gradient dithering	Bayer 灰阶抖动
 Assets/Scenes/Trick/ToneStep/ToneStep.shader	bands	0	Quantized lighting ramp	阶梯光照
 Assets/Scenes/VAT/Shaders/VAT2_RBD.shader	vat	0	Rigid VAT 2 position and rotation	VAT 2 刚体位置与旋转
 Assets/Scenes/VAT/Shaders/VAT2_Soft.shader	vat	1	Soft-body VAT 2	VAT 2 软体变形

@@ -1,4 +1,6 @@
 import type * as THREE from "three";
+import type { UnitySceneManifest } from "../../unity-assets/types";
+import type { Edit } from "../material-inputs";
 
 export interface UnityBehaviorContext {
   id: string;
@@ -6,7 +8,7 @@ export interface UnityBehaviorContext {
   scene: THREE.Scene;
   camera: THREE.Camera;
   renderer: THREE.WebGLRenderer;
-  manifest: unknown;
+  manifest?: UnitySceneManifest;
   textures?: Map<string, THREE.Texture>;
   materials?: Map<string, THREE.Material>;
   geometries?: Map<string, THREE.BufferGeometry>;
@@ -16,6 +18,8 @@ export interface UnityBehaviorContext {
 
 export interface UnityBehavior {
   implemented: string[];
+  controls?: Edit[];
+  timeDependent?: boolean;
   outputs?: string[];
   setOutput?(name: string | null): void;
   update?(time: number, dt: number): void;

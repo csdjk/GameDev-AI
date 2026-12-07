@@ -127,8 +127,8 @@
       "en": "Encode the three reconstructed coordinates in RGB."
     },
     "method": {
-      "zh": "用屏幕 UV 和深度重建视空间点。世界空间变体再乘相机世界矩阵，射线变体先计算视锥方向再按线性深度缩放。",
-      "en": "Reconstruct a view point from UV and depth. Transform it by the camera world matrix for world space, or scale the frustum direction by linear depth for the ray variant."
+      "zh": "从相机深度重建对应空间的 XYZ，并分别写入 RGB。",
+      "en": "Reconstruct XYZ from camera depth and output the three components directly as RGB."
     }
   },
   "diamond": {
@@ -409,8 +409,8 @@
   "face": {
     "category": "material",
     "summary": {
-      "zh": "转动光源时，脸部阴影沿设计轮廓平滑移动。",
-      "en": "Move the facial shadow boundary as the light rotates around the head."
+      "zh": "转动光源，观察原始距离图在平面上产生的黑白脸部阴影。",
+      "en": "Rotate the light over the authored distance map and inspect the grayscale face-shadow mask."
     },
     "method": {
       "zh": "将光向投到脸部左右与前向基，按侧向符号镜像距离图，用光照角与距离阈值比较。",
@@ -497,12 +497,12 @@
   "dither": {
     "category": "material",
     "summary": {
-      "zh": "用离散像素覆盖模拟透明过渡。",
-      "en": "Fade an opaque surface by changing pixel coverage."
+      "zh": "观察灰阶渐变上的 4×4 Bayer 抖动。",
+      "en": "Inspect a 4×4 Bayer dither on a grayscale ramp."
     },
     "method": {
-      "zh": "将屏幕像素坐标映射到 4×4 Bayer 阈值，透明度低于阈值时执行 discard。",
-      "en": "Map screen pixels to a 4×4 Bayer threshold and discard fragments whose coverage is below it."
+      "zh": "用平面横向 UV 的幂值生成灰阶。将屏幕像素坐标对 4 取模，从 1 至 16 的 Bayer 矩阵采样，再除以 16×255 加到灰度上。指数默认 2.2。",
+      "en": "Raise horizontal plane UV to an exponent of 2.2. Wrap integer screen pixels modulo four, sample the 1–16 Bayer matrix and add its value divided by 16×255 to the gray level."
     }
   },
   "vat": {

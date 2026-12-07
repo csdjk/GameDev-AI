@@ -46,6 +46,7 @@ function makeFloor(reflect: boolean, benchmark: boolean, ink: boolean) {
     : undefined;
   if (reflector) {
     const target = reflector.getRenderTarget();
+    target.texture.colorSpace = T.LinearSRGBColorSpace;
     target.texture.generateMipmaps = true;
     target.texture.minFilter = T.LinearMipmapLinearFilter;
     floor.onBeforeRender = (renderer, scene, camera, geo, mat, group) => {
@@ -325,6 +326,7 @@ export function createStudio(
   );
   const floor = surface.floor;
   const sky = makeSky();
+  scene.userData.studioBackdrop = [floor, sky];
   root.add(key, key.target, fill, rim, floor, sky);
   scene.add(root);
   const pipeline = createStudioPipeline(
@@ -450,6 +452,7 @@ export function createStudio(
     dispose() {
       pipeline.dispose();
       scene.remove(root);
+      delete scene.userData.studioBackdrop;
       for (const [mesh, s] of originalShadows) {
         mesh.castShadow = s.cast;
         mesh.receiveShadow = s.receive;

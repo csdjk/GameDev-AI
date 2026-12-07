@@ -6,7 +6,7 @@
 
 选择原场景后，可以拖动环绕、滚轮或双指缩放，并用「复位镜头」回到展台默认机位。「对照 Unity」并排显示 Unity 编辑器实拍。具备 Play 参考的场景可切换到加载后的第八帧，模拟以每秒 30 帧运行。对于模型绘制和预制体布置实验，可切换「观察」「绘制」或「布置」模式；选择「擦除」去掉笔迹或对象。材质滑杆会更新可复制提示词中的参数。参数名沿用原 ShaderLab。
 
-LearnUnityShader、LearnURP 和精选材质共用效果馆的摄影棚、透视镜头与半透明棋盘地板。独立材质用曲面展示，模拟和屏幕处理使用各自需要的演示对象。打开「对照 Unity」可另行查看可用的原始参考。复制提示词会带上当前参数、效果做法和画面验收条件。
+LearnUnityShader、LearnURP 和精选材质共用效果馆的摄影棚、透视镜头与半透明棋盘地板。独立材质用曲面展示，模拟和屏幕处理使用各自需要的演示对象。有原始参考的案例可以点击「对照 Unity」。左侧的 Three.js 使用导出的 Unity 相机投影、朝向和原场景灯光，右侧是 Unity 编辑器实拍。切换「打开场景」或「运行第 8 帧」可同步两边的时刻，点击「重置为参考帧」可在调参后重做对照。再次点击「对照 Unity」返回效果馆展台。复制提示词会带上当前参数、效果做法和画面验收条件。
 
 [同馆的 LearnURP 案例](https://csdjk.github.io/GameDev-AI/?collection=urp&lang=zh#catalog)包含 58 个场景、96 个 ShaderLab、5 个 Compute 与 4 个 Shader Graph。清单按 Unity GUID 关联到已固定版本的源文件，包含场景模板、调试视图和独立渲染通道。160 项来自作者的案例和程序，另外 3 项是随工程提供的 URP 示例和噪声插件示例。清单涵盖 Assets 下四种类型的全部文件，Packages 下的引擎实现作为依赖。浏览器以 WebGL2 实现渲染和数据处理，示例模型与纹理可由程序生成。
 
@@ -56,6 +56,8 @@ npm run preview -- --port 4895
 本机完整导出使用独立的封面缓存。用 `$env:UNITY_ASSET_PROFILE = 'capture-local'` 启动生产预览，再在另一个终端运行 `python tools/capture-effect-covers.py http://127.0.0.1:4895/GameDev-AI/ --local-assets Temp/unity-assets`。工具会为显示资源有差异的场景及关联程序另拍封面，保存在该导出的 `gallery-covers/`。对于单独修改过的本地水墨演示，使用 `--local-ink .` 从该工作副本正在运行的页面录制私有封面与悬停视频。拍摄后停止预览，在预览终端运行 `Remove-Item Env:UNITY_ASSET_PROFILE`，按日常方式启动项目即可自动选择配套资源。
 
 构建后可运行 `node tools/check-effect-briefs.mjs --archives` 检查双语提示词、参数同步和下载包。
+
+本次修复的验证范围、逐项结果和已知差异见[效果还原跑测](verification/gallery-fidelity.md)。
 
 以下为迁移到统一摄影棚前、使用原机位时的历史对照。旧版查看器在本机完整资源与公开资源上分别完成 162/162 个浏览器实绘。以 0–1 的 RGB 计算，162 组编辑器参考帧的 MAE 中位数为 0.0212，SSIM 中位数为 0.9204。另有 161 组 Play 第八帧参考，MAE 中位数为 0.0222，SSIM 中位数为 0.9164。各场景的具体值见下表。ShaderToy 体积雾偏暗，部分阴影、反射和运行期随机布局仍有差异。
 

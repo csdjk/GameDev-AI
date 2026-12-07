@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { UnityBehaviorContext } from "./types";
+import { renderUnityDepth } from "../shaders-camera";
 
 export type PassUniforms = Record<string, THREE.IUniform>;
 export const sharedFragment = `
@@ -185,7 +186,8 @@ export class CameraPasses {
     if (!this.displayCopy || this.original.depthTexture) {
       renderer.setRenderTarget(this.original);
       renderer.clear();
-      renderer.render(scene, camera);
+      if (this.original.depthTexture) renderUnityDepth(renderer, scene, camera);
+      else renderer.render(scene, camera);
     }
     if (this.displayCopy) {
       // The source project runs its image effects on gamma-encoded camera pixels.

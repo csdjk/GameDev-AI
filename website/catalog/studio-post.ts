@@ -144,6 +144,7 @@ export function createStudioPipeline(
   const bright = new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
   const blurred = new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
   beauty.texture.name = "Studio scene color";
+  beauty.texture.colorSpace = T.LinearSRGBColorSpace;
   depthTexture.name = "Studio scene depth";
   const texel = { value: new T.Vector2(1, 1) };
   const bloomTexel = { value: new T.Vector2(1, 1) };

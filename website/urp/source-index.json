@@ -94,10 +94,10 @@
       "sourcePath": "Assets/Scenes/Cloud/VolumeCloud/VolumeCloud.unity",
       "kind": "scene",
       "kernel": "volume",
-      "variant": 0,
+      "variant": 1,
       "title": {
-        "en": "Ray-marched cloud density",
-        "zh": "光线步进体积云"
+        "en": "Baked cloud transmittance",
+        "zh": "云体透射率烘焙"
       }
     },
     {
@@ -512,10 +512,10 @@
       "sourcePath": "Assets/Scenes/SDF/SDF-Texture/SDF.unity",
       "kind": "scene",
       "kernel": "sdf",
-      "variant": 1,
+      "variant": 0,
       "title": {
-        "en": "Generate mask distance field",
-        "zh": "生成遮罩距离场"
+        "en": "Signed-distance mask display",
+        "zh": "有符号距离场显示"
       }
     },
     {
@@ -591,8 +591,8 @@
       "kernel": "dither",
       "variant": 0,
       "title": {
-        "en": "Ordered coverage dither",
-        "zh": "有序抖动透明"
+        "en": "Bayer gradient dithering",
+        "zh": "Bayer 灰阶抖动"
       }
     },
     {
@@ -1625,8 +1625,8 @@
       "kernel": "dither",
       "variant": 0,
       "title": {
-        "en": "Ordered coverage dither",
-        "zh": "有序抖动透明"
+        "en": "Bayer gradient dithering",
+        "zh": "Bayer 灰阶抖动"
       }
     },
     {

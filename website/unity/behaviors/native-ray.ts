@@ -152,6 +152,12 @@ export function installNativeRay(
       u.hlslcc_mtx4x4_MyCameraToWorld.value = world
         .copy(mirror)
         .multiply(ctx.camera.matrixWorld).elements;
+    if (!meshRay && u.hlslcc_mtx4x4unity_CameraToWorld) {
+      // MyRayTracing flips cameraRay.z itself before using Unity's +Z-forward
+      // camera transform. Convert both world and local axes for that matrix.
+      u.hlslcc_mtx4x4unity_CameraToWorld.value = world
+        .copy(mirror).multiply(ctx.camera.matrixWorld).multiply(mirror).elements;
+    }
     if (u.hlslcc_mtx4x4_CameraInverseProjection)
       u.hlslcc_mtx4x4_CameraInverseProjection.value =
         ctx.camera.projectionMatrixInverse.elements;

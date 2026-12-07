@@ -6,6 +6,7 @@ import { bindDrawnInputs, type Edit, type MaterialInputs } from "./material-inpu
 export type { Edit } from "./material-inputs";
 import { shaderToyDisplay, shaderToyProgram } from "./shader-toy";
 import { imageProgram, addImageSubjects } from "./program-image";
+import { referenceCamera } from "./reference-camera";
 import { prepareSubjects, studyFrame } from "./study-stage";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { loadUnityScene } from "../unity-assets/loader";
@@ -22,6 +23,8 @@ import { installGeometryLesson } from "./geometry-lessons";
 import { installScreen } from "./behaviors/screen";
 import { installEditor } from "./editors";
 import { installUnityBehavior } from "./behaviors";
+import editModeScriptPaths from "./behaviors/edit-mode-scripts.json";
+const editModeScripts = new Set(editModeScriptPaths);
 import type { Item, Program, Study } from "./index-types";
 
 export interface View {
@@ -48,7 +51,9 @@ export async function startView(
   study: Study | undefined,
   programs: Map<string, Program>,
   baseUrl: string,
+  sourceView = false,
 ): Promise<View> {
+  const editMode = sourceView && new URL(location.href).searchParams.get("ref") === "edit";
   const renderer = new T.WebGLRenderer({
     antialias: true,
     alpha: false,
@@ -81,12 +86,13 @@ export async function startView(
   try {
     let scene: T.Scene, manifest: UnitySceneManifest | undefined;
     const byPath = new Map([...programs.values()].map((p) => [p.path, p]));
-    const toyProgram = shaderToyProgram(item, programs);
+    const toyProgram = sourceView ? undefined : shaderToyProgram(item, programs);
     // Even in standalone mode the solar disk needs its two authored texture inputs.
     const assetScene = study?.id ?? toyProgram?.scenes[0];
     if (assetScene) {
       data = await loadUnityScene(assetScene, {
         baseUrl,
+        editModeScripts: editMode ? editModeScripts : undefined,
         materialFactory: async (d, textures) => {
           const material = await createUnityShaderMaterial(d, textures);
           if (!material && d.shaderPath.startsWith("Assets/"))
@@ -109,7 +115,7 @@ export async function startView(
     } else scene = new T.Scene();
 
     const explicit = new URL(location.href).searchParams.get("scene");
-    const isolated = !!toyProgram || (item.kind === "shader" && (!data || (!explicit && !needsScene(item))));
+    const isolated = !!toyProgram || (!sourceView && item.kind === "shader" && (!data || (!explicit && !needsScene(item, data))));
     const contextData = isolated ? undefined : data;
     const sample = !toyProgram && isolated && item.kind === "shader"
       ? isUvProgram(item.name) ? await uvProgramSubject(renderer,item) : await programSubject(item,data)
@@ -128,9 +134,9 @@ export async function startView(
       standalone = {name:item.name, program:item as Program, material:sample.material};
       localDisposals.push(() => sample.dispose());
       if (sample.generatedMaps) notes.push("Procedural studio textures supply missing inputs for this program.");
-    } else if (data) localDisposals.push(prepareSubjects(data, item, notes));
-    else if (item.kind === "shader") notes.push(lookupUnityShader(item.path)?.passes.find((p) => p.reason)?.reason ?? "No standalone WebGL material");
-    if (item.kind === "scene" && item.name === "DrawCall" && !manifest?.nodes.length) {
+    } else if (data && !sourceView) localDisposals.push(prepareSubjects(data, item, notes));
+    else if (!data && item.kind === "shader") notes.push(lookupUnityShader(item.path)?.passes.find((p) => p.reason)?.reason ?? "No standalone WebGL material");
+    if (!sourceView && item.kind === "scene" && item.name === "DrawCall" && !manifest?.nodes.length) {
       // The upstream study is an empty scene. Show the actual batching operation on equivalent geometry.
       const geometry = new T.IcosahedronGeometry(.13, 1);
       const material = new T.MeshStandardMaterial({ color:0x78bdb5, roughness:.41, metalness:.24 });
@@ -153,11 +159,16 @@ export async function startView(
     const passes = await installUnityPasses(scene, sample?.maps ?? contextData?.textures ?? new Map());
     localDisposals.push(() => passes.dispose());
     const aspect = host.clientWidth && host.clientHeight ? host.clientWidth / host.clientHeight : 16 / 9;
-    const first = studyFrame(scene, item, contextData?.camera, aspect);
-    const camera = first.camera;
+    // Fit the submerged shore and log together with the surface. Framing only the flat
+    // water mesh would place the studio display floor in front of the original basin.
+    const frameItem = item.name === "CartoonWater" && study ? study : item;
+    const first = studyFrame(scene, frameItem, contextData?.camera, aspect);
+    const reference = sourceView && contextData ? referenceCamera(contextData.camera, first.bounds) : undefined;
+    const camera = reference?.camera ?? first.camera;
+    const initialRotation = camera.quaternion.clone();
     const orbit = new OrbitControls(camera, renderer.domElement);
     controls = orbit;
-    orbit.target.copy(first.target);
+    orbit.target.copy(reference?.target ?? first.target);
     orbit.update();
     host.append(renderer.domElement);
     const ctx = {
@@ -173,7 +184,7 @@ export async function startView(
       nodes: contextData?.nodes,
       geometries: contextData?.geometries,
     };
-    const editor = contextData && installEditor(contextData, renderer, camera, orbit, host);
+    const editor = !editMode && contextData && installEditor(contextData, renderer, camera, orbit, host);
     if (editor) localDisposals.push(() => editor.dispose());
     const effects = contextData && installCameraEffects(contextData, renderer, camera);
     if (effects) localDisposals.push(() => effects.dispose());
@@ -194,32 +205,56 @@ export async function startView(
               cover.properties.map((p) => [p.name, p.value]),
             ),
           })
-        : null) ?? installUnityBehavior(ctx);
+        : null) ?? installUnityBehavior(ctx, editMode);
     const geometryLesson = contextData && installGeometryLesson(contextData, host, camera);
     if (geometryLesson) localDisposals.push(() => geometryLesson.dispose());
-    if (behavior) localDisposals.unshift(() => behavior.dispose());
+    if (behavior) {
+      localDisposals.unshift(() => behavior.dispose());
+      if (behavior.controls?.length) {
+        const label = document.documentElement.lang.startsWith("zh") ? "相机效果" : "Camera effect";
+        parameters.set(label, behavior.controls);
+      }
+    }
     // Some simulations create their geometry at start-up. Fit only after those systems are mounted.
     behavior?.update?.(0, 0);
-    const framing = studyFrame(scene, item, contextData?.camera, aspect);
-    camera.copy(framing.camera);
-    if (sample && /^FastVolumeLight(?:-(ObjectSpace|WorldSpace))?$/.test(item.name)) {
-      camera.userData.unity = {camera:{depthTextureMode:"Depth"}};
+    const framing = studyFrame(scene, frameItem, contextData?.camera, aspect);
+    if (!reference) first.camera.copy(framing.camera);
+    const waterDepth = item.name === "CartoonWater" || item.name === "StylizedWater";
+    if (waterDepth || (sample && /^FastVolumeLight(?:-(ObjectSpace|WorldSpace))?$/.test(item.name))) {
+      // Neither water shader can compute thickness from the neutral texture. Unity's
+      // forward renderer also supplies scene depth through its shadow/depth prepass.
+      const node = camera.userData.unity;
+      camera.userData.unity = { ...node, camera: { ...node?.camera, depthTextureMode: "Depth" } };
     }
-    if (sample && "mountBrush" in sample && sample.mountBrush) localDisposals.push(sample.mountBrush(renderer,camera));
-    configureStudioOrbit(orbit, Math.max(.003, framing.distance * .08), framing.distance * 12);
-    orbit.target.copy(framing.target);
+    if (sample && "mountBrush" in sample && sample.mountBrush) localDisposals.push(sample.mountBrush(renderer,first.camera));
+    const orbitDistance = reference ? camera.position.distanceTo(reference.target) : framing.distance;
+    configureStudioOrbit(orbit, Math.max(.003, orbitDistance * .08), orbitDistance * 12);
+    const openingAngle = new T.Spherical().setFromVector3(camera.position.clone().sub(framing.target)).phi;
+    orbit.minPolarAngle = Math.min(orbit.minPolarAngle, openingAngle);
+    orbit.maxPolarAngle = Math.max(orbit.maxPolarAngle, openingAngle);
+    orbit.target.copy(reference?.target ?? framing.target);
+    if (reference) {
+      orbit.minPolarAngle = 0;
+      orbit.maxPolarAngle = Math.PI;
+    }
     orbit.update();
+    if (reference) {
+      camera.quaternion.copy(initialRotation);
+      camera.updateMatrixWorld();
+    }
     orbit.saveState();
-    const studio = createStudio(renderer, scene, camera, study?.name ?? item.name);
-    studio.attachSubject(framing.objects, framing.bounds);
-    localDisposals.unshift(() => studio.dispose());
-    if (sample?.image && item.kind === "shader") {
-      const pass = await imageProgram(renderer, camera, scene, item, sample.material, sample.maps);
+    const studio = reference ? undefined : createStudio(renderer, scene, first.camera, study?.name ?? item.name);
+    if (studio) {
+      studio.attachSubject(framing.objects, framing.bounds);
+      localDisposals.unshift(() => studio.dispose());
+    }
+    if (studio && sample?.image && item.kind === "shader") {
+      const pass = await imageProgram(renderer, first.camera, scene, item, sample.material, sample.maps);
       studio.setPostEffect(pass.render);
       localDisposals.push(() => pass.dispose());
     }
     host.dataset.program = item.kind === "shader" ? ((sample || toy) ? item.id : "context") : item.id;
-    host.dataset.studio = "gallery";
+    host.dataset.studio = reference ? "source" : "gallery";
     host.dataset.subjects = String(framing.objects.length);
     let redraw = true;
     const requestDraw = () => {
@@ -255,7 +290,12 @@ export async function startView(
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
       }
-      studio.resize(width, height);
+      if (camera instanceof T.OrthographicCamera) {
+        camera.right = (camera.top - camera.bottom) * width / (2 * height);
+        camera.left = -camera.right;
+        camera.updateProjectionMatrix();
+      }
+      studio?.resize(width, height);
       behavior?.resize?.(width, height);
       overlay?.resize(width, height);
       effects?.resize(width, height);
@@ -334,7 +374,8 @@ export async function startView(
       toy?.update(camera, renderer, time);
       if (effects?.render) effects.render();
       else if (behavior?.render) behavior.render();
-      else studio.render();
+      else if (studio) studio.render();
+      else renderer.render(scene, camera);
       overlay?.render(time);
       for (const fields of parameters.values()) {
         for (const field of fields) {
@@ -352,10 +393,12 @@ export async function startView(
     } finally {
       renderer.renderBufferDirect = draw;
     }
+    if (waterDepth)
+      boundMaterials.sort((a, b) => Number(b.program?.name === item.name) - Number(a.program?.name === item.name));
     const { activeMaterials, shaderTime } = bindDrawnInputs(
       renderer, active, byPath, boundMaterials, standalone, parameters,
     );
-    if (!cover && /diss?olv|disolv|burn/i.test(item.name)) {
+    if (!sourceView && !cover && /diss?olv|disolv|burn/i.test(item.name)) {
       for (const fields of parameters.values()) {
         driver = fields.find((field) => /^_(Threshold|BurnAmount|DissolveThreshold|DissolveAmount)(?: · |$)/i.test(field.label));
         if (!driver) continue;
@@ -365,11 +408,11 @@ export async function startView(
         break;
       }
     }
-    const sourceMotion = contextData && (contextData.animatedControllers > 0 ||
+    const sourceMotion = !editMode && contextData && (contextData.animatedControllers > 0 ||
       contextData.manifest.nodes.some((node) => node.active && node.particles?.stream && node.particles.settings.playOnAwake));
-    const timeBased = !!(driver || motion || sourceMotion || shaderTime || behavior?.update);
+    const timeBased = !!(driver || motion || sourceMotion || shaderTime || (behavior?.timeDependent ?? behavior?.update));
     const size = framing.bounds.getSize(new T.Vector3());
-    turntable = !timeBased && !editor && !sample?.image && !toy &&
+    turntable = !sourceView && !timeBased && !editor && !sample?.image && !toy &&
       !effects?.implemented.length && !geometryLesson && !overlay && framing.objects.length > 0 &&
       Math.min(size.x, size.y, size.z) > .06 * Math.max(size.x, size.y, size.z) &&
       /^(OtherShader|PBR|Character|Anisotropy|FilmInterference|Lighting|Matcap|LearnShader|Reflections|Shader|SubsurfaceScattering|ToonShading|ParallaxMapping|OutLine)$/i.test(item.group);
@@ -394,6 +437,7 @@ export async function startView(
         orbit.reset();
         started = false;
         orbit.update();
+        if (reference) camera.quaternion.copy(initialRotation);
         camera.updateMatrixWorld();
       },
       pause(v) {

@@ -46,6 +46,14 @@ export function attachGrab(mat: T.ShaderMaterial, name: string) {
     let capture = pool.get(key);
     if (!capture) {
       const tex = new T.FramebufferTexture(w, h);
+      // WebGL2 disallows copying a floating-point HDR framebuffer into an RGBA8 texture.
+      // The pool key already separates the screen, reflection and studio beauty targets.
+      if (rt) {
+        tex.type = rt.texture.type;
+        tex.format = rt.texture.format;
+        tex.internalFormat = rt.texture.internalFormat;
+        tex.colorSpace = rt.texture.colorSpace;
+      }
       tex.magFilter = T.LinearFilter;
       tex.minFilter = T.LinearFilter;
       tex.generateMipmaps = false;

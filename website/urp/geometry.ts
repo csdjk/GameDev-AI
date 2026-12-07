@@ -1,4 +1,5 @@
 import * as T from "three";
+import grassTuft from "./assets/grass-tuft.json";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import type { UrpEntry } from "./catalog";
 import { shaderLibrary, type Controls } from "./surfaces";
@@ -191,46 +192,83 @@ function rng(seed: number) {
     return x / 4294967296;
   };
 }
+function grass(u: Controls) {
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(grassTuft.position, 3));
+  g.setAttribute("paint", new T.Uint8BufferAttribute(grassTuft.mask, 3, true));
+  g.setIndex(grassTuft.index);
+  g.computeVertexNormals();
+  const m = new T.ShaderMaterial({
+    uniforms: u,
+    side: T.DoubleSide,
+    vertexShader: `uniform float amount,clock; attribute vec3 paint;
+      varying vec3 bladeNormal, albedo;
+      ${shaderLibrary}
+      void main() {
+        vec3 world=(instanceMatrix*vec4(position,1.)).xyz;
+        float wave=sin(1.48*(clock+length(position.xz)));
+        float gust=noise(world.xz*3.-vec2(clock*.42,0.));
+        float bend=(mix(wave*.5+.5,wave,.144)*.063+gust*.262)*paint.r*amount;
+        world.x += bend;
+        world.y -= paint.r*pow(abs(bend),1.5);
+        vec2 fromPlayer=world.xz-vec2(.19,-.02);
+        float push=(1.-smoothstep(.15,.26,length(fromPlayer)))*paint.r;
+        world.xz += normalize(fromPlayer+vec2(.0001))*.105*push;
+        bladeNormal=normalize(mat3(instanceMatrix)*normal);
+        vec3 shade=mix(vec3(.048,.255,0.),vec3(.182,.594,.025),paint.b);
+        albedo=mix(shade,vec3(.755,.906,0.),gust*paint.r*.60);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);
+      }`,
+    fragmentShader: `varying vec3 bladeNormal,albedo;void main(){
+      float ndl=max(0.,dot(normalize(bladeNormal),normalize(vec3(-.55,.79,.34))));
+      vec3 diffuse=mix(vec3(.547,.718,0.),vec3(.114,.745,0.),ndl);
+      gl_FragColor=vec4(albedo*(vec3(.28)+diffuse),1.);
+    }`,
+  });
+  const count = 164, random = rng(1707);
+  const tufts = new T.InstancedMesh(g,m,count);
+  const seed = new T.Object3D();
+  for (let i=0;i<count;i++) {
+    const angle = random()*2*Math.PI, radius=Math.sqrt(random());
+    seed.position.set(Math.cos(angle)*radius*1.20,-.54,Math.sin(angle)*radius*.88);
+    seed.rotation.y=random()*2*Math.PI;
+    seed.scale.set(.136,.30,.136);
+    seed.updateMatrix();
+    tufts.setMatrixAt(i,seed.matrix);
+  }
+  tufts.computeBoundingSphere();
+  return tufts;
+}
+
 export function foliage(item: UrpEntry, u: Controls) {
-  const tree = item.kernel === "tree",
-    group = new T.Group(),
-    count = tree ? 30 : 820,
-    random = rng(1707);
-  const geo = tree
-    ? new T.IcosahedronGeometry(0.21, 1)
-    : new T.PlaneGeometry(0.055, 0.45, 1, 4);
-  if (!tree) geo.translate(0, 0.225, 0);
+  if (item.kernel === "grass") return grass(u);
+  const group = new T.Group(), count = 30, random = rng(1707);
+  const geo = new T.IcosahedronGeometry(.21,1);
   const mat = material(
     u,
-    `vec4 world=instanceMatrix*vec4(p,1.);float phase=clock*(${item.variant === 1 ? "1.2" : "1.8"})+world.x*2.1+world.z;float bend=${tree ? "max(0.,p.y+.22)*1.6" : "max(p.y,0.)*max(p.y,0.)*1.7"};world.x+=amount*bend*(sin(phase)+.4*sin(phase*2.2));p=world.xyz;gl_Position=projectionMatrix*modelViewMatrix*world;`,
+    `vec4 world=instanceMatrix*vec4(p,1.);float phase=clock*(${item.variant === 1 ? "1.2" : "1.8"})+world.x*2.1+world.z;float bend=max(0.,p.y+.22)*1.6;world.x+=amount*bend*(sin(phase)+.4*sin(phase*2.2));p=world.xyz;gl_Position=projectionMatrix*modelViewMatrix*world;`,
     `float g=.5+.5*sin(p.x*4.3+p.z*.7);vec3 c=mix(vec3(.045,.16,.035),vec3(.38,.62,.14),g*.45+.45*tc.y);gl_FragColor=vec4(c*(.66+.34*abs(n.y)),1.);`,
   );
   const blades = new T.InstancedMesh(geo, mat, count),
-    wood = tree
-      ? new T.InstancedMesh(
-          new T.CylinderGeometry(0.035, 0.048, 0.48, 6),
-          new T.MeshStandardMaterial({ color: 0x77523a }),
-          count,
-        )
-      : null;
+    wood = new T.InstancedMesh(
+      new T.CylinderGeometry(.035,.048,.48,6),
+      new T.MeshStandardMaterial({color:0x77523a}),count);
   const obj = new T.Object3D();
   for (let i = 0; i < count; i++) {
     const x = (random() - 0.5) * 2.35,
       z = (random() - 0.5) * 1.9,
       h = 0.72 + random() * 0.65;
-    obj.position.set(x, tree ? -0.53 + 0.54 * h : -0.53, z);
+    obj.position.set(x, -0.53 + 0.54 * h, z);
     obj.rotation.set(0, random() * 6.28, 0);
-    obj.scale.set(tree ? h : 1, h, tree ? h : 1);
+    obj.scale.set(h, h, h);
     obj.updateMatrix();
     blades.setMatrixAt(i, obj.matrix);
-    if (wood) {
-      obj.position.y = -0.53 + 0.24 * h;
-      obj.updateMatrix();
-      wood.setMatrixAt(i, obj.matrix);
-    }
+    obj.position.y = -0.53 + 0.24 * h;
+    obj.updateMatrix();
+    wood.setMatrixAt(i, obj.matrix);
   }
   group.add(blades);
-  if (wood) group.add(wood);
+  group.add(wood);
   return group;
 }
 export function fur(item: UrpEntry, u: Controls) {

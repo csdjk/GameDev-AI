@@ -95,6 +95,16 @@ export function bindTabs() {
   });
 }
 const propertyNames: Record<string, [string, string]> = {
+  brightness: ["Brightness", "亮度"],
+  saturation: ["Saturation", "饱和度"],
+  contrast: ["Contrast", "对比度"],
+  edgesOnly: ["Edges only", "仅显示边缘"],
+  edgeColor: ["Edge color", "边缘颜色"],
+  backgroundColor: ["Background color", "背景颜色"],
+  scanValue: ["Scan position", "扫描位置"],
+  scanLineWidth: ["Scan band width", "扫描带宽度"],
+  scanLightStrength: ["Scan intensity", "扫描强度"],
+  scanLineColor: ["Scan color", "扫描颜色"],
   _Diffuse: ["Diffuse", "漫反射"],
   _Color: ["Color", "颜色"],
   _MainColor: ["Main color", "主色"],
@@ -102,6 +112,9 @@ const propertyNames: Record<string, [string, string]> = {
   _SpecColor: ["Specular", "高光颜色"],
   _EmissionColor: ["Emission", "自发光"],
   _BaseColor: ["Base color", "基础颜色"],
+  _FresnelPower: ["Fresnel exponent", "菲涅尔指数"],
+  _FresnelScale: ["Fresnel scale", "菲涅尔基值"],
+  _OutlineColor: ["Outline color", "描边颜色"],
   _Gloss: ["Gloss", "光泽"],
   _Glossiness: ["Smoothness", "光滑度"],
   _Metallic: ["Metallic", "金属度"],

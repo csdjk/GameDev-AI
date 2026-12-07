@@ -270,7 +270,9 @@ public static partial class UnitySceneExport
                             state.Add(new { name = prop.name, value = val });
                     }
 
-                    behaviours.Add(new { type = b.GetType().Name, source = sp, enabled = b.enabled, properties = state });
+                    var runInEditMode = System.Attribute.IsDefined(b.GetType(), typeof(ExecuteInEditMode), true)
+                        || System.Attribute.IsDefined(b.GetType(), typeof(ExecuteAlways), true);
+                    behaviours.Add(new { type = b.GetType().Name, source = sp, enabled = b.enabled, runInEditMode, properties = state });
                 }
 
             object terrainInfo = null;

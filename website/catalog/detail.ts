@@ -388,6 +388,7 @@ export async function renderDetail(
     ]);
     const renderer = new THREE.WebGLRenderer({
       canvas,
+      stencil: urp?.kernel === "outline" && urp.variant === 1,
       antialias: true,
       alpha: true,
       powerPreference: "high-performance",

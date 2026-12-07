@@ -5,6 +5,7 @@ export type Controls = {
   amount: { value: number };
   clock: { value: number };
   dataMap: { value: T.Texture | null };
+  detailNormal?: { value: T.Texture };
 };
 export const shaderLibrary = /* glsl */ `
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -19,8 +20,42 @@ float ring(vec2 p,float t){float inv=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;
 const bodies: Partial<Record<UrpKernel, string>> = {
   stocking: `float nv=max(dot(n,v),0.);float fabric=1.-smoothstep(.22,.7,nv);float mesh=pow(abs(sin(uv.x*490.)*sin(uv.y*350.)),5.);float mask=smoothstep(-.82,-.54,p.y);vec3 skin=vec3(.73,.38,.24)*lit;col=mix(skin,skin*mix(vec3(.42,.31,.30),vec3(.055,.034,.04),fabric)+.025*mesh,mask*amount);col+=.19*pow(nv,9.)*mask*amount;`,
   diamond: `vec3 fn=normalize(cross(dFdx(w),dFdy(w)));if(dot(fn,v)<0.)fn=-fn;float fr=pow(1.-max(dot(fn,v),0.),4.);vec3 r=refract(-v,fn,.49);vec3 gemstone=vec3(sky(refract(-v,fn,.49-.12*amount)).r,sky(r).g,sky(refract(-v,fn,.49+.14*amount)).b);col=gemstone*vec3(.72,.9,1.15)+sky(reflect(-v,fn))*(.32+fr)+pow(max(dot(fn,h),0.),64.)*3.;`,
-  glint: `vec2 grid=uv*vec2(135.,88.);vec2 cell=floor(grid),d=fract(grid)-.5;float s=hash(cell);vec3 micro=normalize(n+.72*vec3(hash(cell+3.)-.5,s-.5,hash(cell+7.)-.5));float sparkle=pow(max(dot(micro,h),0.),85.)*exp(-dot(d,d)*9.);vec3 hue=.58+.42*cos(6.283*(s+vec3(0.,.34,.67)));col=vec3(.16,.045,.14)*lit+sparkle*amount*9.*(VARIANT==1?hue:vec3(1.,.84,.59));`,
-  crack: `vec2 a=uv*2.-1.;float curve=.21*sin(4.*a.y)+.16*(noise(vec2(a.y*6.,clock*.12))-.5);float sdf=abs(a.x-curve)-(.12+.3*amount)*max(0.,1.-a.y*a.y);float rim=exp(-60.*abs(sdf));vec2 s=(a+v.xy*.14)*70.;float stars=pow(hash(floor(s)),26.)*exp(-dot(fract(s)-.5,fract(s)-.5)*18.);col=sdf<0.?vec3(.025,.018,.075)+vec3(.15,.08,.37)*fb(vec3(a*4.,clock*.1))+stars*3.:vec3(.03,.037,.065)*lit;col+=vec3(.3,.53,1.8)*rim;`,
+  glint: `if (VARIANT == 0) {
+    vec3 dp1 = dFdx(w), dp2 = dFdy(w);
+    vec2 duv1 = dFdx(uv), duv2 = dFdy(uv);
+    vec3 tangent = normalize(dp1*duv2.y - dp2*duv1.y + vec3(.0000001));
+    vec3 bitangent = normalize(cross(n,tangent));
+    vec2 detail = texture2D(dataMap,uv*10.).rg*2.-1.;
+    vec3 facet = normalize(n + normalize(tangent*detail.x + bitangent*detail.y + n*sqrt(max(0.,1.-dot(detail,detail)))));
+    float phase = (1.-dot(v,facet))*1.5;
+    vec3 hue = clamp(vec3(abs(phase*6.-3.)-1.,2.-abs(phase*6.-2.),2.-abs(phase*6.-4.)),0.,1.);
+    col = pow(hue,vec3(2.2)) * pow(max(dot(facet,h),0.),32.) * amount;
+  } else {
+    vec2 cellUV = uv*60., cell = floor(cellUV), f = fract(cellUV), side = sign(f-.5);
+    vec3 directLight = vec3(0.,0.,1.);
+    float nh = dot(n,normalize(v+directLight));
+    col = vec3(0.);
+    for (int j=0;j<4;j++) {
+      vec2 offset = vec2(j>=2?side.x:0., j%2==1?side.y:0.);
+      vec2 key = (cell+offset)*.001;
+      float product = key.x*key.y, sum = key.x+key.y;
+      float r = fract(fract((product*.4+sum*.6)*2611.1409+5.381)*63.780998);
+      float y = fract(fract(product*sum*2611.1409+5.381)*63.780998);
+      vec2 dist = (f-vec2(r,y)-offset)/max(r,.0001);
+      float mask = step(r,.702)*max(1.-4.*dot(dist,dist),0.);
+      float ndh = 2.*abs(fract(r*1.84+nh)-.5);
+      float denom = 1.-.99*ndh*ndh;
+      float spec = min(.01/(3.14159265*denom*denom),100.);
+      #ifdef FIXED_HUES
+        float hue = fract(fract((product*.7+sum*.3)*3571.3917+9.173)*47.524);
+      #else
+        float hue = fract(dot(n,v)+r);
+      #endif
+      vec3 rgb = clamp(abs(fract(hue+vec3(0.,2./3.,1./3.))*6.-3.)-1.,0.,1.);
+      col += rgb * spec * mask;
+    }
+    col *= abs(dot(n,directLight)) * amount;
+  }`,
   hex: `vec2 a=uv*vec2(10.,7.);vec2 tile=vec2(1.,1.73205);vec2 q=mod(a,tile)-tile*.5,r=mod(a-tile*.5,tile)-tile*.5;vec2 g=dot(q,q)<dot(r,r)?q:r;float d=max(abs(g.x),dot(abs(g),normalize(vec2(1.,1.73205))));float line=smoothstep(.46-.10*amount-fwidth(d),.46-.10*amount+fwidth(d),d);col=mix(vec3(.05,.15,.22)+hash(floor((a-g)*2.+.1))*.13,vec3(.24,.91,1.1),line)*lit;`,
   ice: `float fres=pow(1.-abs(dot(n,v)),3.);
  vec3 tangent=normalize(dFdx(w)+vec3(.00001)),bitangent=normalize(cross(n,tangent)+vec3(.00001));
@@ -30,13 +65,23 @@ const bodies: Partial<Record<UrpKernel, string>> = {
    for(int i=0;i<5;i++){float z=float(i)/4.;vec2 offset=viewTS.xy/(.35+abs(viewTS.z))*.2*z*amount;
      float crack=vor(uv*vec2(5.,3.)+offset+z*.23);layers+=exp(-57.*crack)*(1.-z*.6)*.32;}
  }else{
-   vec3 innerRay=refract(-normalize(viewTS),vec3(0.,0.,1.),.75);
-   vec3 localNormal=normalize(vec3(.11*sin(18.*uv.y),.08*cos(16.*uv.x),1.));
-   vec3 reflected=reflect(innerRay,localNormal);
-   for(int i=0;i<8;i++){float z=(float(i)+.3)/8.;vec2 offset=(innerRay.xy*z+reflected.xy*max(0.,z-.55))*(.18+.52*amount);
-     float crack=vor(uv*vec2(5.,3.)+offset+vec2(.8*z,-.37*z));layers+=exp(-42.*crack)*exp(-1.35*z)*.39;}
+   vec2 gu=dFdx(uv), gv=dFdy(uv); vec3 dp=dFdx(w),dq=dFdy(w);
+   float winding=sign(gu.x*gv.y-gu.y*gv.x);
+   vec3 t=normalize((dp*gv.y-dq*gu.y)*winding+vec3(.000001));
+   vec3 b=normalize((dq*gu.x-dp*gv.x)*winding+vec3(.000001));
+   vec3 vt=vec3(dot(v,t),dot(v,b),dot(v,n));
+   vec3 nf=normalize(texture2D(detailNormal,uv).rgb*2.-1.);
+   vec3 r=reflect(-vt,normalize(mix(nf,vec3(0.,0.,1.),.951)));
+   vec2 dir=r.xy/max(.025,abs(r.z));
+   float inner=texture2D(dataMap,uv+dir*(500./1024.)*amount).r;
+   float outer=texture2D(dataMap,uv*5.+dir*(.647/1024.)).r;
+   vec3 nn=normalize(t*nf.x+b*nf.y+n*nf.z);
+   vec3 refracted=sky(refract(-v,nn,.75)) * vec3(.257,1.203,1.265);
+   vec3 color=mix(refracted,vec3(1.143,6.120,12.844),clamp(inner+outer,0.,1.));
+   col=color*(.16+.84*max(dot(nn,l),0.))+sky(reflect(-v,nn))*fres*.4;
  }
- col=mix(vec3(.028,.13,.23),vec3(.36,.84,.98),min(1.,layers))*lit+vec3(.47,.75,1.)*fres+sky(reflect(-v,n))*(.12+float(VARIANT)*(.14+fres*.64));`,
+ if(VARIANT==0)col=mix(vec3(.028,.13,.23),vec3(.36,.84,.98),min(1.,layers))*lit+vec3(.47,.75,1.)*fres+sky(reflect(-v,n))*.12;`,
+
   polar: `vec2 a=uv-.5;vec2 polar=vec2(atan(a.y,a.x)/6.283185+.5,length(a)*2.);float band=.5+.5*cos(6.283*(polar.x*(3.+floor(amount*12.))+polar.y*(VARIANT==0?2.:5.)));col=mix(vec3(.035,.06,.14),vec3(.20,.80,.76),smoothstep(.3,.72,band))* (.66+.34*cos(12.*polar.y));`,
   bands: `float levels=2.+floor(amount*7.),diffuse=clamp(dot(n,l)*.5+.5,0.,.999);
  float band=floor(diffuse*levels)/max(levels-1.,1.);
@@ -50,9 +95,37 @@ const bodies: Partial<Record<UrpKernel, string>> = {
   parallax: `vec3 t=normalize(cross(vec3(0,1,0),n)+vec3(.001,0.,0.)),b=normalize(cross(n,t));vec2 offset=vec2(dot(v,t),dot(v,b))/max(.24,dot(v,n))*.11*amount;vec2 tUV=uv;float z=0.;if(VARIANT==1){tUV-=offset*(1.-bricks(tUV));}else{float steps=VARIANT==2?10.:24.;for(int i=0;i<24;i++){if(z>=1.-bricks(tUV)||float(i)>=steps)break;tUV-=offset/steps;z+=1./steps;}tUV+=offset*(z-(1.-bricks(tUV)))*.32;}float a=bricks(tUV);vec3 base=mix(vec3(.035,.028,.03),vec3(.54,.21,.12)*(.78+.22*noise(tUV*75.)),a);col=base*(.65+.35*a)*lit;`,
   wet: `vec2 a=uv*5.;float eps=.01;vec2 grad=vec2(ring(a+vec2(eps,0),clock)-ring(a-vec2(eps,0),clock),ring(a+vec2(0,eps),clock)-ring(a-vec2(0,eps),clock));vec3 normal=normalize(n+amount*vec3(grad.x,0.,grad.y)*1.8);col=VARIANT==1?normal*.5+.5:vec3(.028,.065,.088)+sky(reflect(-v,normal))*(.44+.6*pow(1.-abs(dot(v,normal)),3.));`,
   flow: `float warp=noise(uv*5.+vec2(0,-clock*.22));float f=noise(uv*vec2(10,2)+vec2(warp*2.,-clock*.8));float m=VARIANT==1?smoothstep(.23,.25,f):1.;if(m<.1)discard;float rim=1.-smoothstep(.24,.38,f);col=mix(vec3(.09,.021,.09),vec3(1.5,.27,.025),f*amount)+rim*vec3(1.6,.34,.02)*amount;`,
-  face: `vec2 a=p.xy;float side=sin((amount-.5)*5.+clock*.26);float sdf=clamp(.5+a.x*sign(side)*.55+.20*a.y-.15*exp(-16.*a.y*a.y),0.,1.);float light=smoothstep(abs(side)-.022,abs(side)+.022,sdf);col=mix(vec3(.25,.115,.12),vec3(.94,.60,.41),light);float eyes=length(vec2((abs(a.x)-.295)*1.1,(a.y-.13)*2.8));col=mix(vec3(.05,.032,.044),col,smoothstep(.035,.065,eyes));`,
-  sdf: `float d=texture2D(dataMap,uv).r-.5;float edge=(amount-.5)*.18;float mask=smoothstep(edge-fwidth(d),edge+fwidth(d),d);col=VARIANT==0?mix(vec3(.035,.048,.075),vec3(.30,.88,.73),mask):mix(vec3(.05,.18,.32),vec3(.93,.49,.18),step(0.,d))*(.48+.46*cos((d-edge)*97.));col+=vec3(.5)*exp(-220.*abs(d-edge));`,
-  aniso: `vec3 tangent=normalize(cross(vec3(0,1,0),n)+vec3(.001,0.,0.));vec3 bitan=cross(n,tangent);float flow=VARIANT==0?sin(uv.y*14.+sin(uv.x*7.))*1.1:.1;vec3 axis=normalize(tangent*cos(flow)+bitan*sin(flow)+.14*n);float th=dot(axis,h);float kk=pow(sqrt(max(0.,1.-th*th)),95.);col=vec3(.16,.073,.048)*lit+vec3(.88,.46,.19)*kk*amount*2.4*max(dot(n,l),0.);if(VARIANT==0){th=dot(normalize(axis-.30*n),h);col+=vec3(.33,.17,.45)*pow(max(0.,1.-th*th),61.)*amount;}`,
+  face: `float azimuth = (amount - .31) * 3.769911 + clock * .36;
+  float lightForward = cos(azimuth);
+  float flip = sin(azimuth) < 0. ? -1. : 1.;
+  float mask = texture2D(dataMap, vec2(uv.x * flip, uv.y)).r;
+  float threshold = (1. - lightForward) * .5 + .299;
+  col = vec3(smoothstep(clamp(threshold-.009,0.,.9999), clamp(threshold+.009,.0001,1.), mask));`,
+  sdf: `float sampleDistance = texture2D(dataMap,uv).r;
+  if (VARIANT == 0) {
+    float bias = clamp(1.-amount-.0035,0.,1.);
+    // SDF.mat applies Blend One Zero, overwriting the full quad with the glyph mask.
+    col = vec3(clamp((sampleDistance-bias)/max(fwidth(sampleDistance),.0001)+.5,0.,1.));
+  } else {
+    float d=sampleDistance-.5, edge=(amount-.5)*.18;
+    col=mix(vec3(.05,.18,.32),vec3(.93,.49,.18),step(0.,d))*(.48+.46*cos((d-edge)*97.));
+    col+=vec3(.5)*exp(-220.*abs(d-edge));
+  }`,
+  aniso: `vec3 tangent=normalize(cross(vec3(0,1,0),n)+vec3(.001,0.,0.)), bitangent=cross(n,tangent);
+  if (VARIANT == 1) {
+    // The sample material leaves its flow texture at neutral RG and uses the red noise channel for normal shift.
+    float shift=1.3 + (noise(uv*24.)*2.-1.)*.316;
+    vec3 shifted=normalize(n*shift);
+    float th=dot(shifted,h);
+    float band=pow(sqrt(max(0.,1.-th*th)),400.)*smoothstep(-1.,0.,th);
+    col=vec3(amount*band);
+  } else {
+    float flow=sin(uv.y*14.+sin(uv.x*7.))*1.1;
+    vec3 axis=normalize(tangent*cos(flow)+bitangent*sin(flow)-.2*n);
+    float tl=dot(axis,l),tv=dot(axis,v);
+    float kk=max(sqrt(max(0.,1.-tl*tl))*sqrt(max(0.,1.-tv*tv))-tl*tv,0.);
+    col=vec3(pow(kk,8.)*amount);
+  }`,
   ripple: `vec2 a=VARIANT==0?uv-.5:fract(uv*5.)-.5;float r=length(a);float phase=fract(clock*.45+(VARIANT==2?hash(floor(uv*5.)):0.));float f=VARIANT==1?1.-smoothstep(.20+.12*amount,.22+.12*amount,r):exp(-95.*pow(r-phase*.75,2.))*(.5+.5*cos((r-phase*.75)*70.));col=mix(vec3(.018,.08,.14),vec3(.21,.9,.96),f*amount);`,
   graph: `if(VARIANT==0){
    float coordinate=pow(clamp(dot(n,v),0.,1.),.25+3.5*amount);
@@ -62,7 +135,10 @@ const bodies: Partial<Record<UrpKernel, string>> = {
    float a=noise(uv*9.),b=.5+.5*cos(30.*uv.y+12.*noise(uv*3.));
    col=mix(vec3(.18,.30,.40)*a,vec3(.7,.32,.25)*b,pow(1.-abs(dot(n,v)),.5+amount*3.))*lit+vec3(.05);
  }`,
-  dither: `vec2 q=mod(floor(gl_FragCoord.xy),4.);vec2 lo=mod(q,2.),hi=floor(q/2.);float a=mod(2.*lo.x+3.*lo.y,4.),b=mod(2.*hi.x+3.*hi.y,4.);if((4.*a+b+.5)/16.>amount)discard;col=vec3(.36,.65,.88)*lit;`,
+  dither: `const float bayer[16] = float[16](1.,9.,3.,11., 13.,5.,15.,7., 4.,12.,2.,10., 16.,8.,14.,6.);
+  ivec2 cell = ivec2(gl_FragCoord.xy) % 4;
+  float gradient = pow(max(uv.x, .000001), amount * 5.);
+  col = vec3(gradient + bayer[cell.y*4+cell.x] / (16.*255.));`,
   dispatch: `vec2 cell=floor(uv*16.),group=floor(cell/2.);vec2 loc=mod(cell,2.);col=mix(vec3(group/8.,.36),vec3(loc*.68,.32),amount*.75);col*=smoothstep(0.,.07,min(fract(uv.x*16.),fract(uv.y*16.)));`,
   gradient: `col=mix(vec3(.026,.034,.05),vec3(.35,.48,.64),smoothstep(0.,1.,uv.y)*amount);`,
 };
@@ -73,9 +149,9 @@ export function surfaceMaterial(item: UrpEntry, controls: Controls) {
     uniforms: controls,
     defines: { VARIANT: item.variant },
     side: T.DoubleSide,
-    vertexShader: `varying vec2 iUV; varying vec3 iW,iN,iP; void main(){iUV=uv;iP=position;iW=(modelMatrix*vec4(position,1.)).xyz;iN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform float amount,clock;uniform sampler2D dataMap;varying vec2 iUV;varying vec3 iW,iN,iP;${shaderLibrary}
- void main(){vec2 uv=iUV;vec3 p=iP,w=iW,n=normalize(iN),v=normalize(cameraPosition-w),l=normalize(vec3(-.58,.78,.5)),h=normalize(l+v);float lit=.32+.78*max(0.,dot(n,l));vec3 col=vec3(0.);${body}gl_FragColor=vec4(max(col,0.),1.);}`,
+    vertexShader: `varying vec2 iUV; varying vec3 iW,iN,iP; void main(){iUV=uv;iP=position;iW=(modelMatrix*vec4(position,1.)).xyz;iN=transpose(inverse(mat3(modelMatrix)))*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `uniform float amount,clock;uniform sampler2D dataMap,detailNormal;varying vec2 iUV;varying vec3 iW,iN,iP;${shaderLibrary}
+ void main(){vec2 uv=iUV;vec3 p=iP,w=iW,n=normalize(iN),v=normalize(cameraPosition-w),l=normalize(vec3(-.58,.78,.5)),h=normalize(l+v);float lit=.32+.78*max(0.,dot(n,l));float opacity=1.;vec3 col=vec3(0.);${body}gl_FragColor=vec4(max(col,0.),opacity);}`,
   });
 }
 

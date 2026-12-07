@@ -29,7 +29,13 @@ public static partial class UnitySceneExport
         bool original = false;
         try
         {
-            if (!cube && File.Exists(src) && new[]
+            if (normal && imp.convertToNormalmap)
+            {
+                // The on-disk image contains height, not the tangent-space normal used in Unity.
+                file = "textures/" + id + ".png";
+                ExportImportedNormal(tex, Path.Combine(output, file));
+            }
+            else if (!cube && File.Exists(src) && new[]
             {
                 ".png",
                 ".jpg",
@@ -115,6 +121,30 @@ public static partial class UnitySceneExport
             height = tex.height
         };
         return id;
+    }
+
+    internal static void ExportImportedNormal(Texture tex, string path)
+    {
+        var unpack = new Material(Shader.Find("Hidden/ExportUnityImportedNormal"));
+        var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+        var previous = RenderTexture.active;
+        var image = new Texture2D(tex.width, tex.height, TextureFormat.RGB24, false, true);
+        try
+        {
+            unpack.SetTexture("_MainTex", tex);
+            Graphics.Blit(tex, rt, unpack);
+            RenderTexture.active = rt;
+            image.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            image.Apply();
+            File.WriteAllBytes(path, image.EncodeToPNG());
+        }
+        finally
+        {
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(rt);
+            Object.DestroyImmediate(image);
+            Object.DestroyImmediate(unpack);
+        }
     }
 
     static void WriteMesh(Mesh mesh, string id)

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { sampleTexture } from "./program-stage";
+import { sampleTexture } from "./sample-texture";
 import type { SceneResources } from "./viewer";
 
 // The two UI studies use Screen Space Overlay canvases with anchored Image components.

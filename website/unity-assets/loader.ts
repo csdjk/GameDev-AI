@@ -18,6 +18,8 @@ import type {
 export type * from "./types";
 
 export interface UnityLoadOptions {
+  /** Legacy scene archives omit runInEditMode. Their source types were reflected in Unity. */
+  editModeScripts?: ReadonlySet<string>;
   baseUrl?: string;
   materialFactory?: (
     source: UnityMaterial,
@@ -63,7 +65,7 @@ function decodeGammaCube(tex: T.Texture) {
           ? srgbHalf![pixels[i]]
           : linear(pixels[i]);
 }
-async function textureFrom(def: UnityTexture, base: string, gamma: boolean) {
+async function textureFrom(def: UnityTexture, base: string, gamma: boolean, keepGamma?: (tex: T.Texture) => void) {
   const url = new URL(def.file, base).href;
   let tex: T.Texture;
   if (def.file.endsWith(".exr")) {
@@ -75,7 +77,6 @@ async function textureFrom(def: UnityTexture, base: string, gamma: boolean) {
   } else tex = await new T.TextureLoader().loadAsync(url);
   tex.name = def.name;
   if (def.shape === "cube") {
-    if (gamma) decodeGammaCube(tex);
     tex.mapping = T.EquirectangularReflectionMapping;
     tex.colorSpace = T.LinearSRGBColorSpace;
   } else if (!def.file.endsWith(".exr") && !def.file.endsWith(".hdr"))
@@ -93,6 +94,19 @@ async function textureFrom(def: UnityTexture, base: string, gamma: boolean) {
     tex.minFilter = def.filter === "Point" ? T.NearestFilter : T.LinearFilter;
   tex.anisotropy = Math.max(1, def.aniso);
   tex.userData.unity = def;
+  if (def.shape === "cube" && gamma) {
+    // The EXR contains the values sampled by Unity's Gamma shaders. Preserve that
+    // representation for explicit material samplers before linearizing Three lighting.
+    if (keepGamma) {
+      const original = tex.clone();
+      const image = tex.image as { data: Uint16Array | Float32Array; width: number; height: number };
+      original.source = new T.Source({ ...image, data: image.data.slice() });
+      original.colorSpace = T.NoColorSpace;
+      original.needsUpdate = true;
+      keepGamma(original);
+    }
+    decodeGammaCube(tex);
+  }
   return tex;
 }
 
@@ -209,6 +223,11 @@ export async function loadUnityScene(
   ).json();
   if (manifest.id !== id || manifest.version !== 1)
     throw Error("Unexpected Unity scene archive version or ID");
+  const editScripts = options.editModeScripts;
+  if (editScripts) {
+    for (const node of manifest.nodes)
+      node.behaviours = node.behaviours.filter(b => b.runInEditMode ?? editScripts.has(b.source));
+  }
   const scene = new T.Scene();
   scene.name = manifest.name;
   scene.userData.unity = manifest;
@@ -254,6 +273,9 @@ export async function loadUnityScene(
         ].filter(Boolean),
       ),
     ];
+    const explicitMaps = new Set(manifest.materials.filter(m => m.shaderPath.startsWith("Assets/"))
+      .flatMap(m => m.textures.map(t => t.id)));
+    const rawCubes = new Map<string, T.Texture>();
     await Promise.all([
       eachLimit(
         manifest.textures.filter((t) => t.file !== ""),
@@ -261,7 +283,10 @@ export async function loadUnityScene(
           try {
             textures.set(
               t.id,
-              await textureFrom(t, base, manifest.colorSpace === "Gamma"),
+              await textureFrom(t, base, manifest.colorSpace === "Gamma", explicitMaps.has(t.id) ? raw => {
+                rawCubes.set(t.id, raw);
+                ownedTextures.add(raw);
+              } : undefined),
             );
           } catch (err) {
             warnings.push("Texture " + t.source + ": " + String(err));
@@ -285,9 +310,10 @@ export async function loadUnityScene(
     runtimeCleanup.push(() => {
       for (const target of targets.values()) target.dispose();
     });
+    const shaderTextures = new Map([...textures, ...rawCubes]);
     for (const d of manifest.materials) {
       const material =
-        (await options.materialFactory?.(d, textures)) ??
+        (await options.materialFactory?.(d, shaderTextures)) ??
         standardMaterial(d, textures, ownedTextures);
       material.name = d.name;
       material.userData.unity = d;
@@ -477,36 +503,37 @@ export async function loadUnityScene(
     }
     scene.updateMatrixWorld(true);
     const read = async (file: string) => (await response(file)).arrayBuffer();
-    const animations = await bindUnityAnimations(
+    const animations = editScripts ? undefined : await bindUnityAnimations(
       manifest,
       nodes,
       scene,
       read,
       warnings,
     );
-    const particles = await bindUnityParticles(
+    const particles = editScripts ? undefined : await bindUnityParticles(
       manifest,
       nodes,
       materials,
       read,
       warnings,
     );
-    runtimeCleanup.push(animations.dispose, particles.dispose);
+    if (animations) runtimeCleanup.push(animations.dispose);
+    if (particles) runtimeCleanup.push(particles.dispose);
     const update = (time: number, renderer?: T.WebGLRenderer) => {
-      animations.update(time);
-      particles.update(time);
+      animations?.update(time);
+      particles?.update(time);
       if (renderer)
         captureUnityTargets(scene, nodes, manifest, targets, renderer);
     };
     update(0);
     return {
       update,
-      animatedControllers: animations.count,
+      animatedControllers: animations?.count ?? 0,
       scene,
       camera,
       cameras,
       materials,
-      textures,
+      textures: shaderTextures,
       geometries,
       nodes,
       manifest,

@@ -80,6 +80,7 @@ export interface UnityLight {
   mask: number;
 }
 export interface UnityBehaviour {
+  runInEditMode?: boolean;
   type: string;
   source: string;
   enabled: boolean;

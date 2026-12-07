@@ -16,7 +16,6 @@ import { zipSync } from "three/addons/libs/fflate.module.js";
 const base = "/GameDev-AI/";
 const site = "https://csdjk.github.io" + base;
 const folder = resolve("skills");
-const dist = resolve("dist");
 const json = (path) =>
   JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
 const esc = (s) =>
@@ -225,7 +224,8 @@ const catalog = {
         source: readFileSync(join(folder, "ink-slash/assets", asset)),
       });
   },
-  writeBundle() {
+  writeBundle(options) {
+    const dist = options.dir ?? resolve("dist");
     const home = readFileSync(join(dist, "index.html"), "utf8");
     mkdirSync(join(dist, "effects"), { recursive: true });
     writeFileSync(join(dist, "effects/index.html"), readFileSync(join(dist, "unity/index.html")));

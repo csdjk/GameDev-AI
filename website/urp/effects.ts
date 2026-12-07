@@ -15,13 +15,16 @@ import {
 } from "./geometry";
 import {
   calibration,
-  flame,
   heightfield,
   outlined,
   probes,
   transparency,
   textureBake,
 } from "./special";
+import { cloudShells } from "./cloud-shells";
+import { fireTrail, starfieldCrack } from "./trails";
+import { bakedCloud } from "./baked-cloud";
+import { nativeSubjects } from "./specimens";
 import { installPost, isPost } from "./post";
 import { paintCan, workshop, worleySlice } from "./bundled";
 
@@ -68,7 +71,7 @@ function subjects(host: T.Group, shafts = false) {
   }
   return b;
 }
-export function createUrpEffect(ctx: Context, item: UrpEntry) {
+export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   const root = new T.Group();
   root.name = item.title.en;
   ctx.scene.add(root);
@@ -83,18 +86,11 @@ export function createUrpEffect(ctx: Context, item: UrpEntry) {
     speed = 1;
   const kernel = item.kernel;
   if (isPost(kernel)) {
-    const sample = subjects(root, kernel === "shafts");
+    const native = nativeSubjects(root, item);
+    const sample = native ?? subjects(root, kernel === "shafts");
     if (kernel === "coords" && item.variant === 0) {
       sample.rotation.y = 0.72;
       sample.updateMatrixWorld(true);
-    }
-    if (kernel === "taa") {
-      const grid = new T.Mesh(
-        new T.TorusKnotGeometry(0.46, 0.014, 230, 5),
-        standard(0xffffff),
-      );
-      grid.position.set(0.04, 0.33, 0.29);
-      root.add(grid);
     }
     post = installPost(
       ctx.renderer,
@@ -103,6 +99,7 @@ export function createUrpEffect(ctx: Context, item: UrpEntry) {
       uniforms,
       sample,
       ctx.setPostEffect,
+      root.getObjectByName("Cube (1)"),
     );
     tickers.push(post.tick);
     cleanups.push(post.dispose);
@@ -114,7 +111,11 @@ export function createUrpEffect(ctx: Context, item: UrpEntry) {
     root.add(foliage(item, uniforms));
   else if (kernel === "fur") root.add(fur(item, uniforms));
   else if (kernel === "volume" || kernel === "cloudshell") {
-    root.add(cloud(item, uniforms));
+    const object = kernel === "cloudshell" && item.variant < 2
+      ? await cloudShells(item, uniforms)
+      : kernel === "volume" && item.variant === 1
+        ? await bakedCloud(uniforms) : cloud(item, uniforms);
+    root.add(object);
     if (uniforms.dataMap.value)
       cleanups.push(() => uniforms.dataMap.value?.dispose());
   } else if (kernel === "lightning") {
@@ -135,7 +136,11 @@ export function createUrpEffect(ctx: Context, item: UrpEntry) {
   } else if (kernel === "worley") root.add(worleySlice(uniforms));
   else if (kernel === "oit") root.add(transparency(item, uniforms));
   else if (kernel === "probe") root.add(probes(item, uniforms));
-  else if (kernel === "fire") root.add(flame(uniforms));
+  else if (kernel === "fire" || kernel === "crack") {
+    const effect = kernel === "fire" ? await fireTrail(uniforms) : await starfieldCrack(uniforms);
+    root.add(effect.object);
+    cleanups.push(effect.dispose);
+  }
   else if (kernel === "outline") root.add(outlined(item, uniforms));
   else if (kernel === "height") root.add(heightfield(uniforms));
   else if (kernel === "calibrator") {
@@ -194,50 +199,91 @@ export function createUrpEffect(ctx: Context, item: UrpEntry) {
       }),
     );
   } else {
-    if (kernel === "sdf") {
+    const textureURL = kernel === "ice" && item.variant === 1 ? new URL("./assets/ice-cracks.webp", import.meta.url)
+      : kernel === "face" ? new URL("./assets/face-shadow.png", import.meta.url)
+      : kernel === "sdf" && item.variant === 0 ? new URL("./assets/mask-distance.png", import.meta.url)
+      : kernel === "glint" && item.variant === 0 ? new URL("./assets/sparkle-normal.webp", import.meta.url)
+      : undefined;
+    if (textureURL) {
+      const texture = await new T.TextureLoader().loadAsync(textureURL.href);
+      texture.wrapS = texture.wrapT = T.RepeatWrapping;
+      texture.colorSpace = kernel === "sdf" || kernel === "ice" ? T.SRGBColorSpace : T.NoColorSpace;
+      if (kernel === "sdf") { texture.generateMipmaps = false; texture.minFilter = T.LinearFilter; }
+      uniforms.dataMap.value = texture;
+      if (kernel === "ice") {
+        const normal = await new T.TextureLoader().loadAsync(new URL("./assets/ice-normal.webp", import.meta.url).href);
+        normal.wrapS = normal.wrapT = T.RepeatWrapping;
+        uniforms.detailNormal = {value:normal};
+        cleanups.push(() => normal.dispose());
+      }
+      cleanups.push(() => texture.dispose());
+    } else if (kernel === "sdf") {
       const tex = distanceTexture();
       uniforms.dataMap.value = tex;
       cleanups.push(() => tex.dispose());
     }
     const mat = surfaceMaterial(item, uniforms);
-    const planar = [
-      "dispatch",
-      "polar",
-      "hex",
-      "ripple",
-      "sdf",
-      "crack",
-      "gradient",
-    ].includes(kernel);
-    const geo = planar
-      ? new T.PlaneGeometry(1.88, 1.65, 1, 1)
-      : kernel === "ice"
-        ? new RoundedBoxGeometry(1.45, 1.22, 1.28, 5, 0.13)
-        : kernel === "diamond"
-          ? new T.IcosahedronGeometry(0.84, 1)
-          : kernel === "stocking"
-            ? new T.CapsuleGeometry(0.33, 0.95, 16, 64)
-            : ball();
-    const obj = new T.Mesh(geo, mat);
-    if (["polar", "hex", "ripple", "dispatch"].includes(kernel))
-      obj.rotation.x = -0.8;
-    else if (kernel === "wet") {
-      obj.scale.set(1.35, 0.14, 1.15);
-    } else if (kernel === "face") obj.scale.set(0.82, 1.05, 0.77);
-    else if (kernel === "stocking") {
-      obj.rotation.z = -0.21;
-      obj.position.x = -0.34;
-      const other = obj.clone();
-      other.position.x = 0.36;
-      other.rotation.z = 0.12;
-      root.add(other);
+    if (nativeSubjects(root, item, mat)) {
+      if (kernel === "glint" && item.variant === 1) {
+        const capsule = root.getObjectByName("Capsule") as T.Mesh;
+        const fixed = mat.clone();
+        fixed.uniforms = mat.uniforms;
+        fixed.defines = { ...mat.defines, FIXED_HUES: 1 };
+        capsule.material = fixed;
+      }
+    } else {
+      const planar = [
+        "face",
+        "dither",
+        "flow",
+        "dispatch",
+        "polar",
+        "hex",
+        "ripple",
+        "sdf",
+        "gradient",
+      ].includes(kernel);
+      // The SDF scene scales its text quad to 8.089 x 1.853 in Unity.
+      const textQuad = kernel === "sdf" && item.variant === 0;
+      const geo = planar
+        ? new T.PlaneGeometry(
+            textQuad ? 2.85 : ["face", "sdf", "dither"].includes(kernel) ? 1.65 : 1.88,
+            textQuad ? 2.85 * 1.8526106 / 8.089039 : 1.65,
+          )
+        : kernel === "ice"
+          ? new RoundedBoxGeometry(1.45, 1.22, 1.28, 5, 0.13)
+          : kernel === "diamond"
+            ? new T.IcosahedronGeometry(0.84, 1)
+            : kernel === "stocking"
+              ? new T.CapsuleGeometry(0.33, 0.95, 16, 64)
+              : ball();
+      const obj = new T.Mesh(geo, mat);
+      if (["polar", "hex", "ripple", "dispatch"].includes(kernel))
+        obj.rotation.x = -0.8;
+      else if (kernel === "wet") {
+        obj.scale.set(1.35, 0.14, 1.15);
+      } else if (kernel === "face") obj.rotation.x = -0.187;
+      else if (kernel === "dither") {
+        // Unity's Plane lies in XZ and the authored transform rolls it -53.55 degrees.
+        // Orient the ramp upwards from the gallery's front orbit, as in the original camera.
+        geo.rotateZ(Math.PI / 2);
+        obj.rotation.x = -.63;
+      }
+      else if (kernel === "stocking") {
+        obj.rotation.z = -0.21;
+        obj.position.x = -0.34;
+        const other = obj.clone();
+        other.position.x = 0.36;
+        other.rotation.z = 0.12;
+        root.add(other);
+      }
+      root.add(obj);
     }
-    root.add(obj);
   }
   function set(values: Values) {
     const n = Number(values.strength);
     uniforms.amount.value = Number.isFinite(n)
-      ? T.MathUtils.clamp(n, 0, 1)
+      ? T.MathUtils.clamp(kernel === "dither" ? n / 5 : kernel === "depth" ? n * 10 : n, 0, 1)
       : 0.7;
     speed = typeof values.speed === "number" ? values.speed : 1;
     if (typeof values.tint === "string") post?.setTint(values.tint);
