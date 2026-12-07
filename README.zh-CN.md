@@ -39,3 +39,5 @@
 [MIT 许可](LICENSE)
 
 [浏览全部 162 个 Unity 原工程实验](https://csdjk.github.io/GameDev-AI/unity/?lang=zh) · [原始资源、本机完整版与复现方法](docs/unity-studies.md)
+
+模型、贴图及移植的着色器沿用各自的原作者署名和许可。[资源署名](tools/unity-assets/CREDITS.md) · [着色器许可](website/public/unity-shader-notices.md)

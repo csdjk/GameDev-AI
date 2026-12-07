@@ -19,6 +19,13 @@ interface PassInfo {
   texture?: string;
 }
 export interface ShaderInfo {
+  credit?: {
+    title: string;
+    author: string;
+    url: string;
+    terms: string;
+    notice: string;
+  };
   name: string;
   source: string;
   primary: number | null;

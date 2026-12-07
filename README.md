@@ -39,3 +39,5 @@ Run the gallery locally with Node 24, `npm ci` and `npm run dev`. Open the print
 [MIT](LICENSE)
 
 [Explore all 162 original Unity studies](https://csdjk.github.io/GameDev-AI/unity/?lang=en) · [Source assets, local edition and reproduction](docs/unity-studies.md)
+
+Models, textures and adapted shaders retain their individual credits and terms. [Asset credits](tools/unity-assets/CREDITS.md) · [Shader notices](website/public/unity-shader-notices.md)

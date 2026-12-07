@@ -126,20 +126,6 @@ vec4 atlasCubeLod(highp sampler2D s, highp vec3 d, highp float lod) { return tex
         source = re.sub(r'\bin\s+(?:(?:highp|mediump|lowp)\s+)?(vec[234])\s+(in_\w+)\s*;', attribute, source)
     return source.strip() + '\n'
 
-def matrix_defaults(source):
-    # HLSL's file-scope "const" can be stored in a constant buffer. Unity packs
-    # the initializer column-major, padded to vec4 as reflected by HLSLcc.
-    result=[]
-    number=r'[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?'
-    pattern=r'\bconst\s+(?:mat([234])|float([234])x[234])\s+(\w+)\s*=\s*(?:mat[234]|float[234]x[234])\s*\(([^()]+)\)\s*(?:\*\s*('+number+r'))?\s*;'
-    for a,b,name,args,scale in re.findall(pattern,source):
-        n=int(a or b)
-        values=[float(x) for x in re.findall(number,args)]
-        if len(values)!=n*n:continue
-        packed=[(values[row*n+col]*float(scale or 1)) if row<n else 0 for col in range(n) for row in range(4)]
-        result.append({'name':f'hlslcc_mtx{n}x{n}'+name,'type':'Matrix','value':packed,'texture':''})
-    return result
-
 def compact(path, value):
     path.write_text(json.dumps(value,ensure_ascii=False,separators=(',',':')) + '\n', encoding='utf8')
 
@@ -232,8 +218,16 @@ for shader in shaders:
     eligible = [p for p in info['passes'] if 'reason' not in p and 'action' not in p and p['mode'] not in {'SHADOWCASTER','META','DEFERRED','PREPASSBASE','PREPASSFINAL'}]
     primary = next((p for p in eligible if p['mode']=='FORWARDBASE'), next(iter(eligible),None))
     info['primary'] = primary['index'] if primary is not None else None
+    credits={
+        'Assets/Scenes/ShaderToy/sea.shader':['Seascape','Alexander Alekseev (TDM)','https://www.shadertoy.com/view/Ms2SD1','CC BY-NC-SA 3.0'],
+        'Assets/Scenes/ShaderToy/fog.shader':['Protean clouds','nimitz (@stormoid)','https://www.shadertoy.com/view/3l23Rh','CC BY-NC-SA 3.0'],
+        'Assets/Scenes/ShaderToy/sun.shader':['Star','flight404; noise by trisomie21','https://www.shadertoy.com/view/4dXGR4','See original author terms'],
+    }
+    if path in credits:
+        title,author,url,terms=credits[path]
+        info['credit']={'title':title,'author':author,'url':url,'terms':terms,'notice':'unity-shader-notices.md'}
     if programs:
-        compact(out/'programs'/(guid+'.unityshader'),{'defaults':shader['defaults']+matrix_defaults(original),'programs':programs})
+        compact(out/'programs'/(guid+'.unityshader'),{'defaults':shader['defaults'],'programs':programs,**({'credit':info['credit']} if 'credit' in info else {})})
     else:
         (out/'programs'/(guid+'.unityshader')).unlink(missing_ok=True)
     index[guid]=info

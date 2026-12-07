@@ -339,3 +339,16 @@ button:hover,
   align-items: center;
   flex-wrap: wrap;
 }
+
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2.4rem;
+  padding-top: 1rem;
+  border-top: 1px solid #343938;
+}
+.credits a {
+  font-size: 0.85rem;
+  color: #b8c1b8;
+}

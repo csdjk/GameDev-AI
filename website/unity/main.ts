@@ -16,6 +16,8 @@ const base = import.meta.env.BASE_URL,
   assets = base + "unity-assets/";
 document.documentElement.lang = zh ? "zh-CN" : "en";
 const labels: Record<string, string> = {
+  "asset-credits": t("Model & texture credits", "模型与贴图署名"),
+  "shader-credits": t("Shader credits & licenses", "着色器署名与许可"),
   "effects-link": t("Effects", "效果馆"),
   "terms-link": t("Glossary", "术语图鉴"),
   language: zh ? "EN" : "中文",
@@ -80,7 +82,7 @@ let archive: Archive,
   byId: Map<string, Item>,
   programs: Map<string, Program>,
   references = new Map<string, string>();
-let previewThumbs=new Set<string>();
+let previewThumbs = new Set<string>();
 let playFrames = new Map<string, { id: string; notes: string[] }>();
 let view: View | undefined,
   ticket = 0,
@@ -140,7 +142,7 @@ function list() {
       const img = new Image();
       img.loading = "lazy";
       img.decoding = "async";
-      img.src = ref ? assets + ref : base+"unity-thumbs/"+row.id+".jpg";
+      img.src = ref ? assets + ref : base + "unity-thumbs/" + row.id + ".jpg";
       img.alt = "";
       thumb.append(img);
     } else {
@@ -235,6 +237,16 @@ function content(item: Item, study?: Study) {
     item.kind === "scene"
       ? item.programs.flatMap((id) => programs.get(id) ?? [])
       : [item];
+  if (
+    item.group === "ShaderToy" ||
+    selected.some((p) => p.group === "ShaderToy")
+  )
+    lines.push(
+      t(
+        "Keep the original author credits and license terms: ",
+        "保留原作者署名及相应许可：",
+      ) + new URL(base + "unity-shader-notices.md", location.origin).href,
+    );
   for (const p of selected) {
     lines.push(p.shaderName + " — " + source(p.path));
     if (p.kernels.length) lines.push("Kernels: " + p.kernels.join(", "));
@@ -620,9 +632,11 @@ async function init() {
     fetch(base + "unity-play/index.json")
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => []),
-    fetch(base+"unity-thumbs/index.json").then(r=>r.ok?r.json():[]).catch(()=>[]),
+    fetch(base + "unity-thumbs/index.json")
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => []),
   ]);
-  previewThumbs=new Set(thumbs);
+  previewThumbs = new Set(thumbs);
   playFrames = new Map(
     plays.map((p: { id: string; notes: string[] }) => [p.id, p]),
   );

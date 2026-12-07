@@ -50,6 +50,21 @@ for (const row of [...catalog.scenes, ...catalog.programs]) {
     }
   }
 }
+const playFrames = json("website/public/unity-play/index.json");
+for (const frame of playFrames) {
+  const scene = byId.get(frame.id);
+  assert(scene && !scene.withheld && scene.reference, frame.id);
+  assert(
+    existsSync(resolve("website/public/unity-play/frames", frame.id + ".jpg")),
+    frame.id,
+  );
+}
+const thumbs = json("website/public/unity-thumbs/index.json");
+assert.equal(new Set(thumbs).size, thumbs.length);
+for (const id of thumbs) {
+  assert(byId.has(id) && !byId.get(id).reference, id);
+  assert(existsSync(resolve("website/public/unity-thumbs", id + ".jpg")), id);
+}
 console.log(
   "Validated " +
     sceneIds.size +
