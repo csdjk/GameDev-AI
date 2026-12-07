@@ -9,7 +9,7 @@ A standard checkout includes the public resources in `website/public/unity-asset
 To reuse a complete private export on the same machine, copy its `scenes/`, `meshes/`, `textures/`, `skins/`, `animations/`, `particles/`, `references/`, `index.json` and `export-report.json` into this checkout's ignored `Temp/unity-assets/`. Reusing that directory preserves the original game assets locally. The public subset can be rebuilt independently from it:
 
 ```powershell
-.\tools\unity-assets\export.ps1 -Source 'I:\LiChangLong\LearnUnityShader' -ReuseArchive
+.\tools\unity-assets\export.ps1 -Source '..\LearnUnityShader' -ReuseArchive
 ```
 
 Pass `-Archive <path>` to reuse the files directly from another checkout. With a separately hosted asset directory, pass its trailing-slash URL as `baseUrl` to `loadUnityScene`.
@@ -20,7 +20,7 @@ The source project uses Unity 2021.3.11f1. The Windows runner discovers the exac
 
 ```powershell
 python -m pip install Pillow
-.\tools\unity-assets\export.ps1 -Source 'I:\LiChangLong\LearnUnityShader' -CopyImportCache
+.\tools\unity-assets\export.ps1 -Source '..\LearnUnityShader' -CopyImportCache
 ```
 
 Override `-UnityEditor` if Unity Hub does not list the executable. The runner makes a disposable project under `Temp/`; the Unity editor opens that copy. The snapshot's obsolete editor toolbar is moved outside its staged Assets directory. Exported scene behaviours and imported assets remain intact. A reusable complete archive is written to `Temp/unity-assets/`, then `prepare_archive.py` regenerates the separately distributable subset. It retains per-asset source records and strips the original files and images affected by identified third-party restrictions. `-Public <path>` selects another staging directory for the distributable subset.
@@ -56,7 +56,7 @@ Unity and Three.js have different Standard lighting and shadow implementations. 
 A scene can reference an asset that its authored camera never displays. To audit an edit-mode frame, run the following in the repository root (Windows). The final argument is the original editor executable.
 
 ~~~powershell
-python tools/unity-assets/audit_public_references.py Temp/unity-archive-editor Temp/unity-assets website/public/unity-assets Temp/unity-reference-review "D:/Program Files/Unity 2021.3.11f1/Editor/Unity.exe"
+python tools/unity-assets/audit_public_references.py Temp/unity-archive-editor Temp/unity-assets website/public/unity-assets Temp/unity-reference-review "C:/Program Files/Unity/Hub/Editor/2021.3.11f1/Editor/Unity.exe"
 ~~~
 
 The command makes a separate project and moves held files and their metadata out of its Assets tree. The editor first verifies that the removed GUIDs no longer resolve, then captures the authored cameras. The audit accepts only frames whose encoded bytes and decoded pixels match the full archive exactly. The recorded image digest and held-resource signature bind the result to that frame and policy. The public pack reads accepted frames from the independently generated filtered images or previously verified public copies. Play-mode captures are assessed separately.

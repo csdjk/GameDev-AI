@@ -24,7 +24,7 @@ npm run dev
 使用源工程记录的 Unity 2021.3.11f1。导出工具在单独的工程副本中运行。原工程、材质、贴图及场景文件可继续用于 Unity 开发。[场景导出命令](../tools/unity-assets/README.md)
 
 ```powershell
-python tools/unity-index.py I:/LiChangLong/LearnUnityShader
+python tools/unity-index.py ../LearnUnityShader
 node tools/check-unity.mjs
 npm run build
 ```
@@ -35,7 +35,7 @@ npm run build
 
 ```powershell
 $env:UNITY_CASE_EXPORT = (Resolve-Path Temp/unity-assets).Path
-& 'D:/Program Files/Unity 2021.3.11f1/Editor/Unity.exe' -batchmode -force-d3d11 -projectPath (Resolve-Path Temp/unity-archive-editor).Path -executeMethod UnityPlayReferences.Run -logFile (Join-Path (Get-Location) Temp/unity-play.log) | Out-Null
+& 'C:/Program Files/Unity/Hub/Editor/2021.3.11f1/Editor/Unity.exe' -batchmode -force-d3d11 -projectPath (Resolve-Path Temp/unity-archive-editor).Path -executeMethod UnityPlayReferences.Run -logFile (Join-Path (Get-Location) Temp/unity-play.log) | Out-Null
 python tools/unity-play-index.py --log Temp/unity-play.log
 ```
 
