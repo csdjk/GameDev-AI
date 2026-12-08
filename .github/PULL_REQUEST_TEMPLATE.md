@@ -1,11 +1,7 @@
-## Change / 本次改动
+<!--
+For a community case, the case file already contains its details. Add a note here only if a reviewer needs a demo, a special setup step or a link to a related issue (Closes #123).
+社区案例的资料已在清单中。若审核需要特殊操作、演示链接，或有关联提案（Closes #123），可以在此补充。
 
-Describe what contributors or users will see. For a new community case, give the folder under `community/cases/`, the source and how to try it.
-说明用户可见的变化。社区案例请写明案例目录、源码位置和体验步骤。
-
-## Verification / 验证
-
-List the commands or manual checks you ran. For a case package, run `node tools/check-community.mjs` from the repository root.
-列出已运行的检查。社区案例还请注明作者、代码及预览素材的许可或授权依据。
-
-<!-- Optional: link the proposal with “Closes #123” to close it when the PR merges into the default branch. 如由提案整理而来，可写 Closes #123。 -->
+For a code change, briefly describe what changed and how you tested it.
+功能或修复请简述改动和验证方法。
+-->

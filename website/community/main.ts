@@ -17,15 +17,15 @@ const kinds = {
 interface Manifest {
   title: LocalText;
   summary: LocalText;
-  usage: LocalText;
-  kind: keyof typeof kinds;
-  author: { name: string; url?: string };
-  license: string;
+  usage?: LocalText;
+  kind?: keyof typeof kinds;
+  author?: { name: string; url?: string };
+  license?: string;
   source: string;
   demo?: string;
   cover?: string;
-  engines: string[];
-  tags: string[];
+  engines?: string[];
+  tags?: string[];
 }
 
 const lang = localLanguage();
@@ -47,9 +47,10 @@ const cases = Object.entries(manifests).map(([path, data]) => {
   const dir = path.slice(0, path.lastIndexOf("/"));
   const slug = dir.slice(dir.lastIndexOf("/") + 1);
   const coverURL = data.cover && Object.hasOwn(covers, slug) ? covers[slug] : undefined;
-  const terms = [slug, ...textVariants(data.title), ...textVariants(data.summary), data.author.name,
-    data.kind, ...kinds[data.kind], data.license, ...data.engines, ...data.tags].join(" ").toLowerCase();
-  return { ...data, slug, coverURL, terms };
+  const { kind = "other", engines = [], tags = [] } = data;
+  const terms = [slug, ...textVariants(data.title), ...textVariants(data.summary), data.author?.name,
+    kind, ...kinds[kind], data.license, ...engines, ...tags].join(" ").toLowerCase();
+  return { ...data, kind, engines, tags, slug, coverURL, terms };
 }).sort((a, b) => byName(localized(a.title), localized(b.title)));
 type Entry = typeof cases[number];
 
@@ -108,10 +109,12 @@ function card(entry: Entry) {
   const anchor = link("", listURL(entry.slug), "library-card");
   const copy = el("div", "card-copy");
   const meta = el("div", "card-meta");
-  meta.append(el("span", "kind", kindName(entry.kind)), el("span", "", entry.engines.join(" / ")));
+  meta.append(el("span", "kind", kindName(entry.kind)));
+  if (entry.engines.length) meta.append(el("span", "", entry.engines.join(" / ")));
   const h = el("h2", "", localized(entry.title));
-  const byline = el("small", "card-byline", entry.author.name + " · " + entry.license);
-  copy.append(meta, h, el("p", "", localized(entry.summary)), byline);
+  copy.append(meta, h, el("p", "", localized(entry.summary)));
+  const byline = [entry.author?.name, entry.license].filter(Boolean).join(" · ");
+  if (byline) copy.append(el("small", "card-byline", byline));
   const img = subject(entry, "card-cover");
   if (img) anchor.append(img);
   anchor.append(copy);
@@ -215,13 +218,14 @@ function detail(slug: string) {
   intro.append(el("p", "kind", kindName(entry.kind)), el("h1", "", localized(entry.title)), el("p", "lede", localized(entry.summary)));
   const meta = el("dl", "case-meta");
   for (const [name, value, href] of [
-    [t("Contributor", "贡献者"), entry.author.name, safeHTTPS(entry.author.url)],
+    [t("Author", "原作者"), entry.author?.name, safeHTTPS(entry.author?.url)],
     [t("Engine / runtime", "引擎 / 运行环境"), entry.engines.join(" / ")],
-    [t("License", "许可证"), entry.license],
+    [t("License", "许可证"), entry.license ?? t("Not provided", "未注明")],
   ]) {
+    if (!value) continue;
     const dd = el("dd");
-    if (href) dd.append(link(value!, href, "", true));
-    else dd.textContent = value!;
+    if (href) dd.append(link(value, href, "", true));
+    else dd.textContent = value;
     meta.append(el("dt", "", name), dd);
   }
   intro.append(meta);
@@ -244,8 +248,9 @@ function detail(slug: string) {
   const cover = subject(entry, "detail-cover");
   if (cover) layout.append(cover);
   const instructions = el("section", "usage");
-  instructions.append(el("h2", "", t("How to use", "使用方法")));
-  for (const [i, part] of localized(entry.usage).split(/^```[^\n]*$/gm).entries()) {
+  const usage = entry.usage ? localized(entry.usage) : "";
+  if (usage) instructions.append(el("h2", "", t("How to use", "使用方法")));
+  for (const [i, part] of usage.split(/^```[^\n]*$/gm).entries()) {
     if (!part.trim()) continue;
     if (i % 2 === 0) {
       for (const paragraph of part.trim().split(/\n\s*\n/))
