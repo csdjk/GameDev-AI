@@ -48,9 +48,10 @@ const cases = Object.entries(manifests).map(([path, data]) => {
   const slug = dir.slice(dir.lastIndexOf("/") + 1);
   const coverURL = data.cover && Object.hasOwn(covers, slug) ? covers[slug] : undefined;
   const { kind = "other", engines = [], tags = [] } = data;
+  const licenseLabel = data.license ?? (data.source === "." ? t("Repository MIT (original code)", "本仓库 MIT（原创代码）") : undefined);
   const terms = [slug, ...textVariants(data.title), ...textVariants(data.summary), data.author?.name,
-    kind, ...kinds[kind], data.license, ...engines, ...tags].join(" ").toLowerCase();
-  return { ...data, kind, engines, tags, slug, coverURL, terms };
+    kind, ...kinds[kind], licenseLabel, ...engines, ...tags].join(" ").toLowerCase();
+  return { ...data, kind, engines, tags, slug, coverURL, terms, licenseLabel };
 }).sort((a, b) => byName(localized(a.title), localized(b.title)));
 type Entry = typeof cases[number];
 
@@ -113,7 +114,7 @@ function card(entry: Entry) {
   if (entry.engines.length) meta.append(el("span", "", entry.engines.join(" / ")));
   const h = el("h2", "", localized(entry.title));
   copy.append(meta, h, el("p", "", localized(entry.summary)));
-  const byline = [entry.author?.name, entry.license].filter(Boolean).join(" · ");
+  const byline = [entry.author?.name, entry.licenseLabel].filter(Boolean).join(" · ");
   if (byline) copy.append(el("small", "card-byline", byline));
   const img = subject(entry, "card-cover");
   if (img) anchor.append(img);
@@ -217,10 +218,12 @@ function detail(slug: string) {
   const intro = el("section", "case-intro");
   intro.append(el("p", "kind", kindName(entry.kind)), el("h1", "", localized(entry.title)), el("p", "lede", localized(entry.summary)));
   const meta = el("dl", "case-meta");
+  const licenseSource = entry.source === "." ? repo + "/blob/main/LICENSE" : safeHTTPS(entry.source);
   for (const [name, value, href] of [
     [t("Author", "原作者"), entry.author?.name, safeHTTPS(entry.author?.url)],
     [t("Engine / runtime", "引擎 / 运行环境"), entry.engines.join(" / ")],
-    [t("License", "许可证"), entry.license ?? t("Not provided", "未注明")],
+    [t("License", "许可证"), entry.licenseLabel ?? t("See upstream project", "见原项目"),
+      entry.license ? undefined : licenseSource],
   ]) {
     if (!value) continue;
     const dd = el("dd");

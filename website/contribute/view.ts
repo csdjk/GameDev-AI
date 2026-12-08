@@ -50,7 +50,10 @@ export function pageMarkup() {
           <div class="field" id="remote-source">
             ${url("source", `required aria-label="${t("Project link", "项目链接")}" placeholder="https://github.com/…"`)}
           </div>
-          <p id="bundled-tip" class="hint" hidden>${t("Add your files beside case.json on GitHub. Include the author and license below.", "在下方填写作者和许可证，随后在 GitHub 将源码与 case.json 放在同一目录。")}</p>
+          <p id="bundled-tip" class="hint" hidden>${t(
+            `Your original code uses the <a href="${repo}/blob/main/LICENSE" ${external}>repository’s MIT license</a> by default. Keep existing licenses and credits for third-party files. On GitHub, add your source or usage guide beside case.json on the same branch.`,
+            `你提交的原创代码默认采用<a href="${repo}/blob/main/LICENSE" ${external}>本仓库的 MIT 许可</a>。第三方文件保留原许可和署名。在 GitHub 的同一分支，把源码或使用文档放到 case.json 所在目录。`,
+          )}</p>
           ${field("case-title", t("Case name", "案例名称"), text("case-title", 120, `required placeholder="${t("e.g. Water ripple shader", "例如，水面涟漪 Shader")}"`))}
           ${field("summary", t("What does it do?", "一句话介绍"), `<textarea id="summary" name="summary" rows="2" maxlength="600" required placeholder="${t("What can another developer do with it?", "例如，让角色经过水面时产生扩散的涟漪。")}"></textarea>`)}
           <details id="case-options" class="disclosure">
@@ -63,7 +66,7 @@ export function pageMarkup() {
               ${field("usage", t("How to use it", "使用方法"), `<textarea name="usage" id="usage" rows="3" maxlength="6000" placeholder="${t("How can someone try your case?", "其他人可以怎么体验这个案例？")}"></textarea>`)}
               <div class="pair">
                 ${field("author", t("Author or team", "作者或团队"), text("author", 100))}
-                ${field("license", t("Project license", "项目许可证"), text("license", 100, 'placeholder="MIT, Apache-2.0, …"'))}
+                ${field("author-url", t("Author profile", "作者主页"), url("author-url", 'placeholder="https://…"'))}
               </div>
               ${field("demo", t("Demo or video", "演示或视频链接"), url("demo", 'placeholder="https://…"'))}
               <div class="field">
@@ -74,14 +77,17 @@ export function pageMarkup() {
               </div>
               <div class="pair">
                 ${field("tags", t("Tags", "标签"), text("tags", 650, 'placeholder="PBR, ShaderLab"'))}
-                ${field("author-url", t("Author profile", "作者主页"), url("author-url", 'placeholder="https://…"'))}
+                ${field("slug", t("Case directory", "案例目录名"), text("slug", 64, `spellcheck="false" autocomplete="off" placeholder="${t("Generated from your case", "根据案例自动生成")}"`))}
               </div>
-              ${field("slug", t("Case directory", "案例目录名"), text("slug", 64, `spellcheck="false" autocomplete="off" placeholder="${t("Generated from your case", "根据案例自动生成")}"`))}
+              <details id="license-options" class="disclosure">
+                <summary>${t("Specify an existing license (optional)", "注明原项目许可（选填）")}</summary>
+                ${field("license", t("License stated by the project", "原项目注明的许可"), text("license", 100, 'placeholder="Apache-2.0, BSD-3-Clause, …"'))}
+              </details>
             </div>
           </details>
           <div class="submit-row">
             <a id="create-file" href="${repo}/new/main" class="action primary">${primary} <span aria-hidden="true">↗</span></a>
-            <span id="submit-note" class="submit-note">${t("Confirm the file and create a pull request on GitHub.", "在 GitHub 确认文件并创建 PR 后即送审。")}</span>
+            <span id="submit-note" class="submit-note">${t("On GitHub, commit to a new branch, then choose Create pull request.", "在 GitHub 点 Commit changes…，提交到新分支，再点 Create pull request 送审。")}</span>
           </div>
           <p id="status" role="status" aria-live="polite"></p>
           <a id="manual-create" href="${repo}/new/main" hidden>${t("Continue to GitHub after copying ↗", "手动复制后继续前往 GitHub ↗")}</a>

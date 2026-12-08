@@ -38,6 +38,7 @@ function readDraft() {
     // Older drafts contain explicitly typed case names and directory overrides.
     suggestTitle = typeof draft.suggestTitle === "boolean" ? draft.suggestTitle : !value("case-title");
     caseOptions.open = draft.optionsOpen === true;
+    el<HTMLDetailsElement>("license-options").open = Boolean(value("license"));
     if (typeof draft.cover === "string" && draft.cover.length <= 128 && coverPattern.test(draft.cover)) coverName = draft.cover;
   } catch { /* The form also works without tab storage. */ }
 }
@@ -107,7 +108,6 @@ function refresh() {
   source.disabled = bundled;
   source.required = !bundled;
   input("author").required = bundled;
-  input("license").required = bundled;
   el("remote-source").hidden = bundled;
   el("bundled-tip").hidden = !bundled;
 
@@ -157,7 +157,8 @@ function refresh() {
   el("preview-kind").textContent = kinds[kind];
   el("preview-title").textContent = title || t("Your case name", "你的案例名称");
   el("preview-summary").textContent = manifest.summary || t("Your description will appear here.", "这里会显示你填写的简介。");
-  el("preview-credits").textContent = [author, license].filter(Boolean).join(" · ");
+  const previewLicense = license || (bundled ? t("MIT (original code)", "MIT（原创代码）") : "");
+  el("preview-credits").textContent = [author, previewLicense].filter(Boolean).join(" · ");
   const chips = [...engines, ...tags].map(label => {
     const chip = document.createElement("span");
     chip.textContent = label;
@@ -176,7 +177,7 @@ function refresh() {
   const prefilled = url.href.length <= 1800;
   create.href = prefilled ? url.href : el<HTMLAnchorElement>("manual-create").href;
   submitNote.textContent = prefilled ? readyNote : t(
-    "Long case file. Paste the copied content into GitHub’s editor.", "内容较长，点按钮后会复制清单，请在 GitHub 编辑器中粘贴。",
+    "Paste the copied case file on GitHub, commit to a new branch and create a pull request.", "清单较长，请在 GitHub 粘贴复制的内容，提交到新分支后创建 PR。",
   );
 }
 
@@ -255,7 +256,11 @@ function selectManifest() {
 function validate() {
   refresh();
   const invalid = form.querySelector(":invalid");
-  if (invalid && caseOptions.contains(invalid)) caseOptions.open = true;
+  if (invalid && caseOptions.contains(invalid)) {
+    caseOptions.open = true;
+    const nested = invalid.closest("details");
+    if (nested) nested.open = true;
+  }
   return form.reportValidity();
 }
 
