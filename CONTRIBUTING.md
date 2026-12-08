@@ -2,32 +2,26 @@
 
 [中文](CONTRIBUTING.zh-CN.md) · [Submit a case](https://csdjk.github.io/GameDev-AI/contribute/?lang=en) · [Community library](https://csdjk.github.io/GameDev-AI/community/?lang=en)
 
-Share shaders, VFX, game development tools, engine plugins and production workflows. Projects for Unity, Unreal, Godot, Cocos, the web and engine-independent pipelines are welcome. You can start with one language.
+Share game materials, shaders, visual effects, tools, engine plugins and workflows. English or Chinese is welcome.
 
-## Recommend a project
+## Submit a project link
 
-Use the [case suggestion form](https://github.com/csdjk/GameDev-AI/issues/new?template=submit-case.yml). Describe the problem it solves, the engine and version, the original author and the source. Drop screenshots or a recording into the description. Credit the author and include the original license when suggesting someone else's work. Contributors and maintainers can discuss the suggestion in the issue and prepare a PR to add it.
+1. Open the [submission page](https://csdjk.github.io/GameDev-AI/contribute/?lang=en) and paste the project’s HTTPS source link. A GitHub repository fills in the case name. Edit it if a different title would help readers.
+2. Describe what a developer can see or do in one sentence. For example, “Inspect all four texture channels side by side in Unity to spot mask-packing errors.”
+3. Continue to GitHub, review the generated file, commit it to a branch in your fork and select **Create pull request**. If the file editor is empty, paste the manifest copied from the form. Follow the review in the PR. Merging publishes the entry to the site.
 
-## Submit a case for inclusion
+Expand the options to add engines, category, tags, usage, a demo, a cover or a custom directory name. For links to external projects, credit the original author and include the upstream license when known.
 
-1. [Search the library](https://csdjk.github.io/GameDev-AI/community/?lang=en). Open an existing entry and choose **Edit this case** if you want to update it.
-2. Fill out the [submission page](https://csdjk.github.io/GameDev-AI/contribute/?lang=en) to generate `case.json`, or follow a [working manifest](community/cases). Describe the purpose, installation or usage, engines, author, license and source. Title, summary and usage accept a plain string or a bilingual object such as `{"en":"…","zh":"…"}`.
-3. In a branch of your fork, create `community/cases/<slug>/case.json`. Use a short lowercase folder name with letters, digits and single hyphens, such as `my-water-tool`. The submission page links to GitHub's file editor so you can paste the generated content.
-4. Set `source` to the project's HTTPS source URL. For bundled source, use `"."` and add the files, usage notes and applicable notices in the same case folder using Git or **Add file → Upload files**. An optional `cover` is the filename of an adjacent PNG, JPEG or WebP up to 5 MiB. An optional `demo` links to a working example or recording. For desktop plugins, a short recording and a verifiable usage example work well.
-5. Open a pull request from your branch to `csdjk/GameDev-AI:main`. Describe how a reviewer can try the case. Add `Closes #123` when it resolves an existing suggestion. Finish by selecting **Create pull request** on GitHub.
+## Upload files, add artwork or improve a case
 
-Retain upstream author credits and license notices. When third-party art, fonts or models cannot be redistributed, link to their original source and include an example that can be shared publicly.
+- **Bundle source in the PR.** Switch the source location on the form and enter the author and license. In your branch, add your source or usage documentation beside `case.json` using Git or **Add file → Upload files**. Preserve attribution and notices for included third-party files.
+- **Add a demo or cover.** Supply a demo or recording URL, or choose a PNG, JPEG or WebP cover up to 5 MiB. Commit the selected cover under the same filename next to the manifest.
+- **Edit or suggest.** Open an entry in the [community library](https://csdjk.github.io/GameDev-AI/community/?lang=en) and select **Edit this case**. To suggest a project for discussion, use the [issue form](https://github.com/csdjk/GameDev-AI/issues/new?template=submit-case.yml), put the name or purpose in the title and add a link or attachment.
 
-## Preview and review
+## Edit by hand and review
 
-Run these commands with Node.js 24 from the repository root.
+Create `community/cases/<slug>/case.json` on a branch in your fork. A linked case needs only `title`, `summary` and `source`. Use lowercase letters, digits and single hyphens between words for the directory name. See the [existing cases](community/cases) for full and bilingual manifests. Native Three.js previews can be contributed to the [effect gallery](https://csdjk.github.io/GameDev-AI/) in the same PR.
 
-```sh
-node tools/check-community.mjs
-npm ci
-npm run dev
-```
+Run `node tools/check-community.mjs` with Node.js 24 from the repository root. To preview the site, run `npm ci` and `npm run dev`, then open `/GameDev-AI/community/?case=<slug>&lang=en`.
 
-Open `/GameDev-AI/community/?case=<slug>&lang=en` on the dev server. Check the card, artwork, credit, links and usage instructions. For cases with a native interactive preview, the [effect gallery](https://csdjk.github.io/GameDev-AI/) demonstrates the shared Three.js stage, first-frame covers and live material controls. You can include a renderer integration in the same PR.
-
-Maintainers can open **Checks** on the PR, inspect the changed entries in the Actions run summary and download the offline review preview. Try the documented steps, check source and demo links, verify credits and license information, and search for duplicates. Reviews and revisions happen on the PR. Merging into `main` triggers GitHub Pages. Each published case links back to the editable manifest.
+Maintainers can open **Checks** in the PR to inspect the validation results, change summary and downloadable offline preview. Verify the project, credit, license and whether the case is already listed before merging.

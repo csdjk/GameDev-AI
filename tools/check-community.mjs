@@ -9,7 +9,7 @@ const coverPattern = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(png|jpe?g|webp)$/i;
 const basePath = 'community/cases/';
 const html = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const textFor = (value, lang) => typeof value === 'string' ? value : value[lang] || value.en || value.zh;
+const textFor = (value, lang) => typeof value === 'string' ? value : value?.[lang] || value?.en || value?.zh || '';
 
 function requireValue(condition, message) {
   if (!condition) throw new Error(message);
@@ -96,14 +96,19 @@ function readCase(dir, slug) {
   requireValue(stat.isFile() && stat.size <= 65536, 'case.json must be a regular UTF-8 file under 64 KiB.');
   const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file)));
   checkKeys(data, fields, 'case.json');
-  for (const [name, max] of [['title', 120], ['summary', 600], ['usage', 6000]]) checkLocalized(data[name], max, name);
-  requireValue(kinds.has(data.kind), 'kind must be one of ' + [...kinds].join(', '));
-  checkList(data.engines, 1, 8, 'engines');
-  checkList(data.tags, 0, 12, 'tags');
-  checkKeys(data.author, ['name', 'url'], 'author');
-  checkText(data.author.name, 100, 'author.name');
-  if (data.author.url !== undefined) checkUrl(data.author.url, 'author.url');
-  checkText(data.license, 100, 'license');
+  checkLocalized(data.title, 120, 'title');
+  checkLocalized(data.summary, 600, 'summary');
+  if (data.usage !== undefined) checkLocalized(data.usage, 6000, 'usage');
+  const { kind = 'other', engines = [], tags = [] } = data;
+  requireValue(kinds.has(kind), 'kind must be one of ' + [...kinds].join(', '));
+  checkList(engines, 0, 8, 'engines');
+  checkList(tags, 0, 12, 'tags');
+  if (data.author !== undefined) {
+    checkKeys(data.author, ['name', 'url'], 'author');
+    checkText(data.author.name, 100, 'author.name');
+    if (data.author.url !== undefined) checkUrl(data.author.url, 'author.url');
+  }
+  if (data.license !== undefined) checkText(data.license, 100, 'license');
   if (data.source !== '.') checkUrl(data.source, 'source');
   if (data.demo !== undefined) checkUrl(data.demo, 'demo');
   let cover;
@@ -115,7 +120,8 @@ function readCase(dir, slug) {
   }
   const hasSource = inspectFiles(dir, file, cover);
   requireValue(data.source !== '.' || hasSource, 'source "." requires a non-empty project, source file or documentation alongside case.json.');
-  return data;
+  requireValue(!hasSource || (data.author && data.license), 'Cases that include project files must specify author.name and license.');
+  return { ...data, kind, engines, tags };
 }
 
 // Git writes -z lists so unusual filenames cannot forge additional affected paths.
@@ -153,7 +159,9 @@ function preview(items, args, casesDir) {
     }
     const source = item.source === '.' ? folder : item.source;
     const links = [link(source, 'Source / 源码'), link(item.demo, 'Demo / 演示'), item.cover && link(treeURL(repo, sha, slug, item.cover), 'Cover / 封面')].filter(Boolean).join(' · ');
-    rows.push('<tr><td>' + status + '</td><td>' + subject + '<br>' + html(textFor(item.title, 'zh')) + '</td><td>' + html(item.author.name) + '</td><td>' + html(item.license) + '</td><td>' + links + '</td></tr>');
+    const author = item.author?.name ?? 'Author not provided / 未提供作者';
+    const license = item.license ?? 'License not provided / 未提供许可证';
+    rows.push('<tr><td>' + status + '</td><td>' + subject + '<br>' + html(textFor(item.title, 'zh')) + '</td><td>' + html(author) + '</td><td>' + html(license) + '</td><td>' + links + '</td></tr>');
     let image = '';
     if (item.cover) {
       const name = slug + extname(item.cover).toLowerCase();
@@ -161,8 +169,12 @@ function preview(items, args, casesDir) {
       image = '<img alt="" src="' + html(name) + '">';
     }
     const langs = ['zh', 'en'].filter((lang, i) => i === 0 || ['title','summary','usage'].some(key => textFor(item[key], lang) !== textFor(item[key], 'zh')));
-    const details = langs.map(lang => '<section lang="' + lang + '"><h2>' + html(textFor(item.title, lang)) + '</h2><p>' + html(textFor(item.summary, lang)) + '</p><p class="usage">' + html(textFor(item.usage, lang)) + '</p></section>').join('');
-    cards.push('<article><p>' + status + ' · ' + html(item.kind) + ' · ' + html(slug) + '</p>' + image + details + '<p>' + html([...item.engines,...item.tags].join(' · ')) + '</p><p>' + (link(item.author.url, item.author.name) || html(item.author.name)) + ' · ' + html(item.license) + '</p><p>' + links + '</p></article>');
+    const details = langs.map(lang => {
+      const usage = item.usage ? '<p class="usage">' + html(textFor(item.usage, lang)) + '</p>' : '';
+      return '<section lang="' + lang + '"><h2>' + html(textFor(item.title, lang)) + '</h2><p>' + html(textFor(item.summary, lang)) + '</p>' + usage + '</section>';
+    }).join('');
+    const credits = (link(item.author?.url, author) || html(author)) + ' · ' + html(license);
+    cards.push('<article><p>' + status + ' · ' + html(item.kind) + ' · ' + html(slug) + '</p>' + image + details + '<p>' + html([...item.engines,...item.tags].join(' · ')) + '</p><p>' + credits + '</p><p>' + links + '</p></article>');
   }
   const title = 'Community case review / 社区案例审核';
   const count = 'Affected cases / 涉及案例：' + affected.size + ' · Catalog / 目录总数：' + items.size;
