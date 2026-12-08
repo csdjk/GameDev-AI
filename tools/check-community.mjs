@@ -120,7 +120,7 @@ function readCase(dir, slug) {
   }
   const hasSource = inspectFiles(dir, file, cover);
   requireValue(data.source !== '.' || hasSource, 'source "." requires a non-empty project, source file or documentation alongside case.json.');
-  requireValue(!hasSource || (data.author && data.license), 'Cases that include project files must specify author.name and license.');
+  requireValue(!hasSource || data.author, 'Cases that include project files must specify author.name.');
   return { ...data, kind, engines, tags };
 }
 
@@ -160,7 +160,9 @@ function preview(items, args, casesDir) {
     const source = item.source === '.' ? folder : item.source;
     const links = [link(source, 'Source / 源码'), link(item.demo, 'Demo / 演示'), item.cover && link(treeURL(repo, sha, slug, item.cover), 'Cover / 封面')].filter(Boolean).join(' · ');
     const author = item.author?.name ?? 'Author not provided / 未提供作者';
-    const license = item.license ?? 'License not provided / 未提供许可证';
+    const license = item.license ?? (item.source === '.'
+      ? 'Repository MIT (original code) / 本仓库 MIT（原创代码）'
+      : 'See upstream project / 见原项目');
     rows.push('<tr><td>' + status + '</td><td>' + subject + '<br>' + html(textFor(item.title, 'zh')) + '</td><td>' + html(author) + '</td><td>' + html(license) + '</td><td>' + links + '</td></tr>');
     let image = '';
     if (item.cover) {
