@@ -215,7 +215,7 @@ export async function showGallery(
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
-    history.replaceState(history.state, "", url);
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
   }
   function resetPage() {
     limit = batch;
@@ -259,4 +259,14 @@ export async function showGallery(
   };
   syncFacets();
   draw();
+  // The cards and the fragment target may arrive after native scroll restoration.
+  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  const savedScroll = history.state?.catalogScrollY;
+  if ((navigation?.type === "back_forward" || navigation?.type === "reload") && Number.isFinite(savedScroll))
+    window.scrollTo(0, savedScroll);
+  else if (location.hash === "#catalog" && navigation?.type === "navigate" && window.scrollY === 0)
+    $("catalog").scrollIntoView();
+  window.addEventListener("pagehide", () => {
+    history.replaceState({ ...history.state, catalogScrollY: window.scrollY }, "");
+  });
 }

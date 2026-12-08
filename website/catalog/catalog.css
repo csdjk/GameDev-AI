@@ -133,7 +133,6 @@ html {
   font-size: 21px;
 }
 .catalogue, .term-demos { margin-top: clamp(28px, 3vw, 46px); }
-#catalog { scroll-margin-top: 80px; }
 .section-head, .glossary-head, .card-title, .term-card-head, .detail-title, .hit-heading {
   display: flex;
   align-items: center;

@@ -10,9 +10,9 @@ import {
   imageURL,
   cardClipURL,
   readValues,
-  makePrompt,
   copyText,
 } from "./data";
+import { makeRecipePrompt, renderPromptTemplate } from "./effect-brief";
 import { effectURL, mergedSkillPackages, visibleKey } from "./visibility";
 import { galleryManagerURL } from "../ui/navigation";
 import { showCopyFeedback } from "../ui/feedback";
@@ -43,6 +43,19 @@ type Demo = {
 };
 type Module = { createDemo: (ctx: Context) => Demo | Promise<Demo> };
 const modules = import.meta.glob<Module>("../../skills/*/src/index.ts");
+const prompts = import.meta.glob<string>("../../skills/*/prompts/*.md", {
+  eager: true,
+  query: "?raw",
+  import: "default",
+});
+function makePrompt(entry: Entry, values: Values) {
+  if (entry.method && entry.checks) {
+    return makeRecipePrompt({ ...entry, method: entry.method, checks: entry.checks }, values, lang);
+  }
+  const defaults = Object.fromEntries(entry.controls.map(control => [control.key, control.default]));
+  const template = prompts[`../../skills/${entry.slug}/prompts/${lang}.md`] || "";
+  return renderPromptTemplate(template, { ...defaults, ...values });
+}
 const pid = (key: string) => "control-" + key;
 function controlMarkup(c: Control, values: Values) {
   const key = esc(c.key),

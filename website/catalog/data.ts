@@ -1,4 +1,3 @@
-import { makeRecipePrompt, renderPromptTemplate } from "./effect-brief";
 import { localLanguage, type Language } from "../language";
 export type { Language } from "../language";
 export type Text = Record<Language, string>;
@@ -62,11 +61,6 @@ const glossary = import.meta.glob<Term[]>("../content/terms.json", {
   eager: true,
   import: "default",
 });
-const prompts = import.meta.glob<string>("../../skills/*/prompts/*.md", {
-  eager: true,
-  query: "?raw",
-  import: "default",
-});
 const order = [
   "noise-dissolve",
   "fresnel-rim",
@@ -98,8 +92,6 @@ export const categoryName = (category: string, language: Language) =>
   categories[category]?.[language] || category;
 export const imageURL = (slug: string) => base + "effect-covers/skills/" + slug + ".webp";
 export const cardClipURL = (slug: string) => base + "effect-covers/skills/" + slug + ".mp4";
-export const getPrompt = (slug: string, language: Language) =>
-  prompts["../../skills/" + slug + "/prompts/" + language + ".md"] || "";
 export { localLanguage } from "../language";
 export const lang = localLanguage();
 export const t = (en: string, zh: string) => (lang === "zh" ? zh : en);
@@ -237,12 +229,5 @@ export function readValues(entry: Entry): Values {
       return [c.key, c.options?.some((o) => o.value === raw) ? raw : c.default];
     }),
   );
-}
-export function makePrompt(entry: Entry, values: Values) {
-  if (entry.method && entry.checks) {
-    return makeRecipePrompt({ ...entry, method: entry.method, checks: entry.checks }, values, lang);
-  }
-  const defaults = Object.fromEntries(entry.controls.map(control => [control.key, control.default]));
-  return renderPromptTemplate(getPrompt(entry.slug, lang), { ...defaults, ...values });
 }
 export { copyText } from "../clipboard";

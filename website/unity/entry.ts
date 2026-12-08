@@ -7,6 +7,8 @@ if (redirectUnlisted(query.get("collection")==="urp" ? "urp" : "unity", query.ge
   document.body.className = "";
   const app = document.createElement("div");
   app.id = "app";
+  const shell = document.querySelector("[data-site-start]");
+  if (shell) app.append(shell);
   document.body.replaceChildren(app);
   await import("../catalog/catalog.css");
   await import("../catalog/app");
