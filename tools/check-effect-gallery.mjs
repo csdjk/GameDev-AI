@@ -72,8 +72,10 @@ for (const [collection, entries] of Object.entries({
     }
     if (row.sourcePath?.endsWith("/SSR/SSR.unity"))
       assert.ok(effectNameAliases(title).includes("SSR"));
-    if (row.sourcePath?.endsWith("/OnlyDepthNormal.shader"))
+    if (row.sourcePath?.endsWith("/OnlyDepthNormal.shader")) {
       assert.equal(techniqueScore(title, "SSR"), 0);
+      assert.equal(techniqueScore(title, "屏幕空间反射"), 0);
+    }
     if (row.name === "MassSpringSystem")
       assert.equal(techniqueScore(title, "SSPR"), 0);
     const tags = verifyTags(collection === "unity"

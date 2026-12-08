@@ -436,6 +436,19 @@ for (const [short, names] of Object.entries(abbreviations)) {
   }
 }
 
+// Keep unambiguous Chinese technique names on the same precise search path as their acronyms.
+const chineseTechniques: Record<string, string[]> = {
+  HBAO: ["地平线环境遮蔽", "地平线环境光遮蔽", "基于地平线的环境光遮蔽"],
+  SSAO: ["屏幕空间环境遮蔽", "屏幕空间环境光遮蔽"],
+  SSR: ["屏幕空间反射"],
+  SSPR: ["屏幕空间平面反射"],
+  TAA: ["时间抗锯齿", "时域抗锯齿"],
+  OIT: ["顺序无关透明", "顺序无关透明度", "顺序无关透明渲染"],
+};
+for (const [short, names] of Object.entries(chineseTechniques)) {
+  for (const name of names) techniqueQueries.set(name, short);
+}
+
 const titleTechniques = new Map<string, Set<string>>();
 function techniquesInTitle(title: string) {
   const cached = titleTechniques.get(title);
