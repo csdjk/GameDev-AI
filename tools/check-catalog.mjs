@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { knownGalleryKeys } from "./gallery-curation.mjs";
 
 const read = (file) => fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "");
 const load = (file) => JSON.parse(read(file));
@@ -9,6 +10,8 @@ const folders = fs.readdirSync("skills", { withFileTypes: true })
   .filter(item => item.isDirectory() && fs.existsSync(path.join("skills", item.name, "entry.json")))
   .map(item => item.name).sort();
 const demos = new Set(["ink-slash", ...folders]);
+const topics = load("website/content/term-topics.json");
+const galleryKeys = knownGalleryKeys(".");
 const termIds = new Set(terms.map(term => term.slug));
 assert.equal(termIds.size, terms.length, "Duplicate glossary slug");
 const identifier = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -21,7 +24,17 @@ function translated(field, description) {
 for (const term of terms) {
   assert.match(term.slug, identifier);
   for (const key of ["title", "summary", "tryIt"]) translated(term[key], term.slug + "." + key);
-  assert.ok(term.demos.length, "Term with no example: " + term.slug);
+  assert.ok(Object.hasOwn(topics, term.topic), term.slug + " has unknown topic");
+  assert.ok(term.demos.length || term.examples?.length || term.lab, "Term with no example: " + term.slug);
+  for (const key of term.examples ?? []) assert.ok(galleryKeys.has(key), term.slug + " has unknown gallery example " + key);
+  for (const key of term.related ?? []) assert.ok(termIds.has(key) && key !== term.slug, term.slug + " has invalid related term " + key);
+  for (const language of ["zh", "en"]) {
+    assert.ok(term.aliases[language].length && term.aliases[language].every(alias => typeof alias === "string" && alias.trim()), term.slug + " missing search aliases");
+  }
+  if (term.lab) {
+    assert.ok(["audio", "comparison", "jump"].includes(term.lab), "Unknown lab: " + term.lab);
+    assert.ok(fs.statSync(path.join("website/public/term-covers", term.slug + ".webp")).size > 0, term.slug + " missing lab preview");
+  }
   for (const slug of term.demos) assert.ok(demos.has(slug), "Unknown example: " + slug);
 }
 

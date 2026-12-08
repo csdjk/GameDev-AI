@@ -112,6 +112,10 @@ window.addEventListener("pageswap", (event: PageSwapEvent) => {
   if (!uiMotionEnabled() || !item || item.hasAttribute("aria-current") ||
       !links || links.getBoundingClientRect().bottom <= 0 ||
       event.activation?.navigationType === "traverse") {
+    // A deliberate skip rejects ready even though navigation completes normally.
+    void event.viewTransition.ready.catch(error => {
+      if (error?.name !== "AbortError") throw error;
+    });
     event.viewTransition.skipTransition();
   }
 });

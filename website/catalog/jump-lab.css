@@ -1,0 +1,13 @@
+.jump-lab [data-jump-comparison] {
+  display: block;
+  width: 100%;
+  height: 203px;
+  margin-block: 14px;
+}
+.jump-lab .hit-timeline + .hit-timeline { margin-top: 3px; }
+.jump-lab .hit-timeline span { min-width: 7.8em; }
+.jump-lab .hit-timeline output { text-align: end; }
+@media (max-width: 480px) {
+  .jump-lab .hit-timeline { gap: 7px; font-size: 13px; }
+  .jump-lab .hit-timeline span { min-width: 0; }
+}

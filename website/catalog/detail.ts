@@ -86,7 +86,8 @@ export async function renderDetail(
     entry.category === "tool" ? t("Paint", "绘制") : t("Play", "试玩");
   const related = terms.filter(
     (term) =>
-      entry.terms.includes(term.slug) || term.demos.includes(entry.slug),
+      entry.terms.includes(term.slug) || term.demos.includes(entry.slug) ||
+      term.examples?.includes(urp ? "urp:" + urp.id : "skills:" + entry.slug),
   );
   const preview = urp ? base + "effect-covers/urp/" + urp.id + ".webp" : imageURL(entry.slug);
   const ownKey = "skills:" + entry.slug;

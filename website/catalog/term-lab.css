@@ -1,0 +1,89 @@
+.term-lab {
+  margin-block: clamp(1.5rem, 4vw, 3rem);
+  max-width: 55rem;
+}
+.term-lab h2 { margin: 0 0 1rem; }
+.term-lab-stage {
+  --lane: #122537;
+  --line: #38506a;
+  --first: #8fc1f4;
+  --second: #88dbc1;
+  display: grid;
+  gap: 1rem;
+  padding: clamp(.85rem, 2.5vw, 1.5rem);
+  border-radius: 1rem;
+  border: 1px solid #304254;
+  background: #0e1a26;
+  color: #eff4fb;
+}
+.term-lab .tl-row {
+  min-width: 0;
+  display: grid;
+  gap: .45rem;
+}
+.term-lab .tl-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .7rem;
+  font-weight: 600;
+  font-size: .87rem;
+}
+.term-lab .tl-reading, .term-lab .tl-field output {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: .82rem;
+}
+.term-lab .tl-reading { color: #b7cadc; }
+.term-lab .tl-track, .term-lab .tl-ramp {
+  border-radius: .45rem;
+  width: 100%;
+  height: clamp(2.5rem, 5vw, 3.5rem);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.term-lab .tl-ramp { display: block; image-rendering: pixelated; }
+.term-lab .tl-track {
+  display: flex;
+  align-items: center;
+  padding-inline: .8rem;
+  background: repeating-linear-gradient(to right,transparent,transparent calc(10% - 1px),#233a4f calc(10% - 1px),#233a4f 10%),var(--lane);
+}
+.term-lab .tl-runway {
+  position: relative;
+  width: 100%;
+  height: 0;
+}
+.term-lab .tl-dot {
+  position: absolute;
+  width: 1.05rem;
+  height: 1.05rem;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--first);
+}
+.term-lab .tl-row-1 .tl-dot { background: var(--second); }
+.term-lab .tl-intervals { display: flex; gap: 1px; height: .35rem; }
+.term-lab .tl-intervals i { min-width: 0; flex: 1 1 0; background: var(--first); border-radius: 1px; }
+.term-lab .tl-row-1 .tl-intervals i { background: var(--second); }
+.term-lab .tl-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 1.5rem; margin-top: 1rem; }
+.term-lab .tl-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .35rem .65rem;
+  align-items: baseline;
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: .9rem;
+  font-weight: 600;
+}
+.term-lab .tl-field input { grid-column: 1 / -1; width: 100%; margin: 0; min-height: 2rem; touch-action: pan-y; }
+.term-lab .tl-play { min-width: 5.5rem; min-height: 2.75rem; }
+.term-lab :where(button,input):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.term-lab .tl-input-state { font-size: .85rem; margin: .8rem 0 0; }
+@media (max-width: 500px) {
+  .term-lab .tl-field { flex-basis: 100%; }
+  .term-lab .tl-controls { gap: .5rem; }
+}

@@ -32,6 +32,10 @@ export type Term = {
   aliases: Aliases;
   tryIt: Text;
   demos: string[];
+  topic: string;
+  examples?: string[];
+  related?: string[];
+  lab?: "audio" | "jump" | "comparison";
 };
 export const base = import.meta.env.BASE_URL;
 export const repo = "https://github.com/csdjk/GameDev-AI";
@@ -178,7 +182,7 @@ export function entryScore(entry: Entry, query: string) {
   if (!query.trim()) return own;
   const linked = terms.filter(
     (term) =>
-      entry.terms.includes(term.slug) || term.demos.includes(entry.slug),
+      entry.terms.includes(term.slug) || term.demos.includes(entry.slug) || term.examples?.includes("skills:" + entry.slug),
   );
   return Math.max(
     own,

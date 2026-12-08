@@ -1,0 +1,30 @@
+{
+  "material": {
+    "zh": "材质与纹理",
+    "en": "Materials & textures"
+  },
+  "rendering": {
+    "zh": "光照与画面",
+    "en": "Lighting & image quality"
+  },
+  "animation": {
+    "zh": "动画与特效",
+    "en": "Animation & effects"
+  },
+  "interaction": {
+    "zh": "操作与镜头",
+    "en": "Controls & cameras"
+  },
+  "systems": {
+    "zh": "性能与网络",
+    "en": "Performance & networking"
+  },
+  "tools": {
+    "zh": "制作工具",
+    "en": "Authoring tools"
+  },
+  "audio": {
+    "zh": "游戏音频",
+    "en": "Game audio"
+  }
+}

@@ -3,6 +3,7 @@ import { listed, redirectUnlisted, visibleKey } from "./visibility";
 import type { GalleryItem } from "./gallery-items";
 import { bindCardPreviews } from "./card-preview";
 import { siteHeader } from "../ui/navigation";
+import topics from "../content/term-topics.json";
 import unityExamples from "../content/unity-term-examples.json";
 import { bindBrowseBack } from "./navigation";
 import {
@@ -52,11 +53,11 @@ function studyKeys(term: Term) {
   return (termStudies[term.slug] ?? []).map(item => "unity:" + item.id);
 }
 function demoKeys(term: Term) {
-  return term.demos.map(id => "skills:" + id);
+  return [...(term.examples ?? []), ...term.demos.map(id => "skills:" + id)];
 }
 function termCard(term: Term) {
   const sample = [...demoKeys(term), ...studyKeys(term)].map(visibleKey).find(Boolean);
-  const cover = sample && base + "effect-covers/" + sample.replace(":", "/") + ".webp";
+  const cover = term.lab ? base + "term-covers/" + term.slug + ".webp" : sample && base + "effect-covers/" + sample.replace(":", "/") + ".webp";
   return `<a class="term-card" href="${base}terms/${esc(term.slug)}/?lang=${lang}">
     <div class="term-card-head">${cover ? `<img class="term-sample" src="${esc(cover)}" width="64" height="64" loading="lazy" decoding="async" alt="">` : ""}
     <div><h3>${esc(term.title[lang])}</h3><span class="term-alt" lang="${lang === "en" ? "zh" : "en"}">${esc(term.title[lang === "en" ? "zh" : "en"])}</span></div><span class="open-term" aria-hidden="true">↗</span></div>
@@ -71,12 +72,19 @@ function glossary() {
   render(`<section class="glossary-list"><div class="glossary-head gd-rim"><div class="text-intro"><h1>${t("Visual glossary", "术语图鉴")}</h1>
     <p>${t("Describe what you see or feel in a game. Each term has a working demo you can try.", "用画面或手感来找词，打开对应的演示，再把专业术语写进提示词。")}</p></div>
     ${searchBox(t("Search a term or describe what you see", "搜索术语，或描述你看到的现象"))}</div>
-    <div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear search", "清除搜索")}</button></div><div class="term-grid" id="term-grid"></div></section>`);
+    <div class="library-facets"><label>${t("Topic", "主题")}<select id="term-topic"><option value="">${t("All topics", "全部主题")}</option>${Object.entries(topics).map(([key, label]) => `<option value="${key}">${esc(label[lang])}</option>`).join("")}</select></label></div>
+    <div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear filters", "清除筛选")}</button></div><div class="term-grid" id="term-grid"></div></section>`);
   const field = document.querySelector<HTMLInputElement>("#search")!;
-  field.value = new URL(location.href).searchParams.get("q") || "";
+  const params = new URL(location.href).searchParams;
+  field.value = params.get("q") || "";
+  const topic = app.querySelector<HTMLSelectElement>("#term-topic")!;
+  const selected = params.get("topic") || "";
+  topic.value = Object.hasOwn(topics, selected) ? selected : "";
+  topic.addEventListener("change", draw);
   const clear = app.querySelector<HTMLButtonElement>("#clear-browse")!;
   clear.onclick = () => {
     field.value = "";
+    topic.value = "";
     draw();
     field.focus();
   };
@@ -84,8 +92,9 @@ function glossary() {
     a.title[lang].localeCompare(b.title[lang], lang === "zh" ? "zh-CN" : "en"));
   let previous: Term[] | undefined;
   function draw() {
-    clear.hidden = !field.value.trim();
-    const items = ranked(alphabetical, (term) => termScore(term, field.value));
+    clear.hidden = !field.value.trim() && !topic.value;
+    const scoped = topic.value ? alphabetical.filter(term => term.topic === topic.value) : alphabetical;
+    const items = ranked(scoped, (term) => termScore(term, field.value));
     document.querySelector("#search-status")!.textContent = field.value.trim()
       ? t(
           `${items.length} matching ${items.length === 1 ? "term" : "terms"}`,
@@ -99,6 +108,8 @@ function glossary() {
       previous = items;
     }
     const url = new URL(location.href);
+    if (topic.value) url.searchParams.set("topic", topic.value);
+    else url.searchParams.delete("topic");
     if (field.value.trim()) url.searchParams.set("q", field.value.trim());
     else url.searchParams.delete("q");
     if (url.href !== location.href) history.replaceState(history.state, "", url);
@@ -114,17 +125,43 @@ function termPage(term: Term) {
     const entry = resolved && resolved !== key && entries.find(item => item.slug === id);
     return entry ? [`<a href="${esc(base + id + "/?lesson=1&lang=" + lang)}">${esc(entry.title[lang])} ↗</a>`] : [];
   });
-  render(`<a class="back" href="${base}terms/">← ${t("Glossary", "术语图鉴")}</a>
+  const relatedTerms = (term.related ?? []).flatMap(slug => {
+    const other = terms.find(item => item.slug === slug);
+    return other ? [`<a href="${base}terms/${esc(slug)}/?lang=${lang}">${esc(other.title[lang])} ↗</a>`] : [];
+  });
+  render(`<a class="back" href="${base}terms/?lang=${lang}">← ${t("Glossary", "术语图鉴")}</a>
     <div class="term-overview"><section class="term-heading"><h1>${esc(term.title[lang])}</h1><p lang="${lang === "en" ? "zh-CN" : "en"}" class="alternate">${esc(term.title[lang === "en" ? "zh" : "en"])}</p><p class="term-definition">${esc(term.summary[lang])}</p></section>
     <aside class="try-panel"><h2>${t("Try it", "动手验证")}</h2><p>${esc(term.tryIt[lang])}</p>${lessons.length ? `<div class="source-study-links"><h3>${t("Interactive practice", "交互练习")}</h3><div>${lessons.join("")}</div></div>` : ""}</aside></div>
+    ${term.lab ? '<section id="term-lab"></section>' : ""}
     ${term.slug === "hit-stop" && listed("skills","ink-slash") ? '<section class="hit-comparison" id="hit-comparison"></section>' : ""}
     <section class="term-demos" hidden><h2>${t("Explore the effect", "打开演示")}</h2><div class="effect-grid"></div></section>
-    <section class="source-study-links" id="related-studies" hidden><h2>${t("Related effects", "相关效果")}</h2><div></div></section>`);
-  void showTermExamples(term).catch(() => {});
+    <section class="source-study-links" id="related-studies" hidden><h2>${t("Related effects", "相关效果")}</h2><div></div></section>
+    ${relatedTerms.length ? `<section class="source-study-links"><h2>${t("Compare terms", "对照理解")}</h2><div>${relatedTerms.join("")}</div></section>` : ""}`);
+  if (!term.lab || demoKeys(term).length || studyKeys(term).length) void showTermExamples(term).catch(() => {});
+  if (term.lab) void showLab(term, term.lab);
   if (term.slug === "hit-stop" && listed("skills","ink-slash"))
     import("./hit-stop").then(({ mountHitStop }) =>
       mountHitStop(document.querySelector("#hit-comparison")!),
     );
+}
+async function showLab(term: Term, kind: NonNullable<Term["lab"]>) {
+  const host = app.querySelector<HTMLElement>("#term-lab")!;
+  try {
+    const mount = kind === "audio" ? (await import("./audio-lab")).mountAudioLab
+      : kind === "jump" ? (await import("./jump-lab")).mountJumpLab
+      : (await import("./term-lab")).mountTermLab;
+    const dispose = mount(host, term.slug, lang);
+    window.addEventListener("pagehide", event => {
+      if (!event.persisted) dispose();
+    });
+  } catch {
+    host.textContent = t("The demo could not load.", "暂时无法加载演示。");
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = t("Retry", "重试");
+    retry.onclick = () => { host.replaceChildren(); void showLab(term, kind); };
+    host.append(" ", retry);
+  }
 }
 async function showTermExamples(term: Term) {
   const [{ skills, loadUnityCards, loadUrpCards }, { effectCard }] = await Promise.all([

@@ -1,0 +1,13 @@
+.audio-lab canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 40 / 11;
+  height: auto;
+  margin: 18px 0;
+  border-radius: 10px;
+}
+.audio-lab .audio-reading {
+  min-height: 1.5em;
+  margin-top: 9px;
+  font-variant-numeric: tabular-nums;
+}
