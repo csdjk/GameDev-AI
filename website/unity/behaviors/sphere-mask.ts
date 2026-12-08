@@ -25,10 +25,14 @@ export function installSphereMask(
     }
   });
   if (!targets.length) return null;
-  const centers = Array.from(mats, (m) => ({
-    slot: m.uniforms._MaskCenter,
-    original: m.uniforms._MaskCenter.value,
+  const centers = Array.from(mats, (material) => ({
+    slot: material.uniforms._MaskCenter,
+    original: material.uniforms._MaskCenter.value,
   }));
+  // The Unity property is stored as a Vector, but the compiled GLSL reads a vec3.
+  const center = new T.Vector3();
+  const bounds = ctx.scene.getObjectByName("SphereBound");
+  const originalBounds = bounds?.position.clone();
   const ray = new T.Raycaster(),
     uv = new T.Vector2();
   let drag: number | undefined;
@@ -50,13 +54,12 @@ export function installSphereMask(
     ray.setFromCamera(uv, ctx.camera as T.PerspectiveCamera);
     const hit = ray.intersectObjects(targets, false)[0];
     if (!hit) return;
-    for (const { slot } of centers)
-      slot.value = new Float32Array([
-        hit.point.x,
-        hit.point.y,
-        -hit.point.z,
-        1,
-      ]);
+    center.set(hit.point.x, hit.point.y, -hit.point.z);
+    for (const { slot } of centers) slot.value = center;
+    if (bounds?.parent) {
+      bounds.position.copy(hit.point);
+      bounds.parent.worldToLocal(bounds.position);
+    }
   }
   function finish(e: PointerEvent) {
     if (drag !== e.pointerId) return;
@@ -80,6 +83,7 @@ export function installSphereMask(
       ctx.element.removeEventListener("pointerup", finish, true);
       ctx.element.removeEventListener("pointercancel", finish, true);
       for (const pair of centers) pair.slot.value = pair.original;
+      if (bounds && originalBounds) bounds.position.copy(originalBounds);
     },
   };
 }
