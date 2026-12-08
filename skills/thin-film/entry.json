@@ -2,44 +2,36 @@
   "slug": "thin-film",
   "category": "material",
   "title": {
-    "zh": "薄膜干涉",
-    "en": "Thin-film interference"
+    "zh": "三波长薄膜干涉",
+    "en": "Three-Wavelength Thin-Film Interference"
   },
   "summary": {
-    "zh": "改变膜厚和观察角度，对比三波长干涉近似与美术色带。",
-    "en": "Vary the film thickness and compare an optical interference approximation with a painted color ramp."
+    "zh": "转动样球，或改变膜厚和折射率，观察反射色如何随光程变化。",
+    "en": "Orbit the sample or vary its thickness and refractive index to see the reflected colors shift with optical path length."
   },
   "aliases": {
-    "zh": ["肥皂泡彩虹", "油膜", "镭射", "转动时变色", "虹彩"],
-    "en": ["soap bubble", "oil slick", "iridescence", "rainbow film"]
+    "zh": [
+      "肥皂泡彩虹",
+      "油膜",
+      "镭射",
+      "转动时变色",
+      "虹彩"
+    ],
+    "en": [
+      "soap bubble",
+      "oil slick",
+      "iridescence",
+      "rainbow film",
+      "thin-film interference",
+      "optical interference",
+      "thin film interference"
+    ]
   },
-  "terms": ["thin-film", "optical-path"],
+  "terms": [
+    "thin-film",
+    "optical-path"
+  ],
   "controls": [
-    {
-      "key": "model",
-      "type": "select",
-      "label": {
-        "zh": "着色模型",
-        "en": "Shading"
-      },
-      "default": "film",
-      "options": [
-        {
-          "value": "film",
-          "label": {
-            "zh": "三波长干涉",
-            "en": "Three wavelengths"
-          }
-        },
-        {
-          "value": "ramp",
-          "label": {
-            "zh": "美术色带",
-            "en": "Color ramp"
-          }
-        }
-      ]
-    },
     {
       "key": "thickness",
       "type": "range",

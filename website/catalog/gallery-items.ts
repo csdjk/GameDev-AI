@@ -1,3 +1,4 @@
+import filmMethods from "../content/film-methods.json";
 import type { urpGalleryIndex } from "../urp/catalog";
 import {
   base,
@@ -216,6 +217,7 @@ function unityCard(item: Item, archive: Archive): GalleryItem {
   const en = studyEnglishName(item.name, item.path),
     zh = studyName(item.name, item.group, item.path);
   const category = unityCategory(item);
+  const film = item.group === "FilmInterference" ? filmMethods.find(method => method.id === item.id) : undefined;
   const topic = topics.find(([p]) => p.test(item.name + " " + item.group));
   const bitwise =
     item.path.endsWith("/ComputeShader/Particle.compute") ||
@@ -230,6 +232,7 @@ function unityCard(item: Item, archive: Archive): GalleryItem {
       : groupNotes[category];
   const groupLabel = archive.groups[item.group] ?? splitName(item.group);
   const names = [
+    ...(film ? ["薄膜干涉", "虹彩", "镭射", "Thin-film interference", "iridescence", "holographic finish"] : []),
     item.name,
     splitName(item.group),
     groupLabel,
@@ -244,7 +247,7 @@ function unityCard(item: Item, archive: Archive): GalleryItem {
     groupLabel: lang === "zh" ? groupLabel : splitName(item.group),
     slug: item.name,
     title: { en, zh },
-    summary: note,
+    summary: film?.summary ?? note,
     aliases: { en: names, zh: names },
     category,
     path: item.path,
@@ -409,7 +412,7 @@ const spotlight = [
   /ice2?$/i,
   /cloth$/i,
   /rainripple/i,
-  /filminterference$/i,
+  /^SimpleFilmInterference$/i,
   /fur$/i,
   /water_interactionparticle$/i,
   /ssr$/i,
@@ -423,13 +426,14 @@ export function galleryOrder(items: GalleryItem[]) {
   const native = items.filter((i) => i.collection !== "skills");
   const scenes = native.filter((i) => i.kind === "scene"),
     selected = new Set<GalleryItem>();
+  const candidates = native.filter(item => item.kind === "scene" || item.group === "FilmInterference");
   for (const re of spotlight) {
-    const candidate = scenes.find((i) =>
+    const candidate = candidates.find((i) =>
       re.test(
         i.path
           .split("/")
           .pop()
-          ?.replace(/\.unity$/i, "") ?? i.slug,
+          ?.replace(/\.(?:unity|shader)$/i, "") ?? i.slug,
       ),
     );
     if (candidate) selected.add(candidate);
@@ -444,6 +448,6 @@ export function galleryOrder(items: GalleryItem[]) {
   return [
     ...first,
     ...scenes.filter((i) => !selected.has(i)),
-    ...native.filter((i) => i.kind !== "scene"),
+    ...native.filter((i) => i.kind !== "scene" && !selected.has(i)),
   ];
 }

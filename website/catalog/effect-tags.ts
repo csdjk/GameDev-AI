@@ -1,3 +1,4 @@
+import filmMethods from "../content/film-methods.json" with { type: "json" };
 import type { Text } from "./data";
 
 export const categories: Record<string, Text> = {
@@ -63,6 +64,7 @@ const topics = {
   anisotropy: label("各向异性", "Anisotropy"),
   fresnel: label("菲涅尔", "Fresnel"),
   "thin-film": label("薄膜干涉", "Thin-film interference"),
+  iridescence: label("虹彩", "Iridescence"),
   "subsurface-scattering": label("次表面散射", "Subsurface scattering"),
   matcap: label("材质捕捉", "MatCap"),
   normals: label("法线", "Normals"),
@@ -219,7 +221,7 @@ const unityGroups: TagsBySource = {
   ComputeShader: ["compute"],
   ddxddy: ["screen-space"],
   Depth: ["depth"],
-  FilmInterference: ["thin-film"],
+  FilmInterference: ["iridescence"],
   GeometryShader: ["geometry"],
   GPUInstance: ["gpu-instancing"],
   Graphics: ["geometry"],
@@ -266,7 +268,6 @@ const unityNames: ReadonlyArray<readonly [RegExp, readonly Tag[]]> = [
   [/grass/i, ["vegetation"]],
   [/hair/i, ["fur"]],
   [/toon(body|face|hair)|yuanshen/i, ["character"]],
-  [/film|laserPBR/i, ["thin-film"]],
   [/pbr/i, ["pbr"]],
   [/matcap/i, ["matcap"]],
   [/anisotrop/i, ["anisotropy", "highlights"]],
@@ -326,10 +327,14 @@ const skills: TagsBySource = {
   "matcap-lookdev": ["matcap", "look-dev"],
   "mesh-painter": ["painting", "mapping"],
   "noise-dissolve": ["dissolve", "masking", "noise"],
-  "thin-film": ["thin-film"],
+  "thin-film": ["thin-film", "iridescence"],
   "triplanar-mapping": ["mapping"],
 };
-function unityTopics(item: EffectTagSource): Tag[] {
+function unityTopics(item: EffectTagSource): string[] {
+  if (item.group === "FilmInterference") {
+    const film = filmMethods.find(method => method.name === item.slug);
+    if (film) return film.tags;
+  }
   // This standalone compute file outputs bitwise pixel coordinates despite its source name.
   if (item.path.endsWith("/ComputeShader/Particle.compute")) return ["compute"];
   const tags = [...(unityGroups[item.group] ?? [])];

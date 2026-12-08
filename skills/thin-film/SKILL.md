@@ -1,6 +1,6 @@
 ---
 name: thin-film
-description: "Model angle-dependent iridescence from a thin air-film-air layer in Three.js and compare a painted hue ramp. Use for soap bubbles, oil-like iridescence, 薄膜干涉 or 镭射材质."
+description: "Model angle-dependent iridescence from a thin air-film-air layer in Three.js. Use for soap bubbles, oil-like iridescence, 薄膜干涉 or 镭射材质."
 ---
 
 # Thin-film interference
@@ -10,13 +10,13 @@ Use [the material factory](src/index.ts) with a Three.js renderer. The package t
 ## Integrate
 
 1. Inspect the host mesh, geometry attributes, coordinate system, renderer color pipeline and resource ownership.
-2. Import `createFilmMaterial` from `src/index.ts`. Instantiate one effect per independently configured material. Pass film thickness in nanometres and a refractive index above 1. Transform the normal and eye direction to the same space. Use Snell’s law in the layer and Fresnel s/p amplitudes at its boundaries. Evaluate the symmetric thin-film reflection at 650, 535 and 460 nm and compare to an artistic ramp. The opaque presentation uses stylized studio lighting and a three-sample color approximation. For a transmissive bubble, integrate the response with the host transmission and compositing pipeline.
+2. Import `createFilmMaterial` from `src/index.ts`. Instantiate one effect per independently configured material. Pass film thickness in nanometres and a refractive index above 1. Transform the normal and eye direction to the same space. Use Snell’s law in the layer and Fresnel s/p amplitudes at its boundaries. Evaluate the symmetric thin-film reflection at 650, 535 and 460 nm. The opaque presentation uses stylized studio lighting and a three-sample color approximation. For a transmissive bubble, integrate the response with the host transmission and compositing pipeline.
 3. Call `effect.set(parameters)` when inputs change. Parameters are partial and retain previous settings. Restore the previous host material when detaching. Call `effect.dispose()` when the effect is released.
-4. Verify the following behavior. In film mode vary thickness and orbit a nonuniform-thickness surface. Verify the hue changes with incidence and thickness. Set variation to zero for a uniform layer. IOR affects the film model; the comparison ramp is intentionally independent of it.
+4. Verify the following behavior. Vary thickness and orbit a nonuniform-thickness surface. Verify the hue changes with incidence, thickness and IOR. Set variation to zero for a uniform layer. Previously embedded callers may continue passing `model: "ramp"` for the original artistic lookup.
 
 ```ts
 const effect = createFilmMaterial();
-effect.set({ model: "film", thickness: 500, ior: 1.33, variation: 0.55 });
+effect.set({ thickness: 500, ior: 1.33, variation: 0.55 });
 mesh.material = effect.material;
 ```
 

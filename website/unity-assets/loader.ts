@@ -22,6 +22,7 @@ export interface UnityLoadOptions {
   editModeScripts?: ReadonlySet<string>;
   baseUrl?: string;
   studioLights?: boolean;
+  selectManifest?: (archive: UnitySceneManifest) => UnitySceneManifest;
   replayOneShots?: boolean;
   materialFactory?: (
     source: UnityMaterial,
@@ -241,11 +242,12 @@ export async function loadUnityScene(
     if (!r.ok) throw Error(r.status + " " + path);
     return r;
   }
-  const manifest: UnitySceneManifest = await (
+  const archive: UnitySceneManifest = await (
     await response("scenes/" + id + ".json")
   ).json();
-  if (manifest.id !== id || manifest.version !== 1)
+  if (archive.id !== id || archive.version !== 1)
     throw Error("Unexpected Unity scene archive version or ID");
+  const manifest = options.selectManifest?.(archive) ?? archive;
   const editScripts = options.editModeScripts;
   if (editScripts) {
     for (const node of manifest.nodes)

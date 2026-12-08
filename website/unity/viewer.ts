@@ -1,7 +1,7 @@
 import * as T from "three";
 import { createStudio, configureStudioOrbit } from "../catalog/studio";
 import { uvProgramSubject, isUvProgram } from "./uv-program";
-import { programSubject, needsScene } from "./program-stage";
+import { filmSampleManifest, programSubject, needsScene } from "./program-stage";
 import { bindDrawnInputs, type Edit, type MaterialInputs } from "./material-inputs";
 export type { Edit } from "./material-inputs";
 import { shaderToyDisplay, shaderToyProgram } from "./shader-toy";
@@ -89,14 +89,16 @@ export async function startView(
     const byPath = new Map([...programs.values()].map((p) => [p.path, p]));
     const toyProgram = sourceView ? undefined : shaderToyProgram(item, programs);
     // Even in standalone mode the solar disk needs its two authored texture inputs.
-    const assetScene = study?.id ?? toyProgram?.scenes[0];
+    const filmSample = !study && item.kind === "shader" && item.group === "FilmInterference" ? item : undefined;
+    const assetScene = study?.id ?? filmSample?.scenes[0] ?? toyProgram?.scenes[0];
     if (assetScene) {
       data = await loadUnityScene(assetScene, {
         baseUrl,
         studioLights: !sourceView,
         replayOneShots: !sourceView,
         editModeScripts: editMode ? editModeScripts : undefined,
-        materialFactory: async (d, textures) => {
+        selectManifest: filmSample ? archive => filmSampleManifest(archive, filmSample) : undefined,
+        materialFactory: filmSample ? undefined : async (d, textures) => {
           const material = await createUnityShaderMaterial(d, textures);
           if (!material && d.shaderPath.startsWith("Assets/"))
             notes.push(
@@ -118,7 +120,8 @@ export async function startView(
     } else scene = new T.Scene();
 
     const explicit = new URL(location.href).searchParams.get("scene");
-    const isolated = !!toyProgram || (!sourceView && item.kind === "shader" && (!data || (!explicit && !needsScene(item, data))));
+    const isolated = !!toyProgram || !!filmSample || (!sourceView && item.kind === "shader" &&
+      item.group !== "FilmInterference" && (!data || (!explicit && !needsScene(item, data))));
     const contextData = isolated ? undefined : data;
     const sample = !toyProgram && isolated && item.kind === "shader"
       ? isUvProgram(item.name) ? await uvProgramSubject(renderer,item) : await programSubject(item,data)
@@ -164,7 +167,8 @@ export async function startView(
     const aspect = host.clientWidth && host.clientHeight ? host.clientWidth / host.clientHeight : 16 / 9;
     // Fit the submerged shore and log together with the surface. Framing only the flat
     // water mesh would place the studio display floor in front of the original basin.
-    const frameItem = item.name === "CartoonWater" && study ? study : item;
+    const frameItem = study && (item.name === "CartoonWater" || (item.kind === "shader" && item.group === "FilmInterference"))
+      ? study : item;
     const first = studyFrame(scene, frameItem, contextData?.camera, aspect);
     const reference = sourceView && contextData ? referenceCamera(contextData.camera, first.bounds) : undefined;
     const camera = reference?.camera ?? first.camera;
@@ -497,7 +501,7 @@ export async function startView(
         ...(overlay ? ["UnityEngine.UI.Image"] : []),
         ...(editor ? [editor.name] : []),
       ],
-      reference: manifest?.reference,
+      reference: filmSample ? undefined : manifest?.reference,
       notes: [...new Set(notes)],
       parameters,
     };

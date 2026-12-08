@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { Program } from "./index-types";
+import { filmRampFields } from "./thin-film-preview";
 import type { UnityMaterial, UnitySceneManifest } from "../unity-assets/types";
 
 export interface Edit {
@@ -106,9 +107,10 @@ function editFields(
           label: p.key + "." + component,
           hint: p.label,
           linearColor: isColor && value?.isColor === true,
-          // This opaque water pass mixes both tints as RGB and always writes alpha 1.
-          hidden: component === "a" && program.id === "0ecf53bc3ace8d843a1be8af31c67dc4"
-            && (p.key === "_ShallowColor" || p.key === "_DeepColor"),
+          // Coat colors and the two water tints contribute RGB only. The laser
+          // opacity, where supported, has a separate Fresnel alpha control.
+          hidden: component === "a" && (program.group === "FilmInterference" ||
+            (program.id === "0ecf53bc3ace8d843a1be8af31c67dc4" && (p.key === "_ShallowColor" || p.key === "_DeepColor"))),
           integer: false,
           min,
           max,
@@ -270,6 +272,8 @@ export function bindDrawnInputs(
         );
       });
     }
+    if (standalone && program?.group === "FilmInterference" && program.name === "SimpleColorRamp")
+      fields.unshift(...filmRampFields(material));
     if (!fields.length) continue;
     const group = groups.get(name) ?? new Map<string, Edit[]>();
     groups.set(name, group);

@@ -1,3 +1,5 @@
+import filmMethods from "../content/film-methods.json" with { type: "json" };
+
 // Source asset names are stable identifiers and can include Unity tutorial numbers or typos.
 const unityNames: Record<string, string> = {
   Cloth: "Cloth Simulation",
@@ -33,12 +35,7 @@ const unityNames: Record<string, string> = {
   ReconstructPositionViewPortRay2: "View-Ray Position Reconstruction II",
   ASE: "World Position Reconstruction in Amplify Shader Editor",
   DepthIntersectionHighlight: "Depth Intersection Highlight",
-  FilmInterference: "Thin-Film Interference",
-  SimpleFilmInterference: "Thin-Film Interference",
-  LaserMatcap: "Iridescent MatCap Shading",
-  LaserPBR: "Iridescent PBR Shading",
-  LaserPBRFilm: "Thin-Film PBR Shading",
-  LaserPBR_Reflect: "Iridescent PBR Reflections",
+  FilmInterference: "Iridescence Method Comparison",
   GpuInstanceExample: "GPU Instancing with a Position Buffer",
   GpuInstanceExample2: "GPU Instancing with Per-Instance Color",
   GpuInstanceExample3: "GPU Instancing on a Sphere",
@@ -387,6 +384,8 @@ export function effectEnglishName(collection: "unity" | "urp" | "skills", source
     return urpNames[sourceName] ?? titleCase(sourceName);
   }
   const raw = sourceName.replace(/^_+|^\d+_/g, "");
+  const film = filmMethods.find(method => method.name === raw);
+  if (film) return film.title.en;
   if (sourcePath.endsWith("/ComputeShader/Particle.compute")) return "Bitwise AND Texture Generation";
   if (raw === "RayTracing" && sourcePath.includes("/RayTracingMesh/")) return "Mesh Ray Tracing";
   if (raw === "Test") {

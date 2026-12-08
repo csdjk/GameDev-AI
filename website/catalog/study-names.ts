@@ -1,3 +1,4 @@
+import filmMethods from "../content/film-methods.json" with { type: "json" };
 import { effectEnglishName, splitName } from "./effect-names";
 export { splitName } from "./effect-names";
 
@@ -22,7 +23,7 @@ const sceneNames: Record<string, string> = {
   ReconstructPositionInvMatrix: "用逆矩阵还原位置",
   DepthReconstructWorldCoordinates: "从深度还原世界坐标",
   DepthScan: "深度扫描波",
-  FilmInterference: "薄膜彩色干涉",
+  FilmInterference: "虹彩材质实现对照",
   Grass: "实例化草地",
   ViewFrustumCulling: "视锥剔除",
   GeometryShader: "几何着色器",
@@ -172,7 +173,6 @@ const overrides: Record<string, string> = {
   BumpedSpecular: "凹凸高光",
   SimpleCharacterHair: "角色头发着色",
   SimpleCharacter: "角色着色",
-  SimpleFilmInterference: "薄膜干涉",
   OcclusionDissolve: "遮挡溶解",
   PureColor: "纯色材质",
   NormalMapWorldSpace: "世界空间法线贴图",
@@ -343,6 +343,8 @@ const dictionary: Record<string, string> = {
 export function studyName(name: string, group: string, path: string) {
   if (path.endsWith("/ComputeShader/Particle.compute")) return "红色按位与纹理";
   const raw = name.replace(/^_+/, "");
+  const film = filmMethods.find(method => method.name === raw);
+  if (film) return film.title.zh;
   if (raw === "Test") {
     if (group === "Depth") return "深度坐标重建测试";
     if (path.includes("Drawcall")) return "绘制调用测试";

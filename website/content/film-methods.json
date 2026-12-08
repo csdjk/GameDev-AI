@@ -1,0 +1,104 @@
+[
+  {
+    "id": "0ba013f2912e71e419e2c97d8022d1a6",
+    "name": "SimpleColorRamp",
+    "title": {
+      "zh": "视角色带虹彩",
+      "en": "View-Angle Iridescence Ramp"
+    },
+    "summary": {
+      "zh": "环绕表面，观察由法线与视线夹角决定的一条渐变色带。",
+      "en": "Orbit the surface to follow a single gradient indexed by the viewing angle."
+    },
+    "tags": [
+      "iridescence",
+      "color",
+      "sampling"
+    ]
+  },
+  {
+    "id": "d9296ad81eb27f049b4e827099440bca",
+    "name": "SimpleFilmInterference",
+    "title": {
+      "zh": "噪声扰动虹彩",
+      "en": "Noise-Modulated Iridescence Ramp"
+    },
+    "summary": {
+      "zh": "噪声使色带在表面弯曲，光照高光照亮其中一段。",
+      "en": "Noise bends the view-angle bands across the surface and direct lighting picks out a highlight."
+    },
+    "tags": [
+      "iridescence",
+      "noise",
+      "highlights"
+    ]
+  },
+  {
+    "id": "7b2bd0da096e1c94dbde79bfee25b2df",
+    "name": "LaserMatcap",
+    "title": {
+      "zh": "MatCap 虹彩镀层",
+      "en": "MatCap Iridescent Coating"
+    },
+    "summary": {
+      "zh": "MatCap 提供反光形状，菲涅尔权重让虹彩向轮廓集中。",
+      "en": "A MatCap shapes the reflection while Fresnel weighting concentrates iridescence near the silhouette."
+    },
+    "tags": [
+      "iridescence",
+      "matcap",
+      "fresnel"
+    ]
+  },
+  {
+    "id": "78a6f75efd6ad1946875c0a0e01c5de8",
+    "name": "LaserPBR",
+    "title": {
+      "zh": "PBR 菲涅尔虹彩",
+      "en": "Fresnel Iridescence in PBR"
+    },
+    "summary": {
+      "zh": "调节边缘响应和粗糙度，观察掠射角的色带与材质高光。",
+      "en": "Adjust the edge response and roughness to compare the grazing-angle ramp with the surface highlight."
+    },
+    "tags": [
+      "iridescence",
+      "pbr",
+      "fresnel"
+    ]
+  },
+  {
+    "id": "ad24907fb4ecfae418cfc66062926331",
+    "name": "LaserPBRFilm",
+    "title": {
+      "zh": "PBR 通道遮罩虹彩",
+      "en": "Channel-Masked Iridescence in PBR"
+    },
+    "summary": {
+      "zh": "随视角变化的正弦和余弦遮罩，在色带与基色之间切换。",
+      "en": "View-dependent sine and cosine masks blend a color ramp with the base tint."
+    },
+    "tags": [
+      "iridescence",
+      "pbr",
+      "masking"
+    ]
+  },
+  {
+    "id": "c7eb1fc7de5e35f4c822ff244cb20462",
+    "name": "LaserPBR_Reflect",
+    "title": {
+      "zh": "PBR 双层反射色带",
+      "en": "Dual-Ramp Iridescent Reflection in PBR"
+    },
+    "summary": {
+      "zh": "视角色带构成底色，反射方向驱动另一层较窄的亮色。",
+      "en": "A view-angle ramp supplies the base tint and a second reflection-driven ramp adds a narrower band."
+    },
+    "tags": [
+      "iridescence",
+      "pbr",
+      "reflections"
+    ]
+  }
+]

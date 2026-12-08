@@ -2,6 +2,7 @@ import { listed, mergedSkillPackages, redirectUnlisted } from "../catalog/visibi
 import { makeStudyPrompt } from "./effect-brief";
 import { materialLabel as materialName, outputLabel } from "./inspector-labels";
 import { galleryReturnURL } from "../catalog/study-route";
+import { showFilmNavigation } from "../catalog/film-navigation";
 import { showDetailTags } from "../catalog/detail-tags";
 import { unityCategory } from "../catalog/effect-tags";
 import { studyName, studyEnglishName } from "../catalog/study-names";
@@ -351,12 +352,14 @@ async function detail(item: Item, seq: number) {
   const refocusContext = el("context-picker").contains(document.activeElement);
   parameterCase = item.id;
   parameterGroups.update(false, false);
+  const query = new URL(location.href).searchParams;
+  const filmMethod = item.kind === "shader" && item.group === "FilmInterference";
   let study: Study | undefined;
   if (item.kind === "scene") study = item;
   else {
-    const preferred = new URL(location.href).searchParams.get("scene");
+    const preferred = query.get("scene");
     const id =
-      preferred === "standalone" || (!preferred && item.kind === "compute")
+      preferred === "standalone" || (!preferred && (item.kind === "compute" || (filmMethod && !query.has("ref"))))
         ? ""
         : preferred && item.scenes.includes(preferred)
           ? preferred
@@ -370,6 +373,7 @@ async function detail(item: Item, seq: number) {
   const english = studyEnglishName(item.name, item.path);
   el("case-english-name").textContent = english;
   el("case-english-name").hidden = !zh || english === title(item);
+  showFilmNavigation(el("case-tags"), "unity", item.id, lang);
   showDetailTags(el("case-tags"), {
     collection: "unity", kind: item.kind, slug: item.name, group: item.group,
     path: item.path, category: unityCategory(item),
@@ -418,7 +422,6 @@ async function detail(item: Item, seq: number) {
     ? "Three.js · " + study.name
     : t("Three.js · Standalone preview", "Three.js · 独立预览");
   el("state").textContent = t("Loading scene assets…", "正在载入场景资源…");
-  const query = new URL(location.href).searchParams;
   const requestedPhase = query.get("ref");
   const sourceView = !!study && references.has(study.id) && (requestedPhase === "edit" || requestedPhase === "play");
   viewingSource = sourceView;
@@ -485,18 +488,18 @@ async function detail(item: Item, seq: number) {
       label = document.createElement("label"),
       picker = document.createElement("select");
     label.textContent = t("Preview context ", "预览场景 ");
-    picker.add(option(t("Effect gallery studio", "效果馆展台"), "studio"));
-    picker.add(option(t("Standalone program", "独立程序"), "standalone"));
+    picker.add(option(filmMethod ? t("Single material", "独立材质") : t("Effect gallery studio", "效果馆展台"), "studio"));
+    if (!filmMethod) picker.add(option(t("Standalone program", "独立程序"), "standalone"));
     for (const id of item.scenes) {
       const linked = byId.get(id);
-      if (linked && listed("unity",linked.id)) {
-        const choice = option(zh ? title(linked) : linked.path, id);
+      if (linked && (filmMethod || listed("unity",linked.id))) {
+        const choice = option(filmMethod ? t("Original Unity scene", "Unity 原始场景") : zh ? title(linked) : linked.path, id);
         choice.title = linked.path;
         picker.add(choice);
       }
     }
     for (const choice of picker.options) if (!choice.title) choice.title = choice.text;
-    picker.value = new URL(location.href).searchParams.get("scene") ?? "studio";
+    picker.value = filmMethod ? study?.id ?? "studio" : query.get("scene") ?? "studio";
     picker.onchange = () => {
       history.pushState({ ...history.state, nestedCase: true }, "", detailURL(item.id, picker.value === "studio" ? undefined : picker.value));
       route();
@@ -698,9 +701,9 @@ function route() {
   const seq = ++ticket;
   view?.dispose();
   view = undefined;
-  const q = new URL(location.href).searchParams,
-    id = q.get("case");
-  if (redirectUnlisted("unity",id)) return;
+  const requested = new URLSearchParams(location.search).get("case");
+  if (redirectUnlisted("unity", requested)) return;
+  const q = new URLSearchParams(location.search), id = q.get("case");
   current = id ? byId.get(id) : undefined;
   el("error").textContent =
     id && !current ? t("Unknown case ID.", "找不到这个案例。") : "";

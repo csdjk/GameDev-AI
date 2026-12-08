@@ -155,7 +155,18 @@ export function makeStudyPrompt(
     const describeParams = (mat?: (typeof instances)[number]) => {
       const liveKey = mat ? mat.name + " · " + mat.id.slice(0, 6) : p.name;
       const fields = view?.parameters.get(liveKey) ?? view?.parameters.get(p.name) ?? [];
-      const values = p.properties.map((property) => {
+      if (p.group === "FilmInterference" && fields.length) {
+        // The studio exposes the active shader uniforms plus its own ramp controls.
+        // Archived ShaderLab property sheets also contain values unused by the pass.
+        const live = fields.filter(field => !field.hidden).map(field =>
+          settingNameValue(field.label.split(" · ")[0], round(field.value), lang, field.hint));
+        settings.push(materialLabel(cleanName(mat?.name || p.name), lang) + " — " + live.join(", "));
+        return;
+      }
+      const properties = p.group === "FilmInterference" && (p.name === "LaserMatcap" || p.name === "SimpleFilmInterference")
+        ? p.properties.filter(property => !["_FilmDepth", "_IOR", "_Amount"].includes(property.key))
+        : p.properties;
+      const values = properties.map((property) => {
         const live = fields.filter((field) => {
           const key = field.label.split(" · ")[0];
           return key === property.key || key.startsWith(property.key + ".");

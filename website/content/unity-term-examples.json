@@ -85,14 +85,8 @@
   ],
   "thin-film": [
     {
-      "name": "FilmInterference",
-      "id": "993603193e1b82546a06bd4959d4ad6d"
-    }
-  ],
-  "optical-path": [
-    {
-      "name": "FilmInterference",
-      "id": "993603193e1b82546a06bd4959d4ad6d"
+      "name": "SimpleFilmInterference",
+      "id": "d9296ad81eb27f049b4e827099440bca"
     }
   ],
   "gpu-instancing": [

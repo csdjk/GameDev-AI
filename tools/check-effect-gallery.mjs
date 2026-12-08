@@ -12,6 +12,19 @@ const unity = json(publicDir + "/unity-index.json");
 const urp = json("website/urp/source-index.json");
 const recipes = json("website/urp/recipes.json");
 
+const filmMethods = json("website/content/film-methods.json");
+const filmPrograms = unity.programs.filter(row => row.group === "FilmInterference");
+assert.deepEqual(
+  filmMethods.map(method => [method.id, method.name]).sort(),
+  filmPrograms.map(row => [row.id, row.name]).sort(),
+  "Each iridescence method must link to its own Unity shader",
+);
+for (const lang of ["zh", "en"]) {
+  const names = filmMethods.map(method => method.title[lang]);
+  assert.ok(names.every(name => name?.trim()) && new Set(names).size === names.length,
+    "Iridescence methods need distinct " + lang + " titles");
+}
+
 function verifyEnglishName(collection, name, path = "") {
   const title = effectEnglishName(collection, name, path);
   assert.match(title, /[a-z]/i, path || name);

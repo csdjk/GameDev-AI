@@ -256,7 +256,8 @@ export function studyFrame(
   const target = bounds.getCenter(new T.Vector3()),
     size = bounds.getSize(new T.Vector3());
   const extent = Math.max(0.035, size.x, size.y, size.z);
-  const direction = new T.Vector3(2.6, 1.7, 3.4).normalize();
+  const filmSample = !authored && item.kind === "shader" && item.group === "FilmInterference";
+  const direction = (filmSample ? new T.Vector3(.25, .13, 1) : new T.Vector3(2.6, 1.7, 3.4)).normalize();
   const camera = createStudioCamera();
   camera.aspect = aspect;
   camera.layers.mask = authored?.layers.mask ?? 1;
@@ -324,7 +325,7 @@ export function studyFrame(
   // If the reference camera is unhelpful, fit to visual height and width, irrespective
   // of the subject's longest world-space axis. A horizontal row should still fill the width.
   let distance = sourceView ? Math.max(.018, extent * .09)
-    : item.group === "ShaderToy" ? .18 : Math.max(.18, extent * 1.75);
+    : filmSample || item.group === "ShaderToy" ? .18 : Math.max(.18, extent * 1.75);
   const right = new T.Vector3().crossVectors(camera.up, direction);
   if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
   right.normalize();
@@ -337,8 +338,8 @@ export function studyFrame(
     );
     distance = Math.max(distance, v.dot(direction) + reach);
   };
-  if (item.group === "ShaderToy") {
-    // A rotated thin display occupies only a small diagonal slice of its world-space box.
+  if (item.group === "ShaderToy" || filmSample) {
+    // A rotated display or a jacket's sloping sleeves leave large empty corners in its bounding box.
     const point = new T.Vector3();
     for (const { object } of subjects) {
       const positions = object.geometry.getAttribute("position");

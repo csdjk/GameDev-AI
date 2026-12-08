@@ -55,6 +55,12 @@ export function redirectUnlisted(collection: Collection, id: string | null, cont
         const value = initial.searchParams.get(name);
         if (value !== null) target.searchParams.set(name, value);
       }
+      // A Unity or URP representative uses the same viewer. Resolve the old
+      // bookmark before mounting it instead of loading a second document.
+      if (source !== "skills" && initial.pathname === target.pathname) {
+        history.replaceState(history.state, "", target);
+        return false;
+      }
     }
     location.replace(target.href);
     return true;

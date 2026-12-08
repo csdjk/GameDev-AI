@@ -12,6 +12,7 @@ import {
   copyText,
 } from "./data";
 import { makeRecipePrompt, renderPromptTemplate } from "./effect-brief";
+import { showFilmNavigation } from "./film-navigation";
 import { showDetailTags } from "./detail-tags";
 import { categories, urpGroup } from "./effect-tags";
 import { effectURL, mergedSkillPackages, visibleKey } from "./visibility";
@@ -80,6 +81,17 @@ export async function renderDetail(
   entry: Entry,
   render: (markup: string) => void,
 ) {
+  // Older shares can request the former procedural ramp and its saved settings.
+  const legacyFilmRamp = entry.slug === "thin-film" && new URLSearchParams(location.search).get("model") === "ramp";
+  if (legacyFilmRamp) {
+    entry = { ...entry,
+      title: { zh: "程序虹彩色带", en: "Procedural Iridescence Ramp" },
+      summary: { zh: "转动样球，用视角和厚度扰动改变色带取样位置。", en: "Orbit the sample and vary the thickness field to shift a procedural color ramp." },
+      controls: entry.controls.filter(control => control.key !== "ior"),
+      method: { zh: "以掠射角和局部厚度为坐标，采样三个通道相位错开的余弦色带。", en: "Use grazing angle and local thickness to sample three phase-shifted cosine ramps." },
+      checks: { zh: "拖动镜头和改变厚度应移动色带。将厚度变化设为零可消除流痕。", en: "Orbit or vary thickness to shift the colors. Zero variation removes the streaks." },
+    };
+  }
   document.title = entry.title[lang] + " · GameDev-AI";
   let values = readValues(entry);
   const urp = "sourcePath" in entry && "kernel" in entry ? entry as UrpEntry : undefined;
@@ -151,6 +163,7 @@ export async function renderDetail(
     ${!urp && entry.sourcePaths?.length ? `<details class="sources"><summary>${t("Unity reference files", "Unity 原工程参考")}</summary><ul>${entry.sourcePaths.map((path) => `<li><a href="${sourceRepo}${path.split("/").map(encodeURIComponent).join("/")}">${esc(path)} ↗</a></li>`).join("")}</ul></details>` : ""}`);
   const $ = <E extends HTMLElement = HTMLElement>(selector: string) =>
     document.querySelector<E>(selector)!;
+  if (!urp) showFilmNavigation($("#detail-tags"), "skills", entry.slug, lang);
   showDetailTags($("#detail-tags"), {
     collection: urp ? "urp" : "skills",
     kind: urp?.kind === "shadergraph" ? "graph" : urp?.kind ?? "skill",
@@ -685,7 +698,7 @@ export async function renderDetail(
       cameraManagedByHost: true,
       setPostEffect: studio.setPostEffect,
     });
-    instance.set({ ...values });
+    instance.set(legacyFilmRamp ? { ...values, model: "ramp" } : { ...values });
     instance.update(time, 0);
     studio.attachSubject();
     setMode(inspecting);

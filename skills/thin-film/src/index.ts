@@ -36,12 +36,19 @@ export function createFilmMaterial() {
       void main(){
         vec3 n=normalize(vWN), eye=normalize(cameraPosition-vWorld);
         float cv=clamp(dot(n,eye),.001,1.);
-        float flow=sin(6.*vLocal.y+2.*sin(3.*vLocal.x-2.*vLocal.z))+
-                   .45*sin(12.*vLocal.y+2.4*vLocal.z+sin(4.*vLocal.x));
-        float d=max(1.,uThickness*(1.+uVariation*.23*flow));
+        // Smooth thickness gradients wrap around the sample without a UV seam.
+        float bend=1.5*sin(2.6*vLocal.x+.9*vLocal.z+.65*sin(2.1*vLocal.y))
+                  +.85*sin(3.4*vLocal.z-1.5*vLocal.y);
+        float lane=4.8*vLocal.y+1.55*bend+.6*vLocal.x;
+        float flow=.66*sin(lane)+.24*sin(1.7*lane+1.8*vLocal.x)
+                  +.10*sin(2.65*lane-.85*bend);
+        float d=uThickness*(1.+.39*uVariation*flow);
         vec3 reflected;
         if(uRamp){
-          float lookup=(1.-cv)*.92+d*.0016;
+          // Preserve the original lookup for saved ramp settings and embedded materials.
+          float oldFlow=sin(6.*vLocal.y+2.*sin(3.*vLocal.x-2.*vLocal.z))+
+                        .45*sin(12.*vLocal.y+2.4*vLocal.z+sin(4.*vLocal.x));
+          float lookup=(1.-cv)*.92+uThickness*(1.+uVariation*.23*oldFlow)*.0016;
           reflected=.13+.11*cos(6.2831853*(lookup+vec3(.02,.36,.69)));
         }else{
           float ct=sqrt(max(0.,1.-(1.-cv*cv)/(uIOR*uIOR)));
@@ -52,12 +59,14 @@ export function createFilmMaterial() {
           reflected=.5*(layerPower(rs,s*s)+layerPower(rp,s*s));
         }
         vec3 r=reflect(-eye,n);
-        float softbox=pow(max(0.,dot(r,normalize(vec3(-.40,.68,.58)))),20.);
-        float strip=exp(-pow((r.x+.32*r.y-.15)/.075,2.)) *
-                    smoothstep(-.35,.38,r.y);
-        float rim=pow(1.-cv,3.);
-        vec3 color=vec3(.026,.040,.060)+reflected*(1.5+1.1*max(0.,n.y))+
-                   vec3(.70,.85,.95)*(softbox*.7+strip*.36+rim*.10);
+        float key=pow(max(0.,dot(r,normalize(vec3(-.48,.68,.55)))),15.);
+        float fill=pow(max(0.,dot(r,normalize(vec3(.75,.35,-.42)))),7.);
+        float strip=exp(-pow((r.x+.26*r.y-.27)/.10,2.))*smoothstep(-.42,.42,r.y);
+        float sky=smoothstep(-.72,.85,r.y);
+        // Light remains neutral so the film response supplies the hue.
+        vec3 film=mix(reflected,vec3(dot(reflected,vec3(.2126,.7152,.0722))),.16);
+        vec3 color=vec3(.014,.018,.024)+film*(.95+1.45*sky+2.4*key+.95*fill)
+                   + vec3(.96,.98,1.)*(.36*key+.12*strip+.055*fill);
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -83,20 +92,15 @@ export function createFilmMaterial() {
 export function createDemo({ scene }: DemoContext) {
   const effect = createFilmMaterial();
   const geo = new THREE.SphereGeometry(1, 96, 72);
-  const group = new THREE.Group();
-  const hero = new THREE.Mesh(geo, effect.material);
-  hero.scale.setScalar(0.84);
-  hero.position.set(-0.14, 0.03, 0);
-  const small = new THREE.Mesh(geo, effect.material);
-  small.scale.setScalar(0.35);
-  small.position.set(0.69, -0.43, 0.19);
-  group.add(hero, small);
-  scene.add(group);
+  const sample = new THREE.Mesh(geo, effect.material);
+  sample.name = "Thin-film optical sample";
+  sample.castShadow = true;
+  scene.add(sample);
   return {
     set: effect.set,
     update(_seconds: number) {},
     dispose() {
-      scene.remove(group);
+      scene.remove(sample);
       geo.dispose();
       effect.dispose();
     },

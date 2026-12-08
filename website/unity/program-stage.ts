@@ -4,10 +4,32 @@ import { bindUnityBuffer, createUnityShaderMaterial } from "./shaders";
 import { isUvProgram } from "./uv-program";
 import { sampleGeometry } from "./study-stage";
 import { sampleTexture } from "./sample-texture";
-import type { UnityMaterial } from "../unity-assets/types";
+import type { UnityMaterial, UnitySceneManifest } from "../unity-assets/types";
+import { finishFilmPreview, tuneFilmPreview } from "./thin-film-preview";
 import type { SceneResources } from "./viewer";
 import type { Program } from "./index-types";
 import { imageDefaults } from "./program-image-sequence";
+
+// The six film methods were authored on the same jacket. Keep the scene's material and
+// UVs without downloading the other five methods, the extra models, or the full skybox.
+export function filmSampleManifest(archive: UnitySceneManifest, program: Program): UnitySceneManifest {
+  const materials = archive.materials.filter(m => m.shaderGuid === program.id);
+  const ids = new Set(materials.map(m => m.id));
+  const renderers = archive.nodes.filter(n => n.active && n.enabled && n.mesh && n.materials.some(id => ids.has(id)));
+  const jacket = renderers.find(n => n.meshSource.endsWith("/jacket.fbx")) ?? renderers[0];
+  const textures = new Set(materials.flatMap(m => m.textures.map(t => t.id).filter(Boolean)));
+  return {
+    ...archive,
+    nodes: jacket ? [{ ...jacket, parent: -1 }] : [],
+    camera: -1,
+    materials,
+    textures: archive.textures.filter(t => textures.has(t.id)),
+    meshAssets: [], lighting: undefined,
+    dependencies: [archive.source, jacket?.meshSource, ...materials.flatMap(m => [m.source, m.shaderPath, ...m.textures.map(t => t.source)])]
+      .filter((path): path is string => !!path),
+    withheld: archive.withheld?.filter(asset => textures.has(asset.id)),
+  };
+}
 
 // Geometry writers, stencil readers, and accumulated simulation passes need their companion draws.
 export function needsScene(program: Program, resources: SceneResources) {
@@ -112,6 +134,8 @@ export async function programSubject(
       offset: slot?.offset ?? [0, 0],
     });
   }
+  const generatedMaps = owned.length;
+  tuneFilmPreview(program, descriptor, maps, owned);
   const inspectorPasses = program.name === "LcLShaderGUI2";
   if (inspectorPasses) {
     const sample = descriptor.textures?.find(
@@ -125,6 +149,7 @@ export async function programSubject(
     return null;
   }
   mat.userData.unity = descriptor;
+  finishFilmPreview(program, mat);
   imageDefaults(program.name, mat);
   const image = isImagePass(program);
   const brushProgram = program.name === "DrawTexture" || program.name === "PaintShader";
@@ -138,8 +163,14 @@ export async function programSubject(
         obj.material.userData.unity?.id !== source?.id
       )
         return;
-      const g = obj.geometry;
-      if (g.getAttribute("position")?.count >= 3) geometry = g.clone();
+      const g: T.BufferGeometry = obj.geometry;
+      if (g.getAttribute("position")?.count >= 3) {
+        geometry = g.clone();
+        if (program.group === "FilmInterference") {
+          // The FBX faces sideways in local space. Preserve the authored front before centering.
+          geometry.applyQuaternion(obj.getWorldQuaternion(new T.Quaternion()));
+        }
+      }
     });
   }
   const conversion = program.name === "ConvertColorSpace";
@@ -325,7 +356,7 @@ export async function programSubject(
     source,
     image,
     maps,
-    generatedMaps: owned.length,
+    generatedMaps,
     mountBrush,
     dispose() {
       subject.geometry.dispose();
