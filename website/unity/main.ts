@@ -2,6 +2,8 @@ import { listed, mergedSkillPackages, redirectUnlisted } from "../catalog/visibi
 import { makeStudyPrompt } from "./effect-brief";
 import { materialLabel as materialName, outputLabel } from "./inspector-labels";
 import { galleryReturnURL } from "../catalog/study-route";
+import { showDetailTags } from "../catalog/detail-tags";
+import { unityCategory } from "../catalog/effect-tags";
 import { studyName, studyEnglishName } from "../catalog/study-names";
 import { bindBrowseBack } from "../catalog/navigation";
 import { siteHeader, galleryManagerURL } from "../ui/navigation";
@@ -365,6 +367,13 @@ async function detail(item: Item, seq: number) {
   document.title = title(item) + " · GameDev-AI";
   el("source-path").textContent = item.path;
   el("case-title").textContent = title(item);
+  const english = studyEnglishName(item.name, item.path);
+  el("case-english-name").textContent = english;
+  el("case-english-name").hidden = !zh || english === title(item);
+  showDetailTags(el("case-tags"), {
+    collection: "unity", kind: item.kind, slug: item.name, group: item.group,
+    path: item.path, category: unityCategory(item),
+  }, lang);
   el("group-name").textContent =
     groupName(item.group) + " / " + kindLabel(item.kind);
   const back = el<HTMLAnchorElement>("back");

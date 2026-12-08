@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 
+import { effectEnglishName, effectNameAliases, techniqueScore } from "../website/catalog/effect-names.ts";
+import { effectTagIds, effectTagLabels, unityCategory, urpGroup } from "../website/catalog/effect-tags.ts";
 import { knownGalleryKeys, readCuration } from "./gallery-curation.mjs";
 
 const json = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -9,6 +11,25 @@ const publicDir = "website/public";
 const unity = json(publicDir + "/unity-index.json");
 const urp = json("website/urp/source-index.json");
 const recipes = json("website/urp/recipes.json");
+
+function verifyEnglishName(collection, name, path = "") {
+  const title = effectEnglishName(collection, name, path);
+  assert.match(title, /[a-z]/i, path || name);
+  assert.doesNotMatch(title, /[\p{Script=Han}_]|\.(?:unity|shader|shadergraph|compute)$/iu, path || name);
+  return title;
+}
+
+function verifyTags(item) {
+  const tags = effectTagIds(item);
+  assert.equal(tags[0], item.category, item.path || item.slug);
+  assert.ok(tags.length >= 2, "Missing technique tags: " + (item.path || item.slug));
+  assert.equal(new Set(tags).size, tags.length, "Duplicate tag: " + item.slug);
+  for (const tag of tags) {
+    assert.match(tag, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    assert.ok(effectTagLabels[tag]?.en.trim() && effectTagLabels[tag]?.zh.trim(), tag);
+  }
+  return tags;
+}
 
 assert.match(urp.revision, /^[a-f0-9]{40}$/);
 const sourceRows = readFileSync("tools/urp/assets.tsv", "utf8")
@@ -43,6 +64,35 @@ for (const [collection, entries] of Object.entries({
     collection + " cover inventory",
   );
   for (const row of entries) {
+    const title = verifyEnglishName(collection, row.name ?? row.title.en, row.path ?? row.sourcePath);
+    if (row.kernel === "hbao") {
+      assert.match(title, /Horizon-Based Ambient Occlusion \(HBAO\)/i);
+      assert.ok(effectNameAliases(title).includes("HBAO"));
+      assert.equal(techniqueScore(title, "horizon based ambient occlusion"), 100);
+    }
+    if (row.sourcePath?.endsWith("/SSR/SSR.unity"))
+      assert.ok(effectNameAliases(title).includes("SSR"));
+    if (row.sourcePath?.endsWith("/OnlyDepthNormal.shader"))
+      assert.equal(techniqueScore(title, "SSR"), 0);
+    if (row.name === "MassSpringSystem")
+      assert.equal(techniqueScore(title, "SSPR"), 0);
+    const tags = verifyTags(collection === "unity"
+      ? { ...row, collection, slug: row.name, category: unityCategory(row) }
+      : {
+        collection, kind: row.sourcePath.endsWith(".shadergraph") ? "graph" : row.kind,
+        slug: row.id, group: urpGroup(row.sourcePath), path: row.sourcePath,
+        category: recipes[row.kernel].category, kernel: row.kernel,
+      });
+    if (row.kernel === "hbao")
+      assert.ok(["lighting", "ambient-occlusion", "screen-space", "post-process"].every(tag => tags.includes(tag)));
+    if (["ssr", "sspr", "shafts"].includes(row.kernel) && row.kind === "scene")
+      assert.ok(tags.includes("post-process") && tags.includes("lighting"));
+    if (row.sourcePath?.endsWith("/OnlyDepthNormal.shader"))
+      assert.ok(tags.includes("normals") && !tags.includes("reflections") && !tags.includes("post-process"));
+    if (row.name === "MassSpringSystem")
+      assert.ok(tags.includes("springs") && !tags.includes("subsurface-scattering"));
+    if (row.name === "Water_InteractionParticle")
+      assert.ok(tags.includes("water") && tags.includes("ripples"));
     assert.match(row.id, /^[a-f0-9]{32}$/);
     const cover = readFileSync(dir + "/" + row.id + ".webp");
     assert(
@@ -74,6 +124,12 @@ const skillMedia = [];
 for (const key of keys) {
   if (!key.startsWith("skills:")) continue;
   const slug = key.slice("skills:".length);
+  const { category, title } = slug === "ink-slash"
+    ? { category: "vfx", title: { en: "Ink Slash" } }
+    : json("skills/" + slug + "/entry.json");
+  verifyEnglishName("skills", title.en);
+  const tags = verifyTags({ collection: "skills", kind: "skill", category, slug, group: "", path: "" });
+  if (slug === "ink-slash") assert.ok(tags.includes("vfx") && tags.includes("game-feel"));
   for (const extension of ["webp", "mp4"]) {
     const filename = slug + "." + extension;
     const media = readFileSync(publicDir + "/effect-covers/skills/" + filename);

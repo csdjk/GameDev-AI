@@ -117,8 +117,8 @@ html {
   pointer-events: none;
 }
 .feature-label, .feature-open { position: absolute; z-index: 2; bottom: clamp(16px, 2vw, 28px); }
-.feature-label { left: clamp(16px, 2vw, 28px); display: grid; gap: 3px; }
-.feature-label span, .card-meta { font-size: 12px; font-weight: 650; color: var(--accent); }
+.feature-label { left: clamp(16px, 2vw, 28px); right: calc(clamp(16px, 2vw, 28px) + 52px); display: grid; gap: 3px; overflow-wrap: anywhere; }
+.feature-label span { font-size: 12px; font-weight: 650; color: var(--accent); }
 .feature-label strong { color: #fafafa; font-size: clamp(21px, 2.2vw, 32px); line-height: 1.2; letter-spacing: -.035em; }
 .feature-open {
   right: clamp(16px, 2vw, 28px);
@@ -133,7 +133,7 @@ html {
   font-size: 21px;
 }
 .catalogue, .term-demos { margin-top: clamp(28px, 3vw, 46px); }
-.section-head, .glossary-head, .card-title, .term-card-head, .detail-title, .hit-heading {
+.section-head, .glossary-head, .term-card-head, .detail-title, .hit-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -210,7 +210,7 @@ html {
   box-shadow: var(--rim);
   transition: border-color var(--gd-fast) var(--gd-ease), transform var(--gd-fast) var(--gd-ease);
 }
-a:is(.effect-card, .term-card):focus-visible {
+a.term-card:focus-visible {
   border-color: #a4a4a8;
   box-shadow: var(--rim), 0 0 0 2px rgb(255 255 255 / 12%);
 }
@@ -267,7 +267,7 @@ a:is(.effect-card, .term-card):focus-visible {
   white-space: nowrap;
 }
 #clear-browse:hover { border-color: var(--muted); }
-.card-title span, .open-term, .feature-open {
+.open-term, .feature-open {
   transition: transform var(--gd-fast) var(--gd-ease), color var(--gd-fast) var(--gd-ease);
 }
 .thumb { position: relative; }
@@ -286,18 +286,34 @@ a:is(.effect-card, .term-card):focus-visible {
 .feature .card-clip { z-index: 0; }
 .card-clip.playing { opacity: 1; }
 .thumb { aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 1px solid var(--edge); background: #1b1b1d; }
-.card-copy { padding: clamp(14px, 1.35vw, 21px); }
-.card-title { margin: 5px 0 6px; align-items: baseline; gap: 8px; }
-.card-title span, .open-term { color: var(--muted); }
+.effect-card { display: flex; flex-direction: column; --card-inset: clamp(13px, 1.15vw, 18px); }
+.effect-open { display: block; flex: 1; }
+.page .effect-open:focus-visible { outline-offset: -3px; }
+.card-copy { padding: var(--card-inset) var(--card-inset) 0; overflow-wrap: anywhere; }
+.effect-english { display: block; margin-top: 4px; color: var(--muted); font: 500 13px/1.4 var(--gd-font, system-ui, sans-serif); letter-spacing: .005em; }
+.card-tags, .selected-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.card-tags { padding: 10px var(--card-inset) var(--card-inset); }
+.selected-tags { margin-top: 12px; }
+.page .card-tag, .selected-tags button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  max-width: 100%; min-height: 28px; padding: 3px 9px; border: 1px solid var(--edge);
+  border-radius: 999px; color: var(--muted); background: transparent;
+  font: inherit; font-size: 12px; line-height: 1.35; text-align: start; overflow-wrap: anywhere;
+}
+.page .card-tag:is(:hover, [aria-pressed=true]), .selected-tags button { background: var(--gd-control); color: var(--fg); }
+.page .card-tag:focus-visible, .selected-tags button:focus-visible { outline-offset: 1px; }
+.page .selected-tags button { min-height: 34px; padding-inline: 12px; }
+.selected-tags button:hover { border-color: var(--muted); }
+.open-term { color: var(--muted); }
 .effect-card h3, .term-card h3 { font-size: clamp(18px, 1.4vw, 23px); font-weight: 640; line-height: 1.22; letter-spacing: -.025em; }
-.effect-card p, .term-card p { font-size: 14px; line-height: 1.55; }
+.term-card p { font-size: 14px; line-height: 1.55; }
 @media (hover: hover) {
   :is(.effect-card, .term-card):hover {
     transform: translateY(-2px);
     border-color: #727276;
     box-shadow: var(--rim), 0 7px 22px rgb(0 0 0 / 35%);
   }
-  :is(.effect-card:hover .card-title span, .term-card:hover .open-term, .feature:hover .feature-open) {
+  :is(.term-card:hover .open-term, .feature:hover .feature-open) {
     transform: translate(2px, -2px);
     color: white;
   }
@@ -491,13 +507,13 @@ body:has(#expanded-preview[open]) { overflow: hidden; }
   .control-row input[type="range"], .control-row input[type="color"], .hit-timeline input { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .page :is(.feature img, .thumb img, .effect-card, .term-card, .feature-open, .card-title span, .open-term, .card-clip),
+  .page :is(.feature img, .thumb img, .effect-card, .term-card, .feature-open, .open-term, .card-clip),
   .filters button::after { transition: none; }
-  .page :is(.feature:hover img, .effect-card:hover img, .effect-card:hover, .term-card:hover, .feature-open, .card-title span, .open-term) { transform: none; }
+  .page :is(.feature:hover img, .effect-card:hover img, .effect-card:hover, .term-card:hover, .feature-open, .open-term) { transform: none; }
 }
-html[data-ui-motion="off"] .page :is(.feature img, .thumb img, .effect-card, .term-card, .feature-open, .card-title span, .open-term, .card-clip),
+html[data-ui-motion="off"] .page :is(.feature img, .thumb img, .effect-card, .term-card, .feature-open, .open-term, .card-clip),
 html[data-ui-motion="off"] .filters button::after { transition: none; }
-html[data-ui-motion="off"] .page :is(.feature:hover img, .effect-card:hover img, .effect-card:hover, .term-card:hover, .feature-open, .card-title span, .open-term) { transform: none; }
+html[data-ui-motion="off"] .page :is(.feature:hover img, .effect-card:hover img, .effect-card:hover, .term-card:hover, .feature-open, .open-term) { transform: none; }
 @media (prefers-reduced-transparency: reduce) {
   .glossary-head, .settings, .feature-open { -webkit-backdrop-filter: none; backdrop-filter: none; background: #181819; }
 }
@@ -518,7 +534,6 @@ html[data-ui-motion="off"] .page :is(.feature:hover img, .effect-card:hover img,
 .page-actions button { min-height:44px; padding-inline:18px; background:var(--gd-control); color:var(--gd-text); }
 #fewer-cases { background:transparent; color:var(--gd-muted); }
 .page-actions button:hover, .library-load-error button:hover { background:var(--gd-hover); color:var(--gd-text); }
-.case-origin { display:block; margin-top:9px; color:var(--muted); font-size:11px; }
 .library-load-error { margin:10px 0; }
 @media (max-width:650px) {
   #catalog .section-head { display:grid; gap:12px; }

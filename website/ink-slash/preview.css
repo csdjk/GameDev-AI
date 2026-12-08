@@ -10,14 +10,13 @@
   gap: 2px 14px;
   margin-bottom: clamp(16px, 2.2vw, 28px);
 }
-.ink-page #ink-back, .ink-category {
+.ink-page #ink-back {
   margin: 0;
   color: var(--gd-muted);
   font: 540 13px/1.5 var(--gd-font);
 }
 .ink-page #ink-back { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .ink-page #ink-back:hover { color: var(--gd-accent); text-decoration: underline; text-underline-offset: 4px; }
-.ink-category { border-left: 1px solid var(--gd-border); padding-left: 14px; }
 .ink-heading h1 {
   margin: 0;
   grid-column: 1 / -1;

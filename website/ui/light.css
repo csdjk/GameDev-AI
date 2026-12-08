@@ -25,7 +25,7 @@
   :root .page :is(.term-links a, .source-study-links a, .resource-files a, .share, .stage-bar button):hover {
     background: var(--gd-hover); color: var(--gd-text);
   }
-  :root .page :is(.filters button:hover, .effect-card:hover .card-title span, .term-card:hover .open-term) { color: var(--gd-text); }
+  :root .page :is(.filters button:hover, .term-card:hover .open-term) { color: var(--gd-text); }
   :root .page :is(.effect-card, .term-card):hover { box-shadow: var(--gd-shadow); }
   :root :is(.page, #expanded-preview) .stage-bar { background: var(--gd-surface); color: var(--gd-text); border-color: var(--gd-border); }
   :root :is(.page, #expanded-preview) .stage-bar #stage-hint { color: var(--gd-muted); }

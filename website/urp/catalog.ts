@@ -1,3 +1,4 @@
+import { effectEnglishName } from "../catalog/effect-names";
 import type { Control, Entry, Text } from "../catalog/data";
 import inventory from "./source-index.json";
 import recipes from "./recipes.json";
@@ -126,6 +127,7 @@ export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
     sourcePaths: [row.sourcePath],
     controls,
     ...variantInstructions(row, recipe, { en, zh }),
+    title: { ...row.title, en: effectEnglishName("urp", row.title.en, row.sourcePath) },
   };
 });
 

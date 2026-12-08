@@ -1,3 +1,5 @@
+import { effectEnglishName, techniqueScore } from "./effect-names";
+import { categories } from "./effect-tags";
 import { localLanguage, type Language } from "../language";
 export type { Language } from "../language";
 export type Text = Record<Language, string>;
@@ -77,21 +79,15 @@ const order = [
 const pos = (slug: string) =>
   order.includes(slug) ? order.indexOf(slug) : order.length;
 export const entries: Entry[] = [
-  ...Object.values(files).filter((e) => e.slug !== ink.slug),
+  ...Object.values(files).filter((e) => e.slug !== ink.slug).map((entry) => ({
+    ...entry,
+    title: { ...entry.title, en: effectEnglishName("skills", entry.title.en) },
+    aliases: { ...entry.aliases, en: [...entry.aliases.en, entry.title.en] },
+  })),
   ink,
 ].sort((a, b) => pos(a.slug) - pos(b.slug) || a.slug.localeCompare(b.slug));
 export const terms = Object.values(glossary).flat() || [];
-export const categories: Record<string, Text> = {
-  material: { en: "Materials", zh: "材质" },
-  lighting: { en: "Lighting", zh: "光照" },
-  "post-process": { en: "Post effects", zh: "后处理" },
-  simulation: { en: "Simulation", zh: "模拟" },
-  rendering: { en: "Rendering", zh: "渲染技术" },
-  vfx: { en: "VFX", zh: "特效" },
-  "game-feel": { en: "Game feel", zh: "游戏手感" },
-  performance: { en: "Performance", zh: "性能" },
-  tool: { en: "Tools", zh: "开发工具" },
-};
+export { categories };
 export const categoryName = (category: string, language: Language) =>
   categories[category]?.[language] || category;
 export const imageURL = (slug: string) => base + "effect-covers/skills/" + slug + ".webp";
@@ -175,7 +171,7 @@ export function score(item: SearchItem, query: string) {
   return 0;
 }
 export function termScore(term: Term, query: string) {
-  return score(term, query);
+  return techniqueScore(term.title.en, query) ?? score(term, query);
 }
 export function entryScore(entry: Entry, query: string) {
   const own = score(entry, query);

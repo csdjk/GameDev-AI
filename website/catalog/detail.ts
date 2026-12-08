@@ -3,7 +3,6 @@ import {
   repo,
   sourceRepo,
   terms,
-  categoryName,
   lang,
   t,
   esc,
@@ -13,6 +12,8 @@ import {
   copyText,
 } from "./data";
 import { makeRecipePrompt, renderPromptTemplate } from "./effect-brief";
+import { showDetailTags } from "./detail-tags";
+import { categories, urpGroup } from "./effect-tags";
 import { effectURL, mergedSkillPackages, visibleKey } from "./visibility";
 import { galleryManagerURL } from "../ui/navigation";
 import { showCopyFeedback } from "../ui/feedback";
@@ -113,7 +114,9 @@ export async function renderDetail(
     ? "https://github.com/csdjk/LearnURP/blob/" + (await import("../urp/catalog")).urpRevision + "/" + urp.sourcePath.split("/").map(encodeURIComponent).join("/")
     : repo + "/tree/main/skills/" + entry.slug;
   render(`<a class="back" href="${esc(backURL)}">← ${isExercise ? t("Back to the main preview", "返回效果主预览") : t("Effect library", "效果馆")}</a>
-    <section class="detail-head"><div class="detail-title"><h1>${esc(entry.title[lang])}</h1><span class="kind">${esc(categoryName(entry.category, lang))}</span></div><p>${esc(entry.summary[lang])}</p></section>
+    <section class="detail-head"><div class="detail-title"><h1>${esc(entry.title[lang])}</h1></div>
+      ${lang === "zh" && entry.title.en !== entry.title.zh ? `<div class="effect-english-name" lang="en">${esc(entry.title.en)}</div>` : ""}
+      <nav id="detail-tags" class="detail-tags"></nav><p>${esc(entry.summary[lang])}</p></section>
     <section class="workbench" aria-label="${t("Interactive preview", "交互预览")}"><div class="preview-main"><div id="preview-stage" class="preview-stage">
       <img id="poster" class="stage-poster" src="${preview}" alt="${esc(entry.title[lang])}">
       <canvas id="demo-canvas" aria-label="${esc(entry.title[lang])}"></canvas><div id="demo-layer"></div>
@@ -148,6 +151,12 @@ export async function renderDetail(
     ${!urp && entry.sourcePaths?.length ? `<details class="sources"><summary>${t("Unity reference files", "Unity 原工程参考")}</summary><ul>${entry.sourcePaths.map((path) => `<li><a href="${sourceRepo}${path.split("/").map(encodeURIComponent).join("/")}">${esc(path)} ↗</a></li>`).join("")}</ul></details>` : ""}`);
   const $ = <E extends HTMLElement = HTMLElement>(selector: string) =>
     document.querySelector<E>(selector)!;
+  showDetailTags($("#detail-tags"), {
+    collection: urp ? "urp" : "skills",
+    kind: urp?.kind === "shadergraph" ? "graph" : urp?.kind ?? "skill",
+    group: urp ? urpGroup(urp.sourcePath) : "", path: urp?.sourcePath ?? "",
+    slug: entry.slug, category: entry.category in categories ? entry.category : "rendering", kernel: urp?.kernel,
+  }, lang);
   const groups = mountParameterGroups($("#parameter-categories"), $("#effect-parameters"), $("#scene-parameters"), lang);
   const refreshGroups = () => groups.update(effectControls.length > 0, previewControls.length > 0 || Boolean($("#scene-settings").childElementCount));
   refreshGroups();

@@ -14,6 +14,8 @@ import {
 import type { Archive, Item } from "../unity/index-types";
 import { splitName, studyEnglishName, studyName } from "./study-names";
 import { caseURL } from "./study-route";
+import { effectNameAliases, techniqueScore } from "./effect-names";
+import { effectTagIds, effectTagLabels, unityCategory, urpGroup } from "./effect-tags";
 
 export type Collection = "skills" | "unity" | "urp";
 export type GalleryItem = {
@@ -27,6 +29,7 @@ export type GalleryItem = {
   summary: Text;
   aliases: { zh: string[]; en: string[] };
   category: string;
+  tags: string[];
   path: string;
   href: string;
   image: string;
@@ -49,44 +52,6 @@ export const kindNames: Record<string, Text> = {
   shader: { zh: "着色器", en: "Shader" },
   compute: { zh: "计算程序", en: "Compute" },
   graph: { zh: "节点材质", en: "Shader graph" },
-};
-const groupCategories: Record<string, string[]> = {
-  simulation: ["AnimationSimulation"],
-  lighting: [
-    "Lighting",
-    "Shadows",
-    "Reflections",
-    "RayTracing",
-    "SubsurfaceScattering",
-  ],
-  "post-process": ["CommandBuffer", "ScreenEffect", "ToneMapping"],
-  performance: ["GPUInstance", "ShaderOptimization"],
-  tool: [
-    "TexturePainter",
-    "PrefabPainter",
-    "RenderDoc",
-    "ShaderGUI",
-    "LcL-Tools-Unity",
-  ],
-  vfx: [
-    "Water",
-    "ShaderToy",
-    "OutLine",
-    "Shader2D",
-    "Mask",
-    "Stencil",
-    "GeometryShader",
-  ],
-  rendering: [
-    "Depth",
-    "Graphics",
-    "ComputeShader",
-    "Projection",
-    "Test",
-    "TessellShader",
-    "ddxddy",
-    "TextureSamplerState",
-  ],
 };
 const topics: [RegExp, string, string][] = [
   [
@@ -239,23 +204,18 @@ const groupNotes: Record<string, Text> = {
     zh: "播放或暂停模拟，查看连续时间内的变化。",
   },
 };
-function builtInCategory(item: Item) {
-  if (
-    /dissolve|energy|wave|ghost|flowmap|distortion|particle|fire|spacewarps/i.test(
-      item.name,
-    )
-  )
-    return "vfx";
-  return (
-    Object.entries(groupCategories).find(([, groups]) =>
-      groups.includes(item.group),
-    )?.[0] ?? "material"
-  );
+function withDiscovery(item: Omit<GalleryItem, "tags">): GalleryItem {
+  const tags = effectTagIds(item);
+  const aliases = {
+    en: [...new Set([...item.aliases.en, ...effectNameAliases(item.title.en), ...tags.map(id => effectTagLabels[id].en)])],
+    zh: [...new Set([...item.aliases.zh, ...tags.map(id => effectTagLabels[id].zh)])],
+  };
+  return { ...item, aliases, tags };
 }
 function unityCard(item: Item, archive: Archive): GalleryItem {
   const en = studyEnglishName(item.name, item.path),
     zh = studyName(item.name, item.group, item.path);
-  const category = builtInCategory(item);
+  const category = unityCategory(item);
   const topic = topics.find(([p]) => p.test(item.name + " " + item.group));
   const bitwise =
     item.path.endsWith("/ComputeShader/Particle.compute") ||
@@ -276,7 +236,7 @@ function unityCard(item: Item, archive: Archive): GalleryItem {
     "LearnUnityShader",
     item.kind === "scene" ? "" : item.shaderName,
   ].filter(Boolean);
-  return {
+  return withDiscovery({
     id: item.id,
     collection: "unity",
     kind: item.kind,
@@ -290,11 +250,11 @@ function unityCard(item: Item, archive: Archive): GalleryItem {
     path: item.path,
     href: caseURL("unity", item.id, lang),
     image: base + "effect-covers/unity/" + item.id + ".webp",
-  };
+  });
 }
 function skillCard(entry: Entry): GalleryItem {
   const href = base + entry.slug + "/?lang=" + lang;
-  return {
+  return withDiscovery({
     ...entry,
     id: entry.slug,
     collection: "skills",
@@ -306,7 +266,7 @@ function skillCard(entry: Entry): GalleryItem {
     image: imageURL(entry.slug),
     clip: cardClipURL(entry.slug),
     entry,
-  };
+  });
 }
 export const skills = entries.map(skillCard);
 export async function loadUnityCards() {
@@ -395,11 +355,7 @@ export async function loadUrpCards(): Promise<GalleryItem[]> {
   const entries: ReturnType<typeof urpGalleryIndex> = await response.json();
   return entries.map((entry) => {
     const path = entry.sourcePath;
-    const bundled = /^Assets\/(CommonRaw|Plugins)\//.test(path);
-    const group = bundled
-      ? "bundled"
-      : (path.match(/^Assets\/(?:Scenes|Shaders|Scripts)\/([^/]+)\//)?.[1] ??
-        "shared");
+    const group = urpGroup(path);
     const groupLabel =
       lang === "zh"
         ? (urpTopics[group] ?? splitName(group))
@@ -411,7 +367,7 @@ export async function loadUrpCards(): Promise<GalleryItem[]> {
     const kind = path.endsWith(".shadergraph")
       ? "graph"
       : entry.kind.toLowerCase();
-    return {
+    return withDiscovery({
       id: entry.id,
       collection: "urp",
       kernel: entry.kernel,
@@ -435,12 +391,19 @@ export async function loadUrpCards(): Promise<GalleryItem[]> {
       path,
       href: caseURL("urp", entry.id, lang),
       image: base + "effect-covers/urp/" + entry.id + ".webp",
-    };
+    });
   });
 }
 export function galleryScore(item: GalleryItem, query: string) {
-  if (item.entry) return entryScore(item.entry, query);
-  return score(item, query);
+  if (/[^/\\\s.]\.(?:unity|shader|shadergraph|compute|cginc|hlsl|cs)$/i.test(query)) {
+    const file = query.trim().replace(/\\/g, "/").toLowerCase();
+    const paths = [item.path, ...(item.entry?.sourcePaths ?? [])];
+    return paths.some(path => ("/" + path.toLowerCase()).endsWith("/" + file)) ? 100 : 0;
+  }
+  const exact = techniqueScore(item.title.en, query);
+  if (exact !== undefined) return exact;
+  const weight = score(item, query);
+  return item.entry ? Math.max(weight, entryScore(item.entry, query)) : weight;
 }
 const spotlight = [
   /ice2?$/i,

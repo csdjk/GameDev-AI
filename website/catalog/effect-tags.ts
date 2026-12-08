@@ -1,0 +1,359 @@
+import type { Text } from "./data";
+
+export const categories: Record<string, Text> = {
+  material: { en: "Materials", zh: "材质" },
+  lighting: { en: "Lighting", zh: "光照" },
+  "post-process": { en: "Post effects", zh: "后处理" },
+  simulation: { en: "Simulation", zh: "模拟" },
+  rendering: { en: "Rendering", zh: "渲染技术" },
+  vfx: { en: "VFX", zh: "特效" },
+  "game-feel": { en: "Game feel", zh: "游戏手感" },
+  performance: { en: "Performance", zh: "性能" },
+  tool: { en: "Tools", zh: "开发工具" },
+};
+
+export type EffectTagSource = {
+  collection: string;
+  kind: string;
+  group: string;
+  category: string;
+  slug: string;
+  path: string;
+  kernel?: string;
+};
+
+const groupCategories: Record<string, string[]> = {
+  simulation: ["AnimationSimulation"],
+  lighting: ["Lighting", "Shadows", "Reflections", "RayTracing", "SubsurfaceScattering"],
+  "post-process": ["CommandBuffer", "ScreenEffect", "ToneMapping"],
+  performance: ["GPUInstance", "ShaderOptimization"],
+  tool: ["TexturePainter", "PrefabPainter", "RenderDoc", "ShaderGUI", "LcL-Tools-Unity"],
+  vfx: ["Water", "ShaderToy", "OutLine", "Shader2D", "Mask", "Stencil", "GeometryShader"],
+  rendering: ["Depth", "Graphics", "ComputeShader", "Projection", "Test", "TessellShader", "ddxddy", "TextureSamplerState"],
+};
+export function unityCategory(item: { name: string; group: string }): string {
+  if (/dissolve|energy|wave|ghost|flowmap|distortion|particle|fire|spacewarps/i.test(item.name)) return "vfx";
+  return Object.entries(groupCategories).find(([, groups]) => groups.includes(item.group))?.[0] ?? "material";
+}
+export function urpGroup(path: string): string {
+  if (/^Assets\/(CommonRaw|Plugins)\//.test(path)) return "bundled";
+  return path.match(/^Assets\/(?:Scenes|Shaders|Scripts)\/([^/]+)\//)?.[1] ?? "shared";
+}
+
+const label = (zh: string, en: string): Text => ({ zh, en });
+const topics = {
+  "ambient-occlusion": label("环境遮蔽", "Ambient occlusion"),
+  "screen-space": label("屏幕空间", "Screen space"),
+  reflections: label("反射", "Reflections"),
+  refraction: label("折射", "Refraction"),
+  transparency: label("透明合成", "Transparency"),
+  depth: label("深度", "Depth"),
+  stencil: label("模板测试", "Stencil testing"),
+  blur: label("模糊", "Blur"),
+  outline: label("描边", "Outlines"),
+  color: label("色彩", "Color"),
+  shadows: label("阴影", "Shadows"),
+  volumetrics: label("体积渲染", "Volumetrics"),
+  "global-illumination": label("全局光照", "Global illumination"),
+  "light-probes": label("光照探针", "Light probes"),
+  "ray-tracing": label("光线追踪", "Ray tracing"),
+  "ray-marching": label("光线步进", "Ray marching"),
+  pbr: label("物理着色", "Physically based shading"),
+  highlights: label("高光", "Specular highlights"),
+  anisotropy: label("各向异性", "Anisotropy"),
+  fresnel: label("菲涅尔", "Fresnel"),
+  "thin-film": label("薄膜干涉", "Thin-film interference"),
+  "subsurface-scattering": label("次表面散射", "Subsurface scattering"),
+  matcap: label("材质捕捉", "MatCap"),
+  normals: label("法线", "Normals"),
+  water: label("水体", "Water"),
+  ripples: label("涟漪", "Ripples"),
+  "particle-system": label("粒子", "Particles"),
+  terrain: label("地表", "Terrain"),
+  weather: label("天气", "Weather"),
+  clouds: label("云层", "Clouds"),
+  vegetation: label("植被", "Vegetation"),
+  fur: label("毛发", "Hair & fur"),
+  character: label("角色", "Characters"),
+  cloth: label("布料", "Cloth"),
+  animation: label("动画", "Animation"),
+  deformation: label("形变", "Deformation"),
+  toon: label("风格化着色", "Stylized shading"),
+  "shell-rendering": label("多层壳体", "Shell rendering"),
+  tessellation: label("曲面细分", "Tessellation"),
+  "gpu-instancing": label("实例化", "Instancing"),
+  geometry: label("几何", "Geometry"),
+  mapping: label("纹理映射", "Texture mapping"),
+  parallax: label("视差", "Parallax"),
+  sampling: label("纹理采样", "Texture sampling"),
+  "flow-map": label("流向图", "Flow maps"),
+  masking: label("遮罩", "Masking"),
+  noise: label("噪声", "Noise"),
+  dissolve: label("溶解", "Dissolve"),
+  distortion: label("扭曲", "Distortion"),
+  "distance-field": label("距离场", "Distance fields"),
+  procedural: label("程序化生成", "Procedural generation"),
+  painting: label("笔刷绘制", "Painting"),
+  baking: label("烘焙", "Baking"),
+  compute: label("GPU 计算", "GPU compute"),
+  "command-buffer": label("命令缓冲", "Command buffers"),
+  projection: label("投影", "Projection"),
+  "anti-aliasing": label("抗锯齿", "Anti-aliasing"),
+  "2d": label("二维", "2D"),
+  bloom: label("泛光", "Bloom"),
+  "depth-peeling": label("深度剥离", "Depth peeling"),
+  "point-lights": label("点光源", "Point lights"),
+  debugging: label("渲染调试", "Render debugging"),
+  "look-dev": label("材质检视", "Look development"),
+  "shader-graph": label("节点着色", "Node-based shading"),
+  fundamentals: label("着色基础", "Shading fundamentals"),
+  sprites: label("精灵图", "Sprites"),
+  fire: label("火焰", "Fire"),
+  dithering: label("抖动量化", "Dithering"),
+  "rim-light": label("边缘光", "Rim lighting"),
+  springs: label("弹簧系统", "Spring systems"),
+  "tone-mapping": label("色调映射", "Tone mapping"),
+  "edge-detection": label("边缘检测", "Edge detection"),
+  energy: label("能量特效", "Energy effects"),
+  movement: label("角色移动", "Character movement"),
+};
+export const effectTagLabels: Readonly<Record<string, Text>> = {
+  ...categories,
+  ...topics,
+};
+
+type Topic = keyof typeof topics;
+type Tag = Topic | "material" | "lighting" | "post-process" | "simulation" |
+  "rendering" | "vfx" | "game-feel" | "performance" | "tool";
+type TagsBySource = Readonly<Record<string, readonly Tag[]>>;
+
+// Each URP kernel has a documented recipe. Use it even for generically named source files.
+const urpKernels: TagsBySource = {
+  aniso: ["anisotropy", "highlights"],
+  bake: ["baking", "mapping"],
+  bands: ["toon"],
+  blur: ["blur", "screen-space"],
+  calibrator: ["color", "look-dev"],
+  chromatic: ["distortion", "color", "screen-space"],
+  cloudshell: ["clouds", "shell-rendering"],
+  coords: ["depth", "screen-space"],
+  crack: ["distance-field", "distortion"],
+  cubeblur: ["reflections", "blur"],
+  decal: ["projection", "screen-space", "depth"],
+  depth: ["depth", "screen-space"],
+  diamond: ["refraction", "fresnel"],
+  dispatch: ["compute"],
+  dither: ["dithering", "screen-space"],
+  face: ["character", "shadows", "distance-field", "toon"],
+  fire: ["fire", "noise"],
+  flow: ["distortion", "animation", "mapping"],
+  fur: ["fur", "shell-rendering"],
+  gamma: ["color"],
+  glint: ["highlights"],
+  gradient: ["color"],
+  graph: ["shader-graph", "mapping"],
+  grass: ["vegetation", "gpu-instancing", "deformation"],
+  green: ["color", "screen-space"],
+  hbao: ["ambient-occlusion", "screen-space", "depth", "post-process"],
+  heavy: ["post-process", "color"],
+  height: ["baking", "terrain"],
+  hex: ["procedural", "geometry"],
+  ice: ["reflections", "parallax"],
+  lightning: ["procedural", "energy"],
+  lookdev: ["look-dev", "material"],
+  oit: ["transparency"],
+  outline: ["outline", "geometry"],
+  paintcan: ["shader-graph", "animation", "mapping"],
+  parallax: ["parallax", "mapping"],
+  pbr: ["pbr", "highlights"],
+  planar: ["reflections", "projection"],
+  polar: ["mapping"],
+  probe: ["global-illumination", "light-probes"],
+  rain: ["weather", "animation"],
+  rim: ["rim-light", "screen-space", "depth"],
+  ripple: ["water", "ripples"],
+  sdf: ["distance-field"],
+  shafts: ["volumetrics", "screen-space", "post-process"],
+  skin: ["animation", "deformation"],
+  sspr: ["reflections", "screen-space", "depth", "post-process"],
+  ssr: ["reflections", "screen-space", "depth", "post-process"],
+  stocking: ["cloth", "character", "fresnel"],
+  taa: ["anti-aliasing", "screen-space"],
+  tint: ["color", "screen-space"],
+  tree: ["vegetation", "gpu-instancing", "deformation"],
+  vat: ["animation", "baking"],
+  volume: ["clouds", "volumetrics", "ray-marching"],
+  wet: ["weather", "ripples", "water"],
+  workshop: ["look-dev"],
+  worley: ["noise", "procedural"],
+};
+
+// Variants with a different subject from the main recipe use their original filenames.
+const urpVariants: Record<string, TagsBySource> = {
+  cloudshell: { "ToonCloud.shader": ["clouds", "toon"] },
+  flow: {
+    "RenderDoc.unity": ["cloth", "dissolve", "fire"],
+    "FireCloth.shader": ["cloth", "dissolve", "fire"],
+  },
+  fur: { "SimpleFurInstance.shader": ["fur", "shell-rendering", "gpu-instancing"] },
+  oit: {
+    "OIT.unity": ["transparency", "depth-peeling", "depth"],
+    "OIT_DepthPeelingBlit.shader": ["transparency", "depth-peeling", "depth"],
+    "OIT_DepthPeelingObject.shader": ["transparency", "depth-peeling", "depth"],
+  },
+  probe: {
+    "PRTGI.unity": ["global-illumination", "look-dev"],
+    "SceneLitTest.shader": ["global-illumination", "look-dev"],
+  },
+  ripple: { "TillingCircle.shader": ["masking", "procedural"] },
+  ssr: { "OnlyDepthNormal.shader": ["normals", "depth", "screen-space", "debugging"] },
+  sspr: { "ScreenSpacePlanarReflection.compute": ["reflections", "screen-space", "depth", "compute"] },
+};
+
+// Unity folders name the subject of a study; filenames distinguish its individual techniques.
+const unityGroups: TagsBySource = {
+  AnimationSimulation: ["deformation"],
+  Anisotropy: ["anisotropy", "highlights"],
+  Character: ["character"],
+  CommandBuffer: ["command-buffer"],
+  ComputeShader: ["compute"],
+  ddxddy: ["screen-space"],
+  Depth: ["depth"],
+  FilmInterference: ["thin-film"],
+  GeometryShader: ["geometry"],
+  GPUInstance: ["gpu-instancing"],
+  Graphics: ["geometry"],
+  IntertorMapping: ["parallax", "mapping"],
+  Mask: ["masking"],
+  Matcap: ["matcap"],
+  Models: ["character"],
+  Noise: ["noise", "procedural"],
+  OutLine: ["outline"],
+  ParallaxMapping: ["parallax", "mapping"],
+  PBR: ["pbr"],
+  PrefabPainter: ["painting"],
+  Projection: ["projection"],
+  RayTracing: ["ray-tracing"],
+  Reflections: ["reflections"],
+  RenderDoc: ["debugging"],
+  ScreenEffect: ["screen-space"],
+  SDF: ["distance-field"],
+  Shader2D: ["2d"],
+  ShaderGUI: ["material"],
+  ShaderOptimization: ["debugging"],
+  ShaderToy: ["procedural"],
+  Shadows: ["shadows"],
+  Stencil: ["stencil"],
+  SubsurfaceScattering: ["subsurface-scattering"],
+  TessellShader: ["tessellation"],
+  TexturePainter: ["painting", "mapping"],
+  TextureSamplerState: ["sampling"],
+  ToneMapping: ["tone-mapping", "color"],
+  ToonShading: ["toon"],
+  TriplanarMapping: ["mapping"],
+  ViewSampleTexture: ["mapping", "sampling"],
+  Water: ["water"],
+};
+
+const unityNames: ReadonlyArray<readonly [RegExp, readonly Tag[]]> = [
+  [/water[_-]interaction|waterring|clickwave|waterwave/i, ["water", "ripples"]],
+  [/particle|particl$/i, ["particle-system"]],
+  [/cartoonwater|river|waterbottle|^sea$/i, ["water"]],
+  [/stylizedwater|cartoonwater|pencilsketch|toon/i, ["toon"]],
+  [/snowground/i, ["terrain", "deformation"]],
+  [/cloth/i, ["cloth"]],
+  [/massspring/i, ["springs"]],
+  [/grass/i, ["vegetation"]],
+  [/hair/i, ["fur"]],
+  [/toon(body|face|hair)|yuanshen/i, ["character"]],
+  [/film|laserPBR/i, ["thin-film"]],
+  [/pbr/i, ["pbr"]],
+  [/matcap/i, ["matcap"]],
+  [/anisotrop/i, ["anisotropy", "highlights"]],
+  [/fresnel/i, ["fresnel"]],
+  [/reflect|mirror/i, ["reflections"]],
+  [/refract|glass/i, ["refraction"]],
+  [/blur|depthfiled/i, ["blur"]],
+  [/edgedetection|edge_ddxddy/i, ["edge-detection"]],
+  [/outline/i, ["outline"]],
+  [/(?:_SSS$|^ScreenSpaceSSS|^FastSSS|subface)/i, ["subsurface-scattering"]],
+  [/screenspace|postprocess/i, ["screen-space"]],
+  [/^ScreenSpaceSSS$|^OutLine_PostProcess$|^GaussianBlur_qianmo$/i, ["post-process", "screen-space"]],
+  [/bake|lightmap/i, ["baking"]],
+  [/lightprobe|shadesh/i, ["light-probes"]],
+  [/fastvolumelight/i, ["volumetrics"]],
+  [/shadow/i, ["shadows"]],
+  [/pointlight/i, ["point-lights"]],
+  [/diffuse|specular|forwardrendering|learnShader1/i, ["lighting"]],
+  [/rampTexture/i, ["color", "sampling"]],
+  [/ghost/i, ["transparency", "animation"]],
+  [/bloom/i, ["bloom"]],
+  [/frameTest/i, ["debugging"]],
+  [/specular/i, ["highlights"]],
+  [/color(space|gradation)|brightness|hsv|^color$|vertexcolor|purecolor/i, ["color"]],
+  [/shield|energy|guipaiqigong/i, ["energy"]],
+  [/diss?olv|disolve/i, ["dissolve", "masking"]],
+  [/mask|alphatest/i, ["masking"]],
+  [/alphablend|unlitblend/i, ["transparency"]],
+  [/distortion|spacewarps|glitch/i, ["distortion"]],
+  [/^fire$/i, ["fire"]],
+  [/flowmap/i, ["flow-map", "mapping"]],
+  [/flipbook|squenceanim/i, ["sprites", "animation"]],
+  [/billboard|^board$/i, ["sprites"]],
+  [/rotateuv|uvanim|scrolling|uvshader/i, ["mapping", "animation"]],
+  [/uvscaleshader/i, ["mapping", "distortion"]],
+  [/rotatevertex|rotation(vertex)?$|vertexanim/i, ["deformation", "animation"]],
+  [/bumped|normal|tangent/i, ["normals"]],
+  [/dithering/i, ["dithering"]],
+  [/interleavedgradientnoise|perlinnoise|^rand$/i, ["noise"]],
+  [/raymarch/i, ["ray-marching"]],
+  [/depth/i, ["depth"]],
+  [/stencil/i, ["stencil"]],
+  [/sdf/i, ["distance-field"]],
+  [/shadergui|lclgui/i, ["material"]],
+  [/drawcall|owerdraw|^lod$|frustumculling/i, ["performance"]],
+  [/screen(captrue|capture)/i, ["screen-space"]],
+  [/paint|brush/i, ["painting"]],
+  [/ilsand|mipmap/i, ["sampling"]],
+];
+
+const skills: TagsBySource = {
+  "coyote-time": ["movement", "character"],
+  "flow-map": ["flow-map", "mapping"],
+  "fresnel-rim": ["fresnel", "lighting"],
+  "ink-slash": ["animation", "particle-system", "game-feel"],
+  "instanced-grass": ["vegetation", "gpu-instancing"],
+  "matcap-lookdev": ["matcap", "look-dev"],
+  "mesh-painter": ["painting", "mapping"],
+  "noise-dissolve": ["dissolve", "masking", "noise"],
+  "thin-film": ["thin-film"],
+  "triplanar-mapping": ["mapping"],
+};
+function unityTopics(item: EffectTagSource): Tag[] {
+  // This standalone compute file outputs bitwise pixel coordinates despite its source name.
+  if (item.path.endsWith("/ComputeShader/Particle.compute")) return ["compute"];
+  const tags = [...(unityGroups[item.group] ?? [])];
+  for (const [pattern, matches] of unityNames) {
+    if (pattern.test(item.slug)) tags.push(...matches);
+  }
+  if (item.group === "Test") tags.push("debugging");
+  if (item.group === "ScreenEffect" && item.slug !== "OcclusionDissolve") tags.push("post-process");
+  if (item.group === "LearnShader" && item.path.includes("/LearnShader3/")) tags.push("post-process", "screen-space");
+  if (item.path.endsWith("/UvAnimation/wave.shader")) tags.push("animation", "deformation");
+  if (item.path.includes("/GuiPaiQiGong/")) tags.push("energy");
+  if (item.path.includes("/Test/DrawcallTest/")) tags.push("performance");
+  if (item.group === "LcL-Tools-Unity" && !tags.length) tags.push("debugging");
+  if (!tags.length) tags.push("fundamentals");
+  return tags;
+}
+
+export function effectTagIds(item: EffectTagSource): string[] {
+  const kernel = item.kernel ?? "";
+  const file = item.path.split("/").pop() ?? "";
+  const tags = item.collection === "urp" ? [...(urpVariants[kernel]?.[file] ?? urpKernels[kernel] ?? [])]
+    : item.collection === "unity" ? unityTopics(item)
+    : [...(skills[item.slug] ?? [])];
+  if (item.kind === "graph") tags.push("shader-graph");
+  if (item.kind === "compute") tags.push("compute");
+  return [...new Set([item.category, ...tags])];
+}

@@ -23,11 +23,27 @@ def gallery(browser, base, width, scheme):
     page.locator("#fewer-cases").click()
     assert cards.count() == initial and first.evaluate("card => card.isConnected")
 
-    category = page.locator('#filters button[data-category="material"]')
-    category.click()
-    assert category.get_attribute("aria-pressed") == "true"
-    category.click()
-    assert category.get_attribute("aria-pressed") == "false"
+    title = cards.first.locator(".effect-open")
+    assert title.locator("h3").inner_text() and title.locator("[lang=en]").inner_text()
+    assert cards.first.locator("p, .case-origin, .card-meta").count() == 0
+    first_tag = cards.first.locator(".card-tag").first
+    tag = first_tag.get_attribute("data-tag")
+    first_tag.click()
+    assert page.locator("#selected-tags button").count() == 1
+    assert page.evaluate("new URLSearchParams(location.search).getAll('tag')") == [tag]
+    additional = page.locator("#tag-filter option").nth(1).get_attribute("value")
+    page.locator("#tag-filter").select_option(additional)
+    assert page.evaluate("new URLSearchParams(location.search).getAll('tag')") == [tag, additional]
+    assert page.locator("#selected-tags button").count() == 2 and cards.count() > 0
+    page.go_back()
+    assert page.locator("#selected-tags button").count() == 1
+    page.locator("#selected-tags button").click()
+    assert page.locator("#selected-tags button").count() == 0
+    material = page.locator('#filters button[data-tag="material"]')
+    material.click()
+    assert material.get_attribute("aria-pressed") == "true"
+    material.click()
+    assert material.get_attribute("aria-pressed") == "false"
 
     field = page.locator("#search")
     field.fill("水")

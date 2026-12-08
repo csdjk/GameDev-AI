@@ -27,6 +27,7 @@ export function bindBrowseBack(
     const value = source.searchParams.get(key);
     if (value) target.searchParams.set(key, value);
   }
+  for (const tag of source.searchParams.getAll("tag")) target.searchParams.append("tag", tag);
   const changedLanguage =
     source.searchParams.has("lang") && source.searchParams.get("lang") !== lang;
   if (changedLanguage) target.searchParams.set("lang", lang);
@@ -38,7 +39,7 @@ export function bindBrowseBack(
       ? ["Filtered glossary", "返回筛选结果"]
     : target.searchParams.has("q")
       ? ["Search results", "返回搜索结果"]
-      : ["category", "collection", "kind", "group"].some(key => target.searchParams.has(key))
+      : ["tag", "category", "collection", "kind", "group"].some(key => target.searchParams.has(key))
         ? ["Filtered effects", "返回筛选结果"]
         : glossary
           ? ["Glossary", "术语图鉴"]

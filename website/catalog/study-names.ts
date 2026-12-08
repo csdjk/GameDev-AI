@@ -1,3 +1,6 @@
+import { effectEnglishName, splitName } from "./effect-names";
+export { splitName } from "./effect-names";
+
 // Titles describe the visible result. Original project names stay searchable.
 const sceneNames: Record<string, string> = {
   Cloth: "布料碰撞与悬垂",
@@ -91,7 +94,7 @@ const sceneNames: Record<string, string> = {
   part3: "光线追踪 · 第三部分",
   ReflectionLocal: "局部环境反射",
   RenderDoc: "渲染调试",
-  SDF: "有向距离场",
+  SDF: "有符号距离场",
   TextureToSDF: "纹理转距离场",
   GlitchArt: "画面故障干扰",
   Bloom: "高亮泛光",
@@ -186,7 +189,7 @@ const overrides: Record<string, string> = {
   DepthIntersectionHighlight: "深度交界高亮",
   TextureSDF: "纹理距离场",
   SkyCubemapBlur: "天空盒模糊",
-  HeadStand: "画面倒转",
+  HeadStand: "厚度贴图皮肤着色",
 };
 const dictionary: Record<string, string> = {
   shader: "着色",
@@ -337,14 +340,6 @@ const dictionary: Record<string, string> = {
   sspr: "屏幕空间平面反射",
   ssr: "屏幕空间反射",
 };
-export function splitName(name: string) {
-  return name
-    .replace(/^_+|^\d+_/g, "")
-    .replace(/([a-z\d])([A-Z])/g, "$1 $2")
-    .replace(/([A-Z])([A-Z][a-z])/g, "$1 $2")
-    .replace(/[_-]+/g, " ")
-    .trim();
-}
 export function studyName(name: string, group: string, path: string) {
   if (path.endsWith("/ComputeShader/Particle.compute")) return "红色按位与纹理";
   const raw = name.replace(/^_+/, "");
@@ -368,7 +363,5 @@ export function studyName(name: string, group: string, path: string) {
 }
 
 export function studyEnglishName(name: string, path: string) {
-  return path.endsWith("/ComputeShader/Particle.compute")
-    ? "Bitwise red texture"
-    : splitName(name);
+  return effectEnglishName("unity", name, path);
 }

@@ -152,7 +152,7 @@ async def gallery_cards(context, base):
         await page.locator('#results[aria-busy="false"]').wait_for(state="attached")
         cards = await page.locator(".effect-card[data-case-id]").evaluate_all("""cards =>
           cards.map(card => ({collection:card.dataset.collection, id:card.dataset.caseId,
-            href:card.href, image:card.querySelector("img").src}))""")
+            href:card.querySelector(".effect-open").href, image:card.querySelector("img").src}))""")
         return {(card["collection"], card["id"]): card for card in cards}
     finally:
         await page.close()

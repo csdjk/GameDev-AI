@@ -8,6 +8,7 @@ export function galleryReturnURL() {
     const value = current.searchParams.get(key);
     if (value) url.searchParams.set(key, value);
   }
+  for (const tag of current.searchParams.getAll("tag")) url.searchParams.append("tag", tag);
   const source =
     current.searchParams.get("collection") ??
     (current.pathname.startsWith(base + "unity/") ? "unity" : "");

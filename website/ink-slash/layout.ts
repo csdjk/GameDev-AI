@@ -2,6 +2,7 @@ import { localLanguage, type Language } from "../language";
 import { mountParameterGroups } from "../ui/parameter-groups";
 import { bindNumberEntry } from "../ui/number-entry";
 import { bindHexEntry } from "../ui/hex-entry";
+import { showDetailTags } from "../catalog/detail-tags";
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string) {
   const node = document.createElement(tag);
@@ -27,14 +28,16 @@ export function mountInkWorkbench() {
   const inspector = element("div", "ink-inspector gd-glass gd-rim");
   const footer = element("div", "ink-inspector-footer");
   const presetsTitle = element("h2", "ink-section-heading");
-  const subtitle = element("p", "ink-category");
+  const englishName = element("p", "effect-english-name");
+  englishName.lang = "en";
+  englishName.textContent = title.dataset.t!.split("|")[0];
+  const tagList = element("nav", "detail-tags");
 
   document.body.classList.add("ink-page");
   main.className = "ink-shell";
   main.id = "main-content";
   main.tabIndex = -1;
-  subtitle.dataset.t = "Visual effects / Three.js|视觉特效 / Three.js";
-  intro.append(byId("ink-back"), subtitle, title);
+  intro.append(byId("ink-back"), title, englishName, tagList);
   main.prepend(intro);
   stage.prepend(preview);
   viewport.append(stage.querySelector("canvas")!, stage.querySelector(".view-actions")!, byId("error"));
@@ -68,6 +71,10 @@ export function mountInkWorkbench() {
   let scopeLanguage = localLanguage();
   let groups = mountParameterGroups(scopeHost, effectScope, sceneScope, scopeLanguage);
   function updateGroups(lang: Language) {
+    if (tagList.lang !== lang) {
+      tagList.lang = lang;
+      showDetailTags(tagList, { collection: "skills", kind: "skill", slug: "ink-slash", category: "vfx", path: "", group: "" }, lang);
+    }
     const previous = groups.active;
     if (lang !== scopeLanguage) {
       scopeLanguage = lang;
