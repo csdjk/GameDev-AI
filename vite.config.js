@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import { urpGalleryIndex } from "./website/urp/catalog.ts";
 import { pageStart, pageStartHead } from "./tools/page-start.js";
 import { communityCovers } from "./website/community/cover-plugin.mjs";
-import { galleryCuration, readCuration } from "./tools/gallery-curation.mjs";
+import { galleryCuration, knownGalleryKeys, readCuration } from "./tools/gallery-curation.mjs";
 import { renderPromptTemplate } from "./website/catalog/effect-brief.ts";
 import { presets as inkPresets } from "./skills/ink-slash/src/presets.ts";
 import { localUnityAssets } from "./tools/unity-local.js";
@@ -145,12 +145,11 @@ function legacyAssets() {
     )
     .map((node) => node.name);
 }
-function shareCover(slugs) {
+function shareCover(slugs, examples = []) {
   const hidden = new Set(readCuration(resolve(".")).hidden);
   const equivalents = json(resolve("website/content/gallery-duplicates.json"));
-  const keys = slugs.map(slug => "skills:" + slug);
-  const cover = keys.find(key => !hidden.has(key)) ??
-    keys.map(key => equivalents[key]).find(key => key && !hidden.has(key));
+  const keys = [...examples, ...slugs.map(slug => "skills:" + slug)];
+  const cover = keys.map(key => hidden.has(key) ? equivalents[key] : key).find(key => key && !hidden.has(key));
   return cover ? "effect-covers/" + cover.replace(":", "/") + ".webp" : "brand.svg";
 }
 const catalog = {
@@ -239,10 +238,13 @@ const catalog = {
     const items = entries();
     const glossary = terms();
     const ids = new Set([...items.map((e) => e.slug), "ink-slash"]);
+    const galleryKeys = knownGalleryKeys(resolve("."));
     for (const t of glossary) {
       if (
         !validSlug(t.slug) ||
-        !t.demos.length ||
+        !(t.demos.length || t.examples?.length || t.lab) ||
+        t.examples?.some(key => !galleryKeys.has(key)) ||
+        (t.lab && !existsSync(resolve("website/public/term-covers", t.slug + ".webp"))) ||
         t.demos.some((s) => !ids.has(s))
       )
         throw new Error("Invalid glossary links: " + t.slug);
@@ -273,7 +275,7 @@ const catalog = {
         "terms/" + term.slug + "/",
         term.title.en,
         term.summary.en,
-        shareCover(term.demos),
+        term.lab ? `term-covers/${term.slug}.webp` : shareCover(term.demos, term.examples),
       );
   },
 };

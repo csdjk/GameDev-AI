@@ -23,7 +23,7 @@ export function bindBrowseBack(
   if (history.state?.browseSource !== source.href)
     history.replaceState({ ...history.state, browseSource: source.href }, "");
   const target = new URL(path, location.origin);
-  for (const key of ["lang", "category", "q", "collection", "kind", "group", "shown"]) {
+  for (const key of ["lang", "category", "q", "collection", "kind", "group", "shown", "topic"]) {
     const value = source.searchParams.get(key);
     if (value) target.searchParams.set(key, value);
   }
@@ -34,6 +34,8 @@ export function bindBrowseBack(
   link.href = target.href;
   const labels = fromTerm
     ? ["Back to term", "返回词条"]
+    : glossary && target.searchParams.has("topic")
+      ? ["Filtered glossary", "返回筛选结果"]
     : target.searchParams.has("q")
       ? ["Search results", "返回搜索结果"]
       : ["category", "collection", "kind", "group"].some(key => target.searchParams.has(key))
