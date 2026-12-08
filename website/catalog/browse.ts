@@ -182,7 +182,7 @@ export async function showGallery(
     const shown = Math.min(limit, items.length);
     $("results").innerHTML = shown
       ? items.slice(0, shown).map(effectCard).join("")
-      : `<p class="empty">${t("No matching effects. Try a different word or clear the filters.", "没有匹配的效果。可以换个关键词，或清除筛选。")}</p>`;
+      : `<p class="empty">${t("No matching effects. Try a different word or clear the filters.", "没有匹配的效果。可以换个关键词，或清除筛选。")} <a href="${base}community/?${esc(new URLSearchParams({ lang, q: needle }).toString())}">${t("Search community cases", "到社区案例库继续搜索")} →</a></p>`;
     $("results").setAttribute("aria-busy", "false");
     const more = $<HTMLButtonElement>("more-cases");
     more.hidden = shown >= items.length;

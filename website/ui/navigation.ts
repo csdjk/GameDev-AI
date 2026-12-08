@@ -2,13 +2,17 @@ import type { Language } from "../language";
 import "./glass.css";
 import { motionControl } from "./preferences";
 
-type Section = "effects" | "terms" | "admin";
+type Section = "effects" | "terms" | "community" | "contribute" | "admin";
 
 const symbols = {
   effects:
     '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   terms:
     '<path d="M3 4.7c3.2-.8 6.1-.3 9 1.3 2.9-1.6 5.8-2.1 9-1.3v14c-3.2-.7-6.2-.1-9 1.4-2.8-1.5-5.8-2.1-9-1.4zM12 6v14"/>',
+  community:
+    '<circle cx="9" cy="8" r="3.2"/><path d="M2.8 19v-1.5a6.2 6.2 0 0 1 12.4 0V19M15.7 5.1a3.1 3.1 0 0 1 0 6M17 13a5.6 5.6 0 0 1 4.2 5.5"/>',
+  contribute:
+    '<path d="M12 16V3m-4.5 4.5L12 3l4.5 4.5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
   admin:
     '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.3" fill="currentColor"/><circle cx="15" cy="17" r="2.3" fill="currentColor"/>',
   language:
@@ -38,6 +42,8 @@ export function siteHeader(
   const destinations: [Section, string, string][] = [
     ["effects", base + query + "#catalog", zh ? "效果馆" : "Effects"],
     ["terms", base + "terms/" + query, zh ? "术语图鉴" : "Glossary"],
+    ["community", base + "community/" + query, zh ? "社区案例" : "Community"],
+    ["contribute", base + "contribute/" + query, zh ? "投稿" : "Contribute"],
   ];
   const localEditor = import.meta.env.DEV && ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
   if (localEditor || section === "admin") {
@@ -45,8 +51,8 @@ export function siteHeader(
     const id = here.searchParams.get("case");
     const slug = here.pathname.slice(base.length).replace(/\/$/, "");
     let focus: string | undefined;
-    if (id) focus = (here.searchParams.get("collection") === "urp" ? "urp:" : "unity:") + id;
-    else if (slug && !slug.includes("/") && !["terms", "effects", "unity", "admin", "index.html"].includes(slug)) focus = "skills:" + slug;
+    if (section === "effects" && id) focus = (here.searchParams.get("collection") === "urp" ? "urp:" : "unity:") + id;
+    else if (section === "effects" && slug && !slug.includes("/") && !["terms", "effects", "unity", "admin", "index.html"].includes(slug)) focus = "skills:" + slug;
     destinations.push(["admin", galleryManagerURL(lang, focus), zh ? "管理" : "Manage"]);
   }
   const languageLabel = zh ? "Switch to English" : "切换到中文";

@@ -1,0 +1,62 @@
+name: "Submit a community case / 推荐社区案例"
+description: "Share a shader, VFX, tool, plugin or workflow for the GameDev-AI library. 推荐游戏开发案例。"
+title: "[Community] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A maintainer can help turn this proposal into a reviewed case. If your package is ready, [submit a pull request](https://csdjk.github.io/GameDev-AI/contribute/) instead. You may write in English, Chinese or your preferred language.
+        维护者会在此讨论，再将采纳的提案整理成 PR。已有完整案例包，也可以直接提交 PR。
+  - type: input
+    id: case-title
+    attributes:
+      label: "Case name / 案例名称"
+      placeholder: "e.g. an editor tool for inspecting texture channels"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "Category / 类别"
+      options:
+        - Shader or material / 着色器与材质
+        - VFX / 视觉特效
+        - Development tool / 开发工具
+        - Plugin / 插件
+        - Workflow / 工作流程
+        - Other / 其他
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: "Engine or platform / 引擎或平台"
+      description: "Include relevant versions, or say engine-agnostic. 可以注明版本或跨引擎。"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: "What it does and how to try it / 功能和体验方法"
+      description: "Describe the problem it solves and the steps to reproduce it. 可以描述使用场景和实际操作步骤。"
+    validations:
+      required: true
+  - type: textarea
+    id: project
+    attributes:
+      label: "Project or source / 项目或源码"
+      description: "Link the original project or attach your source ZIP. 可以贴原项目链接，也可以将自己的源码压缩包拖入此处。"
+    validations:
+      required: true
+  - type: textarea
+    id: preview
+    attributes:
+      label: "Demo or screenshots / 演示或截图"
+      description: "Paste a demo link or drag images here. 可以附上效果图、录屏或演示链接。"
+  - type: input
+    id: credit
+    attributes:
+      label: "Author and license / 原作者与许可"
+      description: "Credit the original creator and link their license. If unknown, say so. 代为推荐请注明原作者，授权待确定时可直接说明。"
+    validations:
+      required: true
