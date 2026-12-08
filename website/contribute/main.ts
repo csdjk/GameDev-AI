@@ -1,3 +1,4 @@
+import { showCopyFeedback } from "../ui/feedback";
 import { copyText } from "../clipboard";
 import { kinds, lang, pageMarkup, repo, t } from "./view";
 import "./page.css";
@@ -16,7 +17,7 @@ const jsonField = el<HTMLTextAreaElement>("manifest-json");
 const storageKey = "gamedev-ai:contribution-draft:v1";
 const fields = ["case-title","kind","slug","summary","usage","engines","tags","author","license","author-url","source-mode","source","demo"];
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const coverPattern = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(?:png|jpe?g|webp)$/i;
+const coverPattern = /^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._-]*\.(?:png|jpe?g|webp)$/iu;
 const existing = new Set(Object.keys(import.meta.glob("../../community/cases/*/case.json")).map(path => path.split("/").at(-2)));
 const caseOptions = el<HTMLDetailsElement>("case-options");
 const submitNote = el("submit-note");
@@ -24,6 +25,8 @@ const readyNote = submitNote.textContent;
 let suggestTitle = true;
 let coverName = "";
 let coverObjectURL = "";
+let removedCover: { name: string; url: string } | undefined;
+const authorField = input("author").closest<HTMLElement>(".field")!;
 
 function readDraft() {
   try {
@@ -108,6 +111,7 @@ function refresh() {
   source.disabled = bundled;
   source.required = !bundled;
   input("author").required = bundled;
+
   el("remote-source").hidden = bundled;
   el("bundled-tip").hidden = !bundled;
 
@@ -142,6 +146,9 @@ function refresh() {
   if (value("author-url") && !author) input("author").setCustomValidity(t(
     "Add the name that goes with this profile.", "请补充此作者主页对应的署名。",
   ));
+  for (const field of form.querySelectorAll<HTMLInputElement>('[aria-invalid="true"]')) {
+    showFieldError(field);
+  }
   const kind = value("kind") as keyof typeof kinds;
   const manifest = {
     title, summary: value("summary"), source: bundled ? "." : value("source"),
@@ -187,15 +194,16 @@ function updateDraft() {
   refresh();
   saveDraft();
 }
-function clearCover() {
-  coverName = "";
-  coverInput.value = "";
+function showCover(name: string, url: string) {
+  coverName = name;
+  coverObjectURL = url;
+  previewImage.hidden = !url;
+  if (url) previewImage.src = url;
+  else previewImage.removeAttribute("src");
+  el("undo-cover").hidden = !removedCover;
+  el("cover-status").textContent = "";
   coverInput.setCustomValidity("");
-  if (coverObjectURL) URL.revokeObjectURL(coverObjectURL);
-  coverObjectURL = "";
-  previewImage.hidden = true;
-  previewImage.onerror = null;
-  previewImage.removeAttribute("src");
+  updateDraft();
 }
 async function matchesImageType(file: File) {
   const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
@@ -207,39 +215,69 @@ coverInput.addEventListener("change", async () => {
   const file = coverInput.files?.[0];
   if (!file) return;
   coverInput.setCustomValidity(t("Reading the cover…", "正在读取封面……"));
-  const ok = coverPattern.test(file.name) && file.name.length <= 128 && file.size > 0 && file.size <= 5 * 1024 * 1024
+  const validFile = coverPattern.test(file.name) && file.name.length <= 128 && file.size > 0 && file.size <= 5 * 1024 * 1024
     && await matchesImageType(file).catch(() => false);
   if (coverInput.files?.[0] !== file) return;
+  const url = validFile ? URL.createObjectURL(file) : "";
+  let decoded = false;
+  if (url) {
+    const image = new Image();
+    image.src = url;
+    decoded = await image.decode().then(() => true, () => false);
+  }
+  if (coverInput.files?.[0] !== file) {
+    if (url) URL.revokeObjectURL(url);
+    return;
+  }
   coverInput.setCustomValidity("");
-  if (!ok) {
-    const message = t("Choose a nonempty PNG, JPG or WebP up to 5 MiB. Use a filename of up to 128 ASCII letters, numbers, dots, underscores or hyphens, starting with a letter or number.", "请选择非空的 PNG、JPG 或 WebP，最大 5 MiB。文件名最多 128 字符，可含英文字母、数字、点、下划线和连字符，以字母或数字开头。");
-    clearCover();
-    updateDraft();
-    el("status").textContent = message;
-    coverInput.setCustomValidity(message);
-    coverInput.reportValidity();
-    coverInput.setCustomValidity("");
+  if (!decoded) {
+    if (url) URL.revokeObjectURL(url);
+    coverInput.value = "";
+    const format = validFile
+      ? t("This image could not be decoded.", "无法读取这张图片。")
+      : t("Choose a PNG, JPG or WebP up to 5 MiB. Start its name with a letter or number and use at most 128 characters.", "请选择 5 MiB 以内的 PNG、JPG 或 WebP。图片名可以用中文，请以文字或数字开头，最多 128 个字符。");
+    el("cover-status").textContent = format + (coverName ? t(" Your previous cover is still selected.", " 已保留原封面。") : "");
+    showFieldError(coverInput);
     return;
   }
   if (coverObjectURL) URL.revokeObjectURL(coverObjectURL);
-  coverName = file.name;
-  coverObjectURL = URL.createObjectURL(file);
-  previewImage.onerror = () => {
-    clearCover();
-    updateDraft();
-    el("status").textContent = t("This image could not be decoded. Choose another cover.", "无法解码该图片，请重新选择封面。");
-  };
-  previewImage.src = coverObjectURL;
-  previewImage.hidden = false;
-  updateDraft();
+  if (removedCover?.url) URL.revokeObjectURL(removedCover.url);
+  removedCover = undefined;
+  showCover(file.name, url);
 });
-el("remove-cover").onclick = () => { clearCover(); updateDraft(); };
+el("remove-cover").onclick = () => {
+  removedCover = { name: coverName, url: coverObjectURL };
+  coverInput.value = "";
+  showCover("", "");
+  el("undo-cover").focus({ preventScroll: true });
+};
+el("undo-cover").onclick = () => {
+  if (!removedCover) return;
+  const previous = removedCover;
+  removedCover = undefined;
+  coverInput.value = "";
+  showCover(previous.name, previous.url);
+  el("remove-cover").focus({ preventScroll: true });
+};
+function completeAddress(field: HTMLInputElement) {
+  const raw = field.value.trim();
+  // Browsers copy hosts without a scheme from address bars on some platforms.
+  if (/^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i.test(raw) && isHTTPS("https://" + raw))
+    field.value = "https://" + raw;
+}
+function positionAuthorField() {
+  const bundled = value("source-mode") === "bundled";
+  const slot = el(bundled ? "source-author" : "optional-author");
+  if (authorField.parentElement !== slot) slot.prepend(authorField);
+  el("source-author").hidden = !bundled;
+}
 function onFieldChange(event: Event) {
   const control = event.target;
   if (!(control instanceof HTMLElement) || control === coverInput) return;
+  if (event.type === "change" && control instanceof HTMLInputElement && control.type === "url") completeAddress(control);
+  if (control.id === "source-mode") positionAuthorField();
   if (control.id === "case-title") suggestTitle = !value("case-title");
   if (control.id === "source" || control.id === "source-mode") updateSuggestedTitle();
-  if (control.id === "source-mode" && value("source-mode") === "bundled") caseOptions.open = true;
   updateDraft();
 }
 form.addEventListener("input", onFieldChange);
@@ -253,15 +291,40 @@ function selectManifest() {
   jsonField.select();
 }
 
-function validate() {
-  refresh();
-  const invalid = form.querySelector(":invalid");
-  if (invalid && caseOptions.contains(invalid)) {
-    caseOptions.open = true;
-    const nested = invalid.closest("details");
-    if (nested) nested.open = true;
+function showFieldError(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) {
+  const id = field.id + "-error";
+  let note = document.getElementById(id);
+  if (!field.willValidate || field.validity.valid) {
+    if (!note) return;
+    note.remove();
+    field.removeAttribute("aria-invalid");
+    const remaining = (field.getAttribute("aria-describedby") || "").split(" ").filter(ref => ref && ref !== id);
+    if (remaining.length) field.setAttribute("aria-describedby", remaining.join(" "));
+    else field.removeAttribute("aria-describedby");
+    return;
   }
-  return form.reportValidity();
+  if (!note) {
+    note = document.createElement("small");
+    note.id = id;
+    note.className = "field-error";
+    field.after(note);
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", [field.getAttribute("aria-describedby"), id].filter(Boolean).join(" "));
+  }
+  if (note.textContent !== field.validationMessage) note.textContent = field.validationMessage;
+}
+function validate() {
+  for (const field of form.querySelectorAll<HTMLInputElement>('input[type="url"]:enabled')) completeAddress(field);
+  updateSuggestedTitle();
+  refresh();
+  saveDraft();
+  const invalid = form.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input:invalid, select:invalid, textarea:invalid");
+  if (!invalid) return true;
+  for (let group = invalid.closest("details"); group; group = group.parentElement?.closest("details") ?? null)
+    group.open = true;
+  showFieldError(invalid);
+  invalid.focus();
+  return false;
 }
 
 async function continueOnGitHub(event?: MouseEvent) {
@@ -269,15 +332,15 @@ async function continueOnGitHub(event?: MouseEvent) {
   const destination = create.href;
   const prefilled = new URL(destination).searchParams.has("value");
   const modified = event && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button === 1);
-  if (prefilled && modified) {
-    // The browser handles the tab/window choice. Keep a paste fallback for the editor.
-    void copyText(jsonField.value);
+  if (prefilled) {
+    // A short manifest is already in the link. Keep native navigation and modifier keys.
+    if (!event) location.assign(destination);
     return;
   }
   event?.preventDefault();
   const tab = modified ? window.open("about:blank", "_blank") : null;
   if (tab) tab.opener = null;
-  if (await copyText(jsonField.value) || prefilled) {
+  if (await copyText(jsonField.value)) {
     if (tab) tab.location.replace(destination);
     else location.assign(destination);
   } else {
@@ -311,6 +374,7 @@ form.addEventListener("submit", async event => {
   }
   const copied = await copyText(jsonField.value);
   if (!copied) selectManifest();
+  if (event.submitter instanceof HTMLButtonElement) showCopyFeedback(event.submitter, copied, el("status"));
   el("status").textContent = copied
     ? t("Copied. Paste the JSON into the GitHub file editor.", "清单已复制，可粘贴到 GitHub 文件编辑器。")
     : t("JSON selected. Copy it with your browser’s copy command.", "已选中清单，请使用浏览器的复制功能。");
@@ -322,6 +386,6 @@ el("language").onclick = () => {
   location.assign(url.href);
 };
 readDraft();
+positionAuthorField();
 updateSuggestedTitle();
-if (value("source-mode") === "bundled") caseOptions.open = true;
 refresh();

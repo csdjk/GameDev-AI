@@ -324,10 +324,11 @@ function content(item: Item, study?: Study) {
   writePrompt(item, study);
 }
 let currentPrompt: (() => void) | undefined;
+let viewingSource = false;
 function writePrompt(item: Item, study?: Study, resetFeedback = true) {
   if (resetFeedback) {
     clearCopyFeedback(el("copy"));
-    buttonLabel("copy", labels.copy, "copy");
+    if (!el("copy").hasAttribute("aria-label")) buttonLabel("copy", labels.copy, "copy");
     el("copy-status").textContent = "";
   }
   const output = document.querySelector<HTMLSelectElement>("#render-output")?.value ?? "";
@@ -362,7 +363,8 @@ async function detail(item: Item, seq: number) {
   bindBrowseBack(back, base, lang);
   for (const key of ["reset", "pause"])
     el<HTMLButtonElement>(key).disabled = true;
-  activateTab("parameters");
+  currentPrompt = undefined;
+  activateTab("parameters", false, true);
   buttonLabel("pause", labels.pause, "pause");
   el("parameter-message").textContent = t(
     "Loading parameters…",
@@ -377,7 +379,12 @@ async function detail(item: Item, seq: number) {
   el("scene-settings").replaceChildren();
   el("properties").replaceChildren();
   el("relations").replaceChildren();
-  el("stage").replaceChildren();
+  const poster = new Image();
+  poster.className = "unity-stage-poster";
+  poster.alt = "";
+  poster.fetchPriority = "high";
+  poster.src = base + "effect-covers/unity/" + item.id + ".webp";
+  el("stage").replaceChildren(poster);
   for (const key of ["ready", "failed", "notes", "behaviors"])
     delete el("stage").dataset[key];
   el("compare").hidden = true;
@@ -394,7 +401,8 @@ async function detail(item: Item, seq: number) {
   const query = new URL(location.href).searchParams;
   const requestedPhase = query.get("ref");
   const sourceView = !!study && references.has(study.id) && (requestedPhase === "edit" || requestedPhase === "play");
-  const phase = requestedPhase === "play" && study && playFrames.has(study.id) ? "play" : "edit";
+  viewingSource = sourceView;
+  const phase = (requestedPhase === "play" || requestedPhase === "compare-play") && study && playFrames.has(study.id) ? "play" : "edit";
   if (sourceView && (!query.has("t") || requestedPhase !== phase)) {
     const url = new URL(location.href);
     url.searchParams.set("ref", phase);
@@ -406,6 +414,7 @@ async function detail(item: Item, seq: number) {
   sync.textContent = t("Reset to reference frame", "重置为参考帧");
   sync.onclick = () => {
     const u = new URL(location.href);
+    if (!viewingSource) previousTime = { id: u.searchParams.get("case"), value: u.searchParams.get("t") };
     const play = refSelect.value === "play";
     u.searchParams.set("t", play ? String(8 / 30) : "0");
     u.searchParams.set("ref", play ? "play" : "edit");
@@ -428,16 +437,29 @@ async function detail(item: Item, seq: number) {
         option(t("Scene opened", "打开场景"), "edit"),
         option(t("Play · frame 8", "运行第 8 帧"), "play"),
       );
-      refSelect.value = sourceView && phase === "play" ? "play" : "edit";
+      refSelect.value = phase;
       if (refSelect.value === "play") {
         refImage.src = base + "unity-play/frames/" + runtime.id + ".jpg";
         el("ref-label").textContent = t("Unity · Play, frame 8", "Unity · 运行第 8 帧");
       }
-      refSelect.onchange = () => sync.click();
+      refSelect.onchange = () => {
+        const play = refSelect.value === "play";
+        refImage.src = play ? base + "unity-play/frames/" + runtime.id + ".jpg" : assets + url;
+        el("ref-label").textContent = play ? t("Unity · Play, frame 8", "Unity · 运行第 8 帧") : t("Unity · Scene opened", "Unity · 打开场景");
+        if (!viewingSource) {
+          const address = new URL(location.href);
+          address.searchParams.set("ref", play ? "compare-play" : "compare");
+          history.replaceState(history.state, "", address);
+        }
+      };
     }
   }
   const ref = study && references.get(study.id);
-  if (ref) showReference(ref);
+  if (ref) {
+    showReference(ref);
+    compare = sourceView || requestedPhase === "compare" || requestedPhase === "compare-play";
+    syncCompare();
+  }
   if (item.kind !== "scene" && item.scenes.length) {
     const section = el("context-picker"),
       label = document.createElement("label"),
@@ -593,7 +615,7 @@ async function detail(item: Item, seq: number) {
         picker.title = picker.value;
         refreshField = renderFields(controls, opened.parameters.get(picker.value) ?? [], (field) => {
           if (opened.manualEdit(field)) showPaused(true);
-          writePrompt(item, study);
+          if (!el("pane-prompt").hidden) currentPrompt?.();
         });
       };
       opened.onParameterChange((field) => {
@@ -602,7 +624,8 @@ async function detail(item: Item, seq: number) {
           currentPrompt?.();
       });
       picker.onchange = draw;
-      wrap.append(materialLabel, picker, controls);
+      if (fields.length > 1) wrap.append(materialLabel, picker);
+      wrap.append(controls);
       draw();
     }
     el("parameter-message").textContent = el("properties").childElementCount
@@ -614,14 +637,19 @@ async function detail(item: Item, seq: number) {
     content(item, study);
   } catch (err) {
     if (seq === ticket) {
+      console.error(err);
       el("stage").dataset.failed = "true";
       el("parameter-message").textContent = t(
         "Parameters require the interactive preview.",
         "预览加载成功后可调节参数。",
       );
-      el("state").textContent =
-        t("Interactive preview could not load. ", "实时预览未能载入。") +
-        String(err);
+      el("state").textContent = t("The interactive preview could not load. ", "实时预览未能载入。");
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = t("Retry preview", "重试预览");
+      retry.onclick = route;
+      el("state").append(retry);
+      el("pause").hidden = true;
       if (ref) {
         compare = true;
         syncCompare();
@@ -642,6 +670,7 @@ function route() {
   el("library").hidden = !!current;
   el("detail").hidden = !current;
   if (current) {
+    if (previousTime?.id !== id) previousTime = undefined;
     void detail(current, seq);
     return;
   }
@@ -666,25 +695,27 @@ el("pause").onclick = () => {
   view?.pause(paused);
   currentPrompt?.();
 };
-el("scene-settings").addEventListener("studiosettingschange", () => currentPrompt?.());
-el("tab-prompt").addEventListener("click", () => currentPrompt?.());
+const refreshVisiblePrompt = () => { if (!el("pane-prompt").hidden) currentPrompt?.(); };
+el("scene-settings").addEventListener("studiosettingschange", refreshVisiblePrompt);
+document.querySelector(".tab-strip")!.addEventListener("tabchange", refreshVisiblePrompt);
 el("reset").onclick = () => view?.reset();
 let previousTime: { id: string | null; value: string | null } | undefined;
 el("compare").onclick = () => {
   const url = new URL(location.href);
-  if (compare) {
-    url.searchParams.delete("ref");
+  compare = !compare;
+  if (compare) url.searchParams.set("ref", el<HTMLSelectElement>("ref-mode").value === "play" ? "compare-play" : "compare");
+  else url.searchParams.delete("ref");
+  if (!compare && viewingSource) {
     const saved = previousTime?.id === url.searchParams.get("case") ? previousTime?.value : null;
     if (saved == null) url.searchParams.delete("t");
     else url.searchParams.set("t", saved);
     previousTime = undefined;
-  } else {
-    previousTime = { id: url.searchParams.get("case"), value: url.searchParams.get("t") };
-    url.searchParams.set("ref", "edit");
-    url.searchParams.set("t", "0");
+    history.replaceState(history.state, "", url);
+    route();
+    return;
   }
   history.replaceState(history.state, "", url);
-  route();
+  syncCompare();
 };
 el("copy").onclick = async () => {
   currentPrompt?.();
@@ -730,12 +761,15 @@ document.addEventListener("click", (e) => {
   }
 });
 window.addEventListener("popstate", () => route());
-window.addEventListener("pagehide", () => {
+window.addEventListener("pagehide", event => {
+  if (event.persisted) return;
   view?.dispose();
   view = undefined;
 });
-window.addEventListener("pageshow", (e) => {
-  if (e.persisted && archive) route();
+window.addEventListener("pageshow", event => {
+  if (!event.persisted || !view) return;
+  const canvas = el("stage").querySelector("canvas");
+  if (canvas?.getContext("webgl2")?.isContextLost()) route();
 });
 async function init() {
   const [i, refs, plays] = await Promise.all([
@@ -776,5 +810,11 @@ async function init() {
   route();
 }
 void init().catch((e) => {
-  el("error").textContent = String(e);
+  console.error(e);
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.textContent = t("Reload", "重新加载");
+  retry.onclick = () => location.reload();
+  el("error").textContent = t("The library could not load. ", "案例数据未能载入。");
+  el("error").append(retry);
 });

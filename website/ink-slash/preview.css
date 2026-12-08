@@ -77,7 +77,7 @@
   background: rgb(166 166 166 / 7%);
   font: 580 13px/1.3 var(--gd-font);
   cursor: pointer;
-  transition: color .15s, border-color .15s, background-color .15s;
+  transition: color var(--gd-fast), border-color var(--gd-fast), background-color var(--gd-fast);
 }
 .ink-shell #stage .view-actions button {
   position: static;
@@ -222,7 +222,9 @@
 }
 .ink-inspector input[type=color] { border: 1px solid var(--gd-border); border-radius: 6px; padding: 2px; background: #242424; }
 .ink-inspector .ink-inspector-footer { border-top: 1px solid var(--gd-border); padding: 14px; }
-.ink-inspector:has(#ink-guide-tab[aria-selected=true]) .ink-inspector-footer { border-top: 0; border-bottom: 1px solid var(--gd-border); }
+@media (max-width:800px) {
+  .ink-inspector .ink-inspector-footer { border-top: 0; border-bottom: 1px solid var(--gd-border); }
+}
 .ink-inspector-footer .ink-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ink-actions button { flex: 1 1 auto; }
 .ink-inspector #ink-status:not(:empty) { display: block; color: var(--gd-accent); margin-top: 8px; font-size: 13px; }

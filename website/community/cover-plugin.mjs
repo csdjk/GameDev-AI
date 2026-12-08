@@ -26,7 +26,7 @@ export function communityCovers(directory) {
         if (building) this.addWatchFile(manifest);
         const { cover } = JSON.parse(readFileSync(manifest, "utf8").replace(/^\uFEFF/, ""));
         if (cover === undefined) continue;
-        if (typeof cover !== "string" || !/^[a-z\d][a-z\d._-]*\.(?:png|jpe?g|webp)$/i.test(cover))
+        if (typeof cover !== "string" || cover.length > 128 || !/^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._-]*\.(?:png|jpe?g|webp)$/iu.test(cover))
           throw new Error("Invalid cover filename for " + folder.name);
         const file = join(directory, folder.name, cover);
         if (!lstatSync(file).isFile()) throw new Error("Expected a regular cover image: " + folder.name);

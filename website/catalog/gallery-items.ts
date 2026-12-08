@@ -1,3 +1,4 @@
+import type { urpGalleryIndex } from "../urp/catalog";
 import {
   base,
   categories,
@@ -31,6 +32,8 @@ export type GalleryItem = {
   image: string;
   clip?: string;
   entry?: Entry;
+  kernel?: string;
+  terms?: string[];
 };
 export const collectionNames: Record<Collection, Text> = {
   skills: { zh: "精选 Skill", en: "Packaged skills" },
@@ -387,8 +390,10 @@ const urpTopics: Record<string, string> = {
   bundled: "随附示例",
 };
 export async function loadUrpCards(): Promise<GalleryItem[]> {
-  const { urpEntries } = await import("../urp/catalog");
-  return urpEntries.map((entry) => {
+  const response = await fetch(base + "urp-index.json");
+  if (!response.ok) throw new Error(String(response.status));
+  const entries: ReturnType<typeof urpGalleryIndex> = await response.json();
+  return entries.map((entry) => {
     const path = entry.sourcePath;
     const bundled = /^Assets\/(CommonRaw|Plugins)\//.test(path);
     const group = bundled
@@ -409,6 +414,8 @@ export async function loadUrpCards(): Promise<GalleryItem[]> {
     return {
       id: entry.id,
       collection: "urp",
+      kernel: entry.kernel,
+      terms: entry.terms,
       kind,
       group,
       groupLabel,

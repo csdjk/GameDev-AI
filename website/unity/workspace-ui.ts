@@ -57,7 +57,13 @@ export function buttonLabel(id: string, label: string, glyph: Icon) {
   button.title = label;
   button.setAttribute("aria-label", label);
 }
-export function activateTab(key: string, focus = false) {
+const paneScroll = new Map<string, number>();
+export function activateTab(key: string, focus = false, resetScroll = false) {
+  const rail = document.querySelector<HTMLElement>(".tab-strip")!;
+  const body = document.querySelector<HTMLElement>(".inspector-body")!;
+  const old = rail.querySelector<HTMLElement>('[aria-selected="true"]')?.id;
+  if (resetScroll) paneScroll.clear();
+  else if (old !== "tab-" + key && old) paneScroll.set(old, body.scrollTop);
   for (const tab of document.querySelectorAll<HTMLButtonElement>(
     ".tab-strip [role=tab]",
   )) {
@@ -68,8 +74,8 @@ export function activateTab(key: string, focus = false) {
       !active;
     if (active && focus) tab.focus();
   }
-  const body = document.querySelector(".inspector-body");
-  if (body) body.scrollTop = 0;
+  if (resetScroll || old !== "tab-" + key) body.scrollTop = paneScroll.get("tab-" + key) ?? 0;
+  if (old !== "tab-" + key) rail.dispatchEvent(new Event("tabchange"));
 }
 export function bindTabs() {
   const rail = document.querySelector<HTMLElement>(".tab-strip")!;

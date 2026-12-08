@@ -1,3 +1,4 @@
+import { watchSearch } from "../search-input";
 import { listed, redirectUnlisted, visibleKey } from "./visibility";
 import type { GalleryItem } from "./gallery-items";
 import { bindCardPreviews } from "./card-preview";
@@ -67,7 +68,7 @@ function searchBox(placeholder: string) {
 function glossary() {
   document.title =
     t("Game development glossary", "游戏开发术语图鉴") + " · GameDev-AI";
-  render(`<section class="glossary-list"><div class="glossary-head gd-rim"><div class="text-intro"><h1>${t("Visual glossary", "术语图鉴")} <span class="result-count">${terms.length}</span></h1>
+  render(`<section class="glossary-list"><div class="glossary-head gd-rim"><div class="text-intro"><h1>${t("Visual glossary", "术语图鉴")}</h1>
     <p>${t("Describe what you see or feel in a game. Each term has a working demo you can try.", "用画面或手感来找词，打开对应的演示，再把专业术语写进提示词。")}</p></div>
     ${searchBox(t("Search a term or describe what you see", "搜索术语，或描述你看到的现象"))}</div>
     <div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear search", "清除搜索")}</button></div><div class="term-grid" id="term-grid"></div></section>`);
@@ -79,30 +80,30 @@ function glossary() {
     draw();
     field.focus();
   };
+  const alphabetical = [...terms].sort((a, b) =>
+    a.title[lang].localeCompare(b.title[lang], lang === "zh" ? "zh-CN" : "en"));
+  let previous: Term[] | undefined;
   function draw() {
     clear.hidden = !field.value.trim();
-    const alphabetical = [...terms].sort((a, b) =>
-      a.title[lang].localeCompare(
-        b.title[lang],
-        lang === "zh" ? "zh-CN" : "en",
-      ),
-    );
     const items = ranked(alphabetical, (term) => termScore(term, field.value));
     document.querySelector("#search-status")!.textContent = field.value.trim()
       ? t(
           `${items.length} matching ${items.length === 1 ? "term" : "terms"}`,
           `${items.length} 个相关术语`,
         )
-      : "";
-    document.querySelector("#term-grid")!.innerHTML = items.length
-      ? items.map(termCard).join("")
-      : `<p class="empty">${t("No matching terms. Try a visual description or an English name.", "没有匹配词条。可以试试描述画面，或输入英文名。")}</p>`;
+      : t(`${items.length} terms`, `共 ${items.length} 个术语`);
+    if (!previous || previous.length !== items.length || items.some((item, i) => previous![i] !== item)) {
+      document.querySelector("#term-grid")!.innerHTML = items.length
+        ? items.map(termCard).join("")
+        : `<p class="empty">${t("No matching terms. Try a visual description or an English name.", "没有匹配词条。可以试试描述画面，或输入英文名。")}</p>`;
+      previous = items;
+    }
     const url = new URL(location.href);
     if (field.value.trim()) url.searchParams.set("q", field.value.trim());
     else url.searchParams.delete("q");
-    history.replaceState(null, "", url);
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
   }
-  field.addEventListener("input", draw);
+  watchSearch(field, draw);
   draw();
 }
 function termPage(term: Term) {
@@ -130,9 +131,7 @@ async function showTermExamples(term: Term) {
     import("./gallery-items"),
     import("./browse"),
   ]);
-  const [unity, urp, urpCatalog] = await Promise.allSettled([
-    loadUnityCards(), loadUrpCards(), import("../urp/catalog"),
-  ]);
+  const [unity, urp] = await Promise.allSettled([loadUnityCards(), loadUrpCards()]);
   const items = [
     ...skills,
     ...(unity.status === "fulfilled" ? unity.value : []),
@@ -157,10 +156,10 @@ async function showTermExamples(term: Term) {
     section.querySelector(".effect-grid")!.innerHTML = demos.map(effectCard).join("");
     section.hidden = false;
   }
-  if (urpCatalog.status === "fulfilled") {
+  if (urp.status === "fulfilled") {
     const kernels = new Set<string>();
-    for (const entry of urpCatalog.value.urpEntries) {
-      if (entry.kind !== "scene" || !entry.terms.includes(term.slug) || kernels.has(entry.kernel)) continue;
+    for (const entry of urp.value) {
+      if (entry.kind !== "scene" || !entry.kernel || !entry.terms?.includes(term.slug) || kernels.has(entry.kernel)) continue;
       if (take("urp:" + entry.id, related)) kernels.add(entry.kernel);
       if (kernels.size === 6) break;
     }

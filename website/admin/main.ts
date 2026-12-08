@@ -1,3 +1,4 @@
+import { watchSearch } from "../search-input";
 import { base, esc, lang, t } from "../catalog/data";
 import {
   collectionNames,
@@ -8,6 +9,7 @@ import {
   type GalleryItem,
 } from "../catalog/gallery-items";
 import { siteHeader } from "../ui/navigation";
+import { showCopyFeedback } from "../ui/feedback";
 import { copyText } from "../clipboard";
 import { effectKey, nearDuplicates } from "./duplicates";
 import "./curation.css";
@@ -36,23 +38,25 @@ root.innerHTML =
   </div>
   <div class="admin-groups">
     <section class="admin-panel" aria-label="${t("Entries", "条目列表")}">
-      <div class="admin-listbar"><label><input type="checkbox" id="select-page">${t("Select page", "选择本页")}</label><small id="range"></small></div>
+      <div class="admin-listbar"><label><input type="checkbox" id="select-page">${t("Select page", "选择本页")}</label><small id="range" role="status"></small></div>
       <div id="rows" aria-busy="true"></div><nav class="admin-pager" aria-label="${t("Page navigation", "翻页")}"><button type="button" id="prev">${t("Previous", "上一页")}</button><span id="page-number"></span><button type="button" id="next">${t("Next", "下一页")}</button></nav>
     </section>
     <aside class="admin-changes">
-      <h2>${t("Visibility changes", "上下架管理")}</h2><p id="selection"></p>
-      <div class="admin-ops"><button id="hide">${t("Unlist selected", "下架所选")}</button><button id="restore">${t("Restore selected", "恢复所选")}</button><button id="clear-selection" hidden>${t("Clear selection", "清除选择")}</button></div>
-      <div class="commit"><p id="summary"></p>
+      <h2>${t("Visibility changes", "上下架管理")}</h2>
+      <div class="admin-ops" id="admin-ops"><p id="selection"></p><button id="hide">${t("Unlist selected", "下架所选")}</button><button id="restore">${t("Restore selected", "恢复所选")}</button><button id="clear-selection" hidden>${t("Clear selection", "清除选择")}</button><div class="history-ops"><button type="button" id="undo-stage" hidden>${t("Undo", "撤销上一步")}</button><button type="button" id="redo-stage" hidden>${t("Redo", "重做")}</button></div><button type="button" id="show-pending" hidden>${t("Review", "查看暂存")}</button></div>
+      <div class="commit" id="commit-tools" tabindex="-1" hidden><p id="summary"></p>
       <button id="save-local" class="primary" ${local ? "" : "hidden"}>${t("Save locally", "保存到本机")}</button>
-      <button id="prepare" ${local ? "" : 'class="primary"'}>${t("Copy publishing list", "复制发布清单")}</button><button id="discard">${t("Discard pending changes", "撤销暂存")}</button>
+      <button id="prepare" ${local ? "" : 'class="primary"'}>${t("Copy publishing list", "复制发布清单")}</button><button id="discard">${t("Discard all pending changes", "清空全部暂存")}</button>
       <details id="review" hidden><summary>${t("Review publishing list", "查看发布清单")}</summary><textarea id="commands" readonly rows="4" aria-label="${t("Publishing list", "发布清单")}"></textarea></details>
       <div id="release" hidden><p class="note">${t("In GitHub Actions, choose Run workflow on main, paste the list and confirm. Publishing requires repository write access.", "进入 GitHub Actions，点击 Run workflow，在 main 分支粘贴清单并运行。发布需要仓库写入权限。")}</p><a class="release-link" target="_blank" rel="noopener" href="${workflow}">${t("Open GitHub to publish ↗", "前往 GitHub 发布 ↗")}</a></div>
-      </div><p class="admin-status" role="status" aria-live="polite" id="feedback"></p>
+      </div><p class="admin-status" role="status" aria-live="polite" id="feedback"></p><button id="retry-admin" type="button" hidden>${t("Retry", "重试")}</button>
     </aside>
   </div></main>`;
 
 const selected = new Set<string>();
 const pending = new Map<string, boolean>();
+type Edit = { key: string; before: boolean; after: boolean };
+const undoStack: Edit[][] = [], redoStack: Edit[][] = [];
 const query = el<HTMLInputElement>("search-admin"),
   visibility = el<HTMLSelectElement>("visibility"),
   similar = el<HTMLInputElement>("duplicates");
@@ -70,6 +74,8 @@ let byId = new Map<string, GalleryItem>(),
   loaded = false,
   busy = false;
 let pageItems: GalleryItem[] = [];
+let groupOrigin: { query: string; visibility: string; similar: boolean; page: number; scroll: number; key: string } | undefined;
+const searchNames = new Map<string, string>();
 const perPage = 24;
 function feedback(text: string, error = false) {
   el("feedback").textContent = text;
@@ -114,15 +120,32 @@ function clearRelease() {
 }
 function toolbar() {
   const changes = publishingChanges();
+  if (!loaded) el("page-number").parentElement!.hidden = true;
   const canHide = [...selected].some((key) => !effective(key)),
     canRestore = [...selected].some(effective);
-  el("selection").textContent = t(
-    `${selected.size} selected`,
-    `已选 ${selected.size} 项`,
-  );
+  const outsidePage = selected.size - pageItems.filter(item => selected.has(effectKey(item))).length;
+  el("selection").textContent = selected.size
+    ? t(`${selected.size} selected`, `已选 ${selected.size} 项`) +
+      (outsidePage ? t(` · ${outsidePage} outside this page`, ` · 其中 ${outsidePage} 项在其他页面`) : "")
+    : !loaded ? "" : pending.size ? t(`${pending.size} pending`, `已暂存 ${pending.size} 项`)
+      : t("Select entries to change their visibility.", "勾选条目后可以下架或恢复。");
+  el("hide").hidden = !canHide;
+  el("restore").hidden = !canRestore;
+  el("save-local").hidden = !local || !pending.size;
+  el("prepare").hidden = !changes.length;
+  el("discard").hidden = !pending.size;
+  el("summary").hidden = !pending.size && !changes.length;
+  el("undo-stage").hidden = !undoStack.length;
+  el("redo-stage").hidden = !redoStack.length;
+  el<HTMLButtonElement>("undo-stage").disabled = busy;
+  el<HTMLButtonElement>("redo-stage").disabled = busy;
+  el("commit-tools").hidden = !changes.length && !pending.size;
+  el("show-pending").hidden = !pending.size && !changes.length;
+  el("admin-ops").classList.toggle("has-actions", !!selected.size || !!pending.size || !!redoStack.length || !!undoStack.length);
   el<HTMLButtonElement>("hide").disabled = busy || !canHide;
   el<HTMLButtonElement>("restore").disabled = busy || !canRestore;
   el("clear-selection").hidden = !selected.size;
+  el<HTMLButtonElement>("clear-selection").disabled = busy;
   el<HTMLButtonElement>("save-local").disabled = busy || !pending.size;
   el<HTMLButtonElement>("prepare").disabled = busy || !changes.length;
   el<HTMLButtonElement>("discard").disabled = busy || !pending.size;
@@ -157,19 +180,7 @@ function render() {
     )
       return false;
     if (!needle) return true;
-    return [
-      item.title.zh,
-      item.title.en,
-      key,
-      item.path,
-      item.slug,
-      ...item.aliases.zh,
-      ...item.aliases.en,
-    ]
-      .join(" ")
-      .normalize("NFKC")
-      .toLowerCase()
-      .includes(needle);
+    return searchNames.get(key)!.includes(needle);
   });
   if (similar.checked)
     matches.sort((a, b) => a.title[lang].localeCompare(b.title[lang], lang));
@@ -179,7 +190,7 @@ function render() {
   pageItems = matches.slice(start, start + perPage);
   const rows = el("rows");
   const groupHeading = relatedTo
-    ? `<div class="admin-listbar"><span>${esc(byId.get(relatedTo)?.title[lang])} · ${t("related names", "相似名称")}</span><button id="all-groups">${t("Show all", "查看全部")}</button></div>`
+    ? `<div class="admin-listbar"><span>${esc(byId.get(relatedTo)?.title[lang])} · ${t("related names", "相似名称")}</span><button id="all-groups">${groupOrigin ? t("Back to results", "返回筛选结果") : t("Show all", "查看全部")}</button></div>`
     : "";
   rows.innerHTML =
     groupHeading +
@@ -206,27 +217,59 @@ function render() {
       ${hidden ? "" : `<a href="${esc(item.href)}" target="_blank" rel="noopener">${t("Preview ↗", "预览 ↗")}</a>`}</div>`;
       })
       .join("") ||
-      `<p class="admin-empty">${t("No matching entries.", "没有匹配的条目。")}</p>`);
+      `<div class="admin-empty"><p>${t("No matching entries.", "没有匹配的条目。")}</p><button type="button" id="reset-filters">${t("Clear filters", "清除筛选")}</button></div>`);
   rows.setAttribute("aria-busy", String(!loaded));
   el("range").textContent = t(
     `${matches.length} entries`,
     `共 ${matches.length} 项`,
   );
   el("page-number").textContent = page + " / " + pages;
+  el("page-number").parentElement!.hidden = pages <= 1;
   el<HTMLButtonElement>("prev").disabled = page <= 1;
   el<HTMLButtonElement>("next").disabled = page >= pages;
   toolbar();
 }
-function stage(hidden: boolean) {
-  if (busy) return;
-  for (const key of selected) {
-    if (listedHidden.has(key) === hidden) pending.delete(key);
-    else pending.set(key, hidden);
+function setVisibility(key: string, hidden: boolean) {
+  if (listedHidden.has(key) === hidden) pending.delete(key);
+  else pending.set(key, hidden);
+}
+function applyEdit(keys: Iterable<string>, target: (key: string) => boolean) {
+  const edits: Edit[] = [];
+  for (const key of keys) {
+    const before = effective(key), after = target(key);
+    if (before !== after) edits.push({ key, before, after });
   }
-  selected.clear();
+  if (!edits.length) return;
+  for (const entry of edits) setVisibility(entry.key, entry.after);
+  undoStack.push(edits);
+  redoStack.length = 0;
   saveDraft();
   clearRelease();
   render();
+}
+function stage(hidden: boolean) {
+  if (busy) return;
+  const keys = [...selected];
+  selected.clear();
+  const count = keys.filter(key => effective(key) !== hidden).length;
+  applyEdit(keys, () => hidden);
+  feedback(hidden ? t(`Staged ${count} entries for removal.`, `已暂存下架 ${count} 项。`)
+    : t(`Staged ${count} entries for restoration.`, `已暂存恢复 ${count} 项。`));
+  el("undo-stage").focus({ preventScroll: true });
+}
+function travel(back: boolean) {
+  if (busy) return;
+  const from = back ? undoStack : redoStack, to = back ? redoStack : undoStack;
+  const edits = from.pop();
+  if (!edits) return;
+  for (const entry of edits) setVisibility(entry.key, back ? entry.before : entry.after);
+  to.push(edits);
+  saveDraft();
+  clearRelease();
+  render();
+  feedback(back ? t(`Undid changes to ${edits.length} entries.`, `已撤销 ${edits.length} 项变更。`)
+    : t(`Reapplied changes to ${edits.length} entries.`, `已重做 ${edits.length} 项变更。`));
+  if (!from.length) el(back ? "redo-stage" : "undo-stage").focus({ preventScroll: true });
 }
 function adopt(state: Snapshot) {
   listedHidden = new Set(state.hidden);
@@ -245,6 +288,9 @@ async function start() {
   ]);
   items = [...skills, ...unity, ...urp];
   byId = new Map(items.map((i) => [effectKey(i), i]));
+  for (const [key, item] of byId) {
+    searchNames.set(key, [item.title.zh, item.title.en, key, item.path, item.slug, ...item.aliases.zh, ...item.aliases.en].join(" ").normalize("NFKC").toLowerCase());
+  }
   peers = nearDuplicates(items);
   adopt(state);
   if (!state.baseline) baseHidden = new Set(state.hidden);
@@ -266,68 +312,105 @@ el("rows").addEventListener("change", (e) => {
 el("rows").addEventListener("click", (e) => {
   const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
   if (!button) return;
-  if (button.id === "all-groups") relatedTo = "";
+  if (button.id === "all-groups" && groupOrigin) {
+    const previous = groupOrigin;
+    groupOrigin = undefined;
+    relatedTo = "";
+    query.value = previous.query;
+    visibility.value = previous.visibility;
+    similar.checked = previous.similar;
+    page = previous.page;
+    render();
+    window.scrollTo(0, previous.scroll);
+    const trigger = el("rows").querySelector<HTMLButtonElement>(`button[data-peers="${CSS.escape(previous.key)}"]`);
+    (trigger ?? query).focus({ preventScroll: true });
+    return;
+  }
+  if (button.id === "reset-filters") {
+    query.value = "";
+    visibility.value = "all";
+    similar.checked = false;
+    relatedTo = "";
+    groupOrigin = undefined;
+    query.focus();
+  } else if (button.id === "all-groups") relatedTo = "";
   else if (button.dataset.peers) {
+    groupOrigin = { query: query.value, visibility: visibility.value, similar: similar.checked, page, scroll: window.scrollY, key: button.dataset.peers };
     relatedTo = button.dataset.peers;
     query.value = "";
     visibility.value = "all";
+    similar.checked = false;
   }
   page = 1;
   render();
+  if (button.dataset.peers) el("all-groups").focus();
+  else if (button.id === "all-groups") query.focus();
 });
+function syncChecks() {
+  for (const input of el("rows").querySelectorAll<HTMLInputElement>(".pick")) input.checked = selected.has(input.dataset.key!);
+  toolbar();
+}
 pageCheck.onchange = () => {
   for (const item of pageItems) {
     const key = effectKey(item);
     if (pageCheck.checked) selected.add(key);
     else selected.delete(key);
   }
-  render();
+  syncChecks();
 };
 el("clear-selection").onclick = () => {
   selected.clear();
-  render();
+  syncChecks();
+  pageCheck.focus({ preventScroll: true });
 };
-query.oninput = () => {
+watchSearch(query, () => {
   page = 1;
   relatedTo = "";
+  groupOrigin = undefined;
   render();
-};
+});
 similar.onchange = () => {
   page = 1;
   relatedTo = "";
+  groupOrigin = undefined;
   render();
 };
 visibility.onchange = () => {
   page = 1;
   render();
 };
-el("next").onclick = () => {
-  page++;
+function changePage(delta: number) {
+  page += delta;
   render();
-};
-el("prev").onclick = () => {
-  page--;
-  render();
-};
+  const first = el("rows").querySelector<HTMLInputElement>(".pick");
+  if (first) {
+    first.focus({ preventScroll: true });
+    first.closest(".admin-row")!.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }
+}
+el("next").onclick = () => changePage(1);
+el("prev").onclick = () => changePage(-1);
 el("hide").onclick = () => stage(true);
 el("restore").onclick = () => stage(false);
 el("discard").onclick = () => {
-  pending.clear();
-  saveDraft();
-  clearRelease();
-  render();
+  if (busy) return;
+  applyEdit([...pending.keys()], key => listedHidden.has(key));
+  el("undo-stage").focus({ preventScroll: true });
 };
+el("show-pending").onclick = () => el("commit-tools").focus();
+el("undo-stage").onclick = () => travel(true);
+el("redo-stage").onclick = () => travel(false);
 el("prepare").onclick = async () => {
   const value = commands(publishingChanges());
   if (!value) return;
-  el("release").hidden = false;
-  el<HTMLDetailsElement>("review").open = true;
   const ok = await copyText(value);
   if (value !== commands(publishingChanges())) return;
+  el("release").hidden = false;
   el<HTMLDetailsElement>("review").open = !ok;
   if (!ok) {
     el<HTMLTextAreaElement>("commands").select();
   }
+  showCopyFeedback(el("prepare"), ok, el("feedback"));
   feedback(
     ok
       ? t(
@@ -340,8 +423,9 @@ el("prepare").onclick = async () => {
 el("save-local").onclick = async () => {
   if (!local || busy || !pending.size) return;
   busy = true;
-  toolbar();
+  render();
   clearRelease();
+  feedback(t("Saving changes…", "正在保存…"));
   try {
     const changes = [...pending].map(([key, hidden]) => ({ key, hidden }));
     const r = await fetch(endpoint, {
@@ -353,6 +437,8 @@ el("save-local").onclick = async () => {
       adopt(await r.json());
       for (const [key, value] of pending)
         if (listedHidden.has(key) === value) pending.delete(key);
+      saveDraft();
+      undoStack.length = redoStack.length = 0;
       feedback(
         t(
           "Another editor saved changes. Review the updated list and save again.",
@@ -363,6 +449,7 @@ el("save-local").onclick = async () => {
     } else if (r.ok) {
       adopt(await r.json());
       pending.clear();
+      undoStack.length = redoStack.length = 0;
       saveDraft();
       feedback(
         t(
@@ -392,13 +479,18 @@ el("language").onclick = () => {
   u.searchParams.set("lang", lang === "zh" ? "en" : "zh");
   location.href = u.href;
 };
+async function load() {
+  const retryFocused = document.activeElement === el("retry-admin");
+  el("retry-admin").hidden = true;
+  try {
+    await start();
+    if (retryFocused && document.activeElement === document.body) query.focus({ preventScroll: true });
+  } catch {
+    el("rows").setAttribute("aria-busy", "false");
+    feedback(t("Could not load the entries.", "条目加载失败。"), true);
+    el("retry-admin").hidden = false;
+  }
+}
+el("retry-admin").onclick = () => void load();
 toolbar();
-void start().catch(() => {
-  feedback(
-    t(
-      "Could not load the gallery or visibility list. Reload to try again.",
-      "条目或上下架清单加载失败，请刷新重试。",
-    ),
-    true,
-  );
-});
+void load();

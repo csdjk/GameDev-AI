@@ -33,7 +33,12 @@ export function bindInkResources() {
       fallback[key] = Number(Math.min(high, Math.max(low, low + step * Math.round((Number(raw) - low) / step))).toFixed(4));
     }
   }
-  function refresh() {
+  const details = prompt.closest("details");
+  const guide = document.getElementById("ink-guide")!;
+  let promptDirty = true;
+  function writePrompt() {
+    if (!promptDirty) return;
+    promptDirty = false;
     const template = isChinese() ? chinese : english;
     const combo = !!document.querySelector("#timeline");
     const settings = Object.fromEntries(keys.map(key => [key, input(key)?.value ?? fallback[key]]));
@@ -42,14 +47,19 @@ export function bindInkResources() {
       return label + " " + field.value;
     });
     prompt.textContent = makeInkPrompt(template, isChinese() ? "zh" : "en", settings, combo, extra) + studioPromptSuffix(isChinese() ? "zh" : "en");
+  }
+  function refresh() {
+    promptDirty = true;
+    if (!guide.hidden && details?.open) writePrompt();
     const brief = document.querySelector<HTMLElement>("#ink-brief");
     if (brief) {
       brief.dataset.t = "Copy the prompt with your current effect settings.|复制的提示词会包含当前效果参数。";
-      brief.textContent = isChinese() ? "复制的提示词会包含当前效果参数。" : "Copy the prompt with your current effect settings.";
+      const caption = isChinese() ? "复制的提示词会包含当前效果参数。" : "Copy the prompt with your current effect settings.";
+      if (brief.textContent !== caption) brief.textContent = caption;
     }
     clearCopyFeedback(copyButton);
     clearCopyFeedback(shareButton);
-    status.textContent = "";
+    if (status.textContent) status.textContent = "";
     manual.hidden = true;
   }
   function ready() {
@@ -82,7 +92,10 @@ export function bindInkResources() {
     manual.hidden = ok;
     if (!ok) { manual.value = value; manual.focus(); manual.select(); }
   }
-  copyButton.addEventListener("click", () => copy(copyButton, prompt.textContent || ""));
+  guide.addEventListener("panelopen", () => { if (details?.open) writePrompt(); });
+  details?.addEventListener("toggle", () => { if (details.open) writePrompt(); });
+  writePrompt();
+  copyButton.addEventListener("click", () => { writePrompt(); void copy(copyButton, prompt.textContent || ""); });
   shareButton.addEventListener("click", () => copy(shareButton, shareURL()));
   document.querySelector("#stage")!.addEventListener("input", event => {
     if (event.target instanceof Element && event.target.closest("#fields, #advanced")) refresh();

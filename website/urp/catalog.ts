@@ -128,3 +128,9 @@ export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
     ...variantInstructions(row, recipe, { en, zh }),
   };
 });
+
+/** The browser list needs descriptions and links; preview controls and prompt recipes stay in the editor. */
+export function urpGalleryIndex() {
+  return urpEntries.map(({ id, kind, sourcePath, kernel, category, slug, title, summary, aliases, terms }) =>
+    ({ id, kind, sourcePath, kernel, category, slug, title, summary, aliases, terms }));
+}

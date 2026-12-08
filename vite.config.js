@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { urpGalleryIndex } from "./website/urp/catalog.ts";
 import { pageStart, pageStartHead } from "./tools/page-start.js";
 import { communityCovers } from "./website/community/cover-plugin.mjs";
 import { galleryCuration, readCuration } from "./tools/gallery-curation.mjs";
@@ -167,9 +168,10 @@ const catalog = {
         html = html.replace("media/noise-dissolve.jpg", shareCover(["thin-film", ...entries().map(entry => entry.slug), "ink-slash"]));
       }
       // The HTML entrypoints and generated routes must paint without waiting for modules.
-      html = html.replace("<head>", () => "<head>" + pageStartHead())
+      html = html.replace(/<meta name="theme-color" content="[^"]*"\s*\/?>/gi, "")
+        .replace("<head>", () => "<head>" + pageStartHead())
         .replace("</head>", '<link rel="stylesheet" href="/ui/page-start.css"></head>');
-      return pageStart(html, base, path, { dev: Boolean(ctx.server) });
+      return pageStart(html, base, path, { dev: Boolean(ctx.server), brandSrc: "/brand.svg" });
     },
   },
   configureServer(server) {
@@ -177,6 +179,10 @@ const catalog = {
       const url = new URL(req.url || "/", "http://local");
       if (!url.pathname.startsWith(base)) return next();
       const part = url.pathname.slice(base.length).replace(/^\/+|\/+$/g, "");
+      if (part === "urp-index.json") {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        return res.end(JSON.stringify(urpGalleryIndex()));
+      }
       if (part === "effects" || part === "effects/index.html") {
         req.url = base + "unity/index.html" + url.search;
         return next();
@@ -210,6 +216,7 @@ const catalog = {
     });
   },
   generateBundle() {
+    this.emitFile({ type: "asset", fileName: "urp-index.json", source: JSON.stringify(urpGalleryIndex()) });
     const ids = new Set(["ink-slash", ...entries().map((e) => e.slug)]);
     for (const id of ids)
       this.emitFile({

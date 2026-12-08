@@ -1,0 +1,72 @@
+/* The surrounding interface follows the OS. Preview imagery and in-scene overlays keep their authored colors. */
+@media (prefers-color-scheme: light) {
+  html:root, :root body, .page :is(select, input) { color-scheme: light; }
+  :root .gd-header {
+    background: rgb(249 249 251 / 94%);
+    border-color: var(--gd-border);
+  }
+  :root .gd-glass { background: var(--gd-sheen), var(--gd-surface); }
+  :root .gd-motion[aria-disabled="true"], :root :is(.finder, #finder .search-box)::after {
+    color: var(--gd-muted); border-color: var(--gd-border);
+  }
+
+  :root .page { --sheet: linear-gradient(145deg, #fff, #fafafd); --rim: inset 0 1px #fff; }
+  :root .page :is(.glossary-head, .settings, .try-panel, .hit-comparison) { box-shadow: var(--gd-shadow); }
+  :root .page :is(.jump, .solid) {
+    background: var(--gd-primary); color: var(--gd-on-primary); border-color: transparent; box-shadow: none;
+  }
+  :root .feature-label span { color: #e9e9ee; }
+  :root .page .finder { background: var(--gd-surface); box-shadow: var(--rim); }
+  :root .page .finder:focus-within { box-shadow: 0 0 0 2px #345fbd26; }
+  :root .page :is(.term-links a, .source-study-links a, .library-facets select, .more-cases,
+    .library-load-error button, .control-row select, #manual-url, .resource-files a, .share, .stage-bar button) {
+    background: var(--gd-control); color: var(--gd-text); border-color: var(--gd-border);
+  }
+  :root .page :is(.term-links a, .source-study-links a, .resource-files a, .share, .stage-bar button):hover {
+    background: var(--gd-hover); color: var(--gd-text);
+  }
+  :root .page :is(.filters button:hover, .effect-card:hover .card-title span, .term-card:hover .open-term) { color: var(--gd-text); }
+  :root .page :is(.effect-card, .term-card):hover { box-shadow: var(--gd-shadow); }
+  :root :is(.page, #expanded-preview) .stage-bar { background: var(--gd-surface); color: var(--gd-text); border-color: var(--gd-border); }
+  :root :is(.page, #expanded-preview) .stage-bar #stage-hint { color: var(--gd-muted); }
+  :root :is(.page, #expanded-preview) .stage-bar button { background: var(--gd-control); color: var(--gd-text); border-color: var(--gd-border); }
+  :root :is(.page, #expanded-preview) .stage-bar button[aria-pressed=true] { background: var(--gd-primary); color: var(--gd-on-primary); }
+  :root .page :is(.kind, .control-row output, .metrics, #prompt-text) {
+    color: var(--gd-text); background: var(--gd-control); border-color: var(--gd-border);
+  }
+  :root .page :is(input[type=checkbox], input[type=range]) { accent-color: var(--gd-accent); }
+  :root .page .inspector-tabs, :root .gd-tab-rail[role=tablist] { background: var(--gd-panel); border-color: var(--gd-border); }
+  :root .gd-tab-rail[role=tablist]::before { background: var(--gd-surface); border-color: var(--gd-border); box-shadow: var(--gd-shadow); }
+  :root .studio-adjustments { background: var(--gd-surface); border-color: var(--gd-border); }
+  :root .studio-adjustment > input[type=number] { background: var(--gd-control); color: var(--gd-text); border-color: var(--gd-border); }
+
+  :root .community :is(.library-hero p, .lede, .card-copy p, .card-byline, .empty-state, .card-arrow, .usage-block) { color: var(--gd-muted); }
+  :root .community :is(.kind, .text-action, .case-tags a, .usage-code pre) { color: var(--gd-accent); }
+  :root .community .back-link { color: var(--gd-accent) !important; }
+  :root .community .library-card { background: var(--gd-surface); }
+  :root .community .library-card:is(:hover, :focus-visible) { background: var(--gd-panel); }
+  :root .community :is(.filter-field input, .filter-field select, .library-button, .usage-code) { background: var(--gd-control); }
+  :root .community .filter-field input::placeholder { color: var(--gd-muted); }
+  :root .community .library-button.primary { background: var(--gd-primary); color: var(--gd-on-primary); border-color: transparent; }
+  :root .community :focus-visible { outline-color: var(--gd-focus); }
+
+  :root .unity-main :is(.glass-panel, .frames figure, .frames, .edit-bar) { background: var(--gd-surface); box-shadow: var(--gd-shadow); }
+  :root .unity-main :is(button, .source-action, select, option, .search-box) { background-color: var(--gd-control); color: var(--gd-text); }
+  :root .unity-main :is(button:not(:disabled), .source-action):hover { background-color: var(--gd-hover); }
+  :root .unity-main :is(#tools button, #prompt) { background: var(--gd-control); color: var(--gd-text); }
+  :root .unity-main #tools button[aria-pressed=true] { background: var(--gd-primary); color: var(--gd-on-primary); }
+  :root .unity-main :is(.frames figcaption, .edit-bar label, .parameter-caption, .parameter-value, legend, #context-picker label, #properties label) { color: var(--gd-muted); }
+  :root .unity-main .gd-tab-rail button[aria-selected] { background: transparent; }
+  :root .unity-main .parameter input::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--gd-accent) var(--fill), #c3c4ca var(--fill)); }
+  :root .unity-main .parameter input::-moz-range-track { background: #c3c4ca; }
+  :root .unity-main .parameter input::-moz-range-progress { background: var(--gd-accent); }
+  :root .unity-main #copy { background: var(--gd-primary); color: var(--gd-on-primary); border-color: transparent; }
+  :root .unity-main #error { color: var(--gd-error); }
+
+  :root .ink-shell :is(.ink-tabs, .ink-resources pre, #ink-manual, .ink-inspector input[type=color]) { background-color: var(--gd-control); color: var(--gd-text); }
+  :root .ink-shell button:not(:disabled):hover { color: var(--gd-text); background-color: var(--gd-hover); }
+  :root .ink-shell #stage .view-actions button:hover { color: #fff; background-color: #444; }
+  :root .ink-shell :is(#play, .ink-actions #ink-copy),
+  :root .ink-shell #stage button[aria-pressed=true] { background: var(--gd-primary); color: var(--gd-on-primary); }
+  :root .ink-shell .ink-tabs .ink-tab[aria-selected] { background: transparent; }
+}

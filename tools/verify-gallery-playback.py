@@ -61,7 +61,14 @@ def verify(page, site, route, stage, field_selector, prompt_selector):
     edit(field, 0.85)
     assert_motion(canvas, low, route + " input")
     assert field.input_value() == "0.85", route
-    assert "0.85" in page.locator(prompt_selector).text_content(), route + " prompt"
+    if prompt_selector == "#prompt":
+        page.locator("#tab-prompt").click()
+    else:
+        page.locator("#tab-resources").click()
+        page.locator("#prompt-details summary").click()
+    prompt = page.locator(prompt_selector)
+    prompt.wait_for(state="visible")
+    assert "0.85" in prompt.inner_text(), route + " prompt"
     held = snapshot(canvas)
     page.wait_for_timeout(240)
     assert difference(held, snapshot(canvas)) < 0.25, route + " manual hold"

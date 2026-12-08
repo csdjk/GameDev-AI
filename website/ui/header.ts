@@ -36,12 +36,13 @@ interface HeaderOptions {
   languageID?: "language" | "lang";
   languageHref?: "?lang=en" | "?lang=zh";
   motionHtml: string;
+  brandSrc?: string;
 }
 
 export function renderHeader(
   section: Section,
   lang: Language,
-  { base, location: here, admin, languageID = "language", languageHref, motionHtml }: HeaderOptions,
+  { base, location: here, admin, languageID = "language", languageHref, motionHtml, brandSrc = base + "brand.svg" }: HeaderOptions,
 ) {
   const zh = lang === "zh";
   const route = here?.pathname.slice(base.length).replace(/(?:^|\/)index\.html$/, "").replace(/\/$/, "");
@@ -72,13 +73,13 @@ export function renderHeader(
       const onIndex = route === (id === "effects" ? "" : id) && !(id === "community" && here?.searchParams.get("case"));
       // A fragment tracks live filter changes made with replaceState, even in a new tab.
       const destination = current && onIndex ? (id === "effects" ? "#catalog" : "#main-content") : href;
-      return `<a href="${destination}"${current ? ' aria-current="page"' : ""}>${icon(id)}<span>${label}</span></a>`;
+      return `<a href="${destination}"${current ? ' aria-current="page"' : ""}>${icon(id)}<span>${label}</span>${current ? '<i class="gd-nav-marker" aria-hidden="true"></i>' : ""}</a>`;
     })
     .join("");
   return `<header class="gd-header">
     <a class="gd-skip" href="#main-content">${zh ? "跳到主要内容" : "Skip to content"}</a>
     <div class="gd-bar">
-      <a class="gd-brand" href="${base + query}" aria-label="GameDev-AI"><img class="gd-mark" src="${base}brand.svg" width="32" height="32" alt=""><span>GameDev<span class="gd-brand-end">-AI</span></span></a>
+      <a class="gd-brand" href="${base + query}" aria-label="GameDev-AI"><img class="gd-mark" src="${brandSrc}" width="32" height="32" alt=""><span>GameDev<span class="gd-brand-end">-AI</span></span></a>
       <nav class="gd-links" aria-label="${zh ? "主导航" : "Main navigation"}">${links}</nav>
       <div class="gd-actions">
         ${motionHtml}
