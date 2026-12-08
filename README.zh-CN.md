@@ -1,8 +1,8 @@
 # GameDev-AI
 
-[English](README.md) · [在线预览](https://csdjk.github.io/GameDev-AI/)
+[English](README.md) · [在线预览](https://csdjk.github.io/GameDev-AI/) · [社区案例](https://csdjk.github.io/GameDev-AI/community/?lang=zh) · [投稿案例](https://csdjk.github.io/GameDev-AI/contribute/?lang=zh)
 
-可试玩、可复用的开源游戏开发 Skill。
+由开发者共同维护的开源游戏开发案例库，收录可交互的材质与特效、开发工具、引擎插件和制作流程。
 
 ## 效果馆与术语图鉴
 

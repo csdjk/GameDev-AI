@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { communityCovers } from "./website/community/cover-plugin.mjs";
 import { galleryCuration, readCuration } from "./tools/gallery-curation.mjs";
 import { renderPromptTemplate } from "./website/catalog/effect-brief.ts";
 import { presets as inkPresets } from "./skills/ink-slash/src/presets.ts";
@@ -274,7 +275,7 @@ export default defineConfig({
   root: "website",
   publicDir: "public",
   base,
-  plugins: [galleryCuration(base,resolve(".")), catalog, localUnityAssets(base)],
+  plugins: [communityCovers(resolve("community/cases")), galleryCuration(base,resolve(".")), catalog, localUnityAssets(base)],
   build: {
     outDir: "../dist",
     emptyOutDir: true,
@@ -282,6 +283,8 @@ export default defineConfig({
       input: {
         home: resolve("website/index.html"),
         admin: resolve("website/admin/index.html"),
+        community: resolve("website/community/index.html"),
+        contribute: resolve("website/contribute/index.html"),
         slash: resolve("website/ink-slash/index.html"),
         unity: resolve("website/unity/index.html"),
       },

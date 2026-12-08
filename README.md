@@ -1,8 +1,8 @@
 # GameDev-AI
 
-[中文](README.zh-CN.md) · [Gallery](https://csdjk.github.io/GameDev-AI/)
+[中文](README.zh-CN.md) · [Gallery](https://csdjk.github.io/GameDev-AI/) · [Community cases](https://csdjk.github.io/GameDev-AI/community/?lang=en) · [Contribute a case](https://csdjk.github.io/GameDev-AI/contribute/?lang=en)
 
-Open-source game development skills with playable examples.
+A community-maintained game development library of interactive shaders and VFX, development tools, engine plugins and production workflows.
 
 ## Explore the atlas
 

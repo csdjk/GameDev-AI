@@ -26,7 +26,7 @@ const page =
 document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
 
 function footer() {
-  return `<footer class="foot"><a href="${base}" class="foot-mark">GameDev–AI</a><span>${t("Open-source game development skills", "开源游戏开发技能库")}</span><a href="${base}admin/?lang=${lang}">${t("Manage effects","管理效果")}</a><a href="${repo}/blob/main/LICENSE">MIT ↗</a></footer>`;
+  return `<footer class="foot"><a href="${base}" class="foot-mark">GameDev–AI</a><span>${t("Open-source game development library", "开源游戏开发案例库")}</span><a href="${base}admin/?lang=${lang}">${t("Manage effects","管理效果")}</a><a href="${repo}/blob/main/LICENSE">MIT ↗</a></footer>`;
 }
 const stopCardPreview = bindCardPreviews(app);
 

@@ -1,0 +1,79 @@
+name: Community case review
+on:
+  pull_request:
+    paths:
+      - 'community/cases/**'
+      - 'tools/check-community.mjs'
+      - '.github/workflows/community-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'community/cases/**'
+      - 'tools/check-community.mjs'
+      - '.github/workflows/community-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Validate & preview cases
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Select reviewer and find changed cases
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          before="$BASE_SHA"
+          if [[ -z "$before" ]] && git rev-parse --verify HEAD^ >/dev/null 2>&1; then
+            before=$(git rev-parse HEAD^)
+          fi
+          if [[ -n "$BASE_SHA" ]]; then
+            git cat-file -e "${BASE_SHA}^{commit}"
+          fi
+          if [[ -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA:tools/check-community.mjs" 2>/dev/null; then
+            git show "$BASE_SHA:tools/check-community.mjs" > "$RUNNER_TEMP/check-community.mjs"
+          elif [[ -n "$BASE_SHA" && "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]]; then
+            echo "The base branch must supply the reviewer for a forked submission." >&2
+            exit 1
+          else
+            # Bootstrap only in the maintainer's repository, or build the default branch.
+            cp tools/check-community.mjs "$RUNNER_TEMP/check-community.mjs"
+          fi
+          if [[ -n "$before" && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            git diff --no-renames --name-only -z "$before" HEAD -- community/cases/ > "$RUNNER_TEMP/community-changed"
+            git ls-tree -rz --name-only "$before" -- community/cases/ > "$RUNNER_TEMP/community-base"
+          else
+            git ls-files -z -- community/cases/ > "$RUNNER_TEMP/community-changed"
+            : > "$RUNNER_TEMP/community-base"
+          fi
+      - name: Validate metadata and prepare review
+        env:
+          REVIEW_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          REVIEW_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: >
+          node "$RUNNER_TEMP/check-community.mjs"
+          --changed "$RUNNER_TEMP/community-changed"
+          --base "$RUNNER_TEMP/community-base"
+          --preview "$RUNNER_TEMP/community-preview"
+      - name: Downloadable case preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: community-case-preview
+          path: ${{ runner.temp }}/community-preview/
+          if-no-files-found: error
+          retention-days: 14

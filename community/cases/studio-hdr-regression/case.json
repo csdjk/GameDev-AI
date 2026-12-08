@@ -1,0 +1,32 @@
+{
+  "title": {
+    "zh": "着色器 HDR 回归测试",
+    "en": "Shader HDR regression testing"
+  },
+  "summary": {
+    "zh": "读取泛光前的 WebGL2 浮点颜色缓冲，检查 NaN、无穷值、异常峰值和水体深度参数。适合复测水面、PBR、遮罩和镜像。",
+    "en": "Read the WebGL2 color buffer before bloom to catch non-finite pixels, out-of-range peaks and unresponsive water depth controls."
+  },
+  "kind": "workflow",
+  "engines": [
+    "Three.js",
+    "WebGL2"
+  ],
+  "tags": [
+    "HDR",
+    "Playwright",
+    "Python"
+  ],
+  "author": {
+    "name": "csdjk",
+    "url": "https://github.com/csdjk"
+  },
+  "license": "MIT",
+  "source": "https://github.com/csdjk/GameDev-AI/blob/main/tools/verify-studio-hdr.py",
+  "demo": "https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=c0a98ebe50e106b4b80c9f737e91af2d",
+  "cover": "cover.webp",
+  "usage": {
+    "zh": "在 GameDev-AI 源码根目录运行以下命令。脚本使用 Playwright Chromium 打开效果馆，记录首帧与 0.75 秒时的 HDR 峰值和非有限像素数，并验证水体深度参数的两端。\n\n```sh\npython -m pip install playwright pillow\npython -m playwright install chromium\npython tools/verify-studio-hdr.py https://csdjk.github.io/GameDev-AI/\n```\n\n出现异常时，按终端输出中的案例名和时间定位相应材质。扩展脚本顶部的 CASES 可加入新的着色器案例及其峰值范围。",
+    "en": "From the root of a GameDev-AI checkout, run the commands below. Playwright Chromium opens the gallery, measures peak HDR and non-finite pixels at startup and at 0.75 seconds, and tests both ends of the water depth control.\n\n```sh\npython -m pip install playwright pillow\npython -m playwright install chromium\npython tools/verify-studio-hdr.py https://csdjk.github.io/GameDev-AI/\n```\n\nUse the case and timestamp printed for a failure to find the affected material. Extend CASES at the top of the script to test another shader and its expected peak range."
+  }
+}
