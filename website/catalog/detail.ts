@@ -150,6 +150,7 @@ export async function renderDetail(
       tab.tabIndex = selected ? 0 : -1;
       document.getElementById(tab.getAttribute("aria-controls")!)!.hidden = !selected;
     }
+    if (promptDetails.open && active.id === "tab-resources") writePrompt();
   }
   for (const tab of tabs) {
     tab.addEventListener("click", () => selectTab(tab));
@@ -175,28 +176,36 @@ export async function renderDetail(
   const expand = $<HTMLButtonElement>("#expand-stage");
   const dialog = $<HTMLDialogElement>("#expanded-preview");
   const placeholder = document.createElement("div");
+  function restorePanel() {
+    if (dialog.open || !dialog.contains(panel)) return;
+    placeholder.replaceWith(panel);
+    expand.textContent = t("Expand", "放大预览");
+    expand.setAttribute("aria-expanded", "false");
+    expand.focus({ preventScroll: true });
+  }
+  expand.setAttribute("aria-expanded", "false");
   expand.addEventListener("click", () => {
     if (dialog.open) {
       dialog.close();
+      restorePanel();
       return;
     }
     // Keep the article in place and move the same live canvas into the top layer.
+    restorePanel();
     placeholder.style.height = panel.offsetHeight + "px";
     panel.before(placeholder);
     dialog.append(panel);
     expand.textContent = t("Collapse", "收起预览");
+    expand.setAttribute("aria-expanded", "true");
     dialog.showModal();
     expand.focus({ preventScroll: true });
   });
-  dialog.addEventListener("close", () => {
-    placeholder.replaceWith(panel);
-    expand.textContent = t("Expand", "放大预览");
-    expand.focus({ preventScroll: true });
-  });
+  dialog.addEventListener("close", restorePanel);
   const overlay = $<HTMLDivElement>("#demo-layer"),
     pause = $<HTMLButtonElement>("#pause"),
     metrics = $("#metrics");
   pause.hidden = entry.slug === "mesh-painter";
+  const promptDetails = $<HTMLDetailsElement>("#prompt-details");
   const promptBody = $("#prompt-text"),
     initialURL = new URL(location.href);
   const capture = initialURL.searchParams.get("capture") === "1";
@@ -223,10 +232,30 @@ export async function renderDetail(
   let inspecting =
     !interactive || initialURL.searchParams.get("mode") === "orbit";
   let resetCamera = () => {},
+    rememberCamera: () => () => void = () => () => {},
     dispose = () => {};
-  function updatePrompt() {
-    promptBody.textContent = makePrompt(entry, values) + studioPromptSuffix(lang);
+  const reset = $<HTMLButtonElement>("#reset");
+  let undoReset: (() => void) | undefined;
+  function updateReset() {
+    reset.textContent = undoReset ? t("Undo", "撤销") : t("Reset", "重置");
+    reset.title = undoReset ? t("Undo preview reset", "撤销预览重置") : t("Reset preview", "重置预览");
+    reset.setAttribute("aria-label", reset.title);
   }
+  function clearUndo() {
+    if (undoReset) { undoReset = undefined; updateReset(); }
+  }
+  updateReset();
+  let promptDirty = true;
+  function writePrompt() {
+    if (!promptDirty) return;
+    promptBody.textContent = makePrompt(entry, values) + studioPromptSuffix(lang);
+    promptDirty = false;
+  }
+  function updatePrompt() {
+    promptDirty = true;
+    if (promptDetails.open && !$("#panel-resources").hidden) writePrompt();
+  }
+  promptDetails.addEventListener("toggle", () => { if (promptDetails.open) writePrompt(); });
   $("#scene-settings").addEventListener("studiosettingschange", updatePrompt);
   function updateViewControls() {
     if (!dissolve) return;
@@ -239,7 +268,7 @@ export async function renderDetail(
     pause.textContent = paused ? t("Resume", "继续") : t("Pause", "暂停");
     pause.setAttribute("aria-pressed", String(paused));
   }
-  updatePrompt();
+  writePrompt();
   updatePause();
   updateViewControls();
   function sync(pushCamera = false) {
@@ -302,6 +331,7 @@ export async function renderDetail(
     const input = event.target as HTMLInputElement,
       key = input.dataset.key;
     if (!key) return;
+    clearUndo();
     values[key] =
       input.type === "checkbox"
         ? input.checked
@@ -322,6 +352,7 @@ export async function renderDetail(
     updatePrompt();
   });
   pause.addEventListener("click", () => {
+    clearUndo();
     paused = !paused;
     if (!paused) {
       if (dissolve) resumeSweep();
@@ -330,7 +361,30 @@ export async function renderDetail(
     updatePause();
     sync();
   });
-  $("#reset").addEventListener("click", () => {
+  reset.addEventListener("click", () => {
+    if (undoReset) {
+      undoReset();
+      clearUndo();
+      return;
+    }
+    const previous = { values: { ...values }, time, paused, userOrbit, sweepStart, sweepPhase };
+    const previousURL = new URL(location.href);
+    const restoreCamera = rememberCamera();
+    undoReset = () => {
+      values = previous.values;
+      ({ paused, time, userOrbit, sweepStart, sweepPhase } = previous);
+      setForm();
+      restoreCamera();
+      updatePause();
+      const url = new URL(sync());
+      for (const key of ["orbit", "focus"]) {
+        const value = previousURL.searchParams.get(key);
+        if (value !== null) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+      }
+      history.replaceState(history.state, "", url);
+    };
+    updateReset();
     values = Object.fromEntries(entry.controls.map((c) => [c.key, c.default]));
     paused = false;
     time = 0;
@@ -345,6 +399,7 @@ export async function renderDetail(
     history.replaceState(history.state, "", url);
   });
   $("#copy-prompt").addEventListener("click", async () => {
+    writePrompt();
     const ok = await copyText(promptBody.textContent || "");
     $("#manual-url").hidden = true;
     showCopyFeedback($("#copy-prompt"), ok, $("#copy-status"));
@@ -379,10 +434,23 @@ export async function renderDetail(
     message.textContent = urp
       ? t("Interactive preview unavailable. Explore the effect parameters and copy its prompt.", "当前设备无法启动交互预览，仍可调整参数并复制提示词。")
       : t(
-      "Interactive preview unavailable. Open Prompt & files to watch the clip.",
-      "当前设备无法启动交互预览，可在「提示词与文件」中观看短片。",
+      "Interactive preview unavailable.",
+      "当前设备无法启动交互预览。",
     );
-    pause.disabled = true;
+    const action = document.createElement("a");
+    if (urp) {
+      action.href = location.href;
+      action.textContent = t("Retry preview", "重试预览");
+      action.onclick = event => { event.preventDefault(); location.reload(); };
+    } else {
+      action.href = cardClipURL(entry.slug);
+      action.textContent = t("Watch clip", "观看演示短片");
+    }
+    message.append(" ", action);
+    pause.hidden = true;
+    clearUndo();
+    rememberCamera = () => () => {};
+    resetCamera = () => {};
     for (const button of document.querySelectorAll<HTMLButtonElement>(
       ".view-modes button",
     ))
@@ -429,6 +497,7 @@ export async function renderDetail(
     orbit.enableDamping = !capture;
     orbit.autoRotateSpeed = .85;
     orbit.addEventListener("start", () => {
+      clearUndo();
       userOrbit = true;
       orbit.autoRotate = false;
       if (!paused && (staticShowcase || (dissolve && values.view !== "material"))) {
@@ -520,6 +589,19 @@ export async function renderDetail(
       orbit.update();
       orbit.enableDamping = !capture;
     }
+    rememberCamera = () => {
+      const mode = inspecting, target = orbit.target.clone(), position = cam.position.clone();
+      return () => {
+        setMode(mode);
+        orbit.autoRotate = false;
+        orbit.enableDamping = false;
+        orbit.update();
+        orbit.target.copy(target);
+        cam.position.copy(position);
+        orbit.update();
+        orbit.enableDamping = !capture;
+      };
+    };
     resetCamera = () => {
       setMode(!interactive);
       setHome();
@@ -582,10 +664,12 @@ export async function renderDetail(
     const captureOffset = cam.position.clone().sub(orbit.target);
     if (interactive) {
       $("#mode-orbit").addEventListener("click", () => {
+        clearUndo();
         setMode(true);
         sync();
       });
       $("#mode-interact").addEventListener("click", () => {
+        clearUndo();
         setMode(false);
         sync();
       });
@@ -621,7 +705,8 @@ export async function renderDetail(
       }
       if (stage.dataset.ready !== "true") {
         stage.dataset.ready = "true";
-        poster.hidden = true;
+        // The poster stays above the canvas until the first real frame is rendered.
+        // CSS then removes it from view, including when motion is disabled.
         message.hidden = true;
       }
     }

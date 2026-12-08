@@ -57,7 +57,17 @@ export function mountStudioPanel(host: HTMLElement, canvas: HTMLCanvasElement | 
   const body = document.createElement("div");
   body.className = "studio-control-body";
   panel.append(summary, body);
-  const resets: (() => void)[] = [];
+  const fields = new Map<Key, { initial: number; read(): number; set(value: number): void }>();
+  let previous: Map<Key, number> | undefined;
+  const reset = translated(lang, "button", "Reset scene settings", "重置场景设置") as HTMLButtonElement;
+  reset.type = "button";
+  reset.className = "studio-reset";
+  function updateReset() {
+    const caption = previous ? "Undo reset|撤销重置" : "Reset scene settings|重置场景设置";
+    reset.dataset.t = caption;
+    reset.textContent = caption.split("|")[Number(document.documentElement.lang.startsWith("zh"))];
+    reset.hidden = !previous && ![...fields.values()].some(field => field.read() !== field.initial);
+  }
   const url = new URL(location.href);
   const fire = () => host.dispatchEvent(new CustomEvent("studiosettingschange", { bubbles: true }));
   for (const key of keys) {
@@ -91,7 +101,10 @@ export function mountStudioPanel(host: HTMLElement, canvas: HTMLCanvasElement | 
       if (current.href !== location.href) history.replaceState(history.state, "", current);
     }
     function update(next: number) {
+      if (value === next) return;
+      previous = undefined;
       value = next;
+      updateReset();
       slider.value = String(value);
       binding!.apply(value);
       fire();
@@ -108,20 +121,28 @@ export function mountStudioPanel(host: HTMLElement, canvas: HTMLCanvasElement | 
       reflect();
       writeURL();
     });
-    resets.push(() => { value = binding.initial; reflect(); binding.apply(value); });
+    fields.set(key, {
+      initial: binding.initial, read: () => value,
+      set(next) { if (value !== next) { value = next; reflect(); binding.apply(value); } },
+    });
     row.append(label, number, slider);
     body.append(row);
   }
-  const reset = translated(lang, "button", "Reset scene settings", "重置场景设置") as HTMLButtonElement;
-  reset.type = "button";
-  reset.className = "studio-reset";
   reset.onclick = () => {
-    resets.forEach(fn => fn());
+    const restore = previous;
+    previous = restore ? undefined : new Map([...fields].map(([key, field]) => [key, field.read()]));
     const current = new URL(location.href);
-    keys.forEach(key => current.searchParams.delete(prefix + key));
-    history.replaceState(history.state, "", current);
+    for (const [key, field] of fields) {
+      const next = restore?.get(key) ?? field.initial;
+      field.set(next);
+      if (next === field.initial) current.searchParams.delete(prefix + key);
+      else current.searchParams.set(prefix + key, String(next));
+    }
+    if (location.href !== current.href) history.replaceState(history.state, "", current);
+    updateReset();
     fire();
   };
+  updateReset();
   body.append(reset);
   host.append(panel);
   if (keys.some(key => url.searchParams.has(prefix + key))) fire();

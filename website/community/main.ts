@@ -1,3 +1,5 @@
+import { watchSearch } from "../search-input";
+import { showCopyFeedback } from "../ui/feedback";
 import { copyText } from "../clipboard";
 import { localLanguage, type Language } from "../language";
 import { siteHeader } from "../ui/navigation";
@@ -169,6 +171,16 @@ function list() {
   const controls = { q: search, kind: kind.control, engine: engine.control, tag: tag.control };
   const initial = new URLSearchParams(location.search);
   for (const [key, control] of Object.entries(controls)) control.value = initial.get(key) || "";
+  // Hide dimensions whose every choice returns the entire library.
+  function canNarrow(entries: string[][]) {
+    const first = new Set(entries[0]);
+    return entries.some(row => row.length !== first.size || row.some(value => !first.has(value)));
+  }
+  const facets = [
+    { ...kind, useful: canNarrow(cases.map(c => [c.kind])) },
+    { ...engine, useful: canNarrow(cases.map(c => c.engines)) },
+    { ...tag, useful: canNarrow(cases.map(c => c.tags)) },
+  ];
   const toolbar = el("div", "results-toolbar");
   const count = el("p");
   count.setAttribute("role", "status");
@@ -176,6 +188,8 @@ function list() {
   clear.type = "button";
   toolbar.append(count, clear);
   const grid = el("div", "library-grid");
+  const cards = new Map<string, HTMLAnchorElement>();
+  let shown: Entry[] | undefined;
   function render() {
     const url = new URL(location.href);
     for (const [key, control] of Object.entries(controls)) {
@@ -183,6 +197,7 @@ function list() {
       else url.searchParams.delete(key);
     }
     if (location.href !== url.href) history.replaceState(history.state, "", url);
+    for (const facet of facets) facet.label.hidden = !facet.useful && !facet.control.value;
     const words = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const found = cases.filter(c => (!kind.control.value || c.kind === kind.control.value)
       && (!engine.control.value || c.engines.includes(engine.control.value))
@@ -190,13 +205,21 @@ function list() {
       && words.every(word => c.terms.includes(word)));
     clear.hidden = !Object.values(controls).some(c => c.value);
     count.textContent = zh ? found.length + " 个案例" : found.length + (found.length === 1 ? " case" : " cases");
-    grid.replaceChildren(...found.map(card));
+    const nodes = found.map(entry => {
+      let node = cards.get(entry.slug);
+      if (!node) { node = card(entry); cards.set(entry.slug, node); }
+      node.href = listURL(entry.slug);
+      return node;
+    });
+    if (shown && found.length === shown.length && found.every((entry, i) => entry === shown![i])) return;
+    shown = found;
+    grid.replaceChildren(...nodes);
     if (!found.length) grid.append(el("p", "empty-state", t(
       "No matching cases. Try another keyword or clear the filters.",
       "没有找到匹配的案例。可以更换关键词或清除筛选。",
     )));
   }
-  search.oninput = render;
+  watchSearch(search, render);
   for (const field of [kind, engine, tag]) field.control.onchange = render;
   clear.onclick = () => { for (const c of Object.values(controls)) c.value = ""; render(); search.focus(); };
   main.append(hero, form, toolbar, grid);
@@ -253,6 +276,9 @@ function detail(slug: string) {
   const instructions = el("section", "usage");
   const usage = entry.usage ? localized(entry.usage) : "";
   if (usage) instructions.append(el("h2", "", t("How to use", "使用方法")));
+  const copyStatus = el("span", "gd-copy-announcement");
+  copyStatus.setAttribute("role", "status");
+  instructions.append(copyStatus);
   for (const [i, part] of usage.split(/^```[^\n]*$/gm).entries()) {
     if (!part.trim()) continue;
     if (i % 2 === 0) {
@@ -265,17 +291,15 @@ function detail(slug: string) {
       const copy = el("button", "text-action", t("Copy code", "复制代码"));
       copy.type = "button";
       copy.onclick = async () => {
-        if (await copyText(code.textContent || "")) {
-          copy.textContent = t("Copied", "已复制");
-          setTimeout(() => { copy.textContent = t("Copy code", "复制代码"); }, 1400);
-        } else {
+        const copied = await copyText(code.textContent || "");
+        if (!copied) {
           const selection = window.getSelection();
           const range = document.createRange();
           range.selectNodeContents(code);
           selection?.removeAllRanges();
           selection?.addRange(range);
-          copy.textContent = t("Code selected", "已选中代码");
         }
+        showCopyFeedback(copy, copied, copyStatus);
       };
       pre.append(code);
       block.append(copy, pre);

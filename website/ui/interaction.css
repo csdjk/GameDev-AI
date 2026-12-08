@@ -1,0 +1,35 @@
+/* Keep cross-document movement local to the active navigation underline. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  :root { view-transition-name: none; }
+  :root[data-ui-motion="on"] .gd-nav-marker { view-transition-name: gd-current-section; }
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(gd-current-section) {
+    animation-duration: var(--gd-normal);
+    animation-timing-function: var(--gd-out);
+  }
+  ::view-transition-old(gd-current-section) { display: none; }
+  ::view-transition-new(gd-current-section) { animation: none; }
+
+  html[data-ui-motion="on"] .gd-motion-off { transition: opacity var(--gd-fast); }
+  html[data-ui-motion="on"] :where(.page, .community, .contribution, .admin, .unity-main, .ink-shell)
+    :where(button, .library-button, .action, .jump, .share, .package-download, .source-action) {
+    transition: transform var(--gd-fast) var(--gd-out), background-color var(--gd-fast), border-color var(--gd-fast), color var(--gd-fast);
+  }
+  html[data-ui-motion="on"] :where(.page, .community, .contribution, .admin, .unity-main, .ink-shell)
+    :where(button:not(:disabled), .library-button, .action, .jump, .package-download, .source-action):not([aria-disabled="true"]):active {
+    transform: scale(.98);
+  }
+}
+:where(.page, .community, .contribution, .admin, .unity-main, .ink-shell) :where(output, [role="status"], .filter-count) {
+  font-variant-numeric: tabular-nums;
+}
+/* Stop in-flight UI transitions too. Leave canvas playback under its own play controls. */
+html[data-ui-motion="off"] :is(.gd-header, .page, .community, .contribution, .admin, .unity-main, .ink-shell)
+  :is(button, a, summary, [role="tabpanel"], .gd-motion-off) {
+  transition: none; animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-motion-off, .gd-nav-marker { transition: none; }
+  .gd-header .gd-motion { display: none; }
+}

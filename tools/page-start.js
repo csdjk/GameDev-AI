@@ -1,4 +1,5 @@
 import { localLanguage } from "../website/language.ts";
+import { motionPreferenceKey, readMotionPause } from "../website/ui/motion-preference.ts";
 import { renderHeader } from "../website/ui/header.ts";
 
 const sectionNames = {
@@ -11,7 +12,7 @@ const markupPattern = /<!--site-start-->[\s\S]*?<!--site-start:end-->/;
 // Choose the language before the browser can paint a partially parsed document.
 // The same resolver is used by the hydrated pages.
 export function pageStartHead() {
-  return `<meta name="color-scheme" content="dark"><style>html{color-scheme:dark;background:#000}body{margin:0}html:lang(zh) [data-start-lang=en],html:not(:lang(zh)) [data-start-lang=zh]{display:none}</style><script>document.documentElement.lang=(${localLanguage.toString()})()==="zh"?"zh-CN":"en"</script>`;
+  return `<meta name="color-scheme" content="dark light"><meta name="theme-color" content="#000" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#f6f6f8" media="(prefers-color-scheme: light)"><style>html{color-scheme:dark;background:#000}@media(prefers-color-scheme:light){html{color-scheme:light;background:#f6f6f8}}body{margin:0}html:lang(zh) [data-start-lang=en],html:not(:lang(zh)) [data-start-lang=zh]{display:none}</style><script>document.documentElement.lang=(${localLanguage.toString()})()==="zh"?"zh-CN":"en";document.documentElement.dataset.uiMotion=matchMedia("(prefers-reduced-motion: reduce)").matches||(${readMotionPause.toString()})("${motionPreferenceKey}")?"off":"on"</script>`;
 }
 
 // Inlined after the navigation. Keep this independent of external modules.
@@ -77,14 +78,14 @@ function activateStart(localAdmin) {
   window.addEventListener("vite:preloadError", failed, { signal });
 }
 
-export function pageStart(html, base, path, { title, description, dev = false } = {}) {
+export function pageStart(html, base, path, { title, description, dev = false, brandSrc } = {}) {
   const clean = path.replace(/^\/+|\/+$/g, "").replace(/(?:^|\/)index\.html$/, "");
   const part = clean.split("/")[0];
   const section = Object.hasOwn(sectionNames, part) ? part : "effects";
   const header = lang => {
     const zh = lang === "zh";
     const headerHtml = renderHeader(section, lang, {
-      base, admin: dev, languageHref: zh ? "?lang=en" : "?lang=zh",
+      base, brandSrc, admin: dev, languageHref: zh ? "?lang=en" : "?lang=zh",
       motionHtml: `<button type="button" class="gd-motion gd-start-motion" disabled aria-hidden="true"><i></i><span>${zh ? "动效" : "Motion"}</span></button>`,
     });
     return headerHtml.replace("<header ", `<header data-start-lang="${lang}" lang="${lang}" `)

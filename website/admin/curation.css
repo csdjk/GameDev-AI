@@ -1,16 +1,4 @@
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background: #08090a;
-  color: #f5f4f0;
-  font:
-    15px/1.5 system-ui,
-    "Microsoft YaHei",
-    sans-serif;
-  color-scheme: dark;
-}
+.admin, .admin * { box-sizing: border-box; }
 .admin {
   max-width: 1280px;
   margin: 0 auto;
@@ -29,7 +17,7 @@ body {
 }
 .admin p {
   margin: 0;
-  color: #b5b5b1;
+  color: var(--gd-muted);
 }
 .admin button,
 .admin input,
@@ -41,8 +29,8 @@ body {
 .admin select,
 .admin input[type="search"],
 .admin .release-link {
-  background: #17191c;
-  border: 1px solid #35383b;
+  background: var(--gd-control);
+  border: 1px solid var(--gd-border);
   color: inherit;
   border-radius: 9px;
   padding: 8px 12px;
@@ -61,23 +49,23 @@ body {
   color: inherit;
 }
 .admin :focus-visible {
-  outline: 2px solid #adccff;
+  outline: 2px solid var(--gd-focus);
   outline-offset: 3px;
 }
 .admin input[type="checkbox"] {
   width: 17px;
   height: 17px;
-  accent-color: #bdd6ff;
+  accent-color: var(--gd-primary);
   margin: 0;
   flex: none;
 }
 .admin button:hover:not(:disabled),
 .admin .release-link:hover {
-  border-color: #9b9d9e;
+  border-color: var(--gd-muted);
 }
 .admin .primary {
-  background: #ecf0f5;
-  color: #14171c;
+  background: var(--gd-primary);
+  color: var(--gd-on-primary);
   border-color: transparent;
   font-weight: 650;
 }
@@ -103,7 +91,7 @@ body {
   display: grid;
   gap: 5px;
   font-size: 13px;
-  color: #c2c2c0;
+  color: var(--gd-muted);
 }
 .admin-tools input[type="search"] {
   width: 100%;
@@ -124,13 +112,13 @@ body {
 }
 .admin-panel,
 .admin-changes {
-  border: 1px solid #313438;
+  border: 1px solid var(--gd-border);
   border-radius: 14px;
-  background: linear-gradient(140deg, #181b1e, #101213 72%);
+  background: linear-gradient(140deg, var(--gd-panel), var(--gd-surface) 72%);
   overflow: hidden;
 }
 .admin-listbar {
-  border-bottom: 1px solid #303336;
+  border-bottom: 1px solid var(--gd-border);
   padding: 12px 16px;
   display: flex;
   align-items: center;
@@ -146,7 +134,7 @@ body {
 }
 .admin-listbar small,
 .admin-row small {
-  color: #b1b3b3;
+  color: var(--gd-muted);
 }
 .admin-row {
   display: flex;
@@ -154,13 +142,14 @@ body {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 16px;
-  border-bottom: 1px solid #292c2f;
+  border-bottom: 1px solid var(--gd-border);
 }
+.admin-row:has(.pick:checked), .admin-row:focus-within { background: var(--gd-hover); }
 .admin-row:hover {
-  background: #22262a;
+  background: var(--gd-hover);
 }
 .admin-row.is-focus {
-  box-shadow: inset 3px 0 #aecdf1;
+  box-shadow: inset 3px 0 var(--gd-focus);
 }
 .admin-row .identify {
   min-width: 0;
@@ -172,7 +161,7 @@ body {
   height: 47px;
   object-fit: cover;
   border-radius: 5px;
-  background: #222;
+  background: var(--gd-panel);
 }
 .admin-name {
   display: block;
@@ -187,20 +176,20 @@ body {
   font-family: ui-monospace, monospace;
   font-size: 10px;
   overflow-wrap: anywhere;
-  color: #898d91;
+  color: var(--gd-muted);
 }
 .admin-row .meta {
   display: block;
   font-size: 12px;
 }
 .admin .state {
-  color: #a3cbd1;
+  color: var(--gd-muted);
 }
 .admin-row a {
   white-space: nowrap;
   font-size: 13px;
   text-decoration: none;
-  border-bottom: 1px solid #62656a;
+  border-bottom: 1px solid var(--gd-border);
 }
 .admin-pager,
 .admin-ops {
@@ -226,7 +215,7 @@ body {
   margin: 12px 0 8px;
 }
 .admin-changes .commit {
-  border-top: 1px solid #33373b;
+  border-top: 1px solid var(--gd-border);
   margin-top: 16px;
   padding-top: 14px;
 }
@@ -240,10 +229,10 @@ body {
   display: block;
   width: 100%;
   resize: vertical;
-  background: #101113;
-  border: 1px solid #383c40;
+  background: var(--gd-surface);
+  border: 1px solid var(--gd-border);
   border-radius: 6px;
-  color: #cdd9e5;
+  color: var(--gd-text);
   font:
     11px/1.6 ui-monospace,
     monospace;
@@ -252,10 +241,10 @@ body {
 .admin .note,
 .admin-status {
   font-size: 13px;
-  color: #b4c7d9;
+  color: var(--gd-muted);
 }
-.admin .error {
-  color: #ffb1a4;
+.admin .admin-status.error {
+  color: var(--gd-error);
 }
 .admin-empty {
   padding: 24px;
@@ -266,7 +255,7 @@ body {
 }
 .admin-changes summary {
   cursor: pointer;
-  color: #cbd3db;
+  color: var(--gd-text);
   margin-top: 10px;
 }
 @media (max-width: 790px) {
@@ -329,4 +318,37 @@ body {
   .admin-row {
     gap: 4px;
   }
+}
+
+
+.admin #selection { flex: 1 0 100%; }
+.admin .admin-ops { gap: 6px; }
+.admin .admin-ops button { font-size: .85rem; }
+.history-ops { display: contents; }
+.admin #show-pending { display: none; }
+.admin .admin-empty button { margin-top: 8px; }
+.admin .admin-status:empty { display: none; }
+.admin .admin-status:not(:empty) { margin-top: 12px; }
+.admin :is(#summary, #selection, #page-number, #range) { font-variant-numeric: tabular-nums; }
+#commit-tools:focus { outline: 2px solid var(--gd-focus); outline-offset: 2px; }
+@media (max-width: 790px) {
+  .admin:has(.admin-ops.has-actions) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  .admin-ops.has-actions {
+    position: fixed;
+    z-index: 24;
+    inset: auto max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    max-width: 35rem;
+    margin-inline: auto;
+    padding: 8px 10px;
+    border: 1px solid var(--gd-border);
+    border-radius: 12px;
+    background: var(--gd-panel);
+    box-shadow: 0 3px 18px #0003;
+  }
+  .admin .admin-ops button { padding: 6px 9px; min-height: 36px; }
+  .admin #show-pending:not([hidden]) { display: inline-block; }
+  .admin .admin-ops p { font-size: .82rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-ui-motion="off"]) .admin-row { transition: background-color var(--gd-fast) var(--gd-ease); }
 }

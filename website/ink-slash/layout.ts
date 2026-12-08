@@ -71,14 +71,15 @@ export function mountInkWorkbench() {
 
   const compact = matchMedia("(max-width: 800px)");
   let selected: HTMLButtonElement = tune;
-  function select(tab: HTMLButtonElement) {
-    selected = tab;
+  function positionActions() {
     const focused = document.activeElement;
-    // Reproduction actions sit directly under the active resource tab, including on phones.
-    if (compact.matches) inspector.insertBefore(footer, tabs);
-    else if (tab === guide) inspector.insertBefore(footer, resources);
+    if (compact.matches) tabs.after(footer);
     else inspector.append(footer);
     if (focused instanceof HTMLElement && footer.contains(focused)) focused.focus({ preventScroll: true });
+  }
+  positionActions();
+  function select(tab: HTMLButtonElement) {
+    selected = tab;
     for (const [button, panel] of pair) {
       const active = button === tab;
       panel.hidden = !active;
@@ -86,6 +87,7 @@ export function mountInkWorkbench() {
       button.tabIndex = active ? 0 : -1;
     }
     tune.setAttribute("aria-expanded", String(!settings.hidden));
+    if (tab === guide) resources.dispatchEvent(new Event("panelopen"));
   }
   function bindTabs() {
     tune.onclick = () => select(tune);
@@ -102,14 +104,14 @@ export function mountInkWorkbench() {
     }
   };
   bindTabs();
-  compact.addEventListener("change", () => select(selected));
+  compact.addEventListener("change", positionActions);
   new MutationObserver(() => {
     if (!document.body.classList.contains("clean")) select(selected);
   }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
   function ready() {
     bindTabs();
-    const outputs: [HTMLInputElement, HTMLOutputElement][] = [];
+    const outputs = new Map<HTMLInputElement, HTMLOutputElement>();
     for (const input of settings.querySelectorAll<HTMLInputElement>("#fields input")) {
       const row = input.closest("label")!;
       if (row.querySelector("output")) continue;
@@ -118,12 +120,16 @@ export function mountInkWorkbench() {
       // The adjacent value is visual feedback; native range/color controls already expose it.
       output.setAttribute("aria-hidden", "true");
       row.append(output);
-      outputs.push([input, output]);
+      outputs.set(input, output);
     }
     const syncValues = () => {
-      for (const [field, output] of outputs) output.value = field.value;
+      for (const [field, output] of outputs) if (output.value !== field.value) output.value = field.value;
     };
-    settings.addEventListener("input", syncValues);
+    settings.addEventListener("input", event => {
+      if (!(event.target instanceof HTMLInputElement)) return;
+      const output = outputs.get(event.target);
+      if (output) output.value = event.target.value;
+    });
     byId("presets").addEventListener("click", syncValues);
     syncValues();
   }

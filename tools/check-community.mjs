@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 const kinds = new Set(['shader', 'vfx', 'tool', 'plugin', 'workflow', 'other']);
 const fields = ['title', 'summary', 'usage', 'kind', 'engines', 'tags', 'author', 'license', 'source', 'demo', 'cover'];
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const coverPattern = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(png|jpe?g|webp)$/i;
+const coverPattern = /^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._-]*\.(?:png|jpe?g|webp)$/iu;
 const basePath = 'community/cases/';
 const html = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);

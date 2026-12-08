@@ -1,7 +1,9 @@
 /* Render shared navigation before route modules or WebGL are ready. */
 @import "./glass.css";
+@import "./interaction.css";
+@import "./light.css";
 
-html:root { background: #000; }
+html:root { background: var(--gd-bg); }
 .gd-start-status, .gd-no-script {
   box-sizing: border-box;
   width: min(var(--gd-width), 100%);

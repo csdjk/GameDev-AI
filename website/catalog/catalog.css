@@ -208,13 +208,13 @@ html {
   border-radius: var(--r);
   background: var(--sheet);
   box-shadow: var(--rim);
-  transition: border-color 150ms, box-shadow 180ms, transform 180ms cubic-bezier(.2,.7,.25,1);
+  transition: border-color var(--gd-fast) var(--gd-ease), transform var(--gd-fast) var(--gd-ease);
 }
 a:is(.effect-card, .term-card):focus-visible {
   border-color: #a4a4a8;
   box-shadow: var(--rim), 0 0 0 2px rgb(255 255 255 / 12%);
 }
-.browse-tools .filters button {
+.filters button {
   position: relative;
   display: inline-flex;
   align-items: baseline;
@@ -237,9 +237,9 @@ a:is(.effect-card, .term-card):focus-visible {
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 190ms cubic-bezier(.23,.75,.25,1);
+  transition: transform var(--gd-fast) var(--gd-ease);
 }
-.browse-tools .filters button[aria-pressed="true"] { color: var(--fg); }
+.filters button[aria-pressed="true"] { color: var(--gd-text); }
 .filters button[aria-pressed="true"]::after { transform: scaleX(1); }
 .filter-count {
   color: var(--muted);
@@ -253,7 +253,8 @@ a:is(.effect-card, .term-card):focus-visible {
   gap: 10px;
   margin-bottom: 12px;
 }
-.filter-status:has([hidden]) { display: none; }
+.catalogue .filter-status, .glossary-list .filter-status { min-height: 44px; margin: 4px 0; }
+.filters button:disabled { opacity: .54; cursor: default; }
 .filter-status .search-status { margin: 0; }
 #clear-browse {
   color: var(--fg);
@@ -267,7 +268,7 @@ a:is(.effect-card, .term-card):focus-visible {
 }
 #clear-browse:hover { border-color: var(--muted); }
 .card-title span, .open-term, .feature-open {
-  transition: transform 180ms cubic-bezier(.23,.75,.25,1), color 140ms;
+  transition: transform var(--gd-fast) var(--gd-ease), color var(--gd-fast) var(--gd-ease);
 }
 .thumb { position: relative; }
 .card-clip {
@@ -280,7 +281,7 @@ a:is(.effect-card, .term-card):focus-visible {
   object-fit: contain;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 150ms ease-out;
+  transition: opacity var(--gd-fast) var(--gd-out);
 }
 .feature .card-clip { z-index: 0; }
 .card-clip.playing { opacity: 1; }
@@ -461,7 +462,7 @@ body:has(#expanded-preview[open]) { overflow: hidden; }
   .browse-tools { flex-direction: column; align-items: stretch; gap: 4px; }
   .browse-tools .finder { flex: none; max-width: none; }
   .filters { gap: 0 4px; }
-  .browse-tools .filters button { min-width: 44px; }
+  .filters button { min-width: 44px; }
   .term-grid { grid-template-columns: 1fr; }
   .term-card-head { gap: 11px; }
   .term-card p { margin-top: 9px; }
@@ -500,13 +501,16 @@ html[data-ui-motion="off"] .page :is(.feature:hover img, .effect-card:hover img,
 
 .library-facets { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin:14px 0 0; }
 .library-facets label { display:flex; align-items:center; min-width:0; gap:8px; color:var(--muted); font-size:13px; }
-.library-facets select, .library-load-error button, .more-cases {
+.library-facets select, .library-load-error button, .page-actions button {
   min-height:40px; padding:7px 10px; font:inherit; color:var(--fg); background:#151515; border:1px solid var(--edge); border-radius:8px;
 }
 .library-facets select { max-width: min(51vw, 280px); }
 #catalog > .filters { border-bottom:1px solid var(--edge); margin-top:12px; }
-.more-cases { display:block; margin:22px auto 0; min-height:44px; padding-inline:22px; }
-.more-cases:hover, .library-load-error button:hover { background:#282828; }
+.page-actions { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; }
+.page-actions:has(button:not([hidden])) { margin:22px auto 0; }
+.page-actions button { min-height:44px; padding-inline:18px; background:var(--gd-control); color:var(--gd-text); }
+#fewer-cases { background:transparent; color:var(--gd-muted); }
+.page-actions button:hover, .library-load-error button:hover { background:var(--gd-hover); color:var(--gd-text); }
 .case-origin { display:block; margin-top:9px; color:var(--muted); font-size:11px; }
 .library-load-error { margin:10px 0; }
 @media (max-width:650px) {

@@ -56,6 +56,7 @@ export function pageMarkup() {
           )}</p>
           ${field("case-title", t("Case name", "案例名称"), text("case-title", 120, `required placeholder="${t("e.g. Water ripple shader", "例如，水面涟漪 Shader")}"`))}
           ${field("summary", t("What does it do?", "一句话介绍"), `<textarea id="summary" name="summary" rows="2" maxlength="600" required placeholder="${t("What can another developer do with it?", "例如，让角色经过水面时产生扩散的涟漪。")}"></textarea>`)}
+          <div id="source-author" hidden></div>
           <details id="case-options" class="disclosure">
             <summary>${t("Add case details", "补充案例信息")}</summary>
             <div class="options">
@@ -64,7 +65,7 @@ export function pageMarkup() {
                 ${field("engines", t("Engines or platforms", "引擎或平台"), text("engines", 500, 'placeholder="Unity, WebGL"'))}
               </div>
               ${field("usage", t("How to use it", "使用方法"), `<textarea name="usage" id="usage" rows="3" maxlength="6000" placeholder="${t("How can someone try your case?", "其他人可以怎么体验这个案例？")}"></textarea>`)}
-              <div class="pair">
+              <div class="pair" id="optional-author">
                 ${field("author", t("Author or team", "作者或团队"), text("author", 100))}
                 ${field("author-url", t("Author profile", "作者主页"), url("author-url", 'placeholder="https://…"'))}
               </div>
@@ -73,6 +74,8 @@ export function pageMarkup() {
                 <label for="cover">${t("Cover image", "封面图片")}</label>
                 <input type="file" id="cover" accept="image/png,image/jpeg,image/webp" aria-describedby="cover-hint">
                 <small id="cover-hint">${t("PNG, JPG or WebP, up to 5 MiB. Upload the same image beside case.json on GitHub.", "PNG、JPG 或 WebP，最大 5 MiB。提交时将同名图片与 case.json 一起上传。")}</small>
+                <small id="cover-status" role="status"></small>
+                <button type="button" id="undo-cover" hidden>${t("Undo removal", "撤销移除")}</button>
                 <div id="cover-selected" hidden><span></span> <button type="button" id="remove-cover">${t("Remove cover", "移除封面")}</button></div>
               </div>
               <div class="pair">

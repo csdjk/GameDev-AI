@@ -122,51 +122,50 @@ const queryStopwords = new Set(
     " ",
   ),
 );
-export function score(item: Pick<Term, "slug" | "title" | "aliases" | "summary">, query: string) {
+type SearchItem = Pick<Term, "slug" | "title" | "aliases" | "summary">;
+const searchIndex = new WeakMap<SearchItem, ReturnType<typeof indexItem>>();
+function indexItem(item: SearchItem) {
+  const names = [item.slug, item.title.zh, item.title.en, ...item.aliases.zh, ...item.aliases.en].map(normalized);
+  const body = normalized([names.join(" "), item.summary.en, item.summary.zh].join(" "));
+  return { names, body, words: new Set(body.match(/[a-z0-9]+/g)) };
+}
+function parseQuery(query: string) {
   const needle = normalized(query);
-  if (!needle) return 1;
-  const names = [
-    item.slug,
-    item.title.zh,
-    item.title.en,
-    ...item.aliases.zh,
-    ...item.aliases.en,
-  ].map(normalized);
-  if (names.includes(needle)) return 100;
-  const body = normalized(
-    [names.join(" "), item.summary.en, item.summary.zh].join(" "),
-  );
-  if (body.includes(needle)) return 90;
-  // A visitor can embed a known visual description in a much longer request.
-  // Keep Latin word boundaries so "ink" never matches "blinking".
-  const contained = names.some((name) =>
-    /[\u3400-\u9fff]/.test(name)
-      ? name.length >= 2 && needle.includes(name)
-      : name.length >= 3 && (" " + needle + " ").includes(" " + name + " "),
-  );
-  if (contained) return 78;
-  const words = new Set(
-    (needle.match(/[a-z0-9]+/g) || []).filter(
-      (word) => !queryStopwords.has(word),
-    ),
-  );
-  if (words.size > 1) {
-    const available = new Set(body.match(/[a-z0-9]+/g));
-    const matched = [...words].filter((word) => available.has(word)).length;
-    if (matched >= 2 && matched / words.size >= 0.5)
-      return 44 + Math.round((30 * matched) / words.size);
-  }
-  // Character pairs also match natural Chinese queries when phrases are separated by particles.
-  const chinese = needle
-    .replace(
-      /我想要?|想让|希望|身上|身边|逐渐|怎么|如何|能不能|帮我|一个|出现|一圈|以后|之后|还想|一下/g,
-      " ",
-    )
-    .replace(/[让的了]/g, " ");
+  const words = [...new Set((needle.match(/[a-z0-9]+/g) || []).filter(word => !queryStopwords.has(word)))];
+  const chinese = needle.replace(/我想要?|想让|希望|身上|身边|逐渐|怎么|如何|能不能|帮我|一个|出现|一圈|以后|之后|还想|一下/g, " ").replace(/[让的了]/g, " ");
   const pairs = new Set<string>();
   for (const part of chinese.match(/[\u3400-\u9fff]{2,}/g) || [])
     for (let i = 1; i < part.length; i++) pairs.add(part.slice(i - 1, i + 1));
-  const hits = [...pairs].filter((pair) => body.includes(pair)).length;
+  return { needle, words, pairs, padded: " " + needle + " " };
+}
+// A keystroke scores hundreds of entries with the same query.
+let lastQuery = "", parsed = parseQuery("");
+export function score(item: SearchItem, query: string) {
+  if (query !== lastQuery) {
+    lastQuery = query;
+    parsed = parseQuery(query);
+  }
+  const { needle, words, pairs, padded } = parsed;
+  if (!needle) return 1;
+  let index = searchIndex.get(item);
+  if (!index) {
+    index = indexItem(item);
+    searchIndex.set(item, index);
+  }
+  const { names, body } = index;
+  if (names.includes(needle)) return 100;
+  if (body.includes(needle)) return 90;
+  // Whole Latin words prevent "ink" from matching "blinking".
+  if (names.some(name => /[\u3400-\u9fff]/.test(name)
+    ? name.length >= 2 && needle.includes(name)
+    : name.length >= 3 && padded.includes(" " + name + " "))) return 78;
+  if (words.length > 1) {
+    const matched = words.filter(word => index.words.has(word)).length;
+    if (matched >= 2 && matched / words.length >= 0.5)
+      return 44 + Math.round((30 * matched) / words.length);
+  }
+  let hits = 0;
+  for (const pair of pairs) if (body.includes(pair)) hits++;
   if (hits >= 2 && hits >= pairs.size * 0.4)
     return 24 + Math.round((35 * hits) / pairs.size);
   return 0;

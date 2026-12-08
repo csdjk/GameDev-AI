@@ -17,11 +17,9 @@ export function bindCardPreviews(container: HTMLElement) {
   let timer = 0;
   let playbackId = 0;
 
-  function release() {
-    playbackId++;
-    clearTimeout(timer);
-    video.onplaying = video.onended = video.onerror = null;
-    video.classList.remove("playing");
+  let cleanupTimer = 0;
+  function detach() {
+    clearTimeout(cleanupTimer);
     if (video.hasAttribute("src")) {
       video.pause();
       video.removeAttribute("src");
@@ -29,38 +27,59 @@ export function bindCardPreviews(container: HTMLElement) {
     }
     video.remove();
   }
-
-  function stop() {
-    active = null;
-    release();
+  function release(immediate = false) {
+    playbackId++;
+    clearTimeout(timer);
+    video.onplaying = video.onended = video.onerror = null;
+    const showing = video.classList.contains("playing");
+    video.classList.remove("playing");
+    if (immediate || !showing || !uiMotionEnabled() || !video.isConnected) {
+      detach();
+      return;
+    }
+    video.pause();
+    // Keep the last frame attached until the poster has faded back in.
+    const duration = parseFloat(getComputedStyle(video).transitionDuration) * 1000;
+    cleanupTimer = window.setTimeout(detach, duration + 20);
   }
-
+  function stop(immediate = false) {
+    active = null;
+    release(immediate);
+  }
   function start(card: HTMLAnchorElement) {
     if (card === active) return;
-    stop();
-    if (
-      !uiMotionEnabled() ||
-      reducedData.matches ||
-      connection?.saveData ||
-      document.hidden
-    )
+    if (!uiMotionEnabled() || reducedData.matches || connection?.saveData || document.hidden) return;
+    if (active && active !== card) stop();
+    const surface = card.querySelector(".thumb") ?? card;
+    clearTimeout(timer);
+    if (video.parentElement === surface && video.hasAttribute("src") && !video.ended) {
+      // Re-entering during fade-out reverses the same transition and resumes the frame.
+      clearTimeout(cleanupTimer);
+      active = card;
+      const currentId = playbackId;
+      video.classList.add("playing");
+      timer = window.setTimeout(() => release(), 3600);
+      video.onended = video.onerror = () => release();
+      void video.play().catch(() => { if (currentId === playbackId) release(true); });
       return;
+    }
     active = card;
     timer = window.setTimeout(() => {
       if (active !== card || !card.isConnected) return;
-      const surface = card.querySelector(".thumb") ?? card;
+      detach();
       surface.append(video);
-      const currentId = playbackId;
+      const currentId = ++playbackId;
       video.src = card.dataset.clip!;
-      timer = window.setTimeout(release, 6500);
+      timer = window.setTimeout(() => release(true), 6500);
       video.onplaying = () => {
         clearTimeout(timer);
         video.classList.add("playing");
-        timer = window.setTimeout(release, 3600);
+        timer = window.setTimeout(() => release(), 3600);
       };
-      video.onended = video.onerror = release;
+      video.onended = () => release();
+      video.onerror = () => release(true);
       void video.play().catch(() => {
-        if (currentId === playbackId) release();
+        if (currentId === playbackId) release(true);
       });
     }, 260);
   }
@@ -93,10 +112,13 @@ export function bindCardPreviews(container: HTMLElement) {
   container.addEventListener("focusout", (event) => {
     if (active === cardFor(event.target)) stop();
   });
-  window.addEventListener("pagehide", stop);
+  const stopImmediately = () => stop(true);
+  window.addEventListener("pagehide", stopImmediately);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stop();
+    if (document.hidden) stopImmediately();
   });
-  document.addEventListener("ui-motion-change", stop);
-  return stop;
+  document.addEventListener("ui-motion-change", stopImmediately);
+  return (scope: HTMLElement) => {
+    if ((active && scope.contains(active)) || scope.contains(video)) stopImmediately();
+  };
 }

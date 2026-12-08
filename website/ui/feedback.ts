@@ -9,6 +9,7 @@ export function clearCopyFeedback(button: HTMLElement) {
   copyTimers.delete(button);
   button.querySelector(".gd-copy-feedback")?.remove();
   delete button.dataset.copyState;
+  delete button.dataset.copyLeaving;
 }
 
 /** Keep the button's accessible name, focus and width stable while reporting the actual clipboard result. */
@@ -17,7 +18,15 @@ export function showCopyFeedback(
   copied: boolean,
   status: HTMLElement,
 ) {
-  clearCopyFeedback(button);
+  const state = copied ? "success" : "manual";
+  let feedback = button.querySelector<HTMLElement>(".gd-copy-feedback");
+  if (!feedback || button.dataset.copyState !== state) {
+    clearCopyFeedback(button);
+    feedback = null;
+  } else {
+    window.clearTimeout(copyTimers.get(button));
+    delete button.dataset.copyLeaving;
+  }
   const zh = document.documentElement.lang.startsWith("zh");
   const label = copied
     ? zh
@@ -26,16 +35,18 @@ export function showCopyFeedback(
     : zh
       ? "手动复制"
       : "Copy manually";
-  const feedback = document.createElement("span");
-  feedback.className = "gd-copy-feedback";
-  feedback.setAttribute("aria-hidden", "true");
-  if (copied) {
-    feedback.innerHTML =
-      '<svg viewBox="0 0 20 20" fill="none" focusable="false"><path pathLength="1" d="m3.5 10.2 4.2 4.2 8.9-9.1"/></svg>';
+  if (!feedback) {
+    feedback = document.createElement("span");
+    feedback.className = "gd-copy-feedback";
+    feedback.setAttribute("aria-hidden", "true");
+    if (copied) {
+      feedback.innerHTML =
+        '<svg viewBox="0 0 20 20" fill="none" focusable="false"><path pathLength="1" d="m3.5 10.2 4.2 4.2 8.9-9.1"/></svg>';
+    }
+    feedback.append(label);
+    button.dataset.copyState = state;
+    button.append(feedback);
   }
-  feedback.append(label);
-  button.dataset.copyState = copied ? "success" : "manual";
-  button.append(feedback);
   status.textContent = copied
     ? label
     : zh
@@ -43,6 +54,14 @@ export function showCopyFeedback(
       : "Text selected. Copy it manually.";
   copyTimers.set(
     button,
-    window.setTimeout(() => clearCopyFeedback(button), 1600),
+    window.setTimeout(() => {
+      button.dataset.copyLeaving = "";
+      const fade = feedback!.getAnimations().find(animation => "transitionProperty" in animation && animation.transitionProperty === "opacity");
+      if (!fade) { clearCopyFeedback(button); return; }
+      const finish = () => {
+        if (button.hasAttribute("data-copy-leaving") && button.contains(feedback)) clearCopyFeedback(button);
+      };
+      void fade.finished.then(finish, finish);
+    }, 1500),
   );
 }

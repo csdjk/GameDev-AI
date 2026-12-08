@@ -1,3 +1,4 @@
+import { watchSearch } from "../search-input";
 import { listed, visibleKey } from "./visibility";
 import {
   base,
@@ -37,7 +38,7 @@ export async function showGallery(
   render: (html: string) => void,
   searchBox: (placeholder: string) => string,
   termCard: (term: Term) => string,
-  stopPreview: () => void,
+  stopPreview: (scope: HTMLElement) => void,
 ) {
   const visibleSkills = skills.filter(item => listed("skills",item.id));
   const feature = visibleSkills.find(entry => entry.slug === "thin-film") ?? visibleSkills[0];
@@ -49,20 +50,21 @@ export async function showGallery(
     <a class="hero-secondary" href="${base}terms/?lang=${lang}">${t("Visual glossary", "术语图鉴")} <span aria-hidden="true">→</span></a></div></div>
     ${feature ? `<a class="feature" data-clip="${feature.clip}" href="${feature.href}"><img src="${feature.image}" alt="" fetchpriority="high" width="960" height="540">
     <div class="feature-label"><span>${t("Featured demo", "精选演示")} · Three.js</span><strong>${esc(feature.title[lang])}</strong></div><span class="feature-open" aria-hidden="true">↗</span></a>` : ""}</section>
-    <section class="catalogue" id="catalog" aria-labelledby="catalog-title"><div class="section-head"><h2 id="catalog-title">${t("Effect library", "效果馆")}</h2>
+    <section class="catalogue" id="catalog" aria-labelledby="catalog-title"><div class="section-head"><h2 id="catalog-title" tabindex="-1">${t("Effect library", "效果馆")}</h2>
     ${searchBox(t("Search a look, technique or effect", "搜索效果、技术或画面，例如「布料」"))}</div>
     ${new URLSearchParams(location.search).get("unlisted")==="1" ? `<p role="status">${t("This effect has been unlisted. Browse other effects below.","该效果已下架，可以在这里浏览其他效果。")}</p>` : ""}
     <div class="filters" id="filters" role="group" aria-label="${t("Category", "效果分类")}"></div>
-    <div class="library-facets"><label>${t("Collection", "来源")}<select id="collection">
+    <div class="library-facets"><label>${t("Collection", "来源")}<select id="collection" disabled>
     ${option("", t("All collections", "所有来源"))}${Object.entries(
       collectionNames,
     )
       .map(([v, n]) => option(v, n[lang]))
       .join("")}</select></label>
-    <label>${t("Format", "形式")}<select id="kind-filter"></select></label>
+    <label id="format-field">${t("Format", "形式")}<select id="kind-filter" disabled>${option("", t("All formats", "所有形式"))}</select></label>
     <label id="topic-field" hidden>${t("Topic", "专题")}<select id="topic-filter"></select></label></div>
     <div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear filters", "清除筛选")}</button></div>
-    <div id="results" class="effect-grid" aria-busy="true"></div><button class="more-cases" id="more-cases" type="button" hidden></button><div id="related"></div></section>`);
+    <p class="library-load-error" id="collection-error" hidden><span role="status"></span> <button type="button">${t("Try again", "重试")}</button></p>
+    <div id="results" class="effect-grid" aria-busy="true"></div><div class="page-actions"><button class="more-cases" id="more-cases" type="button" hidden></button><button id="fewer-cases" type="button" hidden>${t("Back to first 24", "收起到前 24 项")}</button></div><div id="related"></div></section>`);
   const $ = <E extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById(id) as E;
   const field = $<HTMLInputElement>("search"),
@@ -84,53 +86,71 @@ export async function showGallery(
     ),
   );
   $("search-status").textContent = t("Loading effects…", "正在载入效果…");
-  const lists = await Promise.allSettled([loadUnityCards(), loadUrpCards()]);
-  const inventory = [...skills, ...lists.flatMap(result => result.status === "fulfilled" ? result.value : [])];
-  const all = galleryOrder(inventory.filter(item => listed(item.collection, item.id)));
+  const loaders = [
+    { collection: "unity", name: collectionNames.unity[lang], load: loadUnityCards },
+    { collection: "urp", name: collectionNames.urp[lang], load: loadUrpCards },
+  ];
+  const loaded = new Map<number, GalleryItem[]>();
+  let all: GalleryItem[] = [];
   const merged = new Map<string, GalleryItem[]>();
-  for (const item of inventory) {
-    const key = item.collection + ":" + item.id;
-    const keep = visibleKey(key);
-    if (!keep || keep === key) continue;
-    const aliases = merged.get(keep) ?? [];
-    aliases.push(item);
-    merged.set(keep, aliases);
+  let ready = false;
+  const error = $("collection-error"), retry = error.querySelector("button")!;
+  async function loadCollections() {
+    const missing = loaders.map((_, index) => index).filter(index => !loaded.has(index));
+    const hadRetryFocus = document.activeElement === retry;
+    retry.disabled = true;
+    if (!error.hidden) error.querySelector("span")!.textContent = t("Retrying…", "正在重试…");
+    const responses = await Promise.allSettled(missing.map(index => loaders[index].load()));
+    responses.forEach((response, i) => {
+      if (response.status === "fulfilled") loaded.set(missing[i], response.value);
+    });
+    const unavailable = loaders.filter((_, index) => !loaded.has(index)).map(source => source.name);
+    error.hidden = !unavailable.length;
+    retry.disabled = false;
+    if (unavailable.length)
+      error.querySelector("span")!.textContent = t("Could not load ", "暂时无法载入") + unavailable.join(" / ");
+    else if (hadRetryFocus && (document.activeElement === retry || document.activeElement === document.body)) $("catalog-title").focus({ preventScroll: true });
+    const inventory = [...skills, ...loaders.flatMap((_, index) => loaded.get(index) ?? [])];
+    all = galleryOrder(inventory.filter(item => listed(item.collection, item.id)));
+    merged.clear();
+    for (const item of inventory) {
+      const key = item.collection + ":" + item.id;
+      const keep = visibleKey(key);
+      if (!keep || keep === key) continue;
+      const aliases = merged.get(keep) ?? [];
+      aliases.push(item);
+      merged.set(keep, aliases);
+    }
+    const totals = new Map<string, number>();
+    for (const item of all) totals.set(item.category, (totals.get(item.category) ?? 0) + 1);
+    const supported = Object.keys(categories).filter(key => totals.has(key));
+    if (!unavailable.length && !supported.includes(category)) category = "";
+    ready = true;
+    source.disabled = format.disabled = false;
+    const currentCategory = (document.activeElement as HTMLElement | null)?.closest<HTMLButtonElement>("#filters button")?.dataset.category;
+    $("filters").innerHTML = ["", ...supported]
+      .map(key => `<button type="button" data-category="${key}">${key ? esc(categoryName(key, lang)) : t("All", "全部")} <span class="filter-count" style="min-inline-size:${String(key ? totals.get(key) : all.length).length}ch"></span></button>`)
+      .join("");
+    syncFacets();
+    draw();
+    if (currentCategory !== undefined) {
+      const buttons = Array.from($("filters").querySelectorAll<HTMLButtonElement>("button"));
+      (buttons.find(button => button.dataset.category === currentCategory && !button.disabled) ?? buttons[0])?.focus({ preventScroll: true });
+    }
   }
-  const unavailable = lists.flatMap((r, i) =>
-    r.status === "rejected"
-      ? [collectionNames[i === 0 ? "unity" : "urp"][lang]]
-      : [],
-  );
-  if (unavailable.length) {
-    const status = document.createElement("p"),
-      reload = document.createElement("button");
-    status.className = "library-load-error";
-    status.setAttribute("role", "alert");
-    status.append(
-      t("Could not load ", "暂时无法载入") + unavailable.join(" / ") + " ",
-    );
-    reload.type = "button";
-    reload.textContent = t("Try again", "重试");
-    reload.onclick = () => location.reload();
-    status.append(reload);
-    $("results").before(status);
-  }
-  if (!all.some((item) => item.category === category)) category = "";
-  const supported = Object.keys(categories).filter((key) =>
-    all.some((item) => item.category === key),
-  );
-  $("filters").innerHTML = ["", ...supported]
-    .map(
-      (key) =>
-        `<button type="button" data-category="${key}">${key ? esc(categoryName(key, lang)) : t("All", "全部")} <span class="filter-count"></span></button>`,
-    )
-    .join("");
+  retry.onclick = () => { void loadCollections(); };
   function syncFacets() {
     const available = all.filter(
       (item) => !source.value || item.collection === source.value,
     );
+    const pendingSource = loaders.some((loader, i) =>
+      !loaded.has(i) && (!source.value || loader.collection === source.value));
     const kinds = [...new Set(available.map((item) => item.kind))];
-    if (!kinds.includes(kind)) kind = "";
+    if (kind && !kinds.includes(kind)) {
+      if (pendingSource) kinds.push(kind);
+      else kind = "";
+    }
+    $("format-field").hidden = !pendingSource && !kind && kinds.length <= 1;
     format.innerHTML =
       option("", t("All formats", "所有形式")) +
       kinds.map((key) => option(key, kindNames[key]?.[lang] ?? key)).join("");
@@ -140,7 +160,10 @@ export async function showGallery(
         .filter((item) => item.group)
         .map((item) => [item.group, item.groupLabel]),
     );
-    if (!groups.has(group)) group = "";
+    if (group && !groups.has(group)) {
+      if (pendingSource) groups.set(group, group);
+      else group = "";
+    }
     $("topic-field").hidden = !source.value || groups.size === 0;
     topic.innerHTML =
       option("", t("All topics", "所有专题")) +
@@ -150,8 +173,9 @@ export async function showGallery(
         .join("");
     topic.value = group;
   }
+  let matching: GalleryItem[] = [], rendered: GalleryItem[] = [];
+  let lastRelated: Term[] = [];
   function draw() {
-    stopPreview();
     const needle = field.value.trim();
     const pool = all.filter(
       (item) =>
@@ -165,44 +189,60 @@ export async function showGallery(
           ...(merged.get(item.collection + ":" + item.id) ?? []).map(alias => galleryScore(alias, needle)),
         ))
       : pool;
-    const items = category
-      ? matches.filter((item) => item.category === category)
-      : matches;
-    $("filters")
-      .querySelectorAll<HTMLButtonElement>("button")
-      .forEach((button) => {
-        const key = button.dataset.category!;
-        button.setAttribute("aria-pressed", String(key === category));
-        button.querySelector(".filter-count")!.textContent = String(
-          key
-            ? matches.filter((v) => v.category === key).length
-            : matches.length,
-        );
-      });
-    const shown = Math.min(limit, items.length);
-    $("results").innerHTML = shown
-      ? items.slice(0, shown).map(effectCard).join("")
-      : `<p class="empty">${t("No matching effects. Try a different word or clear the filters.", "没有匹配的效果。可以换个关键词，或清除筛选。")} <a href="${base}community/?${esc(new URLSearchParams({ lang, q: needle }).toString())}">${t("Search community cases", "到社区案例库继续搜索")} →</a></p>`;
-    $("results").setAttribute("aria-busy", "false");
+    matching = category ? matches.filter(item => item.category === category) : matches;
+    const counts = new Map<string, number>();
+    for (const item of matches) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+    for (const button of $("filters").querySelectorAll<HTMLButtonElement>("button")) {
+      const key = button.dataset.category!;
+      const count = key ? counts.get(key) ?? 0 : matches.length;
+      button.disabled = !count && key !== category && !!key;
+      button.setAttribute("aria-pressed", String(key === category));
+      button.querySelector(".filter-count")!.textContent = String(count);
+    }
+    updateCards(needle);
+    $("clear-browse").hidden = !category && !source.value && !kind && !group && !needle;
+    const related = needle ? ranked(terms, term => termScore(term, needle)).slice(0, 6) : [];
+    if (related.length !== lastRelated.length || related.some((term, i) => term !== lastRelated[i])) {
+      $("related").innerHTML = related.length
+        ? `<h2 class="related-title">${t("Related terms", "相关术语")}</h2><div class="term-grid">${related.map(termCard).join("")}</div>` : "";
+      lastRelated = related;
+    }
+    saveQuery(needle);
+  }
+  function updateCards(needle: string) {
+    const results = $("results");
+    const shown = matching.slice(0, limit);
+    const common = Math.min(shown.length, rendered.length);
+    const retained = common > 0 && shown.slice(0, common).every((item, i) => rendered[i] === item);
+    if (!shown.length) {
+      stopPreview(results);
+      results.innerHTML = `<p class="empty">${t("No matching effects. Try a different word or clear the filters.", "没有匹配的效果。可以换个关键词，或清除筛选。")} <a href="${base}community/?${esc(new URLSearchParams({ lang, q: needle }).toString())}">${t("Search community cases", "到社区案例库继续搜索")} →</a></p>`;
+    } else if (retained) {
+      if (shown.length > rendered.length) {
+        results.insertAdjacentHTML("beforeend", shown.slice(rendered.length).map((item, i) => effectCard(item, i + rendered.length)).join(""));
+      } else if (shown.length < rendered.length) {
+        const range = document.createRange();
+        range.setStartAfter(results.children[shown.length - 1]);
+        range.setEnd(results, results.childNodes.length);
+        range.deleteContents();
+      }
+    } else {
+      stopPreview(results);
+      results.innerHTML = shown.map(effectCard).join("");
+    }
+    rendered = shown;
+    results.setAttribute("aria-busy", "false");
+    const remaining = matching.length - shown.length;
     const more = $<HTMLButtonElement>("more-cases");
-    more.hidden = shown >= items.length;
-    more.textContent =
-      t("Show more effects", "显示更多效果") +
-      " (" +
-      Math.min(batch, items.length - shown) +
-      ")";
+    more.hidden = !remaining;
+    more.textContent = t("Show more effects", "显示更多效果") + " (" + Math.min(batch, remaining) + ")";
+    $("fewer-cases").hidden = shown.length <= batch;
     $("search-status").textContent = t(
-      `Showing ${shown} of ${items.length} effects`,
-      `共 ${items.length} 项，已显示 ${shown} 项`,
+      `Showing ${shown.length} of ${matching.length} effects`,
+      `共 ${matching.length} 项，已显示 ${shown.length} 项`,
     );
-    $("clear-browse").hidden =
-      !category && !source.value && !kind && !group && !needle;
-    const related = needle
-      ? ranked(terms, (term) => termScore(term, needle)).slice(0, 6)
-      : [];
-    $("related").innerHTML = related.length
-      ? `<h2 class="related-title">${t("Related terms", "相关术语")}</h2><div class="term-grid">${related.map(termCard).join("")}</div>`
-      : "";
+  }
+  function saveQuery(needle: string) {
     const url = new URL(location.href);
     for (const [key, value] of Object.entries({
       category,
@@ -226,7 +266,9 @@ export async function showGallery(
       "button[data-category]",
     );
     if (button) {
-      category = button.dataset.category!;
+      const next = button.dataset.category!;
+      if (!next && !category) return;
+      category = category === next ? "" : next;
       resetPage();
     }
   };
@@ -243,7 +285,7 @@ export async function showGallery(
     group = topic.value;
     resetPage();
   };
-  field.oninput = resetPage;
+  watchSearch(field, () => { if (ready) resetPage(); });
   $("clear-browse").onclick = () => {
     category = kind = group = field.value = source.value = "";
     syncFacets();
@@ -253,12 +295,18 @@ export async function showGallery(
   $("more-cases").onclick = (event) => {
     const first = limit;
     limit += batch;
-    draw();
+    updateCards(field.value.trim());
+    saveQuery(field.value.trim());
     if (event.detail === 0)
       $("results").querySelectorAll<HTMLAnchorElement>("a")[first]?.focus();
   };
-  syncFacets();
-  draw();
+  $("fewer-cases").onclick = () => {
+    limit = batch;
+    updateCards(field.value.trim());
+    saveQuery(field.value.trim());
+    $("more-cases").focus();
+  };
+  await loadCollections();
   // The cards and the fragment target may arrive after native scroll restoration.
   const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
   const savedScroll = history.state?.catalogScrollY;

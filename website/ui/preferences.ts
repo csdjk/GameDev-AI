@@ -1,16 +1,9 @@
 import type { Language } from "../language";
 
-const storageKey = "gamedev-ui-motion";
+import { motionPreferenceKey as storageKey, readMotionPause } from "./motion-preference";
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-function readPreference() {
-  try {
-    return localStorage.getItem(storageKey) === "off";
-  } catch {
-    return false;
-  }
-}
-let paused = readPreference();
+let paused = readMotionPause(storageKey);
 
 export function uiMotionEnabled() {
   return !reducedMotion.matches && !paused;
@@ -97,7 +90,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 function reloadPreference() {
-  paused = readPreference();
+  paused = readMotionPause(storageKey);
   syncMotion();
 }
 reducedMotion.addEventListener("change", syncMotion);
@@ -108,3 +101,17 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted) reloadPreference();
 });
 syncMotion();
+
+// A document transition only explains a change of main section. Detail links,
+// browser history and off-screen navigation retain their native behavior.
+window.addEventListener("pageswap", (event: PageSwapEvent) => {
+  if (!event.viewTransition) return;
+  const destination = event.activation?.entry?.url;
+  const links = document.querySelector<HTMLElement>(".gd-links");
+  const item = destination && links && Array.from(links.querySelectorAll("a")).find(link => link.href === destination);
+  if (!uiMotionEnabled() || !item || item.hasAttribute("aria-current") ||
+      !links || links.getBoundingClientRect().bottom <= 0 ||
+      event.activation?.navigationType === "traverse") {
+    event.viewTransition.skipTransition();
+  }
+});
