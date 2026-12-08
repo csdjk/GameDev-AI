@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { pageStart, pageStartHead } from "./tools/page-start.js";
 import { communityCovers } from "./website/community/cover-plugin.mjs";
 import { galleryCuration, readCuration } from "./tools/gallery-curation.mjs";
 import { renderPromptTemplate } from "./website/catalog/effect-brief.ts";
@@ -122,19 +123,9 @@ function withMetadata(html, path, title, desc, image) {
     '<meta property="og:image" content="' + esc(site + image) + '">',
     '<meta name="twitter:card" content="summary_large_image">',
   ].join("\n");
-  return html
-    .replace(
-      /<!--meta:start-->[\s\S]*?<!--meta:end-->/,
-      "<!--meta:start-->" + meta + "<!--meta:end-->",
-    )
-    .replace(
-      /<div id="app">[\s\S]*?<\/div>/,
-      '<div id="app"><main><h1>' +
-        esc(title) +
-        "</h1><p>" +
-        esc(desc) +
-        "</p></main></div>",
-    );
+  const page = html.replace(/<!--meta:start-->[\s\S]*?<!--meta:end-->/,
+    () => "<!--meta:start-->" + meta + "<!--meta:end-->");
+  return pageStart(page, base, path, { title: esc(title), description: esc(desc) });
 }
 const mime = {
   jpg: "image/jpeg",
@@ -163,15 +154,23 @@ function shareCover(slugs) {
 }
 const catalog = {
   name: "effect-catalog",
-  transformIndexHtml(html, ctx) {
-    if (/\/ink-slash\/(?:index\.html)?$/.test(ctx.path)) {
-      return html
-        .replace("media/ink-slash.jpg", shareCover(["ink-slash"]))
-        .replace("media/ink-slash.mp4", "effect-covers/skills/ink-slash.mp4");
-    }
-    if (/\/(?:index\.html)?$/.test(ctx.path))
-      return html.replace("media/noise-dissolve.jpg", shareCover(["thin-film", ...entries().map(entry => entry.slug), "ink-slash"]));
-    return html;
+  transformIndexHtml: {
+    order: "pre",
+    handler(html, ctx) {
+      const requested = new URL(ctx.originalUrl || ctx.path, "http://local").pathname;
+      const path = requested.startsWith(base) ? requested.slice(base.length) : requested.slice(1);
+      if (/\/ink-slash\/(?:index\.html)?$/.test(ctx.path)) {
+        html = html.replace(/<header>[\s\S]*?<\/header>/, "<!--site-start--><!--site-start:end-->")
+          .replace("media/ink-slash.jpg", shareCover(["ink-slash"]))
+          .replace("media/ink-slash.mp4", "effect-covers/skills/ink-slash.mp4");
+      } else if (/\/(?:index\.html)?$/.test(ctx.path)) {
+        html = html.replace("media/noise-dissolve.jpg", shareCover(["thin-film", ...entries().map(entry => entry.slug), "ink-slash"]));
+      }
+      // The HTML entrypoints and generated routes must paint without waiting for modules.
+      html = html.replace("<head>", () => "<head>" + pageStartHead())
+        .replace("</head>", '<link rel="stylesheet" href="/ui/page-start.css"></head>');
+      return pageStart(html, base, path, { dev: Boolean(ctx.server) });
+    },
   },
   configureServer(server) {
     server.middlewares.use((req, res, next) => {

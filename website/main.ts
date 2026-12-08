@@ -45,7 +45,8 @@ function startInkPage() {
     manage.href = galleryManagerURL(language, "skills:ink-slash");
     document.documentElement.lang = zh ? "zh-CN" : "en";
     if (headerLanguage !== language) {
-      document.querySelector("header")!.outerHTML = siteHeader(
+      const header = document.querySelector("[data-site-start]") ?? document.querySelector("header")!;
+      header.outerHTML = siteHeader(
         "effects",
         language,
         "lang",

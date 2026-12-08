@@ -1,0 +1,21 @@
+/* Render shared navigation before route modules or WebGL are ready. */
+@import "./glass.css";
+
+html:root { background: #000; }
+.gd-start-status, .gd-no-script {
+  box-sizing: border-box;
+  width: min(var(--gd-width), 100%);
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 48px) var(--gd-gutter);
+  color: var(--gd-muted);
+  font: 400 .9rem/1.5 var(--gd-font);
+}
+.gd-start-status[hidden], [data-site-start] [hidden] { display: none !important; }
+.gd-start-status a, .gd-no-script a { color: var(--gd-text); text-underline-offset: .2em; }
+.gd-no-script h1 { color: var(--gd-text); font-size: clamp(1.6rem, 3vw, 2.5rem); }
+.gd-start-motion { visibility: hidden; }
+.gd-start-motion i { width: 18px; }
+[data-site-start] ~ main, #site-header:has(> [data-site-start]) ~ main { display: none; }
+/* Fast navigations should never flash a loading label. Errors are visible immediately. */
+.gd-start-status:not([data-failed]) { animation: gd-show-status 0s .35s both; }
+@keyframes gd-show-status { from { opacity: 0; } to { opacity: 1; } }
