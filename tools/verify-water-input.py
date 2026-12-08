@@ -84,6 +84,43 @@ async def verify_taps(page, site, name, source, key, surface):
     print(name, "mouse, touch and new positions OK", flush=True)
 
 
+async def verify_pool_water_settles(page, site):
+    key = SURFACES["Unity water contacts"][1]
+    manifest = "**/" + key + ".json*"
+
+    async def omit_static_quad(route):
+        response = await route.fetch()
+        scene = await response.json()
+        quad = next(node for node in scene["nodes"] if node["name"] == "Quad")
+        quad["active"] = False
+        await route.fulfill(response=response, json=scene)
+
+    async def sample_wave(click):
+        stage = await capture["open_preview"](page, site, "unity", key)
+        await page.locator(stage + " canvas").first.scroll_into_view_if_needed()
+        initial = await read(page, stage)
+        if click:
+            await tap(page, stage, .41, .55)
+        await page.evaluate("() => { for (let i = 0; i < 6; i++) galleryStep(.08) }")
+        expanded = await read(page, stage)
+        await page.evaluate("() => { for (let i = 0; i < 24; i++) galleryStep(.08) }")
+        return initial, expanded, await read(page, stage)
+
+    # With the stationary normal-map quad removed from the manifest, idle water
+    # should match the actual gallery, including its moving background normals.
+    await page.route(manifest, omit_static_quad)
+    try:
+        idle = await sample_wave(click=False)
+    finally:
+        await page.unroute(manifest, omit_static_quad)
+    touched = await sample_wave(click=True)
+    changed = [difference(a, b).histogram()[255] for a, b in zip(idle, touched)]
+    assert changed[0] == 0, ("stationary ripple visible before input", changed[0])
+    assert changed[1] >= 100, ("tap did not produce an expanding wave", changed[1])
+    assert changed[2] == 0, ("a ripple remained after settling", changed[2])
+    print("Pool is clear at rest, ripples after input, and settles completely", flush=True)
+
+
 async def verify_late_motion(page, site, name, key):
     # The original wave has already left the viewport at this simulation time.
     stage = await open_at(page, site, "unity", key, 16)
@@ -107,6 +144,7 @@ async def main(site):
         page.on("pageerror", lambda error: errors.append(str(error)))
         for name, (source, key) in SURFACES.items():
             await verify_taps(page, site, name, source, key, surface=True)
+        await verify_pool_water_settles(page, site)
         for name, key in SCREEN_WAVES.items():
             await verify_taps(page, site, name, "unity", key, surface=False)
             await verify_late_motion(page, site, name, key)

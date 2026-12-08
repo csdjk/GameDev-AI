@@ -23,11 +23,30 @@ function standaloneRing(ctx: UnityBehaviorContext, surface: T.Mesh, material: T.
   const start = original.indexOf("void main()");
   const uvName = surface.name === "WaterRing" ? "vs_TEXCOORD0" : "vs_TEXCOORD1";
   const coordinates = new RegExp("\\b" + uvName + "\\b(?!\\.)", "g");
+  const normalOnly = surface.name === "WaterRing";
   const body = original.slice(start)
-    // Unity subtracts 0.5 from all four UV components before taking a length.
-    // The standalone sample has only XY, so provide neutral ZW at the center.
+    // The emitted particle supplies only XY here; keep the other two radius
+    // coordinates neutral where the original shader takes a four-vector length.
     .replace(coordinates, "vec4(" + uvName + ".xy - contactCenter + .5, .5, .5)")
-    .replace(/\b_RingRange\b/g, "(_RingRange * contactPhase)");
+    .replace(/\b_RingRange\b/g, "crestRadius")
+    .replace(/\b_RingSmoothness\b/g, "softness")
+    .replace(/void main\(\)\s*\{/, `void main() {
+      float radius = length(${uvName}.xy - contactCenter);
+      float softness = max(fwidth(radius), _RingSmoothness * (1. + contactPhase * .6)) + .001;
+      float spacing = (_RingWidth + 2. * softness + .022) * (1. + .2 * contactPhase);
+      float outer = _RingRange * contactPhase;
+      float midpoint = outer + .5 * (softness${normalOnly ? "" : " + _RingWidth"});
+      // Evaluate only the nearest crest. Spacing exceeds the native band's support,
+      // so the transition between crests occurs where both have zero coverage.
+      float trail = clamp(floor((midpoint - radius) / spacing + .5), 0., 2.);
+      float crestRadius = outer - trail * spacing;
+      float energy = exp(-.72 * trail) * smoothstep(-.012, .016, crestRadius)
+        * smoothstep(0., .06, contactPhase) * (1. - smoothstep(.16, .99, contactPhase));
+    `)
+    .replace(/return;\s*}\s*$/, `
+      ${normalOnly ? "SV_Target0 *= energy;" : "SV_Target0.a *= energy;"}
+      return;
+    }`);
   material.fragmentShader = original.slice(0, start)
     + "uniform vec2 contactCenter;\nuniform float contactPhase;\n" + body;
   material.needsUpdate = true;
@@ -38,15 +57,15 @@ function standaloneRing(ctx: UnityBehaviorContext, surface: T.Mesh, material: T.
     const uv = ray.intersectObject(surface, false)[0]?.uv;
     if (!uv) return;
     center.value.copy(uv);
-    lastHit = time;
-    phase.value = .055;
+    phase.value = .035;
+    lastHit = time - phase.value * 2.2;
   });
   return {
     implemented: ["Water ring emitter"],
     interactionHint: { zh: "点按表面，从此处重新扩散波环", en: "Tap the surface to restart the ring here" },
     update(t) {
       time = t;
-      phase.value = .055 + .94 * (((t - lastHit) % 2.2) / 2.2);
+      phase.value = T.MathUtils.euclideanModulo(t - lastHit, 2.2) / 2.2;
     },
     dispose() {
       release();
@@ -89,18 +108,23 @@ ${waterContactField}
 vec3 contact;
 vec4 sampleContactNormal(sampler2D normalMap, vec2 uv) {
   vec4 base = texture(normalMap, uv);
-  if (dot(contact.xy, contact.xy) < 1.e-8) return base;
-  vec2 xy = vec2(base.r * base.a, base.g);
-  return vec4(clamp(xy + .48 * contact.xy, .005, .995), base.b, 1.);
+  if (dot(contact.xy, contact.xy) < 1.e-10) return base;
+  // Tilt the existing tangent-space normal so the pool tiles refract through the wave.
+  vec2 xy = vec2(base.r * base.a, base.g) * 2. - 1.;
+  float z = sqrt(max(.0001, 1. - dot(xy, xy)));
+  vec3 normal = normalize(vec3(xy + .34 * contact.xy * z, z));
+  return vec4(normal.xy * .5 + .5, base.b, 1.);
 }
-void main() { contact = contactField(contactUV, contactTime) * ${material.uniforms._RingPower ? "clamp(_RingPower, 0., 2.)" : "1."};`)
-    .replace(/return;\s*}\s*$/, `
-  SV_Target0.rgb = SV_Target0.rgb * (1. + .18 * contact.z)
-    + vec3(.08, .13, .14) * max(0., contact.z);
-  return;
-}`);
+void main() { contact = contactField(contactUV, contactTime) * ${material.uniforms._RingPower ? "clamp(_RingPower, 0., 2.)" : "1."};`);
   material.userData.waterContacts = true;
   material.needsUpdate = true;
+
+  // The first pool includes a stationary test quad in the ripple camera's layer.
+  // Keep the animated emitter in that camera, but remove the permanent stamp in the gallery.
+  const ringQuad = ctx.galleryPreview && ctx.manifest?.name === "Water_InteractionParticle"
+    ? meshFor(ctx, "Quad") : undefined;
+  const ringWasVisible = ringQuad?.visible ?? false;
+  if (ringQuad) ringQuad.visible = false;
 
   const props = new Map<T.Object3D, { rest: number; radius: number; hit: number }>();
   const targets: T.Mesh[] = [];
@@ -148,6 +172,7 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
     },
     dispose() {
       release();
+      if (ringQuad) ringQuad.visible = ringWasVisible;
       for (const [object, prop] of props) object.position.y = prop.rest;
       material.vertexShader = originalVertex;
       material.fragmentShader = originalFragment;
