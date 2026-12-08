@@ -1,3 +1,8 @@
+import { localLanguage, type Language } from "../language";
+import { mountParameterGroups } from "../ui/parameter-groups";
+import { bindNumberEntry } from "../ui/number-entry";
+import { bindHexEntry } from "../ui/hex-entry";
+
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string) {
   const node = document.createElement(tag);
   node.className = className;
@@ -46,10 +51,33 @@ export function mountInkWorkbench() {
   byId("fields").before(paramsHeading);
   const sceneSettings = element("div", "ink-scene-settings");
   sceneSettings.id = "scene-settings";
-  settings.prepend(sceneSettings);
+  const scopeHost = element("div", "ink-parameter-groups");
+  const effectScope = element("div", "ink-effect-scope");
+  effectScope.id = "ink-effect-parameters";
+  const sceneScope = element("div", "ink-preview-scope");
+  sceneScope.id = "ink-preview-parameters";
+  effectScope.append(...Array.from(settings.childNodes));
+  const advanced = effectScope.querySelector<HTMLElement>("#advanced");
+  if (advanced) {
+    const fold = advanced.closest("details");
+    sceneScope.append(advanced);
+    fold?.remove();
+  }
+  sceneScope.append(sceneSettings);
+  settings.append(scopeHost, effectScope, sceneScope);
+  let scopeLanguage = localLanguage();
+  let groups = mountParameterGroups(scopeHost, effectScope, sceneScope, scopeLanguage);
+  function updateGroups(lang: Language) {
+    const previous = groups.active;
+    if (lang !== scopeLanguage) {
+      scopeLanguage = lang;
+      groups = mountParameterGroups(scopeHost, effectScope, sceneScope, lang);
+    }
+    groups.update(true, Boolean(advanced?.childElementCount || sceneSettings.childElementCount), previous);
+  }
   settings.id = "ink-material-controls";
   resources.id = "ink-guide";
-  tune.dataset.t = "Parameters|效果参数";
+  tune.dataset.t = "Parameters|参数";
   tune.classList.add("ink-tab");
   guide.id = "ink-guide-tab";
   guide.type = "button";
@@ -111,31 +139,41 @@ export function mountInkWorkbench() {
 
   function ready() {
     bindTabs();
-    const outputs = new Map<HTMLInputElement, HTMLOutputElement>();
-    for (const input of settings.querySelectorAll<HTMLInputElement>("#fields input")) {
-      const row = input.closest("label")!;
-      if (row.querySelector("output")) continue;
-      const output = document.createElement("output");
-      output.htmlFor.add(input.id);
-      // The adjacent value is visual feedback; native range/color controls already expose it.
-      output.setAttribute("aria-hidden", "true");
-      row.append(output);
-      outputs.set(input, output);
+    const syncValues: (() => void)[] = [];
+    for (const input of settings.querySelectorAll<HTMLInputElement>("#fields input[id], #advanced input[id]")) {
+      const label = input.closest("label")!;
+      const row = element("div", "ink-parameter");
+      const caption = element("div", "parameter-caption");
+      label.replaceWith(row);
+      label.htmlFor = input.id;
+      label.id = "ink-label-" + input.id;
+      const output = label.querySelector("output");
+      if (output) output.hidden = true;
+      const editor = document.createElement("input");
+      editor.setAttribute("aria-labelledby", label.id);
+      if (input.type === "color") editor.className = "ink-hex";
+      function apply(value: number | string) {
+        input.value = String(value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      caption.append(label);
+      row.append(caption);
+      if (input.type === "color") caption.append(input);
+      else row.append(input);
+      caption.append(editor);
+      const refresh = input.type === "color" ? bindHexEntry(editor, () => input.value, apply)
+        : bindNumberEntry(editor, { min: Number(input.min), max: Number(input.max), step: Number(input.step) },
+            () => input.valueAsNumber, apply, true);
+      input.addEventListener("input", refresh);
+      syncValues.push(refresh);
     }
-    const syncValues = () => {
-      for (const [field, output] of outputs) if (output.value !== field.value) output.value = field.value;
-    };
-    settings.addEventListener("input", event => {
-      if (!(event.target instanceof HTMLInputElement)) return;
-      const output = outputs.get(event.target);
-      if (output) output.value = event.target.value;
-    });
-    byId("presets").addEventListener("click", syncValues);
-    syncValues();
+    byId("presets").addEventListener("click", () => syncValues.forEach(refresh => refresh()));
+    updateGroups(scopeLanguage);
   }
   function unavailable() {
     tune.disabled = true;
     select(guide);
   }
-  return { ready, unavailable };
+  return { ready, unavailable, updateGroups };
 }

@@ -1,6 +1,8 @@
+import { scalarControl } from "./scalar-control";
 import type { Edit } from "./viewer";
+import { colorControl, colorControls } from "./color-control";
 import { localLanguage } from "../language";
-import { channelLabel, parameterLabel, parameterValue } from "./inspector-labels";
+import { channelLabel, parameterLabel } from "./inspector-labels";
 
 const lang = localLanguage();
 const glyphs = {
@@ -102,43 +104,7 @@ export function bindTabs() {
   });
 }
 function control(field: Edit, labelText: string, spokenLabel: string, update: (field: Edit) => void, refresh: Map<Edit, () => void>) {
-  const label = document.createElement("label");
-  label.className = "parameter";
-  const caption = document.createElement("span");
-  caption.className = "parameter-caption";
-  const name = document.createElement("span"),
-    value = document.createElement("span");
-  name.textContent = labelText;
-  value.className = "parameter-value";
-  caption.append(name, value);
-  const input = document.createElement("input");
-  input.type = "range";
-  input.min = String(field.min);
-  input.max = String(field.max);
-  input.step = String(field.step);
-  input.value = String(field.value);
-  const key = field.label.split(" · ")[0];
-  input.dataset.parameter = key;
-  input.setAttribute("aria-label", spokenLabel);
-  label.title = field.label;
-  const render = () => {
-    input.value = String(field.value);
-    value.textContent = parameterValue(key, field.value, lang);
-    input.setAttribute("aria-valuetext", value.textContent);
-    input.style.setProperty(
-      "--fill",
-      ((field.value - field.min) / (field.max - field.min)) * 100 + "%",
-    );
-  };
-  refresh.set(field, render);
-  render();
-  input.oninput = () => {
-    field.set(input.valueAsNumber);
-    render();
-    update(field);
-  };
-  label.append(caption, input);
-  return label;
+  return scalarControl(field, labelText, spokenLabel, update, refresh, lang);
 }
 export function renderFields(
   host: HTMLElement,
@@ -148,10 +114,17 @@ export function renderFields(
   const refresh = new Map<Edit, () => void>();
   host.replaceChildren();
   const groups = new Map<string, HTMLFieldSetElement>();
+  const colors = colorControls(fields);
   for (const field of fields) {
     const channel = field.label.match(/^(.+)\.([rgba]|[xyzw])$/);
     if (channel) {
       const [, key, component] = channel;
+      const color = colors.get(key);
+      if (color?.has(component)) {
+        if (component === "r")
+          host.append(colorControl(key, parameterLabel(key, field.hint, lang), color, lang, update, refresh));
+        continue;
+      }
       let group = groups.get(key);
       if (!group) {
         group = document.createElement("fieldset");

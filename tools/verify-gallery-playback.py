@@ -74,6 +74,17 @@ def verify(page, site, route, stage, field_selector, prompt_selector):
     assert difference(held, snapshot(canvas)) < 0.25, route + " manual hold"
     pause.click()
     assert_motion(canvas, held, route + " resume")
+    if stage == "#preview-stage":
+        page.locator("#tab-parameters").click()
+        number = page.locator("#control-threshold-value")
+        number.focus()
+        focused_value = number.input_value()
+        page.wait_for_function("v => document.querySelector('#control-threshold').value !== v", arg=focused_value)
+        assert number.input_value() == focused_value, "Autoplay replaced the focused numeric draft"
+        number.press_sequentially("0.57", delay=25)
+        number.press("Enter")
+        expect(field).to_have_value("0.57")
+        expect(pause).to_have_attribute("aria-pressed", "true")
     print(route + " autoplay, pause, input, prompt, hold, resume: OK", flush=True)
 
 

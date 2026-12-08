@@ -5,6 +5,9 @@ import type { UnityMaterial, UnitySceneManifest } from "../unity-assets/types";
 export interface Edit {
   label: string;
   hint?: string;
+  linearColor?: boolean;
+  hidden?: boolean;
+  integer?: boolean;
   value: number;
   min: number;
   max: number;
@@ -102,6 +105,11 @@ function editFields(
         return {
           label: p.key + "." + component,
           hint: p.label,
+          linearColor: isColor && value?.isColor === true,
+          // This opaque water pass mixes both tints as RGB and always writes alpha 1.
+          hidden: component === "a" && program.id === "0ecf53bc3ace8d843a1be8af31c67dc4"
+            && (p.key === "_ShallowColor" || p.key === "_DeepColor"),
+          integer: false,
           min,
           max,
           step: (max - min) / 200,
@@ -141,6 +149,7 @@ function editFields(
         label: p.key + (p.label && p.label !== p.key ? " · " + p.label : ""),
         min,
         max,
+        integer: p.type === "Int",
         step: p.type === "Int" ? 1 : (max - min) / 200,
         value,
         read: () => uniform.value,

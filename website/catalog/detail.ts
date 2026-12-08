@@ -23,6 +23,9 @@ import type { UrpEntry } from "../urp/catalog";
 import { galleryReturnURL } from "./study-route";
 import { mountStudioPanel, studioPromptSuffix } from "./studio-panel";
 import type { StudioPostEffect } from "./studio-post";
+import { mountParameterGroups } from "../ui/parameter-groups";
+import { bindNumberEntry } from "../ui/number-entry";
+import { bindHexEntry } from "../ui/hex-entry";
 type Context = {
   THREE: typeof Three;
   scene: Three.Scene;
@@ -65,12 +68,12 @@ function controlMarkup(c: Control, values: Values) {
     value = esc(values[c.key]),
     id = esc(pid(c.key));
   if (c.type === "range")
-    return `<div class="control-row"><div class="control-label"><label for="${id}" title="${key}">${label}</label><output for="${id}" id="${id}-value">${value}</output></div><input data-key="${key}" id="${id}" type="range" min="${c.min ?? 0}" max="${c.max ?? 1}" step="${c.step ?? 0.01}" value="${value}"></div>`;
+    return `<div class="control-row"><div class="control-label"><label for="${id}" title="${key}">${label}</label><input class="number-entry" type="number" id="${id}-value" aria-label="${label} ${t("value", "数值")}"></div><input data-key="${key}" id="${id}" type="range" min="${c.min ?? 0}" max="${c.max ?? 1}" step="${c.step ?? 0.01}" value="${value}"></div>`;
   if (c.type === "select")
     return `<div class="control-row"><label for="${id}" title="${key}">${label}</label><select data-key="${key}" id="${id}">${(c.options || []).map((o) => `<option title="${esc(o.value)}" value="${esc(o.value)}" ${String(o.value) === String(values[c.key]) ? "selected" : ""}>${esc(o.label[lang])}</option>`).join("")}</select></div>`;
   if (c.type === "toggle")
     return `<div class="control-row compact"><label for="${id}" title="${key}">${label}</label><input id="${id}" type="checkbox" class="switch" data-key="${key}" ${values[c.key] ? "checked" : ""}></div>`;
-  return `<div class="control-row compact"><label for="${id}" title="${key}">${label}</label><input id="${id}" data-key="${key}" type="color" value="${value}"></div>`;
+  return `<div class="control-row compact"><label for="${id}" title="${key}">${label}</label><span class="catalog-color-entry"><input id="${id}" data-key="${key}" type="color" value="${value}"><input type="text" class="catalog-hex" id="${id}-value" aria-label="${label} HEX" autocomplete="off" spellcheck="false" maxlength="7"></span></div>`;
 }
 export async function renderDetail(
   entry: Entry,
@@ -95,6 +98,13 @@ export async function renderDetail(
       term.examples?.includes(urp ? "urp:" + urp.id : "skills:" + entry.slug),
   );
   const preview = urp ? base + "effect-covers/urp/" + urp.id + ".webp" : imageURL(entry.slug);
+  // These lesson controls change what the viewer demonstrates or how it is framed.
+  const previewKeys = ({
+    "coyote-time": ["delayMs"], "flow-map": ["view"], "matcap-lookdev": ["showMap"],
+    "mesh-painter": ["turn"], "noise-dissolve": ["view"],
+  } as Record<string, string[]>)[entry.slug] ?? [];
+  const effectControls = entry.controls.filter(c => !previewKeys.includes(c.key));
+  const previewControls = entry.controls.filter(c => previewKeys.includes(c.key));
   const ownKey = "skills:" + entry.slug;
   const representative = !urp && visibleKey(ownKey);
   const isExercise = representative && representative !== ownKey;
@@ -116,10 +126,12 @@ export async function renderDetail(
         <button type="button" id="tab-parameters" role="tab" aria-selected="true" aria-controls="panel-parameters" tabindex="0">${t("Parameters", "参数")}</button>
         <button type="button" id="tab-resources" role="tab" aria-selected="false" aria-controls="panel-resources" tabindex="-1">${t("Prompt & files", "提示词与文件")}</button></div>
       <section class="inspector-pane" id="panel-parameters" role="tabpanel" aria-labelledby="tab-parameters">
-        <div id="scene-settings"></div>
-        <div id="controls">${entry.controls.map((c) => controlMarkup(c, values)).join("")}</div>
-        ${entry.slug === "noise-dissolve" ? `<p id="view-hint" class="prompt-note" hidden>${t("Switch to Material to adjust the dissolve and its edge.", "切回「材质」即可调整溶解进度和边带。")}</p>` : ""}
-        <div id="metrics" class="metrics" aria-live="off" hidden></div></section>
+        <div id="parameter-categories"></div>
+        <div id="effect-parameters"><div id="controls" class="entry-controls">${effectControls.map((c) => controlMarkup(c, values)).join("")}</div>
+          ${entry.slug === "noise-dissolve" ? `<p id="view-hint" class="prompt-note" hidden>${t("Choose Material in Preview scene to adjust the dissolve and its edge.", "在「预览场景」中将视图切回「材质」，即可调整溶解进度和边带。")}</p>` : ""}
+          <div id="metrics" class="metrics" aria-live="off" hidden></div></div>
+        <div id="scene-parameters"><div id="preview-controls" class="entry-controls">${previewControls.map((c) => controlMarkup(c, values)).join("")}</div><div id="scene-settings"></div></div>
+      </section>
       <section class="inspector-pane" id="panel-resources" role="tabpanel" aria-labelledby="tab-resources" hidden>
         <p class="prompt-note">${t("The prompt includes your current preview settings.", "提示词会包含当前预览参数。")}</p>
         <details id="prompt-details"><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details>
@@ -136,6 +148,27 @@ export async function renderDetail(
     ${!urp && entry.sourcePaths?.length ? `<details class="sources"><summary>${t("Unity reference files", "Unity 原工程参考")}</summary><ul>${entry.sourcePaths.map((path) => `<li><a href="${sourceRepo}${path.split("/").map(encodeURIComponent).join("/")}">${esc(path)} ↗</a></li>`).join("")}</ul></details>` : ""}`);
   const $ = <E extends HTMLElement = HTMLElement>(selector: string) =>
     document.querySelector<E>(selector)!;
+  const groups = mountParameterGroups($("#parameter-categories"), $("#effect-parameters"), $("#scene-parameters"), lang);
+  const refreshGroups = () => groups.update(effectControls.length > 0, previewControls.length > 0 || Boolean($("#scene-settings").childElementCount));
+  refreshGroups();
+  const refreshFields = new Map<string, () => void>();
+  for (const c of entry.controls) {
+    if (c.type !== "range" && c.type !== "color") continue;
+    const input = $<HTMLInputElement>("#" + pid(c.key));
+    const editor = $<HTMLInputElement>("#" + pid(c.key) + "-value");
+    function apply(value: number | string) {
+      if (input.disabled) return;
+      input.value = String(value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    const refresh = c.type === "color"
+      ? bindHexEntry(editor, () => input.value, apply)
+      : bindNumberEntry(editor, { min: c.min ?? 0, max: c.max ?? 1, step: c.step ?? .01 },
+          () => Number(values[c.key]), apply, true);
+    refreshFields.set(c.key, refresh);
+    refresh();
+  }
   const compactInspector = window.matchMedia("(max-width: 780px)");
   const actions = $(".inspector-foot");
   function positionActions() {
@@ -266,8 +299,10 @@ export async function renderDetail(
   function updateViewControls() {
     if (!dissolve) return;
     const locked = values.view !== "material";
-    for (const key of ["threshold", "edge", "edgeColor"])
+    for (const key of ["threshold", "edge", "edgeColor"]) {
       $<HTMLInputElement>("#" + pid(key)).disabled = locked;
+      $<HTMLInputElement>("#" + pid(key) + "-value").disabled = locked;
+    }
     $("#view-hint").hidden = !locked;
   }
   function updatePause() {
@@ -325,15 +360,16 @@ export async function renderDetail(
       const input = document.getElementById(pid(c.key)) as HTMLInputElement;
       if (c.type === "toggle") input.checked = Boolean(values[c.key]);
       else input.value = String(values[c.key]);
-      const out = document.getElementById(pid(c.key) + "-value");
-      if (out) out.textContent = String(values[c.key]);
+      refreshFields.get(c.key)?.();
     }
     instance?.set({ ...values });
     updateViewControls();
     updatePrompt();
   }
-  $("#controls").addEventListener("change", () => sync());
-  $("#controls").addEventListener("input", (event) => {
+  $("#panel-parameters").addEventListener("change", event => {
+    if ((event.target as HTMLElement).dataset.key) sync();
+  });
+  $("#panel-parameters").addEventListener("input", (event) => {
     const input = event.target as HTMLInputElement,
       key = input.dataset.key;
     if (!key) return;
@@ -344,8 +380,7 @@ export async function renderDetail(
         : input.type === "range"
           ? Number(input.value)
           : input.value;
-    const out = document.getElementById(pid(key) + "-value");
-    if (out) out.textContent = String(values[key]);
+    refreshFields.get(key)?.();
     if (dissolve && key === "view") {
       updateViewControls();
       if (values.view === "material" && !paused) resumeSweep();
@@ -494,7 +529,8 @@ export async function renderDetail(
     camera = createStudioCamera();
     const cam = camera;
     const studio = createStudio(renderer, scene, cam, entry.slug);
-    mountStudioPanel($("#scene-settings"), canvas);
+    mountStudioPanel($("#scene-settings"), canvas, { embedded: true });
+    refreshGroups();
     updatePrompt();
     dispose = () => {
       studio.dispose();
@@ -693,7 +729,7 @@ export async function renderDetail(
           values.threshold = threshold;
           instance!.set({ ...values });
           $<HTMLInputElement>("#control-threshold").value = String(threshold);
-          $("#control-threshold-value").textContent = String(threshold);
+          refreshFields.get("threshold")?.();
           updatePrompt();
         }
       }

@@ -1,0 +1,63 @@
+.parameter-scopes {
+  margin: 0 0 .85rem;
+}
+.parameter-scopes[hidden], .parameter-scopes [hidden] { display: none !important; }
+.parameter-scope-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 1rem;
+  border-bottom: 1px solid var(--gd-border);
+}
+.parameter-scopes .parameter-scope-tabs button {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 38px;
+  margin: 0;
+  padding: 5px 2px 8px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--gd-muted, #b3b3b5);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 560;
+  cursor: pointer;
+}
+.parameter-scopes .parameter-scope-tabs button[aria-selected="true"] {
+  color: var(--gd-text, #f3f3f4);
+}
+.parameter-scope-tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  height: 2px;
+  border-radius: 2px;
+  inset-inline: 2px;
+  bottom: -1px;
+  background: currentColor;
+}
+.parameter-scopes .parameter-scope-tabs button:focus-visible {
+  outline: 2px solid var(--gd-focus, #e0e0e0);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+.parameter-scopes .parameter-scope-title {
+  margin: 0;
+  font-size: .84rem;
+  font-weight: 600;
+}
+.inspector-body .parameter-scopes {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--gd-surface);
+}
+@media (pointer: coarse) {
+  .parameter-scopes .parameter-scope-tabs button { min-height: 44px; }
+}
+@media (hover: hover) {
+  .parameter-scopes .parameter-scope-tabs button:hover {
+    background: transparent;
+    color: var(--gd-text, #f3f3f4);
+  }
+}

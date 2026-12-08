@@ -68,7 +68,10 @@ async def verify_control(page, stage, key, low, high):
 
 
 async def toggle_comparison(page):
+    entering = await page.locator("#compare").get_attribute("aria-pressed") != "true"
     await page.locator("#compare").evaluate("button => button.click()")
+    if entering:
+        await page.locator("#match-frame").evaluate("button => button.click()")
     await page.wait_for_function("""() => {
         galleryStep(0);
         return document.querySelector('#stage[data-ready="true"] canvas');
@@ -77,15 +80,15 @@ async def toggle_comparison(page):
 
 async def verify_unity_modes(page, site):
     stage = await open_fixed_scene(page, site, "unity", BOX_MASK)
-    material = page.locator('#properties input[data-parameter="_Diffuse.r"]')
-    await edit(material, 0.67)
+    material = page.locator('#properties input[type="color"][data-parameter="_Diffuse"]')
+    await edit(material, "#aa7361")
     baseline = await frame(page, stage)
     exposure = page.locator("#studio-exposure")
     await edit(exposure, 1.5)
     if visibly_changed(baseline, await frame(page, stage)) <= 10:
         raise AssertionError("BoxMask exposure had no visible effect before reset")
     await page.locator(".studio-reset").evaluate("button => button.click()")
-    if await material.input_value() != "0.67" or "studio.exposure" in parse_qs(urlsplit(page.url).query):
+    if await material.input_value() != "#aa7361" or "studio.exposure" in parse_qs(urlsplit(page.url).query):
         raise AssertionError("Scene reset did not preserve the material and clear the exposure override")
     require_same(baseline, await frame(page, stage), "scene reset")
     print("Reset preserves material and restores studio frame", flush=True)

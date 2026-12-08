@@ -56,6 +56,7 @@ function startInkPage() {
     const back = el("ink-back") as HTMLAnchorElement;
     back.href = import.meta.env.BASE_URL + "?lang=" + language + "#catalog";
     bindBrowseBack(back, import.meta.env.BASE_URL, language);
+    layout.updateGroups(language);
     resources.refresh();
   }
 
@@ -63,7 +64,7 @@ function startInkPage() {
   import("./demo")
     .then(async (module) => {
       await module.start();
-      mountStudioPanel(el("scene-settings"), document.querySelector("#stage canvas"));
+      mountStudioPanel(el("scene-settings"), document.querySelector("#stage canvas"), { embedded: true });
       translate();
       resources.ready();
       layout.ready();

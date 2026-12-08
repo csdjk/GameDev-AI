@@ -19,7 +19,7 @@ export function bindInkResources() {
   const shareButton = document.querySelector<HTMLButtonElement>("#ink-share")!;
   const requested = new URLSearchParams(location.search);
   const input = (key: string) => document.getElementById(key) as HTMLInputElement | null;
-  const controls = () => Array.from(document.querySelectorAll<HTMLInputElement>("#fields input, #advanced input"));
+  const controls = () => Array.from(document.querySelectorAll<HTMLInputElement>("#fields input[id], #advanced input[id]"));
   const presetId = requested.get("preset") || "";
   const fallbackPreset = presetId.replace(/Preset$/, "");
   const fallback = { ...(Object.hasOwn(presets, fallbackPreset) ? presets[fallbackPreset as keyof typeof presets] : presets.ink) };

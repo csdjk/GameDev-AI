@@ -5,6 +5,7 @@ import { galleryReturnURL } from "../catalog/study-route";
 import { studyName, studyEnglishName } from "../catalog/study-names";
 import { bindBrowseBack } from "../catalog/navigation";
 import { siteHeader, galleryManagerURL } from "../ui/navigation";
+import { mountParameterGroups } from "../ui/parameter-groups";
 import "./style.css";
 import {
   activateTab,
@@ -64,6 +65,10 @@ for (const [id, value] of Object.entries(labels)) el(id).textContent = value;
 addIcons();
 bindTabs();
 buttonLabel("reset", labels.reset, "reset");
+const parameterGroups = mountParameterGroups(
+  el("parameter-categories"), el("effect-parameters"), el("preview-scene-parameters"), lang,
+);
+let parameterCase: string | undefined;
 const narrowWorkspace = matchMedia("(max-width: 840px)");
 function arrangeInspector() {
   const body = document.querySelector<HTMLElement>(".inspector-body")!;
@@ -340,6 +345,10 @@ function syncCompare() {
   el("compare").setAttribute("aria-pressed", String(compare));
 }
 async function detail(item: Item, seq: number) {
+  const preferredScope = parameterCase === item.id ? parameterGroups.active : "effect";
+  const refocusContext = el("context-picker").contains(document.activeElement);
+  parameterCase = item.id;
+  parameterGroups.update(false, false);
   let study: Study | undefined;
   if (item.kind === "scene") study = item;
   else {
@@ -377,6 +386,8 @@ async function detail(item: Item, seq: number) {
   el("diagnostics").hidden = true;
   el("issues").replaceChildren();
   el("scene-settings").replaceChildren();
+  el("render-settings").replaceChildren();
+  el("scene-properties").replaceChildren();
   el("properties").replaceChildren();
   el("relations").replaceChildren();
   const poster = new Image();
@@ -508,7 +519,7 @@ async function detail(item: Item, seq: number) {
       return;
     }
     view = opened;
-    mountStudioPanel(el("scene-settings"), mount.querySelector("canvas"));
+    mountStudioPanel(el("scene-settings"), mount.querySelector("canvas"), { embedded: true });
     opened.onOrbitPause(() => showPaused(true));
     el("stage").dataset.ready = "true";
     el("stage").dataset.notes = JSON.stringify(view.notes);
@@ -571,7 +582,7 @@ async function detail(item: Item, seq: number) {
     for (const key of ["reset", "pause"])
       el<HTMLButtonElement>(key).disabled = false;
     if (opened.outputs?.length && opened.setOutput) {
-      const wrap = el("properties"),
+      const wrap = el("render-settings"),
         label = document.createElement("label"),
         picker = document.createElement("select");
       label.textContent = t("Render output ", "渲染输出 ");
@@ -589,12 +600,21 @@ async function detail(item: Item, seq: number) {
       label.append(picker);
       wrap.append(label);
     }
-    const fields = [...view.parameters].filter(([, values]) => values.length);
-    if (fields.length) {
-      const wrap = el("properties"),
+    // In an authored scene used to preview a shader, controls for the other
+    // materials belong to that context. Match exported IDs, not material captions.
+    const sceneMaterials = new Set(opened.manifest?.materials
+      .filter(material => item.kind === "shader" && material.shaderGuid !== item.id)
+      .map(material => material.name + " · " + material.id.slice(0, 6)));
+    const allFields = [...opened.parameters].filter(([, values]) => values.length);
+    const refreshFields: Array<(field: Edit) => void> = [];
+    for (const sceneGroup of [false, true]) {
+      const fields = allFields.filter(([name]) => sceneMaterials.has(name) === sceneGroup);
+      if (!fields.length) continue;
+      const wrap = el(sceneGroup ? "scene-properties" : "properties"),
         picker = document.createElement("select"),
         controls = document.createElement("div");
-      picker.ariaLabel = t("Material", "材质");
+      const caption = sceneGroup ? t("Scene material", "场景材质") : t("Material", "材质");
+      picker.ariaLabel = caption;
       controls.className = "controls";
       const names = fields.map(([name]) => materialName(name, lang));
       const occurrences = new Map<string, number>();
@@ -607,8 +627,8 @@ async function detail(item: Item, seq: number) {
         picker.add(choice);
       });
       const materialLabel = document.createElement("label");
-      materialLabel.textContent = t("Material", "材质");
-      picker.id = "material-select";
+      materialLabel.textContent = caption;
+      picker.id = sceneGroup ? "scene-material-select" : "material-select";
       materialLabel.htmlFor = picker.id;
       let refreshField: (field: Edit) => void;
       const draw = () => {
@@ -618,25 +638,33 @@ async function detail(item: Item, seq: number) {
           if (!el("pane-prompt").hidden) currentPrompt?.();
         });
       };
-      opened.onParameterChange((field) => {
-        refreshField?.(field);
-        if (el("tab-prompt").getAttribute("aria-selected") === "true")
-          currentPrompt?.();
-      });
+      refreshFields.push(field => refreshField(field));
       picker.onchange = draw;
       if (fields.length > 1) wrap.append(materialLabel, picker);
+      else if (sceneGroup) {
+        const title = document.createElement("h3");
+        title.textContent = t("Scene material · ", "场景材质 · ") + names[0];
+        wrap.append(title);
+      }
       wrap.append(controls);
       draw();
     }
-    el("parameter-message").textContent = el("properties").childElementCount
-      ? ""
-      : t(
-          "This study has no editable material parameters.",
-          "这个实验没有可调的材质参数。",
-        );
+    opened.onParameterChange(field => {
+      for (const refresh of refreshFields) refresh(field);
+      if (!el("pane-prompt").hidden) currentPrompt?.();
+    });
+    const hasEffect = el("properties").childElementCount > 0;
+    const hasScene = ["scene-settings", "context-picker", "render-settings", "scene-properties"]
+      .some(id => el(id).childElementCount > 0);
+    parameterGroups.update(hasEffect, hasScene, preferredScope);
+    if (refocusContext && parameterGroups.active === "scene")
+      el("context-picker").querySelector("select")?.focus({ preventScroll: true });
+    el("parameter-message").textContent = hasEffect || hasScene ? ""
+      : t("This study has no adjustable parameters.", "这个实验没有可调参数。");
     content(item, study);
   } catch (err) {
     if (seq === ticket) {
+      parameterGroups.update(false, el("context-picker").childElementCount > 0);
       console.error(err);
       el("stage").dataset.failed = "true";
       el("parameter-message").textContent = t(

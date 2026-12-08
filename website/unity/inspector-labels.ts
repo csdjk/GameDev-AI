@@ -61,6 +61,22 @@ const modes: Record<string, string[]> = {
   _SamplerState: ["沿用纹理设置","点采样 · 重复","线性 · 重复","点采样 · 钳制","线性 · 钳制","点采样 · 镜像重复","线性 · 镜像重复","点采样 · 镜像一次","线性 · 镜像一次","线性 · U 钳制 / V 重复"],
   "Forward / LitTest1": ["前向光照", "自定义光照测试"],
 };
+const comparisonsEn = ["Disabled", "Never", "Less", "Equal", "Less or equal", "Greater", "Not equal", "Greater or equal", "Always"];
+const stencilEn = ["Keep", "Zero", "Replace", "Increment (clamp)", "Decrement (clamp)", "Invert", "Increment (wrap)", "Decrement (wrap)"];
+const blendEn = ["Zero", "One", "Destination color", "Source color", "One minus destination color", "Source alpha", "One minus source color", "Destination alpha", "One minus destination alpha", "Saturated source alpha", "One minus source alpha"];
+const modesEn: Record<string, string[]> = {
+  _ColorSpace: ["No conversion", "Gamma", "Linear"], _TYPE: ["Sphere", "Box", "Cylinder", "Cone"],
+  _CullMode: ["Off", "Cull front", "Cull back"], _ZTestMode: comparisonsEn, _StencilComp: comparisonsEn,
+  _SrcBlend: blendEn, _DstBlend: blendEn, _ZWriteMode: ["Off", "On"], _SWITCH: ["Off", "On"],
+  _StencilPass: stencilEn, _StencilFail: stencilEn, _StencilZFail: stencilEn, _StencilOp: stencilEn,
+  _SamplerState: ["Texture default", "Point · Repeat", "Linear · Repeat", "Point · Clamp", "Linear · Clamp", "Point · Mirror", "Linear · Mirror", "Point · Mirror once", "Linear · Mirror once", "Linear · Clamp U / Repeat V"],
+  "Forward / LitTest1": ["Forward lighting", "Custom lighting test"],
+};
+
+export function parameterChoices(key: string, lang: Language) {
+  return (lang === "zh" ? modes : modesEn)[key];
+}
+
 export function parameterValue(key: string, value: number, lang: Language) {
   const n = String(Number(value.toPrecision(4)));
   const option = lang === "zh" && Number.isInteger(value) ? modes[key]?.[value] : undefined;

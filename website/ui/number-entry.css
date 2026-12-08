@@ -1,0 +1,25 @@
+.parameter-caption input.number-entry,
+.control-label input.number-entry {
+  box-sizing: border-box;
+  width: 7.8ch;
+  min-width: 0;
+  max-width: 48%;
+  min-height: 28px;
+  margin: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--gd-border, #474749);
+  border-radius: 6px;
+  background: var(--gd-control, #242426);
+  color: var(--gd-text, #f0f0f2);
+  font: 500 .78rem/1.25 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  appearance: textfield;
+}
+.number-entry::-webkit-inner-spin-button,
+.number-entry::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.number-entry:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.number-entry:disabled { opacity: .45; }
+@media (pointer: coarse) {
+  .parameter-caption input.number-entry, .control-label input.number-entry { min-height: 36px; }
+}

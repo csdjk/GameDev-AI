@@ -56,7 +56,8 @@
   :root .unity-main :is(#tools button, #prompt) { background: var(--gd-control); color: var(--gd-text); }
   :root .unity-main #tools button[aria-pressed=true] { background: var(--gd-primary); color: var(--gd-on-primary); }
   :root .unity-main :is(.frames figcaption, .edit-bar label, .parameter-caption, .parameter-value, legend, #context-picker label, #properties label) { color: var(--gd-muted); }
-  :root .unity-main .gd-tab-rail button[aria-selected] { background: transparent; }
+  :root .unity-main .gd-tab-rail button[aria-selected], :root .parameter-scopes .parameter-scope-tabs button { background: transparent; }
+  :root .parameter-scopes .parameter-scope-tabs button[aria-selected="false"] { color: var(--gd-muted); }
   :root .unity-main .parameter input::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--gd-accent) var(--fill), #c3c4ca var(--fill)); }
   :root .unity-main .parameter input::-moz-range-track { background: #c3c4ca; }
   :root .unity-main .parameter input::-moz-range-progress { background: var(--gd-accent); }

@@ -46,17 +46,17 @@ function translated(lang: Language, tag: "span" | "summary" | "button", en: stri
   return node;
 }
 
-export function mountStudioPanel(host: HTMLElement, canvas: HTMLCanvasElement | null) {
+export function mountStudioPanel(host: HTMLElement, canvas: HTMLCanvasElement | null, options: { embedded?: boolean } = {}) {
   host.replaceChildren();
   const available = canvas && bindings.get(canvas);
-  if (!available) return;
+  if (!available || !Object.keys(available).length) return;
   const lang = localLanguage();
-  const panel = document.createElement("details");
-  panel.className = "studio-adjustments";
-  const summary = translated(lang, "summary", "Scene settings", "场景设置");
+  const panel = document.createElement(options.embedded ? "div" : "details");
+  panel.className = options.embedded ? "studio-adjustments studio-embedded" : "studio-adjustments";
+  if (!options.embedded) panel.append(translated(lang, "summary", "Scene settings", "场景设置"));
   const body = document.createElement("div");
   body.className = "studio-control-body";
-  panel.append(summary, body);
+  panel.append(body);
   const fields = new Map<Key, { initial: number; read(): number; set(value: number): void }>();
   let previous: Map<Key, number> | undefined;
   const reset = translated(lang, "button", "Reset scene settings", "重置场景设置") as HTMLButtonElement;
