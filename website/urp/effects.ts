@@ -1,5 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { bindUrpWater } from "./water-input";
+import { bindCanvasTap } from "../ui/canvas-tap";
 import type { Values } from "../catalog/data";
 import type { StudioPostEffect } from "../catalog/studio-post";
 import type { UrpEntry } from "./catalog";
@@ -58,6 +60,7 @@ function subjects(host: T.Group, shafts = false) {
       new T.SphereGeometry(0.19, 24, 16),
       new T.MeshBasicMaterial({ color: new T.Color(9, 6.8, 3.5) }),
     );
+    sun.name = "Shaft light source";
     sun.position.set(-0.7, 0.72, -0.4);
     host.add(sun);
     for (let i = 0; i < 4; i++) {
@@ -85,6 +88,9 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   let post: ReturnType<typeof installPost> | undefined,
     speed = 1;
   const kernel = item.kernel;
+  const contact = kernel === "rain" ? new T.Vector2(-.33, -.1) : new T.Vector2(.19, -.02);
+  const boltEnd = new T.Vector3(.95, -.35, 0);
+  if (kernel === "polar") uniforms.polarCenter = { value: new T.Vector2(.5, .5) };
   if (isPost(kernel)) {
     const native = nativeSubjects(root, item);
     const sample = native ?? subjects(root, kernel === "shafts");
@@ -108,7 +114,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     root.add(sample.object);
     cleanups.push(sample.dispose);
   } else if (kernel === "grass" || kernel === "tree")
-    root.add(foliage(item, uniforms));
+    root.add(foliage(item, uniforms, contact));
   else if (kernel === "fur") root.add(fur(item, uniforms));
   else if (kernel === "volume" || kernel === "cloudshell") {
     const object = kernel === "cloudshell" && item.variant < 2
@@ -119,10 +125,14 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     if (uniforms.dataMap.value)
       cleanups.push(() => uniforms.dataMap.value?.dispose());
   } else if (kernel === "lightning") {
-    const sample = lightning(item, uniforms);
+    const sample = lightning(item, uniforms, boltEnd);
     root.add(sample.object);
     tickers.push(sample.tick);
-  } else if (kernel === "rain") root.add(rain(uniforms));
+  } else if (kernel === "rain") {
+    const sample = rain(uniforms, contact);
+    root.add(sample.object);
+    tickers.push(sample.tick);
+  }
   else if (kernel === "bake") {
     const sample = textureBake(ctx.renderer, uniforms);
     root.add(sample.object);
@@ -280,6 +290,34 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       root.add(obj);
     }
   }
+  const water = kernel === "ripple" || kernel === "wet"
+    ? bindUrpWater(root, ctx.camera, ctx.renderer.domElement, item, uniforms) : undefined;
+  if (water) cleanups.push(water.dispose);
+  if (["grass", "rain", "lightning", "polar"].includes(kernel)) {
+    const ray = new T.Raycaster(), uv = new T.Vector2();
+    const grass = kernel === "grass", lightning = kernel === "lightning";
+    const plane = lightning ? new T.Plane(new T.Vector3(0, 0, 1), 0)
+      : new T.Plane(new T.Vector3(0, 1, 0), grass ? .54 : -.05);
+    const localRay = new T.Ray(), inverse = new T.Matrix4(), point = new T.Vector3();
+    cleanups.push(bindCanvasTap(ctx.renderer.domElement, ({ x, y }) => {
+      ray.setFromCamera(uv.set(x * 2 - 1, y * 2 - 1), ctx.camera);
+      if (kernel === "polar") {
+        const hit = ray.intersectObject(root, true)[0];
+        if (hit?.uv) uniforms.polarCenter!.value.copy(hit.uv);
+        return;
+      }
+      root.updateWorldMatrix(true, false);
+      localRay.copy(ray.ray).applyMatrix4(inverse.copy(root.matrixWorld).invert());
+      if (!localRay.intersectPlane(plane, point)) return;
+      if (lightning) {
+        boltEnd.set(T.MathUtils.clamp(point.x, -1.55, 1.55), T.MathUtils.clamp(point.y, -.85, 1.05), 0);
+      } else if (grass) {
+        if ((point.x / 1.25) ** 2 + (point.z / .96) ** 2 <= 1) contact.set(point.x, point.z);
+      } else if (Math.abs(point.x) <= 1.4 && Math.abs(point.z) <= .9) {
+        contact.set(T.MathUtils.clamp(point.x, -.95, .95), T.MathUtils.clamp(point.z, -.54, .54));
+      }
+    }));
+  }
   function set(values: Values) {
     const n = Number(values.strength);
     uniforms.amount.value = Number.isFinite(n)
@@ -288,8 +326,26 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     speed = typeof values.speed === "number" ? values.speed : 1;
     if (typeof values.tint === "string") post?.setTint(values.tint);
   }
+  let lastTime = 0;
+  function rememberInteraction() {
+    const field = contact.clone(), end = boltEnd.clone(), polar = uniforms.polarCenter?.value.clone();
+    const elapsed = uniforms.clock.value, previous = lastTime;
+    const restoreWater = water?.snapshot(), restorePost = post?.rememberPlacement();
+    return () => {
+      contact.copy(field);
+      boltEnd.copy(end);
+      if (polar) uniforms.polarCenter!.value.copy(polar);
+      uniforms.clock.value = elapsed;
+      lastTime = previous;
+      restoreWater?.();
+      restorePost?.();
+    };
+  }
+  const restoreDefaults = rememberInteraction();
   function update(time: number) {
-    uniforms.clock.value = time * speed;
+    if (time < lastTime) uniforms.clock.value = time * speed;
+    else uniforms.clock.value += (time - lastTime) * speed;
+    lastTime = time;
     for (const tick of tickers) tick();
   }
   function dispose() {
@@ -311,5 +367,11 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
   }
-  return { set, update, dispose, orbitAnchor: root };
+  return { set, update, dispose, orbitAnchor: root,
+    resetInteraction() {
+      const undo = rememberInteraction();
+      restoreDefaults();
+      return undo;
+    },
+  };
 }

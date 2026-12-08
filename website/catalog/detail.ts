@@ -18,6 +18,7 @@ import { galleryManagerURL } from "../ui/navigation";
 import { showCopyFeedback } from "../ui/feedback";
 import type { Entry, Values, Control } from "./data";
 import type * as Three from "three";
+import { tapHintFor } from "../urp/tap-hints";
 import type { UrpEntry } from "../urp/catalog";
 import { galleryReturnURL } from "./study-route";
 import { mountStudioPanel, studioPromptSuffix } from "./studio-panel";
@@ -40,6 +41,7 @@ type Demo = {
   metrics?: () => string;
   setInputEnabled?: (enabled: boolean) => void;
   orbitAnchor?: Three.Object3D;
+  resetInteraction?: () => () => void;
 };
 type Module = { createDemo: (ctx: Context) => Demo | Promise<Demo> };
 const modules = import.meta.glob<Module>("../../skills/*/src/index.ts");
@@ -82,6 +84,9 @@ export async function renderDetail(
     "Drag to orbit · Scroll or pinch to zoom",
     "拖动旋转 · 滚轮或双指缩放",
   );
+  const tapHint = urp ? tapHintFor(urp.kernel, urp.variant)?.[lang]
+    : entry.slug === "instanced-grass" ? t("Move over or tap the grass to part it", "移过或点按草地拨开草叶") : undefined;
+  const sceneHint = tapHint ? tapHint + t(" · Drag to orbit", " · 拖动环绕") : orbitHint;
   const actionLabel =
     entry.category === "tool" ? t("Paint", "绘制") : t("Play", "试玩");
   const related = terms.filter(
@@ -105,7 +110,7 @@ export async function renderDetail(
       <span id="preview-message" class="preview-message" role="status">${t("Loading preview…", "正在加载预览…")}</span>
     </div><div class="stage-bar">${interactive ? `<div class="view-modes" role="group" aria-label="${t("Preview mode", "预览模式")}"><button type="button" id="mode-interact" aria-pressed="true">${actionLabel}</button><button type="button" id="mode-orbit" aria-pressed="false">${t("Orbit", "环绕")}</button></div>` : ""}
       <div class="player-actions"><button id="pause" type="button">${t("Pause", "暂停")}</button><button id="reset" type="button">${t("Reset", "重置")}</button><button id="expand-stage" type="button" aria-haspopup="dialog" aria-controls="expanded-preview">${t("Expand", "放大预览")}</button></div>
-      <span id="stage-hint">${interactive ? t("Interactive demo", "互动演示") : orbitHint}</span></div></div>
+      <span id="stage-hint">${interactive ? t("Interactive demo", "互动演示") : sceneHint}</span></div></div>
     <aside class="settings gd-rim" aria-label="${t("Preview settings and resources", "预览设置与资源")}">
       <div class="inspector-tabs gd-tab-rail" role="tablist" aria-label="${t("Inspector", "检查器")}">
         <button type="button" id="tab-parameters" role="tab" aria-selected="true" aria-controls="panel-parameters" tabindex="0">${t("Parameters", "参数")}</button>
@@ -371,10 +376,12 @@ export async function renderDetail(
     const previous = { values: { ...values }, time, paused, userOrbit, sweepStart, sweepPhase };
     const previousURL = new URL(location.href);
     const restoreCamera = rememberCamera();
+    const restoreInteraction = instance?.resetInteraction?.();
     undoReset = () => {
       values = previous.values;
       ({ paused, time, userOrbit, sweepStart, sweepPhase } = previous);
       setForm();
+      restoreInteraction?.();
       restoreCamera();
       updatePause();
       const url = new URL(sync());

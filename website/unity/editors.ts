@@ -243,6 +243,7 @@ export function installEditor(
   camera: T.Camera,
   orbit: OrbitControls,
   host: HTMLElement,
+  startPainting: boolean,
 ) {
   const path = data.manifest.source,
     prefab = path.includes("/PrefabPainter/");
@@ -280,7 +281,7 @@ export function installEditor(
       e.setAttribute("aria-pressed", String(i === m)),
     );
   };
-  choose(0);
+  choose(startPainting ? 1 : 0);
   orbitB.onclick = () => choose(0);
   paint.onclick = () => choose(1);
   erase.onclick = () => choose(2);
@@ -340,7 +341,7 @@ export function installEditor(
     tool.hit(e, ray, mode === 2 || e.shiftKey);
   };
   const down = (e: PointerEvent) => {
-    if (!mode || e.button !== 0) return;
+    if (!mode || !e.isPrimary || e.button !== 0) return;
     active = e.pointerId;
     canvas.setPointerCapture(active);
     draw(e);
@@ -357,6 +358,9 @@ export function installEditor(
   canvas.addEventListener("pointercancel", up);
   (host.closest(".viewport") ?? host).after(bar);
   return {
+    interactionHint: prefab
+      ? { en: "In Place mode, tap the ground to place objects. Use Orbit to rotate", zh: "布置模式下点按地面放置物体，切到「观察」可环绕" }
+      : { en: "In Paint mode, drag on the model to paint. Use Orbit to rotate", zh: "绘制模式下沿模型拖动上色，切到「观察」可环绕" },
     name: prefab
       ? "PrefabPainter"
       : path.includes("WorldPos")

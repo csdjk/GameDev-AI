@@ -30,7 +30,7 @@ WIDTH, HEIGHT, FPS, CLIP_SECONDS = 640, 360, 18, 3
 
 # Freeze animation time before the page starts: first frame, unchanged default
 # controls, ordinary camera. Advance the same RAF loop for short hover clips.
-INIT = """
+CLOCK_SETUP = """
 (() => {
   const nativeFrame = window.requestAnimationFrame.bind(window);
   let now = 0, serial = 0;
@@ -51,6 +51,10 @@ INIT = """
     if(kind==='webgl2'||kind==='webgl') options={...options,preserveDrawingBuffer:true};
     return getContext.call(this,kind,options,...rest);
   };
+"""
+# Input tests need the ordinary layout so clicks reach the actual canvas.
+CLOCK = CLOCK_SETUP + "})();"
+INIT = CLOCK_SETUP + """
   const css = document.createElement('style');
   css.textContent='#stage,#preview-stage{position:fixed!important;inset:0 auto auto 0!important;z-index:2147483600!important;width:640px!important;height:360px!important;min-height:0!important;min-width:0!important;max-height:none!important;max-width:none!important;aspect-ratio:auto!important;box-sizing:border-box!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;transform:none!important}#stage:has(.ink-preview-panel){display:block!important}#stage .ink-preview-panel{width:100%!important;margin:0!important;padding:0!important;border:0!important} #stage .viewport:has(canvas){width:640px!important;height:360px!important;max-width:none!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important}#stage .controls,#stage .ink-inspector{display:none!important}#stage>canvas,#stage .viewport>canvas,#preview-stage>canvas{width:100%!important;height:100%!important} #stage>.caption,#stage>.view-actions,#stage>#bar,#stage>#hit-label,#preview-message,#poster{visibility:hidden!important}';
   function setup() {if(!document.head)return;document.head.append(css);obs.disconnect();}

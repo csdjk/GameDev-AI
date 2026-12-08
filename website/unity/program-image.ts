@@ -2,6 +2,10 @@ import * as T from "three";
 import { createUnityShaderMaterial, lookupUnityShader } from "./shaders";
 import type { StudioPostEffect } from "../catalog/studio-post";
 import type { Program } from "./index-types";
+import type { UnityBehavior } from "./behaviors/types";
+import type { Edit } from "./material-inputs";
+import { parameterSweep, visibleScanRange } from "./post-playback";
+import { bindScreenFocus, type ScreenFocus } from "./screen-focus";
 import { imageSequence } from "./program-image-sequence";
 import type { UnityMaterial } from "../unity-assets/types";
 
@@ -44,6 +48,10 @@ export function addImageSubjects(scene: T.Scene) {
     });
 }
 
+type ImagePreview = Pick<UnityBehavior, "controls" | "playbackField" | "resumePlayback" | "interactionHint" | "dispose"> & {
+  render: StudioPostEffect;
+  timeDependent: boolean;
+};
 export async function imageProgram(
   renderer: T.WebGLRenderer,
   camera: T.PerspectiveCamera,
@@ -51,7 +59,7 @@ export async function imageProgram(
   program: Program,
   primary: T.ShaderMaterial,
   maps: Map<string, T.Texture>,
-) {
+): Promise<ImagePreview> {
   const sequence = await imageSequence(
     renderer,
     camera,
@@ -59,7 +67,7 @@ export async function imageProgram(
     program,
     primary,
   );
-  if (sequence) return sequence;
+  if (sequence) return { ...sequence, timeDependent: program.name === "004_MotionBlur", interactionHint: undefined };
   const info = lookupUnityShader(program.id)!;
   const descriptor = primary.userData.unity as Partial<UnityMaterial>;
   const materials = [primary];
@@ -140,13 +148,13 @@ export async function imageProgram(
     _VerticalJump: [0.035, 0.1],
     _HorizontalShake: 0.009,
     _ColorDrift: [0.02, 0.65],
-    _waveWidth: 0.16,
-    _waveLength: 45,
-    _waveHeight: 0.06,
+    _waveWidth: .10,
+    _waveLength: 92.5,
+    _waveHeight: .38,
     _startPos: [0.5, 0.5, 0, 0],
     _distanceFactor: 38,
-    _totalFactor: 0.04,
-    _timeFactor: 2.2,
+    _totalFactor: 4.1,
+    _timeFactor: -19.1,
   };
   for (const mat of materials) {
     mat.side = T.DoubleSide;
@@ -184,9 +192,36 @@ export async function imageProgram(
         ];
     };
   }
+  const u = primary.uniforms;
+  const radius = u._curWaveDis ?? u._currentWaveDis;
+  const focusKind: ScreenFocus | undefined = radius && u._startPos ? "wave" :
+    u._BlurCenter ? "blur" : u._Pos ? (program.name === "Zoom" ? "zoom" : "mask") : undefined;
+  const center = u._startPos ?? u._BlurCenter ?? u._Pos;
+  const focus = focusKind && bindScreenFocus(renderer.domElement, focusKind, () => Number(scene.userData.unityTime ?? 0), (x, y) => {
+    center.value[0] = x;
+    center.value[1] = y;
+  });
+  // This shader receives its scan parameters from the Unity camera script, not ShaderLab defaults.
+  const range = program.name === "DepthScan" && u._ScanValue ? visibleScanRange(scene, camera) : undefined;
+  const scanField: Edit | undefined = range ? {
+    label: "_ScanValue", min: 0, max: 1, step: .0001, value: u._ScanValue.value,
+    read: () => u._ScanValue.value,
+    set(value) { u._ScanValue.value = this.value = value; },
+  } : undefined;
+  const scan = range && scanField && parameterSweep(scanField, value => { u._ScanValue.value = value; },
+    range, () => Number(scene.userData.unityTime ?? 0), "scan");
+  if (scan) {
+    u._ScanLightStrength.value = 3.2;
+    u._ScanLineColor.value = new Float32Array([.25, 1, .24]);
+  }
   const render: StudioPostEffect = (color, depth, width, height) => {
     let result = color;
     screen.userData.unityTime = scene.userData.unityTime;
+    if (scan && range) {
+      const [near, far] = range();
+      u._ScanLineWidth.value = Math.max(.0001, .075 * (far - near));
+      scan.update();
+    }
     for (let i = 0; i < materials.length; i++) {
       const m = materials[i],
         u = m.uniforms,
@@ -203,10 +238,9 @@ export async function imageProgram(
       if (u._MainTex_TexelSize)
         u._MainTex_TexelSize.value = [1 / w, 1 / h, w, h];
       if (u._BlurOffset) u._BlurOffset.value = [2 / w, 2 / h, 0, 0];
-      for (const key of ["_curWaveDis", "_currentWaveDis"])
-        if (u[key])
-          u[key].value =
-            0.12 + ((Number(screen.userData.unityTime || 0) * 0.24) % 0.5);
+      if (radius && focus) radius.value = focus.waveDistance(w / h, .72, u._waveWidth.value);
+      // This variant reads _MaskTex as its source image, instead of _MainTex.
+      if (program.name === "MaskEffect2" && u._MaskTex) u._MaskTex.value = color;
       plane.material = m;
       renderer.setRenderTarget(dest);
       renderer.render(screen, screenCamera);
@@ -216,7 +250,13 @@ export async function imageProgram(
   };
   return {
     render,
+    interactionHint: focus?.interactionHint,
+    timeDependent: focusKind === "wave" || !!scan,
+    controls: scanField ? [scanField] : undefined,
+    playbackField: scanField,
+    resumePlayback: scan?.resume,
     dispose() {
+      focus?.dispose();
       outputs.forEach((t) => t.dispose());
       materials.filter((m) => m !== primary).forEach((m) => m.dispose());
       geometry.dispose();

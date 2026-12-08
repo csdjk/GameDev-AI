@@ -22,6 +22,7 @@ export interface UnityLoadOptions {
   editModeScripts?: ReadonlySet<string>;
   baseUrl?: string;
   studioLights?: boolean;
+  replayOneShots?: boolean;
   materialFactory?: (
     source: UnityMaterial,
     textures: Map<string, T.Texture>,
@@ -543,6 +544,7 @@ export async function loadUnityScene(
       scene,
       read,
       warnings,
+      options.replayOneShots,
     );
     const particles = editScripts ? undefined : await bindUnityParticles(
       manifest,
@@ -550,6 +552,7 @@ export async function loadUnityScene(
       materials,
       read,
       warnings,
+      options.replayOneShots,
     );
     if (animations) runtimeCleanup.push(animations.dispose);
     if (particles) runtimeCleanup.push(particles.dispose);

@@ -14,7 +14,6 @@ uniform vec2 viewport;
 uniform mat4 inverseProjection;
 uniform mat4 cameraWorld;
 uniform float time;
-uniform float sincePress;
 uniform float cameraFar;
 varying vec2 uvScreen;
 float sourceLuma(vec3 rgb) { return dot(rgb, vec3(.2125,.7154,.0721)); }
@@ -37,8 +36,6 @@ export class CameraPasses {
   private readonly camera = new THREE.Camera();
   private readonly quad: THREE.Mesh;
   private displayCopy?: THREE.FramebufferTexture;
-  private lastPress = 0;
-  private now = 0;
 
   constructor(
     readonly context: UnityBehaviorContext,
@@ -66,7 +63,6 @@ export class CameraPasses {
       direction: { value: new THREE.Vector2() },
       viewport: { value: this.dimensions },
       time: { value: 0 },
-      sincePress: { value: 0 },
       cameraFar: { value: 1000 },
       inverseProjection: { value: context.camera.projectionMatrixInverse },
       cameraWorld: { value: context.camera.matrixWorld },
@@ -79,21 +75,8 @@ export class CameraPasses {
     this.quad = new THREE.Mesh(geometry, this.pass("return sampleInput(uv);"));
     this.quad.frustumCulled = false;
     this.stage.add(this.quad);
-    context.element.addEventListener("pointerdown", this.pointer);
-    context.element.addEventListener("pointermove", this.pointer);
     this.resize();
   }
-
-  private pointer = (event: PointerEvent) => {
-    if (event.type === "pointermove" && !(event.buttons & 1)) return;
-    const bounds = this.context.element.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) return;
-    this.uniforms.pointer.value.set(
-      (event.clientX - bounds.left) / bounds.width,
-      1 - (event.clientY - bounds.top) / bounds.height,
-    );
-    this.lastPress = this.now;
-  };
 
   buffer(ratio = 1, depth = false) {
     const buffer = new THREE.WebGLRenderTarget(1, 1, {
@@ -172,9 +155,7 @@ export class CameraPasses {
   }
 
   update(time: number) {
-    this.now = time;
     this.uniforms.time.value = time;
-    this.uniforms.sincePress.value = time - this.lastPress;
     this.uniforms.cameraFar.value = (
       this.context.camera as THREE.PerspectiveCamera
     ).far;
@@ -216,8 +197,6 @@ export class CameraPasses {
   }
 
   dispose() {
-    this.context.element.removeEventListener("pointerdown", this.pointer);
-    this.context.element.removeEventListener("pointermove", this.pointer);
     this.displayCopy?.dispose();
     this.quad.geometry.dispose();
     for (const material of this.materials) material.dispose();

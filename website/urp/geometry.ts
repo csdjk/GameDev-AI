@@ -192,16 +192,16 @@ function rng(seed: number) {
     return x / 4294967296;
   };
 }
-function grass(u: Controls) {
+function grass(u: Controls, contact: T.Vector2) {
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(grassTuft.position, 3));
   g.setAttribute("paint", new T.Uint8BufferAttribute(grassTuft.mask, 3, true));
   g.setIndex(grassTuft.index);
   g.computeVertexNormals();
   const m = new T.ShaderMaterial({
-    uniforms: u,
+    uniforms: { ...u, contact: { value: contact } },
     side: T.DoubleSide,
-    vertexShader: `uniform float amount,clock; attribute vec3 paint;
+    vertexShader: `uniform float amount,clock; uniform vec2 contact; attribute vec3 paint;
       varying vec3 bladeNormal, albedo;
       ${shaderLibrary}
       void main() {
@@ -211,9 +211,9 @@ function grass(u: Controls) {
         float bend=(mix(wave*.5+.5,wave,.144)*.063+gust*.262)*paint.r*amount;
         world.x += bend;
         world.y -= paint.r*pow(abs(bend),1.5);
-        vec2 fromPlayer=world.xz-vec2(.19,-.02);
-        float push=(1.-smoothstep(.15,.26,length(fromPlayer)))*paint.r;
-        world.xz += normalize(fromPlayer+vec2(.0001))*.105*push;
+        vec2 fromPlayer=world.xz-contact;
+        float push=(1.-smoothstep(.12,.42,length(fromPlayer)))*paint.r;
+        world.xz += normalize(fromPlayer+vec2(.0001))*.22*push;
         bladeNormal=normalize(mat3(instanceMatrix)*normal);
         vec3 shade=mix(vec3(.048,.255,0.),vec3(.182,.594,.025),paint.b);
         albedo=mix(shade,vec3(.755,.906,0.),gust*paint.r*.60);
@@ -240,8 +240,8 @@ function grass(u: Controls) {
   return tufts;
 }
 
-export function foliage(item: UrpEntry, u: Controls) {
-  if (item.kernel === "grass") return grass(u);
+export function foliage(item: UrpEntry, u: Controls, contact: T.Vector2) {
+  if (item.kernel === "grass") return grass(u, contact);
   const group = new T.Group(), count = 30, random = rng(1707);
   const geo = new T.IcosahedronGeometry(.21,1);
   const mat = material(
@@ -420,7 +420,7 @@ export function cloud(item: UrpEntry, u: Controls) {
   }
   return group;
 }
-export function lightning(item: UrpEntry, u: Controls) {
+export function lightning(item: UrpEntry, u: Controls, end: T.Vector3) {
   const group = new T.Group(),
     parts = 64,
     count = parts + 22;
@@ -437,11 +437,11 @@ export function lightning(item: UrpEntry, u: Controls) {
   let prev = "";
   const tick = () => {
     const frame = Math.floor(u.clock.value * 7);
-    const stamp = frame + ":" + u.amount.value;
+    const stamp = [frame, u.amount.value, end.x, end.y, end.z].join(":");
     if (stamp === prev) return;
     prev = stamp;
     const rand = rng(33 + frame * 13),
-      xs = [new T.Vector3(-1, 0.4, 0), new T.Vector3(0.95, -0.35, 0)];
+      xs = [new T.Vector3(-1, 0.4, 0), end.clone()];
     for (let iteration = 0; iteration < 6; iteration++) {
       for (let i = xs.length - 1; i > 0; i--) {
         const mid = xs[i].clone().lerp(xs[i - 1], 0.5);
@@ -483,13 +483,13 @@ export function lightning(item: UrpEntry, u: Controls) {
   tick();
   return { object: group, tick };
 }
-export function rain(u: Controls) {
+export function rain(u: Controls, contact: T.Vector2) {
   const group = new T.Group(),
     roof = new T.Mesh(
       new T.BoxGeometry(0.9, 0.1, 0.72),
       new T.MeshStandardMaterial({ color: 0x356075 }),
     );
-  roof.position.set(-0.33, 0.05, -0.1);
+  roof.position.set(contact.x, 0.05, contact.y);
   group.add(roof);
   const random = rng(90),
     a: number[] = [];
@@ -502,16 +502,16 @@ export function rain(u: Controls) {
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(a, 3));
   const m = new T.ShaderMaterial({
-    uniforms: u,
+    uniforms: { ...u, shelter: { value: contact } },
     transparent: true,
     depthWrite: false,
-    vertexShader: `uniform float clock,amount;varying float alpha;void main(){float y=.94-1.7*fract(position.y+clock*.72);bool roof=abs(position.x+.33)<.45&&abs(position.z+.1)<.36;alpha=(roof&&y<.1?0.:1.)*step(fract(float(gl_VertexID/2)*.61803),amount);vec3 p=vec3(position.x,y,position.z);if(gl_VertexID%2==1)p+=vec3(.015,-.105,0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+    vertexShader: `uniform float clock,amount;uniform vec2 shelter;varying float alpha;void main(){float y=.94-1.7*fract(position.y+clock*.72);bool roof=abs(position.x-shelter.x)<.45&&abs(position.z-shelter.y)<.36;alpha=(roof&&y<.1?0.:1.)*step(fract(float(gl_VertexID/2)*.61803),amount);vec3 p=vec3(position.x,y,position.z);if(gl_VertexID%2==1)p+=vec3(.015,-.105,0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
     fragmentShader: `varying float alpha;void main(){if(alpha<.1)discard;gl_FragColor=vec4(.57,.78,.98,.75);}`,
   });
   let lines = new T.LineSegments(g, m);
   lines.frustumCulled = false;
   group.add(lines);
-  return group;
+  return { object: group, tick: () => roof.position.set(contact.x, 0.05, contact.y) };
 }
 export function mirror(u: Controls) {
   const o = new Reflector(new T.CircleGeometry(1.12, 64), {

@@ -52,7 +52,7 @@ function grassClump(T: typeof Three) {
   return g;
 }
 
-export function createDemo({ THREE: T, scene, renderer }: Host) {
+export function createDemo({ THREE: T, scene, renderer, canvas, camera }: Host) {
   const root = new T.Group();
   scene.add(root);
   const baseGeometry = new T.CylinderGeometry(1.57, 1.36, 0.24, 80, 1);
@@ -65,14 +65,17 @@ export function createDemo({ THREE: T, scene, renderer }: Host) {
   surface.position.y = -0.108;
   root.add(base, surface);
   const grass = grassClump(T);
+  // Keep a short brush trail on the shared material, never per blade or per instance.
+  const contacts = Array.from({ length: 4 }, () => new T.Vector4(0, 0, -1000, 0));
   const shader = new T.ShaderMaterial({
     side: T.DoubleSide,
     forceSinglePass: true,
-    uniforms: { uTime: { value: 0 }, uWind: { value: 0.65 } },
+    uniforms: { uTime: { value: 0 }, uWind: { value: 0.65 }, uContacts: { value: contacts } },
     vertexShader: `
       attribute float heightWeight;
       uniform float uTime;
       uniform float uWind;
+      uniform vec4 uContacts[4];
       varying float vHeight;
       varying float vMeadow;
       void main(){
@@ -86,6 +89,20 @@ export function createDemo({ THREE: T, scene, renderer }: Host) {
           +0.34*sin(anchor.z*7.0+uTime*3.2);
         pos.x+=gust*uWind*heightWeight*heightWeight*.09;
         pos.z+=gust*uWind*heightWeight*heightWeight*.029;
+        vec2 bend=vec2(0.);
+        float pressure=0.;
+        for(int i=0;i<4;i++){
+          vec4 contact=uContacts[i];
+          vec2 away=pos.xz-contact.xy;
+          float d=length(away);
+          float falloff=1.-smoothstep(.04,.52,d);
+          float age=uTime-contact.z;
+          float force=contact.w*falloff*(1.-smoothstep(0.,.85,age))*step(0.,age);
+          // Nearby samples overlap along a brush stroke; use the strongest bend.
+          if(force>pressure){pressure=force; bend=away/max(.035,d)*force;}
+        }
+        pos.xz+=bend*.29*heightWeight*heightWeight;
+        pos.y-=pressure*.115*heightWeight*heightWeight;
         vHeight=heightWeight;
         vMeadow=clamp(.5+.28*sin(anchor.x*4.0+anchor.z*2.2)+.18*sin(anchor.z*8.2),0.,1.);
         gl_Position=projectionMatrix*viewMatrix*pos;
@@ -101,6 +118,42 @@ export function createDemo({ THREE: T, scene, renderer }: Host) {
         #include <colorspace_fragment>
       }`,
   });
+  let head = -1;
+  const picker = new T.Raycaster(), pointer = new T.Vector2();
+  function brush(event: PointerEvent, strength: number) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    pointer.set((event.clientX - rect.left) * 2 / rect.width - 1, 1 - (event.clientY - rect.top) * 2 / rect.height);
+    if (Math.abs(pointer.x) > 1 || Math.abs(pointer.y) > 1) return;
+    camera.updateWorldMatrix(true, false);
+    surface.updateWorldMatrix(true, false);
+    picker.setFromCamera(pointer, camera);
+    const hit = picker.intersectObject(surface, false)[0];
+    if (!hit?.face || hit.face.normal.y < .5) return;
+    const { x, z } = hit.point, t = shader.uniforms.uTime.value;
+    const last = contacts[head];
+    if (!last || Math.hypot(x-last.x, z-last.y) > .12) head = (head+1) % contacts.length;
+    contacts[head].set(x, z, t, strength);
+  }
+  const listeners = new AbortController();
+  const options = { capture: true, passive: true, signal: listeners.signal };
+  let start: { id: number; x: number; y: number } | undefined;
+  canvas.addEventListener("pointerdown", event => {
+    start = event.isPrimary && event.button === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined;
+  }, options);
+  const traveled = (event: PointerEvent) => start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6;
+  canvas.addEventListener("pointermove", event => {
+    if (traveled(event)) start = undefined;
+    if (event.isPrimary && event.pointerType === "mouse" && event.buttons === 0) brush(event, .8);
+  }, options);
+  window.addEventListener("pointerup", event => {
+    if (start?.id === event.pointerId && !traveled(event)) brush(event, 1);
+    start = undefined;
+  }, options);
+  const cancel = () => { start = undefined; };
+  canvas.addEventListener("lostpointercapture", cancel, options);
+  window.addEventListener("pointercancel", cancel, options);
+  window.addEventListener("blur", cancel, options);
   const poses: Three.Matrix4[] = [];
   const random = seeded(97831),
     dummy = new T.Object3D();
@@ -165,6 +218,7 @@ export function createDemo({ THREE: T, scene, renderer }: Host) {
       shader.uniforms.uWind.value = Number.isFinite(wind) ? wind : 0.65;
     },
     update(t: number) {
+      if (t < shader.uniforms.uTime.value) contacts.forEach(contact => { contact.w = 0; });
       shader.uniforms.uTime.value = t;
       const now = performance.now();
       if (previous && now - previous < 250) {
@@ -184,6 +238,7 @@ export function createDemo({ THREE: T, scene, renderer }: Host) {
         : calls + " scene draw calls  ·  " + interval + " ms frame interval";
     },
     dispose() {
+      listeners.abort();
       scene.remove(root);
       blades.clear();
       batch?.dispose();

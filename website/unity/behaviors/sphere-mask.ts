@@ -1,4 +1,5 @@
 import * as T from "three";
+import { bindCanvasTap } from "../../ui/canvas-tap";
 import type { UnityBehavior, UnityBehaviorContext } from "./types";
 
 export function installSphereMask(
@@ -30,21 +31,21 @@ export function installSphereMask(
   }));
   const ray = new T.Raycaster(),
     uv = new T.Vector2();
-  let drag = false;
+  let drag: number | undefined;
   function move(event: PointerEvent) {
     if (event.type === "pointerdown") {
       if (!event.shiftKey || event.button !== 0) return;
-      drag = true;
+      drag = event.pointerId;
       ctx.element.setPointerCapture?.(event.pointerId);
     }
-    if (!drag) return;
+    if (drag !== event.pointerId) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const rect = ctx.element.getBoundingClientRect();
-    uv.set(
-      (2 * (event.clientX - rect.left)) / rect.width - 1,
-      1 - (2 * (event.clientY - rect.top)) / rect.height,
-    );
+    place((event.clientX - rect.left) / rect.width, (rect.bottom - event.clientY) / rect.height);
+  }
+  function place(x: number, y: number) {
+    uv.set(2 * x - 1, 2 * y - 1);
     ray.layers.enableAll();
     ray.setFromCamera(uv, ctx.camera as T.PerspectiveCamera);
     const hit = ray.intersectObjects(targets, false)[0];
@@ -58,19 +59,22 @@ export function installSphereMask(
       ]);
   }
   function finish(e: PointerEvent) {
-    if (!drag) return;
-    drag = false;
+    if (drag !== e.pointerId) return;
+    drag = undefined;
     e.stopImmediatePropagation();
     if (ctx.element.hasPointerCapture?.(e.pointerId))
       ctx.element.releasePointerCapture(e.pointerId);
   }
+  const release = bindCanvasTap(ctx.element, ({ x, y }) => place(x, y));
   ctx.element.addEventListener("pointerdown", move, true);
   ctx.element.addEventListener("pointermove", move, true);
   ctx.element.addEventListener("pointerup", finish, true);
   ctx.element.addEventListener("pointercancel", finish, true);
   return {
     implemented: [source],
+    interactionHint: { en: "Tap a surface to place the mask, or Shift-drag to move it", zh: "点按表面放置遮罩，按住 Shift 拖动可连续移动" },
     dispose() {
+      release();
       ctx.element.removeEventListener("pointerdown", move, true);
       ctx.element.removeEventListener("pointermove", move, true);
       ctx.element.removeEventListener("pointerup", finish, true);

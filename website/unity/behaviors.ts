@@ -6,6 +6,7 @@ import { installNativeRay } from "./behaviors/native-ray";
 import { installMeshCommand } from "./behaviors/commands";
 import { installShadow } from "./behaviors/shadow";
 import { installSnow } from "./behaviors/snow";
+import { installWaterContact } from "./behaviors/water-contact";
 import { installSDFFromScene } from "./behaviors/sdf";
 import { installSphereMask } from "./behaviors/sphere-mask";
 import { installCompute } from "./behaviors/compute";
@@ -31,6 +32,8 @@ export function installUnityBehavior(
   const entries = editMode ? sceneEntries.filter(entry => ctx.manifest?.nodes.some(node =>
     node.name === entry.node && node.behaviours.some(b => b.enabled && b.source === entry.script))) : sceneEntries;
   if (editMode && !entries.length) return null;
+  if (!editMode && /^Assets\/Scenes\/Water\/Water_InteractionParticle2?\//.test(source))
+    return installWaterContact(ctx);
   if (!editMode && source === "Assets/Scenes/Mask/SphereMask/SphereMask.unity")
     return installSphereMask(ctx);
   const tutorial = source.match(

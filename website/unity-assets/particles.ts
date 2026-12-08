@@ -22,6 +22,7 @@ export async function bindUnityParticles(
   materials: Map<string, T.Material>,
   read: (file: string) => Promise<ArrayBuffer>,
   warnings: string[],
+  replayOneShots = false,
 ) {
   const animatedMaterials = new Set<T.Material>();
   const streams: ((time: number) => void)[] = [],
@@ -69,7 +70,7 @@ export async function bindUnityParticles(
                   time - 2,
                   Math.max(1, particle.duration - 2),
                 )
-              : particle.duration;
+              : replayOneShots ? Math.min(particle.duration, time % (particle.duration + .7)) : particle.duration;
         const index = Math.min(
           frames.length - 1,
           Math.floor(t * particle.frameRate),

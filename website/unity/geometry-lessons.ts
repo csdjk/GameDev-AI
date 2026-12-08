@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { SceneResources } from "./viewer";
 import type { UnityBehaviour } from "../unity-assets/types";
+import { bindCanvasTap } from "../ui/canvas-tap";
 import { localLanguage } from "../language";
 const values = (b: UnityBehaviour, key: string) =>
   b.properties.find((p) => p.name === key)?.value;
@@ -167,21 +168,12 @@ export function installGeometryLesson(
           );
           hit.visible = !!crossing;
         };
-        const move = (e: PointerEvent) => {
-          if (!(e.buttons & 1)) return;
-          const bb = canvas.getBoundingClientRect();
-          pointer.setFromCamera(
-            new T.Vector2(
-              ((e.clientX - bb.left) / bb.width) * 2 - 1,
-              1 - (2 * (e.clientY - bb.top)) / bb.height,
-            ),
-            camera,
-          );
-          const colliders = data.nodes.filter((g) =>
-            g.userData.unity?.components.some((c: string) =>
-              c.endsWith("Collider"),
-            ),
-          );
+        const colliders = data.nodes.filter((g) =>
+          g.userData.unity?.components.some((c: string) => c.endsWith("Collider")));
+        const ndc = new T.Vector2();
+        const release = bindCanvasTap(canvas, ({ x, y }) => {
+          pointer.layers.mask = camera.layers.mask;
+          pointer.setFromCamera(ndc.set(x * 2 - 1, y * 2 - 1), camera);
           const chosen = pointer.intersectObjects(colliders, true)[0];
           if (chosen) {
             z.position.copy(
@@ -191,15 +183,13 @@ export function installGeometryLesson(
             );
             update();
           }
-        };
-        canvas.addEventListener("pointerdown", move);
-        canvas.addEventListener("pointermove", move);
+        });
         update();
         return {
           name: b.type,
+          interactionHint: { en: "Tap a collider to aim the ray", zh: "点按碰撞体，改变射线方向" },
           dispose() {
-            canvas.removeEventListener("pointerdown", move);
-            canvas.removeEventListener("pointermove", move);
+            release();
             triangle.removeFromParent();
             hit.removeFromParent();
             [geometry, mat, solid, green].forEach((o) => o.dispose());

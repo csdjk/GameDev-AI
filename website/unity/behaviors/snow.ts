@@ -1,5 +1,6 @@
 import * as T from "three";
 import { CameraPasses } from "./renderer";
+import { bindCanvasTap } from "../../ui/canvas-tap";
 import { bindSampler } from "./commands";
 import { cameraFor, nodeReference, meshFor } from "./source-runtime";
 import {
@@ -69,28 +70,56 @@ export function installSnow(
   const copy = p.pass("return sampleInput(uv);"),
     white = new T.MeshBasicMaterial({ color: 0xffffff }),
     black = new T.Color(0);
-  let holding = false,
-    debug = false,
-    clear = true;
+  let drawing: number | undefined, debug = false, clear = true;
+  const stamps: T.Vector2[] = [];
   function point(e: PointerEvent) {
+    if (e.type === "pointerdown" ? !e.isPrimary || e.button !== 0 : drawing !== e.pointerId) return;
     const r = ctx.element.getBoundingClientRect();
-    pick.set(
-      ((e.clientX - r.left) / r.width) * 2 - 1,
-      1 - ((e.clientY - r.top) / r.height) * 2,
-    );
-    holding = !!(e.buttons & 1);
+    pick.set(2 * (e.clientX - r.left) / r.width - 1, 1 - 2 * (e.clientY - r.top) / r.height);
+    ray.layers.mask = ctx.camera.layers.mask;
+    ray.setFromCamera(pick, ctx.camera);
+    // The tessellation adapter renders the subdivided surface as a child mesh.
+    const uv = ray.intersectObject(surface!, true)[0]?.uv;
+    if (!uv && drawing === undefined) return;
+    if (e.type === "pointerdown") {
+      drawing = e.pointerId;
+      ctx.element.setPointerCapture(e.pointerId);
+    }
+    e.stopImmediatePropagation();
+    if (uv) stamps.push(uv);
   }
-  const up = () => {
-    holding = false;
-  };
+  function up(event: PointerEvent) {
+    if (event.pointerId !== drawing) return;
+    drawing = undefined;
+    if (ctx.element.hasPointerCapture(event.pointerId)) ctx.element.releasePointerCapture(event.pointerId);
+  }
+  const ball = !brush && cam && ctx.galleryPreview ? ctx.nodes?.find(node =>
+    node.name === "Sphere" && node.visible && node.children.some(child => child instanceof T.Mesh && child.layers.test(cam.layers))) : undefined;
+  const rest = ball?.position.clone();
+  const radius = ball ? new T.Box3().setFromObject(ball).getSize(new T.Vector3()).y / 2 : 0;
+  const release = ball ? bindCanvasTap(ctx.element, ({ x, y }) => {
+    if (debug) return;
+    ray.layers.mask = ctx.camera.layers.mask;
+    ray.setFromCamera(pick.set(2 * x - 1, 2 * y - 1), ctx.camera);
+    const hit = ray.intersectObject(surface, true)[0];
+    if (!hit) return;
+    // The footprint camera looks up through a narrow slab at the snow plane.
+    // Sink the lower cap into that slab while the top remains above the snow.
+    hit.point.y += radius * .6;
+    ball.position.copy(ball.parent ? ball.parent.worldToLocal(hit.point) : hit.point);
+    ball.updateWorldMatrix(true, true);
+  }) : undefined;
   if (brush) {
-    ctx.element.addEventListener("pointerdown", point);
-    ctx.element.addEventListener("pointermove", point);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
+    ctx.element.addEventListener("pointerdown", point, true);
+    ctx.element.addEventListener("pointermove", point, true);
+    ctx.element.addEventListener("pointerup", up, true);
+    ctx.element.addEventListener("pointercancel", up, true);
+    ctx.element.addEventListener("lostpointercapture", up, true);
   }
   return {
     implemented: [data.script],
+    interactionHint: brush ? { en: "Tap or drag on the snow to leave tracks", zh: "点按雪面留下印记，沿雪面拖动可画出轨迹" }
+      : release ? { en: "Tap the snow to press a round imprint with the ball", zh: "点按雪面，用球压出圆形凹痕" } : undefined,
     outputs: ["Accumulated snow mask"],
     setOutput(value) {
       debug = !!value;
@@ -109,22 +138,22 @@ export function installSnow(
         renderer.setClearColor(c, alpha);
         clear = false;
       }
-      if (brush && holding) {
-        ray.layers.enableAll();
-        ray.setFromCamera(pick, ctx.camera as T.PerspectiveCamera);
-        const hit = ray.intersectObject(surface, false)[0];
-        if (hit?.uv) {
-          cursor.copy(hit.uv);
+      if (brush && stamps.length) {
+        for (const uv of stamps) {
+          cursor.copy(uv);
           p.draw(stamp, a, b);
           p.draw(copy, b, a);
-          p.draw(copy, a, current);
         }
+        p.draw(copy, a, current);
+        stamps.length = 0;
       } else if (!brush && cam) {
         cam.updateWorldMatrix(true, false);
         viewProjection
           .multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
           .multiply(flip);
         for (const m of mats) {
+          const vertexVP = m.uniforms?._GroundCameraMatrixVP;
+          if (vertexVP && ctx.galleryPreview) vertexVP.value = viewProjection.elements;
           const u = m.uniforms?.hlslcc_mtx4x4_GroundCameraMatrixVP;
           if (u) u.value = viewProjection.elements;
           if (m.uniforms?._MaskTex_TexelSize)
@@ -161,10 +190,13 @@ export function installSnow(
       }
     },
     dispose() {
-      ctx.element.removeEventListener("pointerdown", point);
-      ctx.element.removeEventListener("pointermove", point);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
+      release?.();
+      if (rest) ball!.position.copy(rest);
+      ctx.element.removeEventListener("pointerdown", point, true);
+      ctx.element.removeEventListener("pointermove", point, true);
+      ctx.element.removeEventListener("pointerup", up, true);
+      ctx.element.removeEventListener("pointercancel", up, true);
+      ctx.element.removeEventListener("lostpointercapture", up, true);
       for (const reset of resets) reset!();
       for (const target of [a, b, current, footprints]) target.dispose();
       white.dispose();

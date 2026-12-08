@@ -22,13 +22,14 @@ import { installCanvas } from "./canvas";
 import { installGeometryLesson } from "./geometry-lessons";
 import { installScreen } from "./behaviors/screen";
 import { installEditor } from "./editors";
-import { installUnityBehavior } from "./behaviors";
+import { installUnityBehavior, type UnityBehavior } from "./behaviors";
 import editModeScriptPaths from "./behaviors/edit-mode-scripts.json";
 const editModeScripts = new Set(editModeScriptPaths);
 import type { Item, Program, Study } from "./index-types";
 
 export interface View {
   playable: boolean;
+  interactionHint?: { en: string; zh: string };
   manualEdit(field: Edit): boolean;
   onOrbitPause(listener: () => void): void;
   onParameterChange(listener: (field: Edit) => void): void;
@@ -93,6 +94,7 @@ export async function startView(
       data = await loadUnityScene(assetScene, {
         baseUrl,
         studioLights: !sourceView,
+        replayOneShots: !sourceView,
         editModeScripts: editMode ? editModeScripts : undefined,
         materialFactory: async (d, textures) => {
           const material = await createUnityShaderMaterial(d, textures);
@@ -173,6 +175,7 @@ export async function startView(
     orbit.update();
     host.append(renderer.domElement);
     const ctx = {
+      galleryPreview: !sourceView,
       id: contextData ? study!.id : item.id,
       sourcePath: contextData ? study!.path : item.path,
       scene,
@@ -185,11 +188,11 @@ export async function startView(
       nodes: contextData?.nodes,
       geometries: contextData?.geometries,
     };
-    const editor = !editMode && contextData && installEditor(contextData, renderer, camera, orbit, host);
+    const editor = !editMode && contextData && installEditor(contextData, renderer, camera, orbit, host, !sourceView);
     if (editor) localDisposals.push(() => editor.dispose());
     const effects = contextData && installCameraEffects(contextData, renderer, camera);
     if (effects) localDisposals.push(() => effects.dispose());
-    const motion = contextData && installMotion(contextData, host);
+    const motion = contextData && installMotion(contextData, host, camera, !sourceView);
     if (motion) localDisposals.push(() => motion.dispose());
     const overlay = contextData && installCanvas(contextData, renderer);
     if (overlay) localDisposals.push(() => overlay.dispose());
@@ -251,8 +254,20 @@ export async function startView(
       studio.attachSubject(framing.objects, framing.bounds);
       localDisposals.unshift(() => studio.dispose());
     }
+    let playback: Pick<UnityBehavior, "playbackField" | "resumePlayback"> | undefined = behavior ?? undefined;
+    let imageTime = false;
+    let interactionHint = behavior?.interactionHint ?? motion?.interactionHint ?? geometryLesson?.interactionHint;
+    if (sample && "mountBrush" in sample && sample.mountBrush)
+      interactionHint = { zh: "点按或拖动画面中的绘图板涂色", en: "Tap or drag on the drawing surface to paint" };
     if (studio && sample?.image && item.kind === "shader") {
       const pass = await imageProgram(renderer, first.camera, scene, item, sample.material, sample.maps);
+      imageTime = pass.timeDependent;
+      if (pass.playbackField) playback = pass;
+      if (pass.controls?.length) {
+        const label = document.documentElement.lang.startsWith("zh") ? "相机效果" : "Camera effect";
+        parameters.set(label, pass.controls);
+      }
+      interactionHint = pass.interactionHint ?? interactionHint;
       studio.setPostEffect(pass.render);
       localDisposals.push(() => pass.dispose());
     }
@@ -398,6 +413,8 @@ export async function startView(
       renderer.renderBufferDirect = draw;
     }
     studio?.bindVisibleControls(active);
+    // The brush pass renders offscreen as input arrives, outside this frame inventory.
+    if (sample && "mountBrush" in sample && sample.mountBrush) active.add(sample.material);
     // Some particle streams are empty until their first scheduled emission.
     for (const material of contextData?.particleMaterials ?? []) active.add(material);
     if (waterDepth)
@@ -417,7 +434,7 @@ export async function startView(
     }
     const sourceMotion = !editMode && contextData && (contextData.animatedControllers > 0 ||
       contextData.manifest.nodes.some((node) => node.active && node.particles?.stream && node.particles.settings.playOnAwake));
-    const timeBased = !!(driver || motion || sourceMotion || shaderTime || (behavior?.timeDependent ?? behavior?.update));
+    const timeBased = !!(imageTime || driver || motion || sourceMotion || shaderTime || (behavior?.timeDependent ?? behavior?.update));
     const size = framing.bounds.getSize(new T.Vector3());
     turntable = !sourceView && !timeBased && !editor && !sample?.image && !toy &&
       !effects?.implemented.length && !geometryLesson && !overlay && framing.objects.length > 0 &&
@@ -428,12 +445,17 @@ export async function startView(
     if (!playable) paused = true;
     return {
       playable,
+      interactionHint: editor ? editor.interactionHint : interactionHint && {
+        en: interactionHint.en + " · Drag empty space to orbit",
+        zh: interactionHint.zh + " · 拖动空白处环绕",
+      },
       activeMaterials: contextData ? activeMaterials : new Set(sampleId ? [sampleId] : []),
       onOrbitPause(listener) { orbitPaused = listener; },
       onParameterChange(listener) { notify = listener; },
       manualEdit(field) {
         requestDraw();
         if (field.read) overrides.set(field, field.value);
+        if (field === playback?.playbackField) { paused = true; return true; }
         if (field !== driver && !turntable) return false;
         if (field === driver) manualThreshold = true;
         paused = true;
@@ -454,6 +476,10 @@ export async function startView(
           phaseTime = time;
           overrides.delete(driver);
           manualThreshold = false;
+        }
+        if (!v && playback?.playbackField) {
+          overrides.delete(playback.playbackField);
+          playback.resumePlayback?.();
         }
         paused = v;
         last = performance.now();

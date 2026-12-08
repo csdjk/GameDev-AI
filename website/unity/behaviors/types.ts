@@ -5,6 +5,7 @@ import type { Edit } from "../material-inputs";
 export interface UnityBehaviorContext {
   id: string;
   sourcePath: string;
+  galleryPreview?: boolean;
   scene: THREE.Scene;
   camera: THREE.Camera;
   renderer: THREE.WebGLRenderer;
@@ -19,7 +20,10 @@ export interface UnityBehaviorContext {
 export interface UnityBehavior {
   implemented: string[];
   controls?: Edit[];
+  playbackField?: Edit;
+  resumePlayback?(): void;
   timeDependent?: boolean;
+  interactionHint?: { en: string; zh: string };
   outputs?: string[];
   setOutput?(name: string | null): void;
   update?(time: number, dt: number): void;

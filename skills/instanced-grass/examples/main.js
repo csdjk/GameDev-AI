@@ -45,7 +45,9 @@ let language = navigator.language.startsWith("zh") ? "zh" : "en";
 function localize() {
   document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
   document.querySelector("h1").textContent = entry.title[language];
-  document.querySelector("#description").textContent = entry.summary[language];
+  const gesture = language === "zh" ? "掠过或点按草地拨动草叶，拖动可环绕观察。" :
+    "Brush over or tap the grass to part the blades. Drag to orbit.";
+  document.querySelector("#description").textContent = entry.summary[language] + " " + gesture;
   document.querySelector("#language").textContent =
     language === "zh" ? "English" : "中文";
   const settings = document.querySelector("#settings");

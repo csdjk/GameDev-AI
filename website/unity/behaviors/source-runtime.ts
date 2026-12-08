@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { bindCanvasTap } from "../../ui/canvas-tap";
 import { bindUnityBuffer } from "../shaders-buffer";
 import {
   numberValue,
@@ -131,29 +132,44 @@ function grass(
   if (m.uniforms._PushStrength)
     m.uniforms._PushStrength.value = numberValue(entry, "pushStrength", 0);
   const player = nodeReference(ctx, entry, "playerTrs"),
-    obj = player ? meshFor(ctx, player.path) : undefined;
+    obj = player ? ctx.nodes?.[sceneNodes(ctx).indexOf(player)] : undefined;
   const contact = new Float32Array([
     0,
     0,
     0,
     numberValue(entry, "crashRadius", 0),
   ]);
+  const ray = new THREE.Raycaster(), xy = new THREE.Vector2();
+  const rest = obj?.position.clone();
+  function updateContact() {
+    if (!obj || !m?.uniforms._PlayerPos) return;
+    obj.getWorldPosition(pos);
+    contact[0] = pos.x;
+    contact[1] = pos.y;
+    contact[2] = -pos.z;
+    m.uniforms._PlayerPos.value = contact;
+  }
+  const release = obj && m.uniforms._PlayerPos ? bindCanvasTap(ctx.element, ({ x, y }) => {
+    ray.layers.mask = ctx.camera.layers.mask;
+    ray.setFromCamera(xy.set(2 * x - 1, 2 * y - 1), ctx.camera);
+    const hit = ray.intersectObject(mesh, false)[0];
+    if (!hit) return;
+    const point = hit.point;
+    point.y = obj.getWorldPosition(pos).y;
+    obj.position.copy(obj.parent ? obj.parent.worldToLocal(point) : point);
+    updateContact();
+  }) : undefined;
   return {
+    interactionHint: release ? { en: "Tap the grass to move the collider", zh: "点按草地移动碰撞体，拨开草叶" } : undefined,
     implemented: [
       entry.script,
       m.userData.unity?.shaderPath ||
         "Assets/Scenes/GPUInstance/GrassSimulation/Grass3.shader",
     ],
-    update() {
-      if (obj && m.uniforms._PlayerPos) {
-        obj.getWorldPosition(pos);
-        contact[0] = pos.x;
-        contact[1] = pos.y;
-        contact[2] = -pos.z;
-        m.uniforms._PlayerPos.value = contact;
-      }
-    },
+    update: updateContact,
     dispose() {
+      release?.();
+      if (rest) obj!.position.copy(rest);
       instances.removeFromParent();
       instances.dispose();
       blade.dispose();

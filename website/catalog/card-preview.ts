@@ -1,10 +1,11 @@
 import { uiMotionEnabled } from "../ui/preferences";
 
-/** Play one short, silent excerpt when a visitor pauses on a real demo. */
+/** Loop the silent preview while the visitor stays on its card. */
 export function bindCardPreviews(container: HTMLElement) {
   const video = document.createElement("video");
   video.className = "card-clip";
   video.muted = true;
+  video.loop = true;
   video.playsInline = true;
   video.preload = "none";
   video.tabIndex = -1;
@@ -30,7 +31,7 @@ export function bindCardPreviews(container: HTMLElement) {
   function release(immediate = false) {
     playbackId++;
     clearTimeout(timer);
-    video.onplaying = video.onended = video.onerror = null;
+    video.onplaying = video.onerror = null;
     const showing = video.classList.contains("playing");
     video.classList.remove("playing");
     if (immediate || !showing || !uiMotionEnabled() || !video.isConnected) {
@@ -58,8 +59,7 @@ export function bindCardPreviews(container: HTMLElement) {
       active = card;
       const currentId = playbackId;
       video.classList.add("playing");
-      timer = window.setTimeout(() => release(), 3600);
-      video.onended = video.onerror = () => release();
+      video.onerror = () => release(true);
       void video.play().catch(() => { if (currentId === playbackId) release(true); });
       return;
     }
@@ -74,9 +74,7 @@ export function bindCardPreviews(container: HTMLElement) {
       video.onplaying = () => {
         clearTimeout(timer);
         video.classList.add("playing");
-        timer = window.setTimeout(() => release(), 3600);
       };
-      video.onended = () => release();
       video.onerror = () => release(true);
       void video.play().catch(() => {
         if (currentId === playbackId) release(true);

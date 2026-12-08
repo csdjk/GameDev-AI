@@ -1,4 +1,5 @@
 import * as T from "three";
+import { bindCanvasTap } from "../ui/canvas-tap";
 import type { StudioPostEffect } from "../catalog/studio-post";
 import type { UrpEntry, UrpKernel } from "./catalog";
 import type { Controls } from "./surfaces";
@@ -10,7 +11,7 @@ const bodies: Partial<Record<UrpKernel, string>> = {
   gamma:
     "outC=mix(src,pow(max(src,vec3(.00001)),vec3(amount<.5?2.2:.45)),abs(amount-.5)*2.);",
   heavy: `vec3 c=src;for(int i=0;i<36;i++){c=.5+.5*cos(vec3(0.,2.1,4.2)+c.yzx*3.+float(i)*.12);}outC=mix(src,c,amount*.075);`,
-  chromatic: `vec2 d=uv-.5;vec2 off=d*dot(d,d)*amount*.22;outC=vec3(texture2D(beauty,clamp(uv+off,.001,.999)).r,src.g,texture2D(beauty,clamp(uv-off,.001,.999)).b);`,
+  chromatic: `vec2 d=uv-opticalCenter;vec2 off=d*dot(d,d)*amount*.22;outC=vec3(texture2D(beauty,clamp(uv+off,.001,.999)).r,src.g,texture2D(beauty,clamp(uv-off,.001,.999)).b);`,
   blur: `vec3 sum = src * .4026;
   float weights = .4026;
   for (int i = -2; i <= 2; ++i) {
@@ -39,7 +40,7 @@ const bodies: Partial<Record<UrpKernel, string>> = {
    if (VARIANT != 1) pos.z = -pos.z;
    outC = mix(src, max(pos, vec3(0.)), amount);
  }`,
-  decal: `if(depth<.99999){vec3 w=(invV*vec4(pointAt(uv),1.)).xyz;vec3 pin=w-vec3(.03,.05,0.);if(all(lessThan(abs(pin),vec3(.67,.85,.65)))){vec2 a=pin.xz+vec2(.17,.06)*pin.y;float r=length(a);float ring=smoothstep(.025,.005,abs(r-.44));float stripe=step(.74,fract((a.x+a.y)*8.));float ink=max(ring,.8*stripe*(1.-smoothstep(.32,.40,r)));outC=mix(src,vec3(1.2,.34,.028),amount*ink);}}`,
+  decal: `if(depth<.99999){vec3 w=(invV*vec4(pointAt(uv),1.)).xyz;vec3 pin=transpose(decalBasis)*(w-decalCenter);if(all(lessThan(abs(pin),vec3(.67,.85,.65)))){vec2 a=pin.xz+vec2(.17,.06)*pin.y;float r=length(a);float ring=1.-smoothstep(.005,.025,abs(r-.44));float stripe=step(.74,fract((a.x+a.y)*8.));float ink=max(ring,.8*stripe*(1.-smoothstep(.32,.40,r)));outC=mix(src,vec3(1.2,.34,.028),amount*ink);}}`,
   rim: `if (depth < .99999) {
     vec3 eye = pointAt(uv);
     vec3 wp = (invV * vec4(eye,1.)).xyz;
@@ -115,6 +116,9 @@ export function installPost(
     farPlane: { value: camera.far },
     mirrorY: { value: -0.69 },
     lightUV: { value: new T.Vector2() },
+    opticalCenter: { value: new T.Vector2(.5, .5) },
+    decalCenter: { value: new T.Vector3(.03, .05, 0) },
+    decalBasis: { value: new T.Matrix3() },
   };
   const quad = new T.Mesh(
     new T.PlaneGeometry(2, 2),
@@ -130,7 +134,7 @@ export function installPost(
       depthWrite: false,
       vertexShader:
         "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
-      fragmentShader: `uniform sampler2D beauty,depthMap,aux;uniform float amount,clock,historyReady,mirrorY,farPlane;uniform vec2 pixel,lightUV,axis;uniform vec3 corner[4];uniform vec3 tint;uniform mat4 invP,proj,invV,invModel,invMaskModel,previousVP,invVP;varying vec2 vUv;
+      fragmentShader: `uniform sampler2D beauty,depthMap,aux;uniform float amount,clock,historyReady,mirrorY,farPlane;uniform vec2 pixel,lightUV,axis,opticalCenter;uniform vec3 decalCenter;uniform mat3 decalBasis;uniform vec3 corner[4];uniform vec3 tint;uniform mat4 invP,proj,invV,invModel,invMaskModel,previousVP,invVP;varying vec2 vUv;
  vec3 pointAt(vec2 uv){vec4 v=invP*vec4(uv*2.-1.,texture2D(depthMap,uv).r*2.-1.,1.);return v.xyz/v.w;}
  vec3 normalAt(vec2 uv){vec3 p=pointAt(uv);vec3 r=pointAt(uv+vec2(pixel.x,0.))-p,l=p-pointAt(uv-vec2(pixel.x,0.));vec3 t=pointAt(uv+vec2(0.,pixel.y))-p,b=p-pointAt(uv-vec2(0.,pixel.y));return normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b)+vec3(.0000001));}
  void main(){vec2 uv=vUv;float depth=texture2D(depthMap,uv).x;vec3 src=texture2D(beauty,uv).rgb,outC=src;${bodies[item.kernel]}gl_FragColor=vec4(max(outC,0.),1.);}`,
@@ -139,6 +143,41 @@ export function installPost(
   const screen = new T.Scene(),
     cam = new T.Camera();
   screen.add(quad);
+  const subjects = subject.parent;
+  const sun = item.kernel === "shafts" ? subjects?.getObjectByName("Shaft light source") : undefined;
+  const picker = new T.Raycaster();
+  const point = new T.Vector3(), normal = new T.Vector3(), axis = new T.Vector3(), across = new T.Vector3();
+  const plane = new T.Plane();
+  const basis = new T.Matrix4();
+  const removeTap = ["chromatic", "decal", "shafts"].includes(item.kernel)
+    ? bindCanvasTap(renderer.domElement, ({ x, y }) => {
+      if (item.kernel === "chromatic") {
+        attrs.opticalCenter.value.set(x, y);
+        return;
+      }
+      if (!subjects) return;
+      camera.updateWorldMatrix(true, false);
+      picker.setFromCamera(new T.Vector2(2 * x - 1, 2 * y - 1), camera);
+      if (sun) {
+        // Preserve source depth, including occlusion by the foreground slats.
+        sun.getWorldPosition(point);
+        plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(normal), point);
+        if (picker.ray.intersectPlane(plane, point)) sun.position.copy(subjects.worldToLocal(point));
+      } else if (item.kernel === "decal") {
+        const floor = subjects.parent?.userData.studioBackdrop?.[0];
+        const receivers = floor ? [...subjects.children, floor] : subjects.children;
+        const hit = picker.intersectObjects(receivers)[0];
+        if (!hit?.face) return;
+        normal.copy(hit.face.normal).applyNormalMatrix(new T.Matrix3().getNormalMatrix(hit.object.matrixWorld));
+        axis.set(1, 0, 0);
+        if (Math.abs(axis.dot(normal)) > .9) axis.set(0, 0, 1);
+        axis.addScaledVector(normal, -axis.dot(normal)).normalize();
+        across.crossVectors(axis, normal);
+        attrs.decalBasis.value.setFromMatrix4(basis.makeBasis(axis, normal, across));
+        attrs.decalCenter.value.copy(hit.point);
+      }
+    })
+    : undefined;
   let cloud: T.Points | undefined;
   const clear = new T.Color(),
     clip = new T.Vector3();
@@ -208,8 +247,10 @@ export function installPost(
       });
     w0 = w;
     h0 = h;
-    clip.set(-0.7, 0.72, -0.4).project(camera);
-    attrs.lightUV.value.set(clip.x * 0.5 + 0.5, clip.y * 0.5 + 0.5);
+    if (sun) {
+      sun.getWorldPosition(clip).project(camera);
+      attrs.lightUV.value.set(clip.x * .5 + .5, clip.y * .5 + .5);
+    }
     if (out.width !== w || out.height !== h) {
       out.setSize(w, h);
       history?.setSize(w, h);
@@ -257,6 +298,16 @@ export function installPost(
     return result;
   });
   return {
+    rememberPlacement() {
+      const optical = attrs.opticalCenter.value.clone(), decal = attrs.decalCenter.value.clone();
+      const basis = attrs.decalBasis.value.clone(), light = sun?.position.clone();
+      return () => {
+        attrs.opticalCenter.value.copy(optical);
+        attrs.decalCenter.value.copy(decal);
+        attrs.decalBasis.value.copy(basis);
+        if (light && sun) sun.position.copy(light);
+      };
+    },
     setTint: (c: string) => attrs.tint.value.set(c),
     tick: () => {
       if (history) {
@@ -271,6 +322,7 @@ export function installPost(
     },
     dispose: () => {
       register();
+      removeTap?.();
       resetJitter();
       quad.geometry.dispose();
       quad.material.dispose();

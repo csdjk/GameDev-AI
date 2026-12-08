@@ -219,7 +219,7 @@ export function bindDrawnInputs(
     const declared: string[] | undefined = mat.userData.unityShader?.uniformNames;
     for (const [key, uniform] of Object.entries(mat.uniforms)) {
       if (linked ? !(key in linked) : declared && !declared.includes(key)) continue;
-      if (key === "_RingPower" && hasEmptyRingMask(source, manifest)) continue;
+      if (key === "_RingPower" && !mat.userData.waterContacts && hasEmptyRingMask(source, manifest)) continue;
       activeUniforms.add(uniform);
       if (["_Time", "_SinTime", "_CosTime"].includes(key)) shaderTime = true;
     }

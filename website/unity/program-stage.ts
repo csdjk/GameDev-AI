@@ -127,8 +127,9 @@ export async function programSubject(
   mat.userData.unity = descriptor;
   imageDefaults(program.name, mat);
   const image = isImagePass(program);
+  const brushProgram = program.name === "DrawTexture" || program.name === "PaintShader";
   let geometry: T.BufferGeometry | undefined;
-  if (!image && resources && source && program.name !== "DrawTexture") {
+  if (!image && resources && source && !brushProgram) {
     resources.scene.traverse((obj) => {
       if (
         geometry ||
@@ -160,7 +161,7 @@ export async function programSubject(
   }
   if (program.name === "MaskCard") geometry = new T.CircleGeometry(0.72, 6);
   geometry ??=
-    program.name === "DrawTexture"
+    brushProgram
       ? new T.PlaneGeometry(1.9, 1.4)
       : conversion
         ? new T.PlaneGeometry(1.35, 1.45)
@@ -317,7 +318,7 @@ export async function programSubject(
   }
   subject.name = program.name;
   const mountBrush =
-    program.name === "DrawTexture" ? drawingSurface(mat, subject) : undefined;
+    brushProgram ? drawingSurface(mat, subject) : undefined;
   return {
     subject,
     material: mat,

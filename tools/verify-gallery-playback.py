@@ -9,7 +9,7 @@ from time import monotonic
 from urllib.parse import urljoin
 
 from PIL import Image, ImageChops, ImageStat
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 DISSOLVE_SCENE = "effects/?case=b0c777880bfef7648945b2a35b7d7f4e&collection=unity&lang=zh"
@@ -47,10 +47,10 @@ def verify(page, site, route, stage, field_selector, prompt_selector):
     canvas.wait_for(timeout=90_000)
     field = page.locator(field_selector).first
     pause = page.locator("#pause")
-    assert pause.get_attribute("aria-pressed") == "false", route
+    expect(pause, route + " default autoplay").to_have_attribute("aria-pressed", "false")
     assert_motion(canvas, snapshot(canvas), route + " autoplay")
     pause.click()
-    assert pause.get_attribute("aria-pressed") == "true", route
+    expect(pause, route + " pause status").to_have_attribute("aria-pressed", "true")
     page.wait_for_timeout(150)
     frozen = snapshot(canvas)
     page.wait_for_timeout(240)
@@ -77,6 +77,49 @@ def verify(page, site, route, stage, field_selector, prompt_selector):
     print(route + " autoplay, pause, input, prompt, hold, resume: OK", flush=True)
 
 
+def verify_camera_sweep(page, site, case, parameter, reference=None):
+    route = "effects/?collection=unity&lang=zh&case=" + case
+    page.goto(urljoin(site, route), wait_until="domcontentloaded")
+    canvas = page.locator('#stage[data-ready="true"] canvas').first
+    canvas.wait_for(timeout=90_000)
+    field = page.locator(f'input[data-parameter="{parameter}"]').first
+    pause = page.locator("#pause")
+    expect(pause).to_have_attribute("aria-pressed", "false")
+    assert_motion(canvas, snapshot(canvas), route + " autoplay")
+
+    # Observe both directions. An aperture closes again and a depth scan wraps.
+    field.evaluate("""el => {
+      const record = window.cameraSweep = {previous: +el.value, rising: false, falling: false};
+      function track() {
+        const next = +el.value;
+        if (next - record.previous > .00005) record.rising = true;
+        if (record.previous - next > .00005) record.falling = true;
+        record.previous = next;
+        if (!(record.rising && record.falling)) requestAnimationFrame(track);
+      }
+      track();
+    }""")
+    page.wait_for_function("() => cameraSweep.rising && cameraSweep.falling", timeout=40_000)
+    manual = float(field.input_value())
+    edit(field, manual)
+    expect(pause).to_have_attribute("aria-pressed", "true")
+    frozen = snapshot(canvas)
+    page.wait_for_timeout(250)
+    assert difference(frozen, snapshot(canvas)) < .25, parameter + " manual hold"
+    assert abs(float(field.input_value()) - manual) < .0001
+    pause.click()
+    expect(pause).to_have_attribute("aria-pressed", "false")
+    page.wait_for_function("""([name, prior]) => Math.abs(
+      document.querySelector('input[data-parameter="'+name+'"]').value - prior) > .0002
+    """, arg=[parameter, manual], timeout=10_000)
+    if reference is not None:
+        page.goto(urljoin(site, route + "&ref=edit&t=0"), wait_until="domcontentloaded")
+        canvas.wait_for(timeout=90_000)
+        if field.count():
+            assert abs(float(field.input_value()) - reference) < .001, parameter + " authored value"
+    print(route + " loop, edit, freeze and resume: OK", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("site")
@@ -88,6 +131,9 @@ def main():
         page.on("pageerror", lambda error: errors.append(str(error)))
         verify(page, site, DISSOLVE_SCENE, "#stage", '#properties input[data-parameter="_Threshold"]', "#prompt")
         verify(page, site, "noise-dissolve/?lesson=1&lang=zh", "#preview-stage", "#control-threshold", "#prompt-text")
+        verify_camera_sweep(page, site, "0d52e1bdb3162e043a9369d8d93b207c", "size", 5)
+        verify_camera_sweep(page, site, "d0d8a7a7a7f3f2349a187574cd2e8d1a", "scanValue", .976)
+        verify_camera_sweep(page, site, "c0e4799647bee2e488326115bac8634e", "_ScanValue")
         assert not errors, errors
         browser.close()
 

@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { parameterSweep, visibleScanRange } from "../post-playback";
+import { bindScreenFocus, type ScreenFocus } from "../screen-focus";
 import type { Edit } from "../material-inputs";
 import { CameraPasses, type PassUniforms } from "./renderer";
 import {
@@ -41,9 +43,13 @@ const effects: Record<string, string> = {
   Mask1: `float d=length((uv-pointer)*vec2(viewport.x/viewport.y,1.)); float m=1.-smoothstep(size,size+edgeBlurLength,d); vec3 base=texture2D(baseTex,uv).rgb*(1.-m); return base+mix(base,sampleInput(uv),m)*m;`,
   Zoom: `float d=length((uv-pointer)*vec2(viewport.x/viewport.y,1.));
     return sampleInput(uv+(pointer-uv)*zoomFactor*(1.-smoothstep(size,size+edgeFactor,d)));`,
-  WaterWaveEffect_L: `float d=length((uv-pointer)*vec2(viewport.x/viewport.y,1.)); float r=sincePress*waveSpeed;
+  WaterWaveEffect_L: `float d=length((uv-pointer)*vec2(viewport.x/viewport.y,1.)); float r=waveDistance;
     float shift=(d>r && d<=r+_waveWidth)?sin(d*_waveLength)*_waveHeight*.05:0.;
     return sampleInput(uv+vec2(shift,0.));`,
+  WaterWaveEffect: `vec2 dv=(pointer-uv)*vec2(viewport.x/viewport.y,1.);float d=length(dv);
+    float band=max(0.,1.-abs(waveDistance-d)/max(.0001,waveWidth));
+    float shift=sin(d*distanceFactor+time*timeFactor)*totalFactor*.01;
+    return sampleInput(uv+dv/max(d,.0001)*shift*band);`,
   RadialBlur: `vec3 c=vec3(0.); for(int j=0;j<5;j++)
     c+=sampleInput(uv+(blurCenter-uv)*blurFactor*float(j)); return c*.2;`,
 };
@@ -119,6 +125,36 @@ function screenControls(effect: string, uniforms: PassUniforms): Edit[] {
     tint("edgeColor");
     tint("backgroundColor");
   }
+  if (effect === "RadialBlur") slider("blurFactor", 0, .2, .001);
+  if (/^(Mask1?|Zoom)$/.test(effect)) {
+    slider("size", .01, Math.max(1, Number(uniforms.size?.value) || 0), .001);
+    slider("zoomFactor", 0, 1, .001);
+    slider("edgeFactor", .001, .5, .001);
+    slider("edgeBlurLength", .001, .5, .001);
+  }
+  if (effect === "GlitchArt")
+    for (const name of ["scanLineJitter","verticalJump","horizontalShake","colorDrift"]) slider(name, 0, 1, .001);
+  if (effect === "Bloom") {
+    slider("luminanceThreshold", -1, 1, .001);
+    tint("bloomColor");
+  }
+  if (blurTypes.includes(effect)) {
+    slider("BlurRadius", 0, 8, .01);
+    slider("blurSpread", 0, 4, .01);
+    slider("BlurSpreadSize", 0, 6, .01);
+    for (const name of ["iterations", "iteration", "BlurIterations"]) slider(name, 1, 8, 1);
+  }
+  if (effect === "MotionBlur") slider("blurAmount", 0, .99, .001);
+  if (effect.startsWith("WaterWaveEffect")) {
+    slider("waveSpeed", .05, 2, .01);
+    slider("_waveLength", 1, 100, .1);
+    slider("_waveWidth", .01, .4, .001);
+    slider("_waveHeight", 0, 2, .01);
+    slider("distanceFactor", 1, 50, .1);
+    slider("timeFactor", -30, 30, .1);
+    slider("totalFactor", 0, 10, .01);
+    slider("waveWidth", .01, .4, .001);
+  }
   return controls;
 }
 
@@ -147,13 +183,43 @@ export function installScreen(
     baseTexture.needsUpdate = true;
     properties.baseTex = { value: baseTexture };
   }
+  const focusKind: ScreenFocus | undefined =
+    effect.startsWith("WaterWaveEffect") ? "wave" :
+    effect === "RadialBlur" ? "blur" :
+    effect === "Zoom" ? "zoom" :
+    /^Mask1?$/.test(effect) ? "mask" : undefined;
+  const cover = data.script.endsWith("/CoverDissolve.cs");
+  const controls = screenControls(effect, properties);
+  const readTime = () => Number(program.uniforms.time.value);
+  const range = effect === "DepthScan" ? visibleScanRange(ctx.scene, ctx.camera) : undefined;
+  const playbackField = ctx.galleryPreview && (cover || range) ?
+    controls.find(field => field.label === (cover ? "size" : "scanValue")) : undefined;
+  const sweep = playbackField && parameterSweep(playbackField, value => { properties[playbackField.label].value = value; }, (): [number, number] => {
+    if (range) {
+      const [near, far] = range();
+      return [1 - near, 1 - far];
+    }
+    const {x, y} = program.uniforms.pointer.value;
+    const aspect = program.dimensions.x / Math.max(1, program.dimensions.y);
+    return [.12, Math.hypot(Math.max(x, 1-x) * aspect, Math.max(y, 1-y))];
+  }, readTime, cover ? "aperture" : "scan");
+  const focus = focusKind && bindScreenFocus(ctx.element, focusKind, readTime, (x, y) => {
+    const center = effect === "RadialBlur" ? properties.blurCenter : program.uniforms.pointer;
+    center.value.set(x, y);
+    if (cover) sweep?.restart();
+  });
+  if (focusKind === "wave") properties.waveDistance = { value: 0 };
   const base = {
     implemented: [data.script],
-    controls: screenControls(effect, properties),
-    timeDependent: ["GlitchArt", "MotionBlur", "WaterWaveEffect_L"].includes(effect),
-    update: (time: number) => program.update(time),
+    controls,
+    playbackField,
+    resumePlayback: sweep?.resume,
+    interactionHint: focus?.interactionHint,
+    timeDependent: !!sweep || focusKind === "wave" || effect === "GlitchArt" || effect === "MotionBlur",
+    update(time: number) { program.update(time); sweep?.update(); },
     resize: () => program.resize(),
     dispose: () => {
+      focus?.dispose();
       baseTexture?.dispose();
       program.dispose();
     },
@@ -163,6 +229,11 @@ export function installScreen(
     return {
       ...base,
       render() {
+        if (properties.waveDistance && focus) {
+          const { x: w, y: h } = program.dimensions;
+          const width = properties._waveWidth ?? properties.waveWidth;
+          properties.waveDistance.value = focus.waveDistance(w / Math.max(1, h), properties.waveSpeed.value, width.value);
+        }
         const target = program.capture();
         program.draw(pass, program.original, target);
       },
@@ -220,21 +291,16 @@ export function installScreen(
     effect === "BoxBlur" ? box : qianmo ? gaussianSeven : gaussian,
     properties,
   );
-  const iterations = numberValue(
-    data,
-    "iterations",
-    numberValue(data, "iteration", numberValue(data, "BlurIterations", 1)),
-  );
+  const iterations = properties.iterations ?? properties.iteration ?? properties.BlurIterations;
   return {
     ...base,
     render() {
       const target = program.capture();
       program.draw(threshold, program.original, first);
-      for (let i = 0; i < iterations; i++) {
+      for (let i = 0; i < (iterations?.value ?? 1); i++) {
         const step = qianmo
-          ? numberValue(data, "BlurSpreadSize", 1) / ratio + i
-          : numberValue(data, "BlurRadius", 1) +
-            i * numberValue(data, "blurSpread", 0);
+          ? (properties.BlurSpreadSize?.value ?? 1) / ratio + i
+          : (properties.BlurRadius?.value ?? 1) + i * (properties.blurSpread?.value ?? 0);
         program.uniforms.direction.value.set(0, step);
         program.draw(blur, first, second);
         program.uniforms.direction.value.set(step, 0);

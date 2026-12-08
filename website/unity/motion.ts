@@ -1,8 +1,13 @@
 import * as T from "three";
 import type { SceneResources } from "./viewer";
 import type { UnityBehaviour } from "../unity-assets/types";
+import { bindCanvasTap } from "../ui/canvas-tap";
 import { localLanguage } from "../language";
-type Motion = { update(time: number, dt: number): void; dispose(): void };
+type Motion = {
+  update(time: number, dt: number): void;
+  pick?(ray: T.Raycaster): { distance: number; activate(): void } | undefined;
+  dispose(): void;
+};
 const prop = (b: UnityBehaviour, name: string) =>
   b.properties.find((x) => x.name === name)?.value;
 const num = (b: UnityBehaviour, name: string, initial: number) =>
@@ -96,6 +101,18 @@ function dynamics(
     root.add(sheet);
     generated.push(sheet);
   }
+  const strand = cloth ? undefined : new T.BufferGeometry();
+  if (strand) {
+    strand.setAttribute("position", ver);
+    const material = new T.LineBasicMaterial({ color: 0x91aeb9 });
+    const line = new T.Line(strand, material);
+    line.layers.mask = root.layers.mask;
+    line.frustumCulled = false;
+    root.add(line);
+    generated.push(line);
+    geometries.push(strand);
+    owned.push(material);
+  }
   let balls: T.InstancedMesh | undefined;
   if (!cloth || prop(b, "showMass")) {
     const ball = new T.SphereGeometry(num(b, "massSize", 0.1) * 0.5, 10, 8),
@@ -131,6 +148,30 @@ function dynamics(
   draw();
   let accumulator = 0;
   return {
+    pick(ray) {
+      // The cloth and mass positions change every frame. Refresh their picking bounds on demand.
+      (strand ?? clothGeo).computeBoundingSphere();
+      if (strand) ray.params.Line.threshold = Math.max(.04, len * .3);
+      balls?.computeBoundingSphere();
+      const hit = ray.intersectObjects(generated, false)[0];
+      if (!hit) return;
+      const center = root.worldToLocal(hit.point.clone());
+      const inv = new T.Matrix4().copy(root.matrixWorld).invert();
+      const push = ray.ray.direction.clone().transformDirection(inv);
+      return {
+        distance: hit.distance,
+        activate() {
+          for (let i = 3; i < pos.length; i += 3) {
+            if (cloth && i === pin) continue;
+            const distance = Math.hypot(pos[i] - center.x, pos[i + 1] - center.y, pos[i + 2] - center.z);
+            const strength = 5 * len * Math.max(0, 1 - distance / (2.5 * len));
+            vel[i] += strength * push.x;
+            vel[i + 1] += strength * (push.y + .7);
+            vel[i + 2] += strength * push.z;
+          }
+        },
+      };
+    },
     update(_time, elapsed) {
       accumulator += Math.min(elapsed, 0.05) * 60;
       if (sphere) root.worldToLocal(sphere.getWorldPosition(localSphere));
@@ -196,7 +237,7 @@ function dynamics(
     },
   };
 }
-export function installMotion(data: SceneResources, host: HTMLElement) {
+export function installMotion(data: SceneResources, host: HTMLElement, camera: T.Camera, interactive: boolean) {
   const actions: Motion[] = [],
     types = new Set<string>(),
     moves: (() => void)[] = [];
@@ -239,10 +280,13 @@ export function installMotion(data: SceneResources, host: HTMLElement) {
       let impulse = -1,
         wx = 0,
         wz = 0;
-      moves.push(() => {
-        impulse = 0;
-      });
+      const nudge = () => { impulse = 0; };
+      moves.push(nudge);
       actions.push({
+        pick(ray) {
+          const hit = ray.intersectObject(root, true)[0];
+          if (hit) return { distance: hit.distance, activate: nudge };
+        },
         update(t, dt) {
           if (impulse >= 0) {
             impulse += dt;
@@ -285,6 +329,15 @@ export function installMotion(data: SceneResources, host: HTMLElement) {
     }
   }
   if (!actions.length) return null;
+  const canPick = interactive && actions.some(action => action.pick);
+  const ray = new T.Raycaster(), cursor = new T.Vector2();
+  const canvas = host.querySelector("canvas")!;
+  const release = canPick ? bindCanvasTap(canvas, ({ x, y }) => {
+    ray.layers.mask = camera.layers.mask;
+    ray.setFromCamera(cursor.set(x * 2 - 1, y * 2 - 1), camera);
+    const hits = actions.flatMap(action => action.pick?.(ray) ?? []);
+    hits.sort((a, b) => a.distance - b.distance)[0]?.activate();
+  }) : undefined;
   let button: HTMLButtonElement | undefined;
   if (moves.length) {
     button = document.createElement("button");
@@ -295,10 +348,14 @@ export function installMotion(data: SceneResources, host: HTMLElement) {
   }
   return {
     implemented: [...types],
+    interactionHint: canPick ? (moves.length
+      ? { en: "Tap a model to nudge it", zh: "点按模型使它晃动" }
+      : { en: "Tap the cloth or a mass to give it a push", zh: "点按布面或质点，观察受力后的摆动" }) : undefined,
     update(time: number, dt: number) {
       for (const a of actions) a.update(time, dt);
     },
     dispose() {
+      release?.();
       button?.remove();
       actions.forEach((a) => a.dispose());
     },

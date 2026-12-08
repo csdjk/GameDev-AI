@@ -543,12 +543,12 @@ async function detail(item: Item, seq: number) {
             ) ?? [])
         : []),
     ];
-    el("state").textContent = t(
+    el("state").textContent = opened.interactionHint ? opened.interactionHint[lang] : t(
       "Drag to orbit · Scroll or pinch to zoom",
       "拖动环绕 · 滚轮或双指缩放",
     );
     el("pause").hidden = !opened.playable;
-    if (!opened.playable) el("state").textContent = t("Static study · ", "静态演示 · ") + el("state").textContent;
+    if (!opened.playable && !opened.interactionHint) el("state").textContent = t("Static study · ", "静态演示 · ") + el("state").textContent;
     if (view.manifest?.withheld?.length) {
       el("state").textContent +=
         " · " +

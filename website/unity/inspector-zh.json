@@ -657,6 +657,7 @@
     "scanLineJitter": "扫描线抖动",
     "scanLineWidth": "扫描带宽度",
     "scanValue": "扫描位置",
+    "_ScanValue": "扫描位置",
     "scatteringStrenth": "散射强度",
     "shadowStrength": "阴影强度",
     "shadowType": "阴影类型",

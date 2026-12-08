@@ -33,6 +33,7 @@ function readClip(
   binary: ArrayBuffer,
   definition: UnityClipBinding,
   nodes: T.Object3D[],
+  replayOneShots: boolean,
 ) {
   const view = new DataView(binary);
   if (view.getUint32(0) !== 0x55334131) throw Error("Invalid Unity animation");
@@ -62,7 +63,7 @@ function readClip(
       duration > 0
         ? ((definition.clip.loop
             ? T.MathUtils.euclideanModulo(time, duration)
-            : T.MathUtils.clamp(time, 0, duration)) /
+            : T.MathUtils.clamp(replayOneShots ? time % (duration + 0.7) : time, 0, duration)) /
             duration) *
           (frames - 1)
         : 0;
@@ -181,6 +182,7 @@ export async function bindUnityAnimations(
   scene: T.Scene,
   read: Read,
   warnings: string[],
+  replayOneShots = false,
 ) {
   const tracks: ((time: number) => void)[] = [],
     deformers: (() => void)[] = [],
@@ -211,7 +213,7 @@ export async function bindUnityAnimations(
     );
     if (!active) continue;
     try {
-      const sample = readClip(await data(active.clip.file), active, nodes);
+      const sample = readClip(await data(active.clip.file), active, nodes, replayOneShots);
       tracks.push((time) => sample(time * animator.speed));
       for (const bone of active.nodes) activeBones.add(bone);
     } catch (error) {

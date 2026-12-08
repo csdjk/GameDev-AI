@@ -1,11 +1,16 @@
 import * as T from "three";
 import type { UrpEntry, UrpKernel } from "./catalog";
+import { waterContactField } from "../water-impulses";
 
 export type Controls = {
   amount: { value: number };
   clock: { value: number };
   dataMap: { value: T.Texture | null };
   detailNormal?: { value: T.Texture };
+  contactPoints?: { value: T.Vector4[] };
+  tileCenter?: { value: T.Vector2 };
+  lastDrop?: { value: number };
+  polarCenter?: { value: T.Vector2 };
 };
 export const shaderLibrary = /* glsl */ `
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -82,7 +87,7 @@ const bodies: Partial<Record<UrpKernel, string>> = {
  }
  if(VARIANT==0)col=mix(vec3(.028,.13,.23),vec3(.36,.84,.98),min(1.,layers))*lit+vec3(.47,.75,1.)*fres+sky(reflect(-v,n))*.12;`,
 
-  polar: `vec2 a=uv-.5;vec2 polar=vec2(atan(a.y,a.x)/6.283185+.5,length(a)*2.);float band=.5+.5*cos(6.283*(polar.x*(3.+floor(amount*12.))+polar.y*(VARIANT==0?2.:5.)));col=mix(vec3(.035,.06,.14),vec3(.20,.80,.76),smoothstep(.3,.72,band))* (.66+.34*cos(12.*polar.y));`,
+  polar: `vec2 a=uv-polarCenter;vec2 polar=vec2(atan(a.y,a.x)/6.283185+.5,length(a)*2.);float band=.5+.5*cos(6.283*(polar.x*(3.+floor(amount*12.))+polar.y*(VARIANT==0?2.:5.)));col=mix(vec3(.035,.06,.14),vec3(.20,.80,.76),smoothstep(.3,.72,band))* (.66+.34*cos(12.*polar.y));`,
   bands: `float levels=2.+floor(amount*7.),diffuse=clamp(dot(n,l)*.5+.5,0.,.999);
  float band=floor(diffuse*levels)/max(levels-1.,1.);
  if(VARIANT==2){
@@ -93,7 +98,14 @@ const bodies: Partial<Record<UrpKernel, string>> = {
    col=mix(diffuseColor*mix(.65,1.,innerLine),vec3(1.15,.95,.73),spec);
  }else{col=mix(vec3(.06,.07,.19),VARIANT==1?vec3(1.,.74,.36):vec3(.68,.55,.88),clamp(band,0.,1.));}`,
   parallax: `vec3 t=normalize(cross(vec3(0,1,0),n)+vec3(.001,0.,0.)),b=normalize(cross(n,t));vec2 offset=vec2(dot(v,t),dot(v,b))/max(.24,dot(v,n))*.11*amount;vec2 tUV=uv;float z=0.;if(VARIANT==1){tUV-=offset*(1.-bricks(tUV));}else{float steps=VARIANT==2?10.:24.;for(int i=0;i<24;i++){if(z>=1.-bricks(tUV)||float(i)>=steps)break;tUV-=offset/steps;z+=1./steps;}tUV+=offset*(z-(1.-bricks(tUV)))*.32;}float a=bricks(tUV);vec3 base=mix(vec3(.035,.028,.03),vec3(.54,.21,.12)*(.78+.22*noise(tUV*75.)),a);col=base*(.65+.35*a)*lit;`,
-  wet: `vec2 a=uv*5.;float eps=.01;vec2 grad=vec2(ring(a+vec2(eps,0),clock)-ring(a-vec2(eps,0),clock),ring(a+vec2(0,eps),clock)-ring(a-vec2(0,eps),clock));vec3 normal=normalize(n+amount*vec3(grad.x,0.,grad.y)*1.8);col=VARIANT==1?normal*.5+.5:vec3(.028,.065,.088)+sky(reflect(-v,normal))*(.44+.6*pow(1.-abs(dot(v,normal)),3.));`,
+  wet: `vec2 a=uv*5.; float eps=.01;
+    vec2 grad=vec2(ring(a+vec2(eps,0),clock)-ring(a-vec2(eps,0),clock),
+                   ring(a+vec2(0,eps),clock)-ring(a-vec2(0,eps),clock));
+    vec3 contact = contactField(p.xz*.5+.5,clock);
+    grad += contact.xy;
+    vec3 normal=normalize(n+amount*vec3(grad.x,0.,grad.y)*1.8);
+    col=VARIANT==1?normal*.5+.5:vec3(.028,.065,.088)+sky(reflect(-v,normal))*(.44+.6*pow(1.-abs(dot(v,normal)),3.));
+    if (VARIANT==0) col += vec3(.22,.42,.49)*max(0.,contact.z)*amount;`,
   flow: `float warp=noise(uv*5.+vec2(0,-clock*.22));float f=noise(uv*vec2(10,2)+vec2(warp*2.,-clock*.8));float m=VARIANT==1?smoothstep(.23,.25,f):1.;if(m<.1)discard;float rim=1.-smoothstep(.24,.38,f);col=mix(vec3(.09,.021,.09),vec3(1.5,.27,.025),f*amount)+rim*vec3(1.6,.34,.02)*amount;`,
   face: `float azimuth = (amount - .31) * 3.769911 + clock * .36;
   float lightForward = cos(azimuth);
@@ -126,7 +138,17 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     float kk=max(sqrt(max(0.,1.-tl*tl))*sqrt(max(0.,1.-tv*tv))-tl*tv,0.);
     col=vec3(pow(kk,8.)*amount);
   }`,
-  ripple: `vec2 a=VARIANT==0?uv-.5:fract(uv*5.)-.5;float r=length(a);float phase=fract(clock*.45+(VARIANT==2?hash(floor(uv*5.)):0.));float f=VARIANT==1?1.-smoothstep(.20+.12*amount,.22+.12*amount,r):exp(-95.*pow(r-phase*.75,2.))*(.5+.5*cos((r-phase*.75)*70.));col=mix(vec3(.018,.08,.14),vec3(.21,.9,.96),f*amount);`,
+  ripple: `vec2 a=VARIANT==0?uv-tileCenter:fract(uv*5.)-.5;
+    if (VARIANT==1) a=fract((uv-tileCenter)*5.+.5)-.5;
+    float r=length(a), phase=fract(clock*.45+(VARIANT==2?hash(floor(uv*5.)):0.));
+    if (VARIANT==0 && lastDrop>=0.) phase=fract(max(0.,clock-lastDrop-2.)*.45);
+    float f=VARIANT==1?1.-smoothstep(.20+.12*amount,.22+.12*amount,r):exp(-95.*pow(r-phase*.75,2.))*(.5+.5*cos((r-phase*.75)*70.));
+    if (VARIANT==0 && lastDrop>=0.) f *= smoothstep(2.,2.2,clock-lastDrop);
+    col=mix(vec3(.018,.08,.14),vec3(.21,.9,.96),f*amount);
+    if (VARIANT!=1) {
+      float crest=contactField(uv,clock).z*amount;
+      col=col*(1.+.55*min(crest,0.))+vec3(.65,1.,1.)*max(0.,crest);
+    }`,
   graph: `if(VARIANT==0){
    float coordinate=pow(clamp(dot(n,v),0.,1.),.25+3.5*amount);
    col=mix(vec3(.035,.075,.15),vec3(.20,.47,.49),smoothstep(.05,.44,coordinate));
@@ -144,13 +166,15 @@ const bodies: Partial<Record<UrpKernel, string>> = {
 };
 export function surfaceMaterial(item: UrpEntry, controls: Controls) {
   const body = bodies[item.kernel];
+  const contact = item.kernel === "wet" || item.kernel === "ripple"
+    ? waterContactField + "\nuniform vec2 tileCenter; uniform float lastDrop;" : "";
   if (!body) throw Error("No URP surface program: " + item.kernel);
   return new T.ShaderMaterial({
     uniforms: controls,
     defines: { VARIANT: item.variant },
     side: T.DoubleSide,
     vertexShader: `varying vec2 iUV; varying vec3 iW,iN,iP; void main(){iUV=uv;iP=position;iW=(modelMatrix*vec4(position,1.)).xyz;iN=transpose(inverse(mat3(modelMatrix)))*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform float amount,clock;uniform sampler2D dataMap,detailNormal;varying vec2 iUV;varying vec3 iW,iN,iP;${shaderLibrary}
+    fragmentShader: `uniform float amount,clock;uniform vec2 polarCenter;uniform sampler2D dataMap,detailNormal;varying vec2 iUV;varying vec3 iW,iN,iP;${shaderLibrary}${contact}
  void main(){vec2 uv=iUV;vec3 p=iP,w=iW,n=normalize(iN),v=normalize(cameraPosition-w),l=normalize(vec3(-.58,.78,.5)),h=normalize(l+v);float lit=.32+.78*max(0.,dot(n,l));float opacity=1.;vec3 col=vec3(0.);${body}gl_FragColor=vec4(max(col,0.),opacity);}`,
   });
 }
