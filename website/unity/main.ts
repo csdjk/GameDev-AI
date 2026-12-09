@@ -1,4 +1,8 @@
-import { listed, mergedSkillPackages, redirectUnlisted } from "../catalog/visibility";
+import { listed, redirectUnlisted } from "../catalog/visibility";
+import { effectSkillPackages } from "../catalog/effect-delivery";
+import { cardCoverURL, savedCard } from "../catalog/card-overrides";
+import { recordEffectCopy } from "../catalog/heat";
+import { observeMoreCards } from "../ui/more-cards";
 import { makeStudyPrompt } from "./effect-brief";
 import { materialLabel as materialName, outputLabel } from "./inspector-labels";
 import { galleryReturnURL } from "../catalog/study-route";
@@ -7,7 +11,7 @@ import { showDetailTags } from "../catalog/detail-tags";
 import { unityCategory } from "../catalog/effect-tags";
 import { studyName, studyEnglishName } from "../catalog/study-names";
 import { bindBrowseBack } from "../catalog/navigation";
-import { siteHeader, galleryManagerURL } from "../ui/navigation";
+import { siteHeader, galleryManagerURL, localGalleryEditor } from "../ui/navigation";
 import { mountParameterGroups } from "../ui/parameter-groups";
 import "./style.css";
 import {
@@ -137,7 +141,12 @@ search.placeholder = t(
 search.ariaLabel = search.placeholder;
 group.ariaLabel = t("Topic", "专题");
 kind.ariaLabel = t("Entry type", "类型");
-const title = (x: Item) => zh ? studyName(x.name,x.group,x.path) : studyEnglishName(x.name,x.path);
+const title = (x: Item) => savedCard("unity:" + x.id)?.title?.[lang] ??
+  (zh ? studyName(x.name, x.group, x.path) : studyEnglishName(x.name, x.path));
+function cover(id: string) {
+  const image = savedCard("unity:" + id)?.image;
+  return (image && cardCoverURL(image)) || (base + "effect-covers/unity/" + id + ".webp");
+}
 const kindLabel = (type: string) =>
   type === "scene"
     ? t("Scene", "场景")
@@ -161,6 +170,7 @@ function detailURL(id: string, scene?: string) {
 function detailLink(text: string, id: string, scene?: string) {
   return link(text, detailURL(id, scene));
 }
+const studyBatchSize = 36;
 let archive: Archive,
   rows: Item[],
   byId: Map<string, Item>,
@@ -172,7 +182,7 @@ let view: View | undefined,
   paused = false,
   compare = false,
   current: Item | undefined,
-  limit = 36;
+  limit = studyBatchSize;
 function source(path: string) {
   const sub = archive.modules?.find((s) => path.startsWith(s.path + "/"));
   const file = sub ? path.slice(sub.path.length + 1) : path;
@@ -193,16 +203,26 @@ function words(s: string) {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, "");
 }
+const results = el("results");
+const moreButton = document.createElement("button");
+moreButton.id = "more";
+moreButton.type = "button";
+moreButton.hidden = true;
+moreButton.onclick = event => expandResults(event.detail === 0);
+const moreCards = observeMoreCards(moreButton, () => expandResults());
+let matches: Item[] = [];
+
 function list() {
   const query = words(search.value);
   const k = kind.value;
-  const items = rows.filter(
+  matches = rows.filter(
     (r) =>
       (k === "all" || r.kind === k) &&
       (!group.value || r.group === group.value) &&
       (!query ||
         words(
           [
+            title(r),
             r.name,
             r.path,
             r.group,
@@ -213,28 +233,33 @@ function list() {
           ].join(" "),
         ).includes(query)),
   );
-  el("count").textContent = t(items.length + " matches", items.length + " 项");
+  el("count").textContent = t(matches.length + " matches", matches.length + " 项");
   el("clear-filters").hidden =
     !search.value && !group.value && kind.value === "scene";
-  const results = el("results");
-  results.replaceChildren();
-  if (!items.length) {
+  results.replaceChildren(moreButton);
+  if (!matches.length) {
     const empty = document.createElement("p");
     empty.className = "empty-results";
     empty.textContent = t(
       "No studies match. Try another term or clear the filters.",
       "没有匹配的实验，换个关键词或清除筛选即可重新浏览。",
     );
-    results.append(empty);
+    moreButton.before(empty);
   }
-  for (const row of items.slice(0, limit)) {
+  appendResults(0);
+}
+
+function appendResults(start: number) {
+  const cards = document.createDocumentFragment();
+  for (let i = start; i < Math.min(limit, matches.length); i++) {
+    const row = matches[i];
     const a = detailLink("", row.id);
     a.className = "card";
     const thumb = document.createElement("picture");
     const img = new Image();
-    img.loading = results.childElementCount < 4 ? "eager" : "lazy";
+    img.loading = i < 4 ? "eager" : "lazy";
     img.decoding = "async";
-    img.src = base + "effect-covers/unity/" + row.id + ".webp";
+    img.src = cover(row.id);
     img.alt = "";
     thumb.append(img);
     const meta = document.createElement("span");
@@ -245,21 +270,20 @@ function list() {
     small.textContent = groupName(row.group) + " · " + kindLabel(row.kind);
     meta.append(b, small);
     a.append(thumb, meta);
-    results.append(a);
+    cards.append(a);
   }
-  if (items.length > limit) {
-    const b = document.createElement("button");
-    b.id = "more";
-    const batchSize = Math.min(36, items.length - limit);
-    b.textContent = t(`Show ${batchSize} more`, `再显示 ${batchSize} 项`);
-    b.onclick = (event) => {
-      const firstAdded = limit;
-      limit += batchSize;
-      list();
-      if (event.detail === 0) results.querySelectorAll<HTMLAnchorElement>(".card")[firstAdded]?.focus();
-    };
-    results.append(b);
-  }
+  moreButton.before(cards);
+  const batch = Math.min(studyBatchSize, matches.length - limit);
+  moreButton.hidden = batch <= 0;
+  if (batch > 0) moreButton.textContent = t(`Show ${batch} more`, `再显示 ${batch} 项`);
+  moreCards.refresh();
+}
+function expandResults(keyboard = false) {
+  if (moreButton.hidden || el("library").hidden || limit >= matches.length) return;
+  const firstAdded = limit;
+  limit = Math.min(limit + studyBatchSize, matches.length);
+  appendResults(firstAdded);
+  if (keyboard) results.querySelectorAll<HTMLAnchorElement>(".card")[firstAdded]?.focus();
 }
 function filters() {
   const u = browseURL();
@@ -272,7 +296,7 @@ function filters() {
     else u.searchParams.delete(k);
   }
   history.replaceState(history.state, "", u);
-  limit = 36;
+  limit = studyBatchSize;
   list();
 }
 el("finder").onsubmit = (e) => e.preventDefault();
@@ -300,18 +324,18 @@ function related(label: string, items: Item[], sceneContext?: string) {
 function content(item: Item, study?: Study) {
   const src = el<HTMLAnchorElement>("source-link");
   src.href = source(item.path);
-  const downloads = mergedSkillPackages("unity", item.id).flatMap((slug) => {
+  const downloads = effectSkillPackages("unity", item.id).map((slug) => {
     const filename = slug + ".zip";
     const name = t("Download Skill", "下载 Skill");
     const anchor = link(name + " · " + slug + " ↓", base + filename);
     anchor.download = filename;
     anchor.className = "source-action";
-    const lesson = link(t("Parameter exercise", "参数练习"), base + slug + "/?lesson=1&lang=" + lang);
-    lesson.className = "source-action";
-    return [lesson, anchor];
+    return anchor;
   });
   el("merged-packages").replaceChildren(...downloads);
-  el<HTMLAnchorElement>("manage-entry").href = galleryManagerURL(lang, "unity:" + item.id);
+  const manage = el<HTMLAnchorElement>("manage-entry");
+  manage.hidden = !localGalleryEditor;
+  if (localGalleryEditor) manage.href = galleryManagerURL(lang, "unity:" + item.id);
   const files = el("files");
   files.replaceChildren();
   const deps = study
@@ -370,14 +394,18 @@ async function detail(item: Item, seq: number) {
   document.title = title(item) + " · GameDev-AI";
   el("source-path").textContent = item.path;
   el("case-title").textContent = title(item);
-  const english = studyEnglishName(item.name, item.path);
+  const card = savedCard("unity:" + item.id);
+  const description = el("case-summary");
+  description.textContent = card?.summary?.[lang] ?? "";
+  description.hidden = !description.textContent;
+  const english = card?.title?.en ?? studyEnglishName(item.name, item.path);
   el("case-english-name").textContent = english;
   el("case-english-name").hidden = !zh || english === title(item);
   showFilmNavigation(el("case-tags"), "unity", item.id, lang);
   showDetailTags(el("case-tags"), {
     collection: "unity", kind: item.kind, slug: item.name, group: item.group,
     path: item.path, category: unityCategory(item),
-  }, lang);
+  }, lang, card);
   el("group-name").textContent =
     groupName(item.group) + " / " + kindLabel(item.kind);
   const back = el<HTMLAnchorElement>("back");
@@ -407,7 +435,7 @@ async function detail(item: Item, seq: number) {
   poster.className = "unity-stage-poster";
   poster.alt = "";
   poster.fetchPriority = "high";
-  poster.src = base + "effect-covers/unity/" + item.id + ".webp";
+  poster.src = cover(item.id);
   el("stage").replaceChildren(poster);
   for (const key of ["ready", "failed", "notes", "behaviors"])
     delete el("stage").dataset[key];
@@ -710,6 +738,8 @@ function route() {
   el("library").hidden = !!current;
   el("detail").hidden = !current;
   if (current) {
+    moreButton.hidden = true;
+    moreCards.refresh();
     if (previousTime?.id !== id) previousTime = undefined;
     void detail(current, seq);
     return;
@@ -758,8 +788,14 @@ el("compare").onclick = () => {
   syncCompare();
 };
 el("copy").onclick = async () => {
-  currentPrompt?.();
-  const copied = await copyText(el("prompt").textContent ?? "");
+  const item = current;
+  if (!item || !currentPrompt) return;
+  currentPrompt();
+  const text = el("prompt").textContent;
+  if (!text?.trim()) return;
+  const copied = await copyText(text);
+  if (copied) recordEffectCopy("unity:" + item.id);
+  if (current !== item) return;
   showCopyFeedback(el("copy"), copied, el("copy-status"));
   if (!copied) {
     activateTab("prompt", true);
@@ -803,6 +839,7 @@ document.addEventListener("click", (e) => {
 window.addEventListener("popstate", () => route());
 window.addEventListener("pagehide", event => {
   if (event.persisted) return;
+  moreCards.dispose();
   view?.dispose();
   view = undefined;
 });
@@ -836,6 +873,7 @@ async function init() {
   );
   rows = [...archive.scenes, ...archive.programs];
   byId = new Map(rows.map((x) => [x.id, x]));
+  rows = rows.filter(item => listed("unity", item.id));
   programs = new Map(archive.programs.map((x) => [x.id, x]));
   group.add(option(t("All topics", "全部专题"), ""));
   for (const g of [...new Set(rows.map((r) => r.group))].sort())

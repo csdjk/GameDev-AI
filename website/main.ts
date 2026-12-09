@@ -4,7 +4,8 @@ import { bindInkResources } from "./ink-resources";
 import { mountStudioPanel } from "./catalog/studio-panel";
 import { mountInkWorkbench } from "./ink-slash/layout";
 import { bindBrowseBack } from "./catalog/navigation";
-import { siteHeader, galleryManagerURL } from "./ui/navigation";
+import { galleryReturnURL } from "./catalog/study-route";
+import { siteHeader, galleryManagerURL, localGalleryEditor } from "./ui/navigation";
 
 if (!redirectUnlisted("skills", "ink-slash")) startInkPage();
 
@@ -21,7 +22,7 @@ function startInkPage() {
   const resources = bindInkResources();
   const manage = document.createElement("a");
   manage.dataset.t = "Manage this effect|管理此效果";
-  document.querySelector(".ink-links")?.append(manage);
+  if (localGalleryEditor) document.querySelector(".ink-links")?.append(manage);
 
   function switchLanguage() {
     language = language === "zh" ? "en" : "zh";
@@ -54,7 +55,7 @@ function startInkPage() {
     for (const node of document.querySelectorAll<HTMLElement>("[data-t]"))
       node.textContent = node.dataset.t!.split("|")[Number(zh)];
     const back = el("ink-back") as HTMLAnchorElement;
-    back.href = import.meta.env.BASE_URL + "?lang=" + language + "#catalog";
+    back.href = galleryReturnURL();
     bindBrowseBack(back, import.meta.env.BASE_URL, language);
     layout.updateGroups(language);
     resources.refresh();

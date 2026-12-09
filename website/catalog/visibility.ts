@@ -1,6 +1,6 @@
-import state from "../content/gallery-curation.json";
+import state from "./curation-state";
 import duplicates from "../content/gallery-duplicates.json";
-import { caseURL } from "./study-route";
+import { caseURL, clearLegacyUnityView, copyGalleryFilters } from "./study-route";
 import { localLanguage } from "../language";
 import type { Collection } from "./gallery-items";
 
@@ -16,13 +16,6 @@ export function visibleKey(key: string): string | undefined {
   return replacement && !hidden.has(replacement) ? replacement : undefined;
 }
 
-export function mergedSkillPackages(collection: Collection, id: string): string[] {
-  const target = collection + ":" + id;
-  return Object.entries(equivalents)
-    .filter(([source, keep]) => keep === target && source.startsWith("skills:") && hidden.has(source))
-    .map(([source]) => source.slice("skills:".length));
-}
-
 export function effectURL(key: string, lang = localLanguage()) {
   const [source, id] = key.split(":") as [Collection, string];
   return source === "skills"
@@ -30,7 +23,7 @@ export function effectURL(key: string, lang = localLanguage()) {
     : caseURL(source, id, lang);
 }
 
-export function redirectUnlisted(collection: Collection, id: string | null, controlKeys: readonly string[] = []) {
+export function redirectUnlisted(collection: Collection, id: string | null, beforeViewer = false) {
   if (!id || listed(collection, id)) return false;
   // A local cover recording needs the original model, even when its card is unlisted.
   if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
@@ -39,28 +32,25 @@ export function redirectUnlisted(collection: Collection, id: string | null, cont
   if (replacement) {
     const source = replacement.split(":")[0];
     const initial = new URL(location.href);
-    if (collection === "skills") {
-      if (initial.searchParams.get("lesson") === "1") return false;
-      const savedControls = [...controlKeys, "paused", "time", "orbit", "focus", "mode"];
-      if (savedControls.some(key => initial.searchParams.has(key))) {
-        initial.searchParams.set("lesson", "1");
-        location.replace(initial.href);
-        return true;
-      }
-    }
+    if (collection === "unity") clearLegacyUnityView(initial.searchParams);
     const target = new URL(effectURL(replacement), location.origin);
+    copyGalleryFilters(initial, target);
+    for (const [key, value] of initial.searchParams) {
+      if (key.startsWith("studio.")) target.searchParams.set(key, value);
+    }
+    target.hash = initial.hash;
     if (source === collection) {
-      const keys = source === "urp" ? ["strength", "speed", "tint", "time", "paused", "orbit", "focus"] : ["t", "ref"];
+      const keys = source === "urp" ? ["strength", "speed", "tint", "time", "paused", "orbit", "focus"] : ["t"];
       for (const name of keys) {
         const value = initial.searchParams.get(name);
         if (value !== null) target.searchParams.set(name, value);
       }
-      // A Unity or URP representative uses the same viewer. Resolve the old
-      // bookmark before mounting it instead of loading a second document.
-      if (source !== "skills" && initial.pathname === target.pathname) {
-        history.replaceState(history.state, "", target);
-        return false;
-      }
+    }
+    // Both imported catalogs enter through the same document. Choose the representative
+    // before mounting its viewer; an already mounted viewer may only reuse its own routes.
+    if (source !== "skills" && initial.pathname === target.pathname && (beforeViewer || source === collection)) {
+      history.replaceState(history.state, "", target);
+      return false;
     }
     location.replace(target.href);
     return true;

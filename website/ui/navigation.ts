@@ -2,6 +2,8 @@ import type { Language } from "../language";
 import { managerLink, renderHeader, type Section } from "./header";
 import { motionControl } from "./preferences";
 
+export const localGalleryEditor = import.meta.env.DEV && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+
 export function galleryManagerURL(lang: Language, focus?: string) {
   return managerLink(import.meta.env.BASE_URL, lang, focus);
 }
@@ -14,7 +16,7 @@ export function siteHeader(
   return renderHeader(section, lang, {
     base: import.meta.env.BASE_URL,
     location: new URL(location.href),
-    admin: import.meta.env.DEV && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname),
+    admin: localGalleryEditor,
     languageID,
     motionHtml: motionControl(lang),
   });

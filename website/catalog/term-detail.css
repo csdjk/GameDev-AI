@@ -1,0 +1,57 @@
+.term-detail {
+  --term-section-gap: clamp(28px, 3vw, 44px);
+  width: min(100%, 65rem);
+  margin-inline: auto;
+}
+.term-detail .term-overview {
+  display: block;
+  margin: 4px auto var(--term-section-gap);
+  text-align: center;
+}
+.term-detail .learning-title-row {
+  display: grid;
+  grid-template-columns: minmax(2.75rem, 1fr) minmax(0, max-content) minmax(2.75rem, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+.term-detail .learning-title-row h1 { grid-column: 2; }
+.term-detail .learning-note-host { grid-column: 3; justify-self: start; }
+.term-detail .term-definition {
+  max-width: min(100%, 66ch);
+  margin-inline: auto;
+  text-wrap: balance;
+}
+.term-detail :is(#term-lab, #hit-comparison) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0 auto;
+}
+.page article.term-detail .try-panel {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px 18px;
+  max-width: 84ch;
+  margin: clamp(14px, 2vw, 24px) auto 0;
+  padding: 12px clamp(12px, 2vw, 24px);
+  background: transparent;
+  box-shadow: none;
+  border-width: 1px 0;
+  border-radius: 0;
+}
+.term-detail .try-panel h2 { flex: none; font-size: .9rem; }
+.term-detail .try-panel p { margin: 0; font-size: .9rem; line-height: 1.65; }
+.term-detail .term-demos { margin-top: var(--term-section-gap); }
+.term-detail .source-study-links { text-align: center; }
+.term-detail .source-study-links > div { justify-content: center; }
+@media (max-width: 620px) {
+  .term-detail .term-overview { margin-bottom: 20px; }
+  .term-detail .learning-title-row { column-gap: 0; }
+  .page article.term-detail .try-panel {
+    display: block;
+    text-align: center;
+    padding: 12px 4px;
+  }
+  .term-detail .try-panel p { margin-top: 4px; }
+}

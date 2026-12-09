@@ -74,7 +74,7 @@ const unityNames: Record<string, string> = {
   Specular_fargment: "Per-Pixel Specular Lighting",
   Specular_fargment_BlinnPhong: "Blinn–Phong Specular Shading",
   rampTexture: "Ramp Texture Shading",
-  rampTextureMask: "Masked Ramp Texture Shading",
+  rampTextureMask: "Normal Mapping with a Specular Mask",
   alphaBlend: "Alpha Blending",
   alphaBlendBothSided: "Double-Sided Alpha Blending",
   alphaBlendZWriteMat: "Alpha Blending with a Depth Prepass",
@@ -103,8 +103,8 @@ const unityNames: Record<string, string> = {
   Noise: "Procedural Noise",
   Dissolve: "Noise Dissolve",
   Dithering: "Dithered Transparency",
-  FlipBook: "Flipbook Animation",
-  flipBook: "Flipbook Animation",
+  FlipBook: "Two-Sided Page Curl",
+  flipBook: "Two-Sided Page Curl",
   Fresnel: "Fresnel Rim Lighting",
   Fresnel1: "Fresnel Rim Shading",
   GaussianBlur_qianmo: "Separable Gaussian Blur",
@@ -386,6 +386,8 @@ export function effectEnglishName(collection: "unity" | "urp" | "skills", source
   const raw = sourceName.replace(/^_+|^\d+_/g, "");
   const film = filmMethods.find(method => method.name === raw);
   if (film) return film.title.en;
+  if (sourcePath.endsWith("/Bloom/Bloom.shader")) return "Multi-Pass Bloom Shader";
+  if (sourcePath.endsWith("/004_MotionBlur.shader")) return "Accumulation Buffer Motion Blur";
   if (sourcePath.endsWith("/ComputeShader/Particle.compute")) return "Bitwise AND Texture Generation";
   if (raw === "RayTracing" && sourcePath.includes("/RayTracingMesh/")) return "Mesh Ray Tracing";
   if (raw === "Test") {
@@ -405,6 +407,10 @@ const abbreviations: Record<string, string[]> = {
   SSAO: ["Screen-Space Ambient Occlusion"],
   SSR: ["Screen-Space Reflections", "Screen Space Reflection"],
   SSPR: ["Screen-Space Planar Reflections", "Screen Space Planar Reflection"],
+  LUT: ["3D Color Lookup Table", "3D LUT Color Grading"],
+  FXAA: ["Fast Approximate Anti-Aliasing", "Fast Approximate Antialiasing"],
+  MSAA: ["Multisample Anti-Aliasing", "Multisample Antialiasing"],
+  SMAA: ["Subpixel Morphological Anti-Aliasing", "Subpixel Morphological Antialiasing"],
   TAA: ["Temporal Anti-Aliasing", "Temporal Antialiasing", "Temporal AA"],
   OIT: ["Order-Independent Transparency", "Order Independent Transparency"],
   POM: ["Parallax Occlusion Mapping"],
@@ -441,6 +447,10 @@ const chineseTechniques: Record<string, string[]> = {
   SSAO: ["屏幕空间环境遮蔽", "屏幕空间环境光遮蔽"],
   SSR: ["屏幕空间反射"],
   SSPR: ["屏幕空间平面反射"],
+  LUT: ["三维查找表调色", "三维 LUT"],
+  FXAA: ["快速近似抗锯齿"],
+  MSAA: ["多重采样抗锯齿"],
+  SMAA: ["亚像素形态抗锯齿", "增强型亚像素形态抗锯齿"],
   TAA: ["时间抗锯齿", "时域抗锯齿"],
   OIT: ["顺序无关透明", "顺序无关透明度", "顺序无关透明渲染"],
 };

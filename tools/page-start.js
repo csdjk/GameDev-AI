@@ -20,7 +20,7 @@ function activateStart(localAdmin) {
   const shell = document.currentScript.previousElementSibling;
   const zh = document.documentElement.lang === "zh-CN";
   shell.querySelector(zh ? "[data-start-lang=en]" : "[data-start-lang=zh]").remove();
-  if (localAdmin && shell.dataset.siteStart !== "admin" &&
+  if (localAdmin &&
       !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
     shell.querySelector('.gd-links a[href*="/admin/"]')?.remove();
   }
@@ -30,7 +30,7 @@ function activateStart(localAdmin) {
   const active = shell.querySelector("[aria-current=page]");
   const section = shell.dataset.siteStart;
   const indexPath = value => value.replace(/\/(?:index\.html)?$/, "");
-  const sameIndex = indexPath(new URL(active.href).pathname) === indexPath(location.pathname);
+  const sameIndex = active && indexPath(new URL(active.href).pathname) === indexPath(location.pathname);
   if (sameIndex && !(section === "community" && alternate.searchParams.has("case"))) {
     active.href = section === "effects" ? "#catalog" : "#main-content";
   }

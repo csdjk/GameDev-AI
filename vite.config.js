@@ -3,6 +3,7 @@ import { urpGalleryIndex } from "./website/urp/catalog.ts";
 import { pageStart, pageStartHead } from "./tools/page-start.js";
 import { communityCovers } from "./website/community/cover-plugin.mjs";
 import { galleryCuration, knownGalleryKeys, readCuration } from "./tools/gallery-curation.mjs";
+import { galleryHeat } from "./tools/effect-heat.mjs";
 import { renderPromptTemplate } from "./website/catalog/effect-brief.ts";
 import { presets as inkPresets } from "./skills/ink-slash/src/presets.ts";
 import { localUnityAssets } from "./tools/unity-local.js";
@@ -111,7 +112,7 @@ function archive(name) {
   // Static downloads should have the same bytes on Windows and on GitHub Pages.
   return zipSync(sortedFiles, { level: 6, mtime: new Date(2000, 0, 1) });
 }
-function withMetadata(html, path, title, desc, image) {
+function withMetadata(html, path, title, desc, image, unlisted = false) {
   const url = site + path;
   const meta = [
     "<title>" + esc(title) + " · GameDev-AI</title>",
@@ -121,7 +122,8 @@ function withMetadata(html, path, title, desc, image) {
     '<meta property="og:title" content="' + esc(title) + ' · GameDev-AI">',
     '<meta property="og:description" content="' + esc(desc) + '">',
     '<meta property="og:url" content="' + esc(url) + '">',
-    '<meta property="og:image" content="' + esc(site + image) + '">',
+    '<meta property="og:image" content="' + esc(new URL(image, site).href) + '">',
+    ...(unlisted ? ['<meta name="robots" content="noindex">'] : []),
     '<meta name="twitter:card" content="summary_large_image">',
   ].join("\n");
   const page = html.replace(/<!--meta:start-->[\s\S]*?<!--meta:end-->/,
@@ -145,12 +147,12 @@ function legacyAssets() {
     )
     .map((node) => node.name);
 }
-function shareCover(slugs, examples = []) {
-  const hidden = new Set(readCuration(resolve(".")).hidden);
+function shareCover(slugs, examples = [], curation = readCuration(resolve("."))) {
+  const hidden = new Set(curation.hidden);
   const equivalents = json(resolve("website/content/gallery-duplicates.json"));
   const keys = [...examples, ...slugs.map(slug => "skills:" + slug)];
   const cover = keys.map(key => hidden.has(key) ? equivalents[key] : key).find(key => key && !hidden.has(key));
-  return cover ? "effect-covers/" + cover.replace(":", "/") + ".webp" : "brand.svg";
+  return cover ? curation.cards?.[cover]?.image ?? ("effect-covers/" + cover.replace(":", "/") + ".webp") : "brand.svg";
 }
 const catalog = {
   name: "effect-catalog",
@@ -161,10 +163,10 @@ const catalog = {
       const path = requested.startsWith(base) ? requested.slice(base.length) : requested.slice(1);
       if (/\/ink-slash\/(?:index\.html)?$/.test(ctx.path)) {
         html = html.replace(/<header>[\s\S]*?<\/header>/, "<!--site-start--><!--site-start:end-->")
-          .replace("media/ink-slash.jpg", shareCover(["ink-slash"]))
+          .replace(site + "media/ink-slash.jpg", () => esc(new URL(shareCover(["ink-slash"]), site).href))
           .replace("media/ink-slash.mp4", "effect-covers/skills/ink-slash.mp4");
       } else if (/\/(?:index\.html)?$/.test(ctx.path)) {
-        html = html.replace("media/noise-dissolve.jpg", shareCover(["thin-film", ...entries().map(entry => entry.slug), "ink-slash"]));
+        html = html.replace(site + "media/noise-dissolve.jpg", () => esc(new URL(shareCover(["thin-film", ...entries().map(entry => entry.slug), "ink-slash"]), site).href));
       }
       // The HTML entrypoints and generated routes must paint without waiting for modules.
       html = html.replace(/<meta name="theme-color" content="[^"]*"\s*\/?>/gi, "")
@@ -177,12 +179,12 @@ const catalog = {
     server.middlewares.use((req, res, next) => {
       const url = new URL(req.url || "/", "http://local");
       if (!url.pathname.startsWith(base)) return next();
-      const part = url.pathname.slice(base.length).replace(/^\/+|\/+$/g, "");
+      const part = url.pathname.slice(base.length).replace(/(?:^|\/)index\.html$/, "").replace(/^\/+|\/+$/g, "");
       if (part === "urp-index.json") {
         res.setHeader("Content-Type", "application/json; charset=utf-8");
         return res.end(JSON.stringify(urpGalleryIndex()));
       }
-      if (part === "effects" || part === "effects/index.html") {
+      if (part === "effects") {
         req.url = base + "unity/index.html" + url.search;
         return next();
       }
@@ -208,7 +210,8 @@ const catalog = {
       if (
         part === "terms" ||
         terms().some((t) => part === "terms/" + t.slug) ||
-        skills.some((s) => s.slug === part)
+        skills.some((s) => s.slug === part) ||
+        (part === "ink-slash" && readCuration(resolve(".")).hidden.includes("skills:ink-slash"))
       )
         req.url = base + "index.html" + url.search;
       next();
@@ -249,33 +252,41 @@ const catalog = {
       )
         throw new Error("Invalid glossary links: " + t.slug);
     }
-    function page(path, title, description, image) {
+    function page(path, title, description, image, template = home, unlisted = false) {
       const output = join(dist, path, "index.html");
       mkdirSync(dirname(output), { recursive: true });
       writeFileSync(
         output,
-        withMetadata(home, path, title, description, image),
+        withMetadata(template, path, title, description, image, unlisted),
       );
     }
-    for (const item of items)
-      page(
-        item.slug + "/",
-        item.title.en,
-        item.summary.en,
-        shareCover([item.slug]),
-      );
+    const curation = readCuration(resolve("."));
+    const hidden = new Set(curation.hidden);
+    const ink = { slug: "ink-slash", title: { en: "Ink Slash" }, summary: { en: "Strike with an ink brush arc and scatter droplets on impact." } };
+    for (const item of [...items, ink]) {
+      const key = "skills:" + item.slug, path = item.slug + "/";
+      if (hidden.has(key)) {
+        // Social crawlers and browsers with JavaScript disabled see no retired card copy.
+        page(path, "Effect unlisted", "This effect is no longer listed in the library.", "brand.svg", home, true);
+        continue;
+      }
+      const card = curation.cards?.[key];
+      const template = item === ink ? readFileSync(join(dist, path, "index.html"), "utf8") : home;
+      page(path, card?.title?.en ?? item.title.en, card?.summary?.en ?? item.summary.en,
+        shareCover([item.slug], [], curation), template);
+    }
     page(
       "terms/",
       "Game development glossary",
       "Look up a game development term, then see it in action.",
-      shareCover(["noise-dissolve", ...items.map(item => item.slug)]),
+      shareCover(["noise-dissolve", ...items.map(item => item.slug)], [], curation),
     );
     for (const term of glossary)
       page(
         "terms/" + term.slug + "/",
         term.title.en,
         term.summary.en,
-        term.lab ? `term-covers/${term.slug}.webp` : shareCover(term.demos, term.examples),
+        term.lab ? `term-covers/${term.slug}.webp` : shareCover(term.demos, term.examples, curation),
       );
   },
 };
@@ -283,7 +294,7 @@ export default defineConfig({
   root: "website",
   publicDir: "public",
   base,
-  plugins: [communityCovers(resolve("community/cases")), galleryCuration(base,resolve(".")), catalog, localUnityAssets(base)],
+  plugins: [communityCovers(resolve("community/cases")), galleryCuration(base,resolve(".")), galleryHeat(base, resolve(".")), catalog, localUnityAssets(base)],
   build: {
     outDir: "../dist",
     emptyOutDir: true,

@@ -1,11 +1,17 @@
+import "./term-examples.css";
+import "./term-detail.css";
+import "./glossary-index.css";
 import { watchSearch } from "../search-input";
 import { listed, redirectUnlisted, visibleKey } from "./visibility";
 import type { GalleryItem } from "./gallery-items";
 import { bindCardPreviews } from "./card-preview";
-import { siteHeader } from "../ui/navigation";
+import { localGalleryEditor, siteHeader } from "../ui/navigation";
+import { cardCoverURL, savedCard } from "./card-overrides";
+import { setIconAction } from "../ui/action-icons";
 import topics from "../content/term-topics.json";
 import unityExamples from "../content/unity-term-examples.json";
-import { bindBrowseBack } from "./navigation";
+import { hasRelatedUrpTerm } from "../urp/terms";
+import { bindBrowseBack, rememberListPosition } from "./navigation";
 import {
   base,
   repo,
@@ -28,7 +34,8 @@ const page =
 document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
 
 function footer() {
-  return `<footer class="foot"><a href="${base}" class="foot-mark">GameDev–AI</a><span>${t("Open-source game development library", "开源游戏开发案例库")}</span><a href="${base}admin/?lang=${lang}">${t("Manage effects","管理效果")}</a><a href="${repo}/blob/main/LICENSE">MIT ↗</a></footer>`;
+  const manage = localGalleryEditor ? `<a href="${base}admin/?lang=${lang}">${t("Manage effects", "管理效果")}</a>` : "";
+  return `<footer class="foot"><a href="${base}" class="foot-mark">GameDev–AI</a><span>${t("Open-source game development library", "开源游戏开发案例库")}</span>${manage}<a href="${repo}/blob/main/LICENSE">MIT ↗</a></footer>`;
 }
 const stopCardPreview = bindCardPreviews(app);
 
@@ -55,12 +62,17 @@ function studyKeys(term: Term) {
 function demoKeys(term: Term) {
   return [...(term.examples ?? []), ...term.demos.map(id => "skills:" + id)];
 }
+function hasTermDemo(term: Term) {
+  return !!term.lab || (term.slug === "hit-stop" && listed("skills", "ink-slash"));
+}
 function termCard(term: Term) {
   const sample = [...demoKeys(term), ...studyKeys(term)].map(visibleKey).find(Boolean);
-  const cover = term.lab ? base + "term-covers/" + term.slug + ".webp" : sample && base + "effect-covers/" + sample.replace(":", "/") + ".webp";
+  const image = sample && savedCard(sample)?.image;
+  const cover = term.lab ? base + "term-covers/" + term.slug + ".webp" :
+    (image && cardCoverURL(image)) || (sample && base + "effect-covers/" + sample.replace(":", "/") + ".webp");
   return `<a class="term-card" href="${base}terms/${esc(term.slug)}/?lang=${lang}">
     <div class="term-card-head">${cover ? `<img class="term-sample" src="${esc(cover)}" width="64" height="64" loading="lazy" decoding="async" alt="">` : ""}
-    <div><h3>${esc(term.title[lang])}</h3><span class="term-alt" lang="${lang === "en" ? "zh" : "en"}">${esc(term.title[lang === "en" ? "zh" : "en"])}</span></div><span class="open-term" aria-hidden="true">↗</span></div>
+    <div><h3>${esc(term.title[lang])}</h3><span class="term-alt"><span lang="${lang === "en" ? "zh-CN" : "en"}">${esc(term.title[lang === "en" ? "zh" : "en"])}</span>${hasTermDemo(term) ? " · " + t("Interactive demo", "独立演示") : ""}</span></div><span class="open-term" aria-hidden="true">↗</span></div>
     <p>${esc(term.summary[lang])}</p></a>`;
 }
 function searchBox(placeholder: string) {
@@ -70,14 +82,17 @@ function glossary() {
   document.title =
     t("Game development glossary", "游戏开发术语图鉴") + " · GameDev-AI";
   render(`<section class="glossary-list"><div class="glossary-head gd-rim"><div class="text-intro"><h1>${t("Visual glossary", "术语图鉴")}</h1>
-    <p>${t("Describe what you see or feel in a game. Each term has a working demo you can try.", "用画面或手感来找词，打开对应的演示，再把专业术语写进提示词。")}</p></div>
-    ${searchBox(t("Search a term or describe what you see", "搜索术语，或描述你看到的现象"))}</div>
-    <div class="library-facets"><label>${t("Topic", "主题")}<select id="term-topic"><option value="">${t("All topics", "全部主题")}</option>${Object.entries(topics).map(([key, label]) => `<option value="${key}">${esc(label[lang])}</option>`).join("")}</select></label></div>
+    <p>${t("Search by what you see or feel in a game. Open a term to try a demo or see how games use it.", "用游戏里的画面或手感来找词，动手验证概念，再看它在实际效果中怎么用。")}</p></div>
+    ${searchBox(t("Search a term or describe what you see", "搜索术语，或描述你看到的现象"))}
+    <div class="library-facets"><label>${t("Topic", "主题")}<select id="term-topic"><option value="">${t("All topics", "全部主题")}</option>${Object.entries(topics).map(([key, label]) => `<option value="${key}">${esc(label[lang])}</option>`).join("")}</select></label><label class="skill-filter"><input id="term-demo-filter" type="checkbox">${t("Only terms with interactive demos", "仅看有独立演示的术语")}</label></div></div>
     <div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear filters", "清除筛选")}</button></div><div class="term-grid" id="term-grid"></div></section>`);
   const field = document.querySelector<HTMLInputElement>("#search")!;
   const params = new URL(location.href).searchParams;
   field.value = params.get("q") || "";
   const topic = app.querySelector<HTMLSelectElement>("#term-topic")!;
+  const demoFilter = app.querySelector<HTMLInputElement>("#term-demo-filter")!;
+  demoFilter.checked = params.get("lab") === "1";
+  demoFilter.addEventListener("change", draw);
   const selected = params.get("topic") || "";
   topic.value = Object.hasOwn(topics, selected) ? selected : "";
   topic.addEventListener("change", draw);
@@ -85,6 +100,7 @@ function glossary() {
   clear.onclick = () => {
     field.value = "";
     topic.value = "";
+    demoFilter.checked = false;
     draw();
     field.focus();
   };
@@ -92,8 +108,8 @@ function glossary() {
     a.title[lang].localeCompare(b.title[lang], lang === "zh" ? "zh-CN" : "en"));
   let previous: Term[] | undefined;
   function draw() {
-    clear.hidden = !field.value.trim() && !topic.value;
-    const scoped = topic.value ? alphabetical.filter(term => term.topic === topic.value) : alphabetical;
+    clear.hidden = !field.value.trim() && !topic.value && !demoFilter.checked;
+    const scoped = alphabetical.filter(term => (!topic.value || term.topic === topic.value) && (!demoFilter.checked || hasTermDemo(term)));
     const items = ranked(scoped, (term) => termScore(term, field.value));
     document.querySelector("#search-status")!.textContent = field.value.trim()
       ? t(
@@ -108,6 +124,8 @@ function glossary() {
       previous = items;
     }
     const url = new URL(location.href);
+    if (demoFilter.checked) url.searchParams.set("lab", "1");
+    else url.searchParams.delete("lab");
     if (topic.value) url.searchParams.set("topic", topic.value);
     else url.searchParams.delete("topic");
     if (field.value.trim()) url.searchParams.set("q", field.value.trim());
@@ -116,41 +134,82 @@ function glossary() {
   }
   watchSearch(field, draw);
   draw();
+  rememberListPosition(app.querySelector<HTMLElement>("#term-grid")!, "a.term-card");
 }
 function termPage(term: Term) {
   document.title = term.title[lang] + " · GameDev-AI";
-  const lessons = term.demos.flatMap(id => {
-    const key = "skills:" + id;
-    const resolved = visibleKey(key);
-    const entry = resolved && resolved !== key && entries.find(item => item.slug === id);
-    return entry ? [`<a href="${esc(base + id + "/?lesson=1&lang=" + lang)}">${esc(entry.title[lang])} ↗</a>`] : [];
-  });
   const relatedTerms = (term.related ?? []).flatMap(slug => {
     const other = terms.find(item => item.slug === slug);
     return other ? [`<a href="${base}terms/${esc(slug)}/?lang=${lang}">${esc(other.title[lang])} ↗</a>`] : [];
   });
-  render(`<a class="back" href="${base}terms/?lang=${lang}">← ${t("Glossary", "术语图鉴")}</a>
-    <div class="term-overview"><section class="term-heading"><h1>${esc(term.title[lang])}</h1><p lang="${lang === "en" ? "zh-CN" : "en"}" class="alternate">${esc(term.title[lang === "en" ? "zh" : "en"])}</p><p class="term-definition">${esc(term.summary[lang])}</p></section>
-    <aside class="try-panel"><h2>${t("Try it", "动手验证")}</h2><p>${esc(term.tryIt[lang])}</p>${lessons.length ? `<div class="source-study-links"><h3>${t("Interactive practice", "交互练习")}</h3><div>${lessons.join("")}</div></div>` : ""}</aside></div>
+  const guide = `<aside class="try-panel"><h2>${t("Try it", "动手验证")}</h2><p>${esc(term.tryIt[lang])}</p></aside>`;
+  render(`<article class="term-detail" aria-labelledby="term-name"><a class="back" href="${base}terms/?lang=${lang}">← ${t("Glossary", "术语图鉴")}</a>
+    <header class="term-overview term-heading"><div class="learning-title-row"><h1 id="term-name">${esc(term.title[lang])}</h1><span id="term-explanation" class="learning-note-host"></span></div><p lang="${lang === "en" ? "zh-CN" : "en"}" class="alternate">${esc(term.title[lang === "en" ? "zh" : "en"])}</p><p class="term-definition">${esc(term.summary[lang])}</p></header>
     ${term.lab ? '<section id="term-lab"></section>' : ""}
     ${term.slug === "hit-stop" && listed("skills","ink-slash") ? '<section class="hit-comparison" id="hit-comparison"></section>' : ""}
-    <section class="term-demos" hidden><h2>${t("Explore the effect", "打开演示")}</h2><div class="effect-grid"></div></section>
-    <section class="source-study-links" id="related-studies" hidden><h2>${t("Related effects", "相关效果")}</h2><div></div></section>
-    ${relatedTerms.length ? `<section class="source-study-links"><h2>${t("Compare terms", "对照理解")}</h2><div>${relatedTerms.join("")}</div></section>` : ""}`);
-  if (!term.lab || demoKeys(term).length || studyKeys(term).length) void showTermExamples(term).catch(() => {});
+    ${guide}
+    <p id="term-example-error" class="library-load-error" hidden><span role="status"></span> <button type="button">${t("Try again", "重试")}</button></p>
+    <section class="term-demos" id="related-studies" aria-labelledby="term-examples-heading" hidden>
+      <div class="term-examples-head"><h2 id="term-examples-heading">${t("Applied examples", "应用案例")}</h2><div class="term-examples-controls" hidden></div></div>
+      <div id="term-example-strip" class="effect-grid" role="list" aria-labelledby="term-examples-heading"></div>
+    </section>
+    ${relatedTerms.length ? `<section class="source-study-links"><h2>${t("Compare terms", "对照理解")}</h2><div>${relatedTerms.join("")}</div></section>` : ""}</article>`);
+  void showTermExplanation(term, app.querySelector<HTMLElement>("#term-explanation")!);
+  bindTermExamples(term);
   if (term.lab) void showLab(term, term.lab);
   if (term.slug === "hit-stop" && listed("skills","ink-slash"))
     import("./hit-stop").then(({ mountHitStop }) =>
       mountHitStop(document.querySelector("#hit-comparison")!),
     );
 }
+async function showTermExplanation(term: Term, host: HTMLElement) {
+  try {
+    const { mountLearningReader } = await import("../ui/learning-note");
+    if (!host.isConnected) return;
+    mountLearningReader(host, lang, {
+      key: term.slug, title: term.title[lang], kind: "term",
+      read: async () => {
+        const { default: explanations } = await import("../content/term-explanations.json");
+        const content = explanations[term.slug as keyof typeof explanations];
+        const comparison = "comparison" in content ? content.comparison as Record<"zh" | "en", string> : undefined;
+        return { use: content.use[lang], principle: content.principle[lang], comparison: comparison?.[lang] };
+      },
+    });
+  } catch {
+    if (!host.isConnected) return;
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "learning-trigger";
+    setIconAction(retry, "reset", t("Reload guide", "重载说明"));
+    retry.onclick = () => location.reload();
+    host.replaceChildren(retry);
+  }
+}
+
 async function showLab(term: Term, kind: NonNullable<Term["lab"]>) {
   const host = app.querySelector<HTMLElement>("#term-lab")!;
   try {
-    const mount = kind === "audio" ? (await import("./audio-lab")).mountAudioLab
-      : kind === "jump" ? (await import("./jump-lab")).mountJumpLab
-      : (await import("./term-lab")).mountTermLab;
-    const dispose = mount(host, term.slug, lang);
+    let dispose: () => void;
+    switch (kind) {
+      case "surface-normal":
+        dispose = (await import("./surface-normal-lab")).mountSurfaceNormal(host, lang);
+        break;
+      case "view-direction":
+        dispose = (await import("./view-direction-lab")).mountViewDirection(host, lang);
+        break;
+      case "alpha-clip":
+        dispose = (await import("./alpha-clip-lab")).mountAlphaClip(host, lang);
+        break;
+      case "audio":
+        dispose = (await import("./audio-lab")).mountAudioLab(host, term.slug, lang);
+        break;
+      case "jump":
+        dispose = (await import("./jump-lab")).mountJumpLab(host, term.slug, lang);
+        break;
+      case "comparison":
+        dispose = (await import("./term-lab")).mountTermLab(host, term.slug, lang);
+        break;
+    }
     window.addEventListener("pagehide", event => {
       if (!event.persisted) dispose();
     });
@@ -163,50 +222,220 @@ async function showLab(term: Term, kind: NonNullable<Term["lab"]>) {
     host.append(" ", retry);
   }
 }
-async function showTermExamples(term: Term) {
-  const [{ skills, loadUnityCards, loadUrpCards }, { effectCard }] = await Promise.all([
-    import("./gallery-items"),
-    import("./browse"),
-  ]);
-  const [unity, urp] = await Promise.allSettled([loadUnityCards(), loadUrpCards()]);
-  const items = [
-    ...skills,
-    ...(unity.status === "fulfilled" ? unity.value : []),
-    ...(urp.status === "fulfilled" ? urp.value : []),
-  ];
-  const byKey = new Map(items.map(item => [item.collection + ":" + item.id, item]));
-  const used = new Set<string>();
-  function take(key: string, group: GalleryItem[]) {
+function bindTermExamples(term: Term) {
+  const section = app.querySelector<HTMLElement>(".term-demos")!;
+  const strip = section.querySelector<HTMLElement>("#term-example-strip")!;
+  const controls = section.querySelector<HTMLElement>(".term-examples-controls")!;
+  const notice = app.querySelector<HTMLElement>("#term-example-error")!;
+  const retry = notice.querySelector("button")!;
+  const status = notice.querySelector("span")!;
+  const results = new Map<"unity" | "urp", GalleryItem[]>();
+  let heatBound = false;
+  // Authored application notes define a curated set. Resolve legacy aliases before loading indexes.
+  const curated = Object.keys(term.exampleNotes ?? {}).length ? (term.examples ?? []).filter(key => {
     const resolved = visibleKey(key);
-    if (!resolved || used.has(resolved)) return false;
+    return resolved && (term.exampleNotes?.[key] || term.exampleNotes?.[resolved]);
+  }) : undefined;
+  const declared = (curated ?? [...demoKeys(term), ...studyKeys(term)]).map(visibleKey).filter((key): key is string => Boolean(key));
+  const inferredUrp = !curated && hasRelatedUrpTerm(term.slug);
+  if (!declared.length && !inferredUrp) {
+    strip.setAttribute("aria-busy", "false");
+    return;
+  }
+  const sources = (["unity", "urp"] as const).filter(source =>
+    (source === "urp" && inferredUrp) || declared.some(key => key.startsWith(source + ":")));
+
+  // Browsers re-snap to an existing card when newly loaded sources insert cards before it.
+  // Keep an untouched strip at its start, but let a reader keep the card they navigated to.
+  let browsed = false;
+  strip.addEventListener("focusin", () => { browsed = true; });
+  strip.addEventListener("wheel", event => { if (event.deltaX || event.shiftKey) browsed = true; }, { passive: true });
+
+  // A dynamically mounted strip may not exist yet when native history restores scroll positions.
+  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  type ReturnPoint = { key: string; offset: number; y: number };
+  let returning: ReturnPoint | undefined = navigation?.type === "back_forward" ? history.state?.termCaseReturn : undefined;
+  const stopWaiting = new AbortController();
+  function cancelReturn() { returning = undefined; stopWaiting.abort(); }
+  if (returning) {
+    for (const type of ["pointerdown", "wheel", "keydown"])
+      window.addEventListener(type, cancelReturn, { capture: true, passive: true, signal: stopWaiting.signal });
+  }
+  let opened: HTMLElement | undefined;
+  strip.addEventListener("click", event => {
+    if (event.defaultPrevented || event.button || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    opened = (event.target as Element).closest<HTMLAnchorElement>(".effect-open")?.closest<HTMLElement>(".term-case") ?? undefined;
+  });
+  window.addEventListener("pagehide", () => {
+    const position = opened ? { key: opened.dataset.key, offset: opened.offsetLeft - strip.scrollLeft, y: window.scrollY } : undefined;
+    history.replaceState({ ...history.state, termCaseReturn: position }, "");
+    opened = undefined;
+  });
+  function restoreReturn() {
+    if (!returning) return;
+    const saved = returning;
+    cancelReturn();
+    const card = [...strip.querySelectorAll<HTMLElement>(".term-case")].find(item => item.dataset.key === saved.key);
+    if (!card || !Number.isFinite(saved.offset) || !Number.isFinite(saved.y)) return;
+    card.querySelector<HTMLAnchorElement>(".effect-open")?.focus({ preventScroll: true });
+    strip.scrollTo({ left: card.offsetLeft - saved.offset, behavior: "instant" });
+    window.scrollTo({ top: saved.y, behavior: "instant" });
+  }
+
+  function arrow(next: boolean) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = next ? "next" : "previous";
+    setIconAction(button, "chevron-left", next ? t("Next examples", "下一组案例") : t("Previous examples", "上一组案例"));
+    button.setAttribute("aria-controls", strip.id);
+    button.onclick = () => {
+      if (button.getAttribute("aria-disabled") === "true") return;
+      browsed = true;
+      const step = strip.children[1] instanceof HTMLElement
+        ? strip.children[1].offsetLeft - (strip.firstElementChild as HTMLElement).offsetLeft : strip.clientWidth;
+      strip.scrollBy({ left: (next ? 1 : -1) * Math.max(1, Math.floor(strip.clientWidth / step)) * step });
+    };
+    controls.append(button);
+    return button;
+  }
+  const previous = arrow(false), next = arrow(true);
+  function updateControls() {
+    const end = strip.scrollWidth - strip.clientWidth;
+    controls.hidden = end <= 1;
+    previous.setAttribute("aria-disabled", String(strip.scrollLeft <= 1));
+    next.setAttribute("aria-disabled", String(strip.scrollLeft >= end - 1));
+  }
+  strip.addEventListener("scroll", () => {
+    if (strip.scrollLeft > 1) browsed = true;
+    updateControls();
+  }, { passive: true });
+  const resize = new ResizeObserver(updateControls);
+  resize.observe(strip);
+  window.addEventListener("pagehide", event => { if (!event.persisted) resize.disconnect(); });
+  strip.addEventListener("keydown", event => {
+    if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    const link = (event.target as Element).closest<HTMLAnchorElement>(".effect-open");
+    if (!link) return;
+    const links = [...strip.querySelectorAll<HTMLAnchorElement>(".effect-open")];
+    const index = links.indexOf(link);
+    const indexForKey: Partial<Record<string, number>> = {
+      ArrowLeft: Math.max(0, index - 1), ArrowRight: Math.min(links.length - 1, index + 1),
+      Home: 0, End: links.length - 1,
+    };
+    const to = indexForKey[event.key];
+    if (typeof to !== "number") return;
+    event.preventDefault();
+    links[to].focus({ preventScroll: true });
+    links[to].scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+
+  async function load() {
+    const retryHadFocus = document.activeElement === retry;
+    strip.setAttribute("aria-busy", "true");
+    retry.disabled = true;
+    let failed = false;
+    try {
+      const [{ skills, loadUnityCards, loadUrpCards }, { bindCardHeat, cardHeatBadge }] = await Promise.all([
+        import("./gallery-items"), import("./card-heat"),
+      ]);
+      if (!heatBound) {
+        heatBound = true;
+        void bindCardHeat();
+      }
+      const draw = () => {
+        const urp = results.get("urp") ?? [];
+        const examples = termExamples(term, [...skills, ...(results.get("unity") ?? []), ...urp], urp, curated);
+        const keepStart = !browsed && strip.scrollLeft <= 1;
+        updateTermLinks(strip, examples, cardHeatBadge);
+        section.hidden = !examples.length;
+        if (keepStart && strip.scrollLeft > 1) strip.scrollTo({ left: 0, behavior: "instant" });
+        updateControls();
+      };
+      draw();
+      const loaders = { unity: loadUnityCards, urp: loadUrpCards };
+      async function loadSource(source: "unity" | "urp") {
+        if (results.has(source)) return;
+        try { results.set(source, await loaders[source]()); draw(); }
+        catch { failed = true; }
+      }
+      await Promise.all(sources.map(loadSource));
+      // An inferred URP case can be merged into a representative from another collection.
+      if (inferredUrp && !sources.includes("unity") && results.get("urp")?.some(item =>
+        item.kind === "scene" && item.terms?.includes(term.slug) && visibleKey("urp:" + item.id)?.startsWith("unity:")))
+        await loadSource("unity");
+    } catch { failed = true; }
+    strip.setAttribute("aria-busy", "false");
+    if (location.hash === "#" + section.id && !section.hidden && window.scrollY === 0)
+      section.scrollIntoView({ block: "start" });
+    notice.hidden = !failed;
+    retry.disabled = false;
+    if (failed) status.textContent = t("Some examples could not load.", "部分应用案例未能载入。");
+    else if (retryHadFocus && (document.activeElement === document.body || document.activeElement === retry))
+      strip.querySelector<HTMLAnchorElement>(".effect-open")?.focus({ preventScroll: true });
+    restoreReturn();
+  }
+  retry.onclick = load;
+  void load();
+}
+
+type TermExample = { key: string; item: GalleryItem; note?: string };
+
+function termExamples(term: Term, items: GalleryItem[], urp: GalleryItem[], curated?: string[]) {
+  const byKey = new Map(items.map(item => [item.collection + ":" + item.id, item]));
+  const examples = new Map<string, TermExample>();
+  const kernels = new Set<string>();
+  function take(key: string) {
+    const resolved = visibleKey(key);
+    if (!resolved || examples.has(resolved)) return false;
     const item = byKey.get(resolved);
     if (!item) return false;
-    used.add(resolved);
-    group.push(item);
+    const note = term.exampleNotes?.[key] ?? term.exampleNotes?.[resolved];
+    examples.set(resolved, { key: resolved, item, note: note?.[lang] });
+    if (item.collection === "urp" && item.kernel) kernels.add(item.kernel);
     return true;
   }
-  const demos: GalleryItem[] = [], related: GalleryItem[] = [];
-  for (const key of demoKeys(term)) take(key, demos);
-  for (const key of studyKeys(term)) take(key, demos.length ? related : demos);
-  if (demos.length) {
-    const section = app.querySelector<HTMLElement>(".term-demos")!;
-    section.querySelector(".effect-grid")!.innerHTML = demos.map(effectCard).join("");
-    section.hidden = false;
+  if (curated) {
+    for (const key of curated) take(key);
+    return [...examples.values()];
   }
-  if (urp.status === "fulfilled") {
-    const kernels = new Set<string>();
-    for (const entry of urp.value) {
-      if (entry.kind !== "scene" || !entry.kernel || !entry.terms?.includes(term.slug) || kernels.has(entry.kernel)) continue;
-      if (take("urp:" + entry.id, related)) kernels.add(entry.kernel);
-      if (kernels.size === 6) break;
+  for (const key of [...demoKeys(term), ...studyKeys(term)]) take(key);
+  let extra = 0;
+  for (const item of urp) {
+    if (item.kind !== "scene" || !item.kernel || kernels.has(item.kernel) || !item.terms?.includes(term.slug)) continue;
+    if (take("urp:" + item.id)) {
+      kernels.add(item.kernel);
+      if (++extra === 6) break;
     }
   }
-  if (related.length) {
-    const section = app.querySelector<HTMLElement>("#related-studies")!;
-    section.querySelector("div")!.innerHTML = related.map(item =>
-      `<a href="${esc(item.href)}">${esc(item.title[lang])} ↗</a>`).join("");
-    section.hidden = false;
+  return [...examples.values()];
+}
+
+function updateTermLinks(strip: HTMLElement, examples: TermExample[], badge: (key: string) => string) {
+  const keys = examples.map(example => example.key).join(",");
+  if (strip.dataset.entries === keys) return;
+  const focus = document.activeElement;
+  const old = new Map([...strip.querySelectorAll<HTMLElement>(":scope > .term-case")].map(card => [card.dataset.key!, card]));
+  for (const [i, { key, item, note }] of examples.entries()) {
+    let card = old.get(key);
+    if (!card) {
+      card = document.createElement("article");
+      card.className = "term-case effect-card";
+      card.setAttribute("role", "listitem");
+      card.dataset.key = key;
+      card.dataset.caseId = item.id;
+      card.dataset.collection = item.collection;
+      card.dataset.kind = item.kind;
+      card.innerHTML = `<a class="effect-open" href="${esc(item.href)}" title="${esc(item.summary[lang])}"${item.clip ? ` data-clip="${esc(item.clip)}"` : ""}>
+        <div class="thumb">${badge(key)}<img src="${esc(item.image)}" alt="" loading="lazy" decoding="async" width="320" height="180"></div>
+        <div class="case-caption"><h3>${esc(item.title[lang])}</h3>${note ? `<p>${esc(note)}</p>` : ""}</div></a>`;
+    }
+    old.delete(key);
+    if (strip.children[i] !== card) strip.insertBefore(card, strip.children[i] ?? null);
   }
+  for (const card of old.values()) card.remove();
+  strip.dataset.entries = keys;
+  if (focus instanceof HTMLAnchorElement && strip.contains(focus) && document.activeElement !== focus)
+    focus.focus({ preventScroll: true });
 }
 if (!route) {
   const {showGallery} = await import("./browse");
@@ -230,7 +459,7 @@ else if (
   termPage(terms.find((term) => term.slug === route.slice(6))!);
 else {
   const entry = entries.find((e) => e.slug === route);
-  if (entry && redirectUnlisted("skills", entry.slug, entry.controls.map(control => control.key))) {
+  if (redirectUnlisted("skills", route)) {
     // The gallery explains the status of a saved link.
   } else if (entry && entry.slug !== "ink-slash") {
     const detail = await import("./detail");

@@ -53,7 +53,7 @@ export function renderHeader(
     ["community", base + "community/" + query, zh ? "社区案例" : "Community"],
     ["contribute", base + "contribute/" + query, zh ? "投稿" : "Contribute"],
   ];
-  if (admin || section === "admin") {
+  if (admin) {
     const id = here?.searchParams.get("case");
     let focus: string | undefined;
     if (section === "effects" && id) focus = (here?.searchParams.get("collection") === "urp" ? "urp:" : "unity:") + id;

@@ -9,7 +9,9 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { join, normalize } from "node:path";
+import { categories, effectTagLabels } from "../website/catalog/effect-tags.ts";
+import { validCardImage } from "../website/catalog/card-image.ts";
 
 export const curationPath = "website/content/gallery-curation.json";
 const load = (file) =>
@@ -30,15 +32,77 @@ export function knownGalleryKeys(root) {
   ]);
 }
 
-export function readCuration(root) {
-  const data = load(join(root, curationPath));
+const keyPattern = /^(?:skills:[a-z0-9-]+|(?:unity|urp):[a-f0-9]{32})$/;
+const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
+
+function normalizeText(value, max) {
+  if (!record(value) || Object.keys(value).some(key => key !== "en" && key !== "zh"))
+    throw new Error("Expected Chinese and English text");
+  const result = {};
+  for (const lang of ["zh", "en"]) {
+    if (typeof value[lang] !== "string") throw new Error("Missing card translation");
+    const text = value[lang].trim();
+    if (!text || text.length > max || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text))
+      throw new Error("Invalid card text");
+    result[lang] = text;
+  }
+  return result;
+}
+
+function normalizeImage(value) {
+  const image = typeof value === "string" ? value.trim() : "";
+  if (!validCardImage(image)) throw new Error("Expected a site-relative path or HTTPS");
+  return image;
+}
+
+function normalizeCard(value) {
+  if (value === null) return null;
+  const fields = ["title", "summary", "category", "tags", "image"];
+  if (!record(value) || Object.keys(value).some(name => !fields.includes(name)))
+    throw new Error("Unknown card field");
+  const card = {};
+  if (Object.hasOwn(value, "title")) card.title = normalizeText(value.title, 120);
+  if (Object.hasOwn(value, "summary")) card.summary = normalizeText(value.summary, 600);
+  if (Object.hasOwn(value, "category")) {
+    if (typeof value.category !== "string" || !Object.hasOwn(categories, value.category)) throw new Error("Unknown category");
+    card.category = value.category;
+  }
+  if (Object.hasOwn(value, "tags")) {
+    if (!Array.isArray(value.tags) || value.tags.length > 32 ||
+        !value.tags.every(tag => typeof tag === "string" && Object.hasOwn(effectTagLabels, tag)))
+      throw new Error("Unknown card tags");
+    card.tags = [...new Set(value.tags)];
+  }
+  if (Object.hasOwn(value, "image")) card.image = normalizeImage(value.image);
+  return Object.keys(card).length ? card : null;
+}
+
+function normalizeState(data) {
   if (
+    !record(data) ||
     !Array.isArray(data.hidden) ||
-    !data.hidden.every((v) => typeof v === "string")
+    !data.hidden.every((v) => typeof v === "string") ||
+    (Object.hasOwn(data, "cards") && !record(data.cards))
   ) {
     throw new Error("Invalid gallery curation file");
   }
-  return { hidden: [...new Set(data.hidden)].sort() };
+  const cards = {};
+  for (const key of Object.keys(data.cards ?? {}).sort()) {
+    if (!keyPattern.test(key)) throw new Error("Invalid card key");
+    const card = normalizeCard(data.cards[key]);
+    if (card) cards[key] = card;
+  }
+  return { hidden: [...new Set(data.hidden)].sort(), cards };
+}
+
+export function readCuration(root) {
+  return normalizeState(load(join(root, curationPath)));
+}
+
+function publicState(state) {
+  const hidden = new Set(state.hidden);
+  const cards = Object.fromEntries(Object.entries(state.cards).filter(([key]) => !hidden.has(key)));
+  return { hidden: state.hidden, cards };
 }
 
 export function applyCuration(current, changes, allowed) {
@@ -50,21 +114,36 @@ export function applyCuration(current, changes, allowed) {
     throw new Error("Invalid number of gallery changes");
   }
   const hidden = new Set(current.hidden);
+  const cards = { ...current.cards };
   const seen = new Set();
   for (const change of changes) {
     if (
-      !change ||
-      typeof change.hidden !== "boolean" ||
+      !record(change) ||
+      Object.keys(change).some(key => !["key", "hidden", "card", "expectedCard"].includes(key)) ||
+      (!Object.hasOwn(change, "hidden") && !Object.hasOwn(change, "card")) ||
+      (Object.hasOwn(change, "hidden") && typeof change.hidden !== "boolean") ||
+      (Object.hasOwn(change, "expectedCard") && !Object.hasOwn(change, "card")) ||
       !allowed.has(change.key) ||
       seen.has(change.key)
     ) {
       throw new Error("Invalid or repeated gallery key");
     }
     seen.add(change.key);
-    if (change.hidden) hidden.add(change.key);
-    else hidden.delete(change.key);
+    if (Object.hasOwn(change, "card")) {
+      const card = normalizeCard(change.card);
+      if (Object.hasOwn(change, "expectedCard")) {
+        const expected = normalizeCard(change.expectedCard);
+        const before = JSON.stringify(cards[change.key] ?? null);
+        if (before !== JSON.stringify(expected) && before !== JSON.stringify(card))
+          throw new Error("Card changed since the publishing list was prepared: " + change.key);
+      }
+      if (card) cards[change.key] = card;
+      else delete cards[change.key];
+    }
+    if (change.hidden === true) hidden.add(change.key);
+    if (change.hidden === false) hidden.delete(change.key);
   }
-  return { hidden: [...hidden].sort() };
+  return normalizeState({ hidden: [...hidden], cards });
 }
 
 export function writeCuration(root, state) {
@@ -80,7 +159,7 @@ export function writeCuration(root, state) {
 
 function revision(state) {
   return createHash("sha256")
-    .update(JSON.stringify(state.hidden))
+    .update(JSON.stringify(state))
     .digest("hex");
 }
 
@@ -90,7 +169,7 @@ function localRequest(req) {
     remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1";
   const host = req.headers.host;
   if (
-    !loopback ||
+    !loopback || Object.keys(req.headers).some(key => key === "forwarded" || key.startsWith("x-forwarded-")) ||
     !host ||
     !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)
   )
@@ -104,14 +183,14 @@ function localRequest(req) {
 }
 
 async function body(req) {
-  let text = "";
+  const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += Buffer.byteLength(chunk);
-    if (size > 96 * 1024) throw new Error("Gallery change list is too large");
-    text += chunk;
+    if (size > 2 * 1024 * 1024) throw new Error("Gallery change list is too large");
+    chunks.push(chunk);
   }
-  return JSON.parse(text);
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
 function repositoryBaseline(root) {
@@ -124,25 +203,29 @@ function repositoryBaseline(root) {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       });
-      const data = JSON.parse(text);
-      if (Array.isArray(data.hidden)) return data.hidden;
+      return normalizeState(JSON.parse(text));
     } catch {
       /* A project may not yet contain a committed visibility list. */
     }
   }
-  return [];
+  return { hidden: [], cards: {} };
 }
 
 export function galleryCuration(base, root) {
-  const file = join(root, curationPath);
+  const file = normalize(join(root, curationPath));
   return {
     name: "gallery-curation",
     enforce: "pre",
+    load(id) {
+      // The catalogue always imports the visitor projection, including on a LAN preview.
+      // The local editor obtains the full snapshot from its loopback-only endpoint.
+      if (normalize(id.split("?", 1)[0]) === file) return JSON.stringify(publicState(readCuration(root)));
+    },
     generateBundle() {
       this.emitFile({
         type: "asset",
         fileName: "gallery-curation.json",
-        source: readFileSync(file),
+        source: JSON.stringify(publicState(readCuration(root))),
       });
     },
     configureServer(server) {
@@ -167,16 +250,9 @@ export function galleryCuration(base, root) {
         if (req.method === "GET") {
           try {
             const state = readCuration(root);
-            return reply(
-              200,
-              local
-                ? {
-                    ...state,
-                    revision: revision(state),
-                    baseline: repositoryBaseline(root),
-                  }
-                : state,
-            );
+            if (!local) return reply(200, publicState(state));
+            const baseline = repositoryBaseline(root);
+            return reply(200, { ...state, revision: revision(state), baseline: baseline.hidden, baselineCards: baseline.cards });
           } catch {
             return reply(500, { error: "Could not read curation file" });
           }
@@ -216,7 +292,7 @@ export function galleryCuration(base, root) {
           try {
             updated = applyCuration(current, payload.changes, allowed);
           } catch {
-            return reply(400, { error: "Invalid or repeated gallery key" });
+            return reply(400, { error: "Invalid gallery change" });
           }
           if (revision(updated) !== payload.revision)
             writeCuration(root, updated);

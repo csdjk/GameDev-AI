@@ -3,6 +3,7 @@ import { mountParameterGroups } from "../ui/parameter-groups";
 import { bindNumberEntry } from "../ui/number-entry";
 import { bindHexEntry } from "../ui/hex-entry";
 import { showDetailTags } from "../catalog/detail-tags";
+import { savedCard } from "../catalog/card-overrides";
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string) {
   const node = document.createElement(tag);
@@ -16,6 +17,7 @@ export function mountInkWorkbench() {
   const main = document.querySelector("main")!;
   const stage = byId("stage");
   const title = stage.querySelector("h1")!;
+  const card = savedCard("skills:ink-slash");
   const resources = document.querySelector<HTMLElement>(".ink-resources")!;
   const settings = stage.querySelector("aside")!;
   const tune = byId<HTMLButtonElement>("tune");
@@ -30,7 +32,8 @@ export function mountInkWorkbench() {
   const presetsTitle = element("h2", "ink-section-heading");
   const englishName = element("p", "effect-english-name");
   englishName.lang = "en";
-  englishName.textContent = title.dataset.t!.split("|")[0];
+  englishName.textContent = card?.title?.en ?? title.dataset.t!.split("|")[0];
+  const summary = element("p", "ink-summary");
   const tagList = element("nav", "detail-tags");
 
   document.body.classList.add("ink-page");
@@ -38,6 +41,7 @@ export function mountInkWorkbench() {
   main.id = "main-content";
   main.tabIndex = -1;
   intro.append(byId("ink-back"), title, englishName, tagList);
+  if (card?.summary) intro.append(summary);
   main.prepend(intro);
   stage.prepend(preview);
   viewport.append(stage.querySelector("canvas")!, stage.querySelector(".view-actions")!, byId("error"));
@@ -71,9 +75,13 @@ export function mountInkWorkbench() {
   let scopeLanguage = localLanguage();
   let groups = mountParameterGroups(scopeHost, effectScope, sceneScope, scopeLanguage);
   function updateGroups(lang: Language) {
+    if (card?.title) title.textContent = card.title[lang];
+    englishName.hidden = lang !== "zh" || englishName.textContent === title.textContent;
+    document.title = title.textContent + " · GameDev-AI";
+    if (card?.summary) summary.textContent = card.summary[lang];
     if (tagList.lang !== lang) {
       tagList.lang = lang;
-      showDetailTags(tagList, { collection: "skills", kind: "skill", slug: "ink-slash", category: "vfx", path: "", group: "" }, lang);
+      showDetailTags(tagList, { collection: "skills", kind: "skill", slug: "ink-slash", category: "vfx", path: "", group: "" }, lang, card);
     }
     const previous = groups.active;
     if (lang !== scopeLanguage) {

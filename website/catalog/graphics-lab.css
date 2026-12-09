@@ -1,0 +1,61 @@
+.graphics-lab { margin-block: clamp(24px, 3vw, 44px); }
+.graphics-lab > h2 { margin: 0 0 14px; }
+.graphics-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  background: #151a1d;
+  color: #edf2f2;
+  border: 1px solid var(--edge, #383d40);
+  border-radius: var(--r, 16px);
+}
+.graphics-stage figure { margin: 0; min-width: 0; }
+.graphics-stage figcaption {
+  text-align: center;
+  padding: 12px 16px;
+  font-size: .875rem;
+  font-weight: 600;
+  color: #d6dee1;
+}
+.graphics-stage canvas { display: block; width: 100%; }
+.alpha-pair {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 1px;
+  background: #101419;
+}
+.alpha-pair canvas { aspect-ratio: 360 / 200; }
+.graphics-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
+  gap: 12px clamp(16px, 3vw, 36px);
+  padding: 16px clamp(16px, 2vw, 28px);
+  border-top: 1px solid #363e42;
+}
+.graphics-slider { display: grid; gap: 7px; }
+.graphics-slider > span, .graphics-readout > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.graphics-slider input { width: 100%; margin: 0; accent-color: #a5d9d1; min-height: 25px; }
+.graphics-slider output, .graphics-readout dd {
+  color: #d5ece9;
+  font-variant-numeric: tabular-nums;
+  word-spacing: .08em;
+}
+.graphics-readout { display: grid; gap: 5px; margin: 0; }
+.graphics-readout dt { color: #c2c7ca; }
+.graphics-readout dd { margin: 0; text-align: end; }
+.page .graphics-panel p { color: #b8c5ca; font-size: .87rem; line-height: 1.6; }
+.view-plot { background: #11181d; }
+.view-plot canvas { height: clamp(195px, 22vw, 295px); }
+.view-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; padding: 12px 16px; }
+.view-legend span { display: inline-flex; align-items: center; gap: 6px; color: #d1d9dd; font-size: .82rem; }
+.view-legend i { width: 15px; height: 3px; border-radius: 1px; background: #77dcca; }
+.view-legend span + span i { background: #ffc982; }
+@media (max-width: 760px) {
+  .graphics-panel { grid-template-columns: 1fr; gap: 13px; }
+  .graphics-readout { padding-top: 10px; border-top: 1px solid #41484b; }
+  .graphics-stage figcaption { padding-inline: 10px; }
+  .view-plot canvas { height: 215px; }
+}

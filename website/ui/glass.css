@@ -7,7 +7,8 @@
   --gd-muted: #adadaf;
   --gd-accent: #ededec;
   --gd-focus: #f1f1f1;
-  --gd-border: rgb(255 255 255 / 15%);
+  --gd-border: rgb(255 255 255 / 17%);
+  --gd-frame-width: 2px;
   --gd-radius: 16px;
   --gd-gutter: clamp(16px, 3.4vw, 64px);
   --gd-width: 1680px;

@@ -1,18 +1,37 @@
 const base = import.meta.env.BASE_URL;
-const filters = ["lang", "q", "category", "kind", "group", "shown"] as const;
+const filters = ["lang", "q", "category", "skill", "kind", "group", "shown", "sort"] as const;
+
+export function clearLegacyUnityView(query: URLSearchParams) {
+  if (!query.has("ref") && !query.has("scene")) return false;
+  const phase = query.get("ref");
+  const captured = phase === "edit" ? 0 : phase === "play" ? 8 / 30 : undefined;
+  const time = query.get("t");
+  // Old camera-sync links paused the viewer at the recorded frame.
+  if (captured !== undefined && time !== null && Math.abs(Number(time) - captured) < .001)
+    query.delete("t");
+  query.delete("ref");
+  query.delete("scene");
+  return true;
+}
+
+export function copyGalleryFilters(source: URL, target: URL) {
+  for (const key of filters) {
+    const value = source.searchParams.get(key);
+    if (value) target.searchParams.set(key, value);
+  }
+  for (const tag of source.searchParams.getAll("tag")) target.searchParams.append("tag", tag);
+}
 
 export function galleryReturnURL() {
   const current = new URL(location.href);
   const url = new URL(base, location.origin);
-  for (const key of filters) {
-    const value = current.searchParams.get(key);
-    if (value) url.searchParams.set(key, value);
+  copyGalleryFilters(current, url);
+  // On a detail link, collection selects the viewer. Only index links use it as a browse filter.
+  if (!current.searchParams.has("case")) {
+    const source = current.searchParams.get("collection") ??
+      (current.pathname.startsWith(base + "unity/") ? "unity" : "");
+    if (source) url.searchParams.set("collection", source);
   }
-  for (const tag of current.searchParams.getAll("tag")) url.searchParams.append("tag", tag);
-  const source =
-    current.searchParams.get("collection") ??
-    (current.pathname.startsWith(base + "unity/") ? "unity" : "");
-  if (source) url.searchParams.set("collection", source);
   url.hash = "catalog";
   return url.href;
 }

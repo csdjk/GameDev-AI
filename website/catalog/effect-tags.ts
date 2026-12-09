@@ -51,6 +51,10 @@ const topics = {
   depth: label("深度", "Depth"),
   stencil: label("模板测试", "Stencil testing"),
   blur: label("模糊", "Blur"),
+  "depth-of-field": label("景深", "Depth of field"),
+  "motion-blur": label("运动模糊", "Motion blur"),
+  "color-grading": label("颜色分级", "Color grading"),
+  "chromatic-aberration": label("镜头色差", "Chromatic aberration"),
   outline: label("描边", "Outlines"),
   color: label("色彩", "Color"),
   shadows: label("阴影", "Shadows"),
@@ -101,13 +105,22 @@ const topics = {
   "command-buffer": label("命令缓冲", "Command buffers"),
   projection: label("投影", "Projection"),
   "anti-aliasing": label("抗锯齿", "Anti-aliasing"),
+  exposure: label("曝光", "Exposure"),
+  lens: label("镜头", "Lens"),
+  sharpening: label("锐化", "Sharpening"),
+  grain: label("胶片颗粒", "Film grain"),
   "2d": label("二维", "2D"),
   bloom: label("泛光", "Bloom"),
   "depth-peeling": label("深度剥离", "Depth peeling"),
   "point-lights": label("点光源", "Point lights"),
   debugging: label("渲染调试", "Render debugging"),
   "look-dev": label("材质检视", "Look development"),
-  "shader-graph": label("节点着色", "Node-based shading"),
+  "shader-graph": label("节点材质", "Shader Graph"),
+  shader: label("着色器", "Shader"),
+  "compute-shader": label("计算着色器", "Compute Shader"),
+  "built-in": label("内置渲染管线", "Built-in Render Pipeline"),
+  urp: label("通用渲染管线（URP）", "Universal Render Pipeline (URP)"),
+  interaction: label("交互", "Interaction"),
   fundamentals: label("着色基础", "Shading fundamentals"),
   sprites: label("精灵图", "Sprites"),
   fire: label("火焰", "Fire"),
@@ -136,7 +149,7 @@ const urpKernels: TagsBySource = {
   bands: ["toon"],
   blur: ["blur", "screen-space"],
   calibrator: ["color", "look-dev"],
-  chromatic: ["distortion", "color", "screen-space"],
+  chromatic: ["chromatic-aberration", "distortion", "color", "screen-space"],
   cloudshell: ["clouds", "shell-rendering"],
   coords: ["depth", "screen-space"],
   crack: ["distance-field", "distortion"],
@@ -274,6 +287,9 @@ const unityNames: ReadonlyArray<readonly [RegExp, readonly Tag[]]> = [
   [/fresnel/i, ["fresnel"]],
   [/reflect|mirror/i, ["reflections"]],
   [/refract|glass/i, ["refraction"]],
+  [/depthfiled|depthoffield/i, ["depth-of-field", "depth", "post-process"]],
+  [/motionblur/i, ["motion-blur", "post-process"]],
+  [/brightnesssaturationandcontrast|ui-oldphoto/i, ["color-grading", "color"]],
   [/blur|depthfiled/i, ["blur"]],
   [/edgedetection|edge_ddxddy/i, ["edge-detection"]],
   [/outline/i, ["outline"]],
@@ -286,7 +302,8 @@ const unityNames: ReadonlyArray<readonly [RegExp, readonly Tag[]]> = [
   [/shadow/i, ["shadows"]],
   [/pointlight/i, ["point-lights"]],
   [/diffuse|specular|forwardrendering|learnShader1/i, ["lighting"]],
-  [/rampTexture/i, ["color", "sampling"]],
+  [/rampTexture$/i, ["color", "sampling"]],
+  [/rampTextureMask/i, ["highlights", "normals"]],
   [/ghost/i, ["transparency", "animation"]],
   [/bloom/i, ["bloom"]],
   [/frameTest/i, ["debugging"]],
@@ -299,7 +316,8 @@ const unityNames: ReadonlyArray<readonly [RegExp, readonly Tag[]]> = [
   [/distortion|spacewarps|glitch/i, ["distortion"]],
   [/^fire$/i, ["fire"]],
   [/flowmap/i, ["flow-map", "mapping"]],
-  [/flipbook|squenceanim/i, ["sprites", "animation"]],
+  [/squenceanim/i, ["sprites", "animation"]],
+  [/^flipbook$/i, ["deformation", "animation"]],
   [/billboard|^board$/i, ["sprites"]],
   [/rotateuv|uvanim|scrolling|uvshader/i, ["mapping", "animation"]],
   [/uvscaleshader/i, ["mapping", "distortion"]],
@@ -319,6 +337,21 @@ const unityNames: ReadonlyArray<readonly [RegExp, readonly Tag[]]> = [
 ];
 
 const skills: TagsBySource = {
+  "fxaa": ["anti-aliasing", "screen-space"],
+  "msaa": ["anti-aliasing", "rendering"],
+  "smaa": ["anti-aliasing", "screen-space"],
+  "vignette": ["lens", "screen-space"],
+  "film-grain": ["grain", "noise"],
+  "lens-distortion": ["lens", "distortion"],
+  "panini-projection": ["lens", "screen-space", "rendering"],
+  "white-balance": ["color-grading", "color", "screen-space"],
+  "channel-mixer": ["color-grading", "color", "screen-space"],
+  "lift-gamma-gain": ["color-grading", "color", "screen-space"],
+  "color-curves": ["color-grading", "color", "screen-space"],
+  "color-grading-lut": ["color-grading", "color", "sampling"],
+  "auto-exposure": ["exposure", "lighting", "screen-space"],
+  "lens-flare": ["lens", "lighting", "screen-space"],
+  "image-sharpening": ["sharpening", "screen-space"],
   "coyote-time": ["movement", "character"],
   "flow-map": ["flow-map", "mapping"],
   "fresnel-rim": ["fresnel", "lighting"],
@@ -358,7 +391,16 @@ export function effectTagIds(item: EffectTagSource): string[] {
   const tags = item.collection === "urp" ? [...(urpVariants[kernel]?.[file] ?? urpKernels[kernel] ?? [])]
     : item.collection === "unity" ? unityTopics(item)
     : [...(skills[item.slug] ?? [])];
+  if (item.collection === "urp" && (kernel === "ripple" || kernel === "wet")) tags.push("interaction");
+  if (item.collection === "unity" && (
+    /\/Water\/Water_InteractionParticle2?\/|\/ScreenEffect\/WaterWave\//i.test(item.path) ||
+    (item.kind === "scene" && ["PrefabPainter", "TexturePainter"].includes(item.group))
+  )) tags.push("interaction");
+  if (item.collection === "skills" && ["coyote-time", "mesh-painter"].includes(item.slug)) tags.push("interaction");
   if (item.kind === "graph") tags.push("shader-graph");
-  if (item.kind === "compute") tags.push("compute");
+  if (item.kind === "shader") tags.push("shader");
+  if (item.kind === "compute") tags.push("compute-shader", "compute");
+  if (item.collection === "unity") tags.push("built-in");
+  if (item.collection === "urp") tags.push("urp");
   return [...new Set([item.category, ...tags])];
 }

@@ -13,6 +13,8 @@ const demos = new Set(["ink-slash", ...folders]);
 const topics = load("website/content/term-topics.json");
 const galleryKeys = knownGalleryKeys(".");
 const termIds = new Set(terms.map(term => term.slug));
+const explanations = load("website/content/term-explanations.json");
+assert.deepEqual(new Set(Object.keys(explanations)), termIds, "Glossary explanations must match the glossary slugs");
 assert.equal(termIds.size, terms.length, "Duplicate glossary slug");
 const identifier = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 function translated(field, description) {
@@ -24,15 +26,21 @@ function translated(field, description) {
 for (const term of terms) {
   assert.match(term.slug, identifier);
   for (const key of ["title", "summary", "tryIt"]) translated(term[key], term.slug + "." + key);
+  for (const key of ["use", "principle"]) translated(explanations[term.slug][key], term.slug + "." + key);
+  if (explanations[term.slug].comparison) translated(explanations[term.slug].comparison, term.slug + ".comparison");
   assert.ok(Object.hasOwn(topics, term.topic), term.slug + " has unknown topic");
   assert.ok(term.demos.length || term.examples?.length || term.lab, "Term with no example: " + term.slug);
   for (const key of term.examples ?? []) assert.ok(galleryKeys.has(key), term.slug + " has unknown gallery example " + key);
+  for (const [key, note] of Object.entries(term.exampleNotes ?? {})) {
+    assert.ok(term.examples?.includes(key), term.slug + " has a note for an unselected example " + key);
+    translated(note, term.slug + ".exampleNotes." + key);
+  }
   for (const key of term.related ?? []) assert.ok(termIds.has(key) && key !== term.slug, term.slug + " has invalid related term " + key);
   for (const language of ["zh", "en"]) {
     assert.ok(term.aliases[language].length && term.aliases[language].every(alias => typeof alias === "string" && alias.trim()), term.slug + " missing search aliases");
   }
   if (term.lab) {
-    assert.ok(["audio", "comparison", "jump"].includes(term.lab), "Unknown lab: " + term.lab);
+    assert.ok(["audio", "comparison", "jump", "surface-normal", "view-direction", "alpha-clip"].includes(term.lab), "Unknown lab: " + term.lab);
     assert.ok(fs.statSync(path.join("website/public/term-covers", term.slug + ".webp")).size > 0, term.slug + " missing lab preview");
   }
   for (const slug of term.demos) assert.ok(demos.has(slug), "Unknown example: " + slug);

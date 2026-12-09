@@ -1,4 +1,5 @@
 import filmMethods from "../content/film-methods.json";
+import { applyCardOverride, savedCard } from "./card-overrides";
 import type { urpGalleryIndex } from "../urp/catalog";
 import {
   base,
@@ -271,14 +272,17 @@ function skillCard(entry: Entry): GalleryItem {
     entry,
   });
 }
-export const skills = entries.map(skillCard);
-export async function loadUnityCards() {
+function curated(item: GalleryItem) {
+  return applyCardOverride(item, savedCard(item.collection + ":" + item.id));
+}
+export const rawSkills = entries.map(skillCard);
+export const skills = rawSkills.map(curated);
+export async function loadUnityCards(raw = false) {
   const response = await fetch(base + "unity-index.json");
   if (!response.ok) throw new Error(String(response.status));
   const archive: Archive = await response.json();
-  return [...archive.scenes, ...archive.programs].map((item) =>
-    unityCard(item, archive),
-  );
+  const cards = [...archive.scenes, ...archive.programs].map(item => unityCard(item, archive));
+  return raw ? cards : cards.map(curated);
 }
 const urpSearch: Record<string, string[]> = {
   ice: ["冰面", "结冰", "冰块", "冰裂", "frozen", "ice surface"],
@@ -352,11 +356,11 @@ const urpTopics: Record<string, string> = {
   shared: "通用着色器",
   bundled: "随附示例",
 };
-export async function loadUrpCards(): Promise<GalleryItem[]> {
+export async function loadUrpCards(raw = false): Promise<GalleryItem[]> {
   const response = await fetch(base + "urp-index.json");
   if (!response.ok) throw new Error(String(response.status));
   const entries: ReturnType<typeof urpGalleryIndex> = await response.json();
-  return entries.map((entry) => {
+  const cards = entries.map((entry) => {
     const path = entry.sourcePath;
     const group = urpGroup(path);
     const groupLabel =
@@ -394,8 +398,10 @@ export async function loadUrpCards(): Promise<GalleryItem[]> {
       path,
       href: caseURL("urp", entry.id, lang),
       image: base + "effect-covers/urp/" + entry.id + ".webp",
+      clip: cardClipURL(entry.id, "urp"),
     });
   });
+  return raw ? cards : cards.map(curated);
 }
 export function galleryScore(item: GalleryItem, query: string) {
   if (/[^/\\\s.]\.(?:unity|shader|shadergraph|compute|cginc|hlsl|cs)$/i.test(query)) {
@@ -404,7 +410,7 @@ export function galleryScore(item: GalleryItem, query: string) {
     return paths.some(path => ("/" + path.toLowerCase()).endsWith("/" + file)) ? 100 : 0;
   }
   const exact = techniqueScore(item.title.en, query);
-  if (exact !== undefined) return exact;
+  if (exact !== undefined) return Math.max(exact, techniqueScore(item.title.zh, query) ?? 0);
   const weight = score(item, query);
   return item.entry ? Math.max(weight, entryScore(item.entry, query)) : weight;
 }

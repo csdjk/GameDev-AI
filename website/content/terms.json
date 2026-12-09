@@ -19,8 +19,8 @@
       ]
     },
     "summary": {
-      "zh": "用连续的灰度值给表面各处排一个先后顺序。溶解时，这张图决定哪块表面先被裁掉。",
-      "en": "A grayscale field orders points on a surface. As the dissolve threshold rises, low values disappear first."
+      "zh": "一块表面需要从不同位置陆续消失时，可以用一张明暗不规则的图，决定哪些位置先变化。",
+      "en": "A noise mask gives a surface an irregular pattern of values so that, for example, an enemy can dissolve in patches."
     },
     "tryIt": {
       "zh": "切到噪声视图，找一块暗斑；调高阈值再切回材质，看那里是不是先出现孔洞。",
@@ -54,17 +54,34 @@
       ]
     },
     "summary": {
-      "zh": "着色器比较遮罩值和阈值，决定一个片元能否留下。留下的表面仍可以完全不透明。",
-      "en": "A shader compares a mask with a cutoff and discards fragments that fail. Surviving fragments can still be fully opaque."
+      "zh": "铁丝网的网孔能完全透出背景，因为材质按一个阈值决定哪些位置保留、哪些位置挖空。",
+      "en": "Alpha clipping cuts holes in a surface by keeping only the samples whose mask value passes a threshold, as in a wire fence."
     },
     "tryIt": {
-      "zh": "把边宽调到零，从 0 缓慢拖动阈值，观察完整表面如何变成清晰的小孔。",
-      "en": "Set the edge width to zero and sweep the cutoff from zero. Watch small, sharply bounded holes appear."
+      "zh": "慢慢调高裁剪阈值，对照灰度遮罩和裁剪结果。看哪些位置先露出背景，再调低阈值让它们重新出现。",
+      "en": "Raise the cutoff slowly. Compare the grayscale mask with the cutout and see which areas reveal the background first. Lower the cutoff to bring those areas back."
     },
-    "demos": [
-      "noise-dissolve"
+    "demos": [],
+    "topic": "material",
+    "lab": "alpha-clip",
+    "examples": [
+      "unity:889fdc08027853648a54ec4bba6f559d",
+      "unity:b0c777880bfef7648945b2a35b7d7f4e"
     ],
-    "topic": "material"
+    "exampleNotes": {
+      "unity:889fdc08027853648a54ec4bba6f559d": {
+        "zh": "材质用纹理的透明度决定每个片元是否绘制。调高阈值，留下的轮廓会缩小。",
+        "en": "Texture alpha determines which fragments are drawn. Raising the cutoff shrinks the surviving shape."
+      },
+      "unity:b0c777880bfef7648945b2a35b7d7f4e": {
+        "zh": "噪声遮罩决定每个位置的消失顺序。阈值升高时，较暗的区域先形成孔洞。",
+        "en": "A noise mask sets the order in which patches disappear. Darker regions open into holes first as the threshold rises."
+      }
+    },
+    "related": [
+      "noise-mask",
+      "dissolve-edge"
+    ]
   },
   {
     "slug": "dissolve-edge",
@@ -84,8 +101,8 @@
       ]
     },
     "summary": {
-      "zh": "在还没被裁掉的遮罩值中，挑出最接近阈值的一小段，并给那一段单独着色。",
-      "en": "The surviving mask values just above the cutoff form a band that can receive a separate color."
+      "zh": "物体消散时，紧贴破洞边缘移动的那圈颜色就是溶解边带。",
+      "en": "A dissolve edge is the colored band that travels along the edge of a disappearing surface."
     },
     "tryIt": {
       "zh": "固定溶解进度，增加边宽。孔洞大小应一样，剩余表面上的色带会扩宽。",
@@ -119,8 +136,8 @@
       ]
     },
     "summary": {
-      "zh": "美术边缘光用法线与视线的夹角形成亮带。掠过表面的方向更亮，指数控制亮带的集中程度。实际介质的菲涅尔反射还依赖介质性质。",
-      "en": "An artistic rim mask brightens grazing angles using the normal and view direction. Its exponent controls the width. Physical Fresnel reflectance also depends on the two media."
+      "zh": "当视线擦过角色表面时，那部分可以被染亮，在轮廓内侧形成一圈随视角移动的边缘光。",
+      "en": "Fresnel rim lighting brightens a surface where you see it at a grazing angle, forming a band just inside its outline."
     },
     "tryIt": {
       "zh": "围绕物体拖动相机，再提高指数，观察亮带贴着当前可见轮廓收窄。",
@@ -149,18 +166,40 @@
       ]
     },
     "summary": {
-      "zh": "从某个表面点指向相机的向量。它与表面法线的夹角控制边缘光、反射等视角相关效果。",
-      "en": "The vector from a surface point to the camera. Its angle to the surface normal drives view-dependent effects such as rim light."
+      "zh": "透视视图中，视线方向从表面上的一点指向相机。相机绕物体移动时，同一点的视线方向也会改变。",
+      "en": "In a perspective view, the view direction points from a surface point to the camera. Orbit the camera and this direction changes even when the point stays still."
     },
     "tryIt": {
-      "zh": "拖动视角，让某一块表面从正对相机变为斜对相机，比较其亮度。",
-      "en": "Orbit until a surface patch points away from you and compare its brightness."
+      "zh": "将相机角度从 0° 调到 60°，看 N·V 如何从 1 变为 0.5。保持角度不动，只拉近相机，比较 V 的三个分量。",
+      "en": "Move the camera angle from 0° to 60° and watch N·V fall from 1 to 0.5. Hold the angle fixed, move the camera closer and compare the three components of V."
     },
-    "demos": [
+    "demos": [],
+    "topic": "material",
+    "lab": "view-direction",
+    "examples": [
+      "unity:a71d760e51e709748afec5bae0b4a4cf",
+      "unity:a1c244f88fd444c4c95f1b786eba11f7",
+      "skills:thin-film"
+    ],
+    "exampleNotes": {
+      "unity:a71d760e51e709748afec5bae0b4a4cf": {
+        "zh": "当视线接近光的镜面反射方向，高光最亮。转动镜头可以看到亮斑沿曲面移动。",
+        "en": "The highlight peaks when the view direction lines up with reflected light. Orbit to see the highlight travel across the surface."
+      },
+      "unity:a1c244f88fd444c4c95f1b786eba11f7": {
+        "zh": "正对镜头的表面与掠角处具有不同的 N·V 值，这个差异控制亮边的强弱。",
+        "en": "Head-on and grazing views yield different N·V values, which control the strength of the rim."
+      },
+      "skills:thin-film": {
+        "zh": "保持膜厚不变，转动镜头。观察角改变了光在膜内的相位差，反射颜色也随之改变。",
+        "en": "Keep film thickness fixed and orbit. A change in viewing angle shifts the optical phase difference and the reflected color."
+      }
+    },
+    "related": [
+      "surface-normal",
       "fresnel-rim",
       "thin-film"
-    ],
-    "topic": "material"
+    ]
   },
   {
     "slug": "surface-normal",
@@ -180,21 +219,45 @@
       ]
     },
     "summary": {
-      "zh": "表示局部表面朝向的向量。平滑插值后的法线可以让有限个三角形看起来像连续曲面。",
-      "en": "A vector describing the local orientation of a surface. Interpolated normals can make a triangle mesh shade like a smooth surface."
+      "zh": "在曲面上取一点，垂直于该处切平面的方向就是几何法线。比较不同位置的法线，就能看出表面朝哪里弯。",
+      "en": "At a point on a smooth surface, the geometric normal is perpendicular to the tangent plane. Comparing normals across the surface reveals how it curves."
     },
     "tryIt": {
-      "zh": "观察边缘光从正面到侧面的变化，再到三向投影切到权重视图看三个方向的贡献。",
-      "en": "Compare the front and side of the rim-lit shape, then inspect the three directional weights in Triplanar Mapping."
+      "zh": "比较球顶和球侧的箭头，再切到「方向 RGB」。点选球面一点，旋转视角，看看它的颜色会不会变。再选另一点，对照两次的法线和颜色读数。",
+      "en": "Compare the arrows at the top and side of the sphere. Switch to Direction RGB, pick a point and orbit the camera. Does its color change? Pick a second point and compare the normal and color readings."
     },
-    "demos": [
-      "fresnel-rim",
-      "triplanar-mapping"
-    ],
+    "demos": [],
     "topic": "material",
     "related": [
-      "normal-map"
-    ]
+      "view-direction",
+      "normal-map",
+      "view-space-normal"
+    ],
+    "lab": "surface-normal",
+    "examples": [
+      "unity:3e6898bfcd66b6a449efb44cf0745728",
+      "unity:a1c244f88fd444c4c95f1b786eba11f7",
+      "unity:52726ddaca95e6d4abfdb1bbdc847f95",
+      "unity:0067875690a4a8843a818a2d8169ddf3"
+    ],
+    "exampleNotes": {
+      "unity:3e6898bfcd66b6a449efb44cf0745728": {
+        "zh": "插值后的法线与光源方向越接近，表面接收的漫反射光越强。",
+        "en": "Direct diffuse light increases as the interpolated normal points closer to the light."
+      },
+      "unity:a1c244f88fd444c4c95f1b786eba11f7": {
+        "zh": "从侧面看时，法线与视线接近垂直，材质在模型轮廓处形成亮边。",
+        "en": "At a grazing angle the normal is nearly perpendicular to the view direction, producing a bright rim."
+      },
+      "unity:52726ddaca95e6d4abfdb1bbdc847f95": {
+        "zh": "法线在三个坐标轴上的分量决定三套投影纹理的混合权重。",
+        "en": "The normal’s components along the three axes set the blend weights for three texture projections."
+      },
+      "unity:0067875690a4a8843a818a2d8169ddf3": {
+        "zh": "用相邻片元的世界位置变化求出三角面的几何法线，再把三个分量写到颜色通道。",
+        "en": "Screen-space derivatives of world position recover the face normal. The shader writes its three components directly to the color channels."
+      }
+    }
   },
   {
     "slug": "matcap",
@@ -217,8 +280,8 @@
       ]
     },
     "summary": {
-      "zh": "一张球形查色图预先记录外观。根据观察方向下的表面朝向采样，可以快速表现陶土或金属般的外观。",
-      "en": "A spherical lookup image encodes a look. Sampling it from the surface orientation in view space can suggest clay or chrome."
+      "zh": "材质捕捉用一张预先画好的材质球图给模型着色，让它快速呈现出陶土、金属等外观。",
+      "en": "MatCap shades a model from a picture of an already shaded sphere, giving it a clay or metallic appearance with a single lookup."
     },
     "tryIt": {
       "zh": "在相同模型上切换陶土与铬，再打开查色图，找找高光来自图上的哪一区。",
@@ -247,8 +310,8 @@
       ]
     },
     "summary": {
-      "zh": "用相机坐标轴表示表面的法线。旋转视角会改变它的分量，即使模型本身完全静止。",
-      "en": "A surface normal expressed relative to the camera. Its components change as the view rotates around a stationary object."
+      "zh": "观察空间法线用相机的左右、上下和前后方向描述表面朝向，所以同一个面在镜头转动后会有不同的数值。",
+      "en": "A view-space normal expresses surface orientation relative to the camera, so its components change as the camera turns."
     },
     "tryIt": {
       "zh": "固定同一张 MatCap 拖动相机，留意颜色如何随表面转向重新分布。",
@@ -277,8 +340,8 @@
       ]
     },
     "summary": {
-      "zh": "把二维流动方向编码到纹理通道。着色时读取方向来推动细节纹理，可以让一张表面不同位置朝不同方向流动。",
-      "en": "A texture encodes local two-dimensional directions. A shader uses the decoded vector to move surface details along different paths."
+      "zh": "流向贴图记录表面各处该往哪里流，让同一条河里的纹理既能沿岸转弯，也能绕开石头。",
+      "en": "A flow map stores a direction at each surface point so a river texture can turn along a bank or around a rock."
     },
     "tryIt": {
       "zh": "切到方向视图，看局部方向如何变化，再切回表面观察纹理流动。",
@@ -287,7 +350,10 @@
     "demos": [
       "flow-map"
     ],
-    "topic": "material"
+    "topic": "material",
+    "related": [
+      "uv-advection"
+    ]
   },
   {
     "slug": "uv-advection",
@@ -307,8 +373,8 @@
       ]
     },
     "summary": {
-      "zh": "沿速度场偏移纹理坐标，让表面细节产生流动感。周期混合可以减轻单次平移重启的跳变。",
-      "en": "Offsetting texture coordinates along a velocity field makes detail appear to flow. Blending periodic samples can soften resets."
+      "zh": "沿着流动方向随时间移动纹理采样坐标，静止的网格表面就能呈现水纹向前流动的效果。",
+      "en": "UV advection moves texture coordinates along a flow over time, making details such as ripples travel across a stationary mesh."
     },
     "tryIt": {
       "zh": "先降低速度找准纹理细节，再提高流动强度，比较位移范围。",
@@ -317,7 +383,10 @@
     "demos": [
       "flow-map"
     ],
-    "topic": "material"
+    "topic": "material",
+    "related": [
+      "flow-map"
+    ]
   },
   {
     "slug": "triplanar-mapping",
@@ -339,8 +408,8 @@
       ]
     },
     "summary": {
-      "zh": "分别沿三条轴投影纹理，再按表面法线的方向混合。斜面通常能同时看到多个投影的贡献。",
-      "en": "A texture is projected along three axes and blended by the surface normal. Sloped faces often receive a mix from several projections."
+      "zh": "三向投影从三个方向把纹理投到模型上，再按表面朝向混合，常用来给陡坡和峭壁铺岩石纹理。",
+      "en": "Triplanar mapping projects a texture from three directions and blends them by surface orientation, useful for rock that spans flat ground and steep cliffs."
     },
     "tryIt": {
       "zh": "切到权重视图观察斜面的混合，再调锐度看过渡如何收紧。",
@@ -369,8 +438,8 @@
       ]
     },
     "summary": {
-      "zh": "表面实际距离与纹理坐标距离的比例变化时，同样的纹理图案会在部分表面显得拉长。",
-      "en": "When surface distance and texture-coordinate distance scale differently, the same pattern can appear elongated on part of a mesh."
+      "zh": "原本方正的砖纹到了坡面变成长条，是一小段纹理被摊到了过长的模型表面。",
+      "en": "Texture stretching happens when a small patch of texture covers too much surface in one direction, turning square bricks into long strips."
     },
     "tryIt": {
       "zh": "切换 UV 与三向投影，挑相同的斜面观察纹理图案的长宽比例。",
@@ -401,23 +470,29 @@
       ]
     },
     "summary": {
-      "zh": "薄膜两侧反射的光到观察者的路程不同，不同波长的加强与减弱形成随膜厚和视角变化的颜色。",
-      "en": "Reflections from two film interfaces travel different optical paths. Wavelength-dependent interference changes the observed color with thickness and angle."
+      "zh": "肥皂泡转动时会变色，因为薄膜两个界面的反射光叠在一起，不同波长在不同角度会增强或减弱。",
+      "en": "A soap bubble shifts color as it turns because reflections from its two film interfaces reinforce some wavelengths and weaken others."
     },
     "tryIt": {
-      "zh": "选薄膜模式，固定视角调膜厚，再固定膜厚转动视角，比较两种情况下的颜色变化。",
-      "en": "In film mode, change thickness at a fixed view, then orbit at a fixed thickness. Compare the resulting color shifts."
+      "zh": "打开「三波长薄膜干涉」，保持镜头不动，缓慢增加「膜厚」。选定一种颜色后停住滑杆，再绕着球面看那条色带如何移动。",
+      "en": "Open Three-Wavelength Thin-Film Interference. Keep the camera fixed and slowly increase Thickness. Stop at a distinct color, then orbit to see where that band appears on the sphere."
     },
     "demos": [
       "thin-film"
     ],
-    "topic": "material"
+    "topic": "material",
+    "related": [
+      "optical-path"
+    ],
+    "examples": [
+      "unity:0ba013f2912e71e419e2c97d8022d1a6"
+    ]
   },
   {
     "slug": "optical-path",
     "title": {
       "zh": "光程差",
-      "en": "Optical Path Difference"
+      "en": "Optical Path Difference (OPD)"
     },
     "aliases": {
       "zh": [
@@ -431,17 +506,20 @@
       ]
     },
     "summary": {
-      "zh": "相关光线路径的光程之差会影响相位差。薄膜示例用折射率、膜厚与角度来近似这一变化。",
-      "en": "A difference in optical path length changes relative phase. The film demo approximates this relationship using refractive index, thickness and angle."
+      "zh": "光程差描述两束光走过不同介质和路径后积累的光程有多大差别，它会改变两束光叠加时的明暗和颜色。",
+      "en": "Optical path difference measures how far two waves travel after weighting each path by the material’s refractive index, which affects how their reflections combine."
     },
     "tryIt": {
-      "zh": "保持膜厚固定，调节折射率，再切换到色带近似作对照。",
-      "en": "Keep thickness fixed, vary the refractive index, then compare with the ramp approximation."
+      "zh": "打开「三波长薄膜干涉」，把「膜厚变化」降为零，保持同一视角与膜厚，只改「膜折射率」。留意球心颜色怎样随它改变。",
+      "en": "In Three-Wavelength Thin-Film Interference, set Thickness variation to zero. Keep the camera and thickness fixed and change only Film IOR. Follow the color at the center of the sphere."
     },
     "demos": [
       "thin-film"
     ],
-    "topic": "material"
+    "topic": "material",
+    "related": [
+      "thin-film"
+    ]
   },
   {
     "slug": "coyote-time",
@@ -464,8 +542,8 @@
       ]
     },
     "summary": {
-      "zh": "角色刚走出平台后，短暂保留地面起跳资格。窗口通常以毫秒计，能调节平台跳跃的宽容度。",
-      "en": "A short grace period keeps a ground jump available immediately after walking off a ledge. Its duration changes how forgiving a jump feels."
+      "zh": "角色刚跑出平台边缘时，游戏仍短暂接受一次地面跳跃，让稍晚按下的跳跃键也能起效。",
+      "en": "Coyote time gives the player a brief chance to jump just after running off a ledge."
     },
     "tryIt": {
       "zh": "先用零毫秒尝试离地后起跳，再打开宽限窗口，在相近延迟下重试。",
@@ -497,8 +575,8 @@
       ]
     },
     "summary": {
-      "zh": "多个物体共享几何和材质，单独提供实例变换等数据。合适的场景中，可以用较少的绘制调用提交这些物体。",
-      "en": "Multiple objects share geometry and material while supplying per-instance data. Compatible objects can be submitted in fewer draw calls."
+      "zh": "一片草可以共用同一个草丛模型，把每丛的位置和大小分别交给 GPU，用一次或少量绘制命令画出许多株。",
+      "en": "GPU instancing draws many copies of a mesh together, using per-instance data such as position and size to lay out a field of grass."
     },
     "tryIt": {
       "zh": "固定草的数量，在两种绘制方式之间切换，对照画面和绘制调用。",
@@ -531,8 +609,8 @@
       ]
     },
     "summary": {
-      "zh": "渲染器向图形接口提交的一次绘制命令。物体数量、材质、渲染通道与批处理方式都会影响调用次数。",
-      "en": "A drawing command submitted by the renderer. Object count, materials, passes and batching all affect the total."
+      "zh": "绘制调用是引擎发给图形接口的一次绘制命令，一条命令可以画一个物体，也可以画一批物体。",
+      "en": "A draw call is a command from the renderer to the graphics API to draw geometry, which may include a single object or a batch."
     },
     "tryIt": {
       "zh": "切到单独绘制并增加草量，记录调用数；切回实例化再读一次。",
@@ -565,8 +643,8 @@
       ]
     },
     "summary": {
-      "zh": "产生或观察一帧所需的时间。网页的帧间隔包含调度与显示节奏，读数与使用的设备、浏览器及负载有关。",
-      "en": "The time associated with a frame. Browser frame intervals include scheduling and presentation effects and vary with the device and load."
+      "zh": "帧耗时以毫秒表示一帧花了多久。在网页演示里，读数是相邻两次画面更新之间的时间。",
+      "en": "Frame time measures a frame in milliseconds, reported in this browser demo as the interval between successive frame updates."
     },
     "tryIt": {
       "zh": "在同一设备同一视角逐步增加草量，并同时观察帧间隔与绘制调用。",
@@ -598,8 +676,8 @@
       ]
     },
     "summary": {
-      "zh": "用二维坐标把网格表面的位置对应到一张纹理上。射线命中表面时可以查到该处的 UV。",
-      "en": "Two-dimensional coordinates map a mesh surface to a texture. A raycast hit can report the UV at its point of contact."
+      "zh": "UV 映射规定模型表面的每个位置对应纹理上的哪一处，例如角色袖口应该读到衣服图案的哪个角。",
+      "en": "UV mapping assigns positions on a 2D texture to points on a mesh, such as where a sleeve cuff picks up a fabric pattern."
     },
     "tryIt": {
       "zh": "在模型上点一下或画一笔，对照二维纹理中出现颜色的地方。",
@@ -630,8 +708,8 @@
       ]
     },
     "summary": {
-      "zh": "把表面命中点转换到纹理位置，修改纹理，并刷新网格采样到的画面。",
-      "en": "Project a surface hit into texture space, update that texture, and let the mesh sample the new pixels."
+      "zh": "纹理绘制让你直接在模型上落笔，把触到的位置换算到纹理上写入颜色。",
+      "en": "Texture painting lets you draw directly on a model by translating each brush hit into a mark on its texture."
     },
     "tryIt": {
       "zh": "改变笔刷颜色或大小，画两笔，同时检查模型和纹理上笔迹的变化。",
@@ -640,7 +718,10 @@
     "demos": [
       "mesh-painter"
     ],
-    "topic": "tools"
+    "topic": "tools",
+    "related": [
+      "prefab-brush"
+    ]
   },
   {
     "slug": "hit-stop",
@@ -660,8 +741,8 @@
       ]
     },
     "summary": {
-      "zh": "命中时短暂放慢或暂停选定对象的动作，使接触瞬间更易感知。应用到角色、镜头和场景的范围可以分别安排。",
-      "en": "Briefly holding selected motion at impact makes contact easier to perceive. The attacker, target, camera and surrounding scene can use different time scales."
+      "zh": "挥击碰到敌人的瞬间，让攻击者或受击者的动作短暂停住，可以让玩家更容易感到这一击打中了。",
+      "en": "Hit stop briefly holds selected animations at impact so the player can feel the moment a strike connects."
     },
     "tryIt": {
       "zh": "重放同一次挥击，对照 0 和 100 毫秒命中停顿。看接触后的第一段动作何时继续，再打开水墨挥斩体验完整的出招反馈。",
@@ -694,8 +775,8 @@
       ]
     },
     "summary": {
-      "zh": "沿兵器挥动的路径绘制带状几何或一系列采样点，使快速运动留下可辨认的弧线。",
-      "en": "Ribbon geometry or sampled points along a swing reveal the path of a fast-moving weapon."
+      "zh": "刀刃挥过后短暂留下的弧形光带或墨迹，会把原本太快看清的挥动路径画出来。",
+      "en": "A weapon trail briefly traces the arc of a moving blade so a swing remains readable at full speed."
     },
     "tryIt": {
       "zh": "向不同方向挥击，观察墨迹如何沿挥动轨迹展开，并用不同笔触预设比较轮廓。",
@@ -725,8 +806,8 @@
       ]
     },
     "summary": {
-      "zh": "把细小凹凸的朝向编码在纹理里。光照会顺着刻痕起伏，模型的外轮廓仍由原来的网格决定。",
-      "en": "A texture stores the directions of tiny surface details. Light catches the apparent grooves while the mesh keeps its original silhouette."
+      "zh": "法线贴图用颜色记录表面各处的细小朝向，让平整的模型也能显出划痕、铆钉和凹凸纹路。",
+      "en": "A normal map stores small variations in surface orientation so a flat mesh can catch light like scratched, riveted or embossed material."
     },
     "tryIt": {
       "zh": "把「凹凸缩放」调到 0，再调高。对比同一处纹理的明暗与模型边缘的形状。",
@@ -746,7 +827,7 @@
     "slug": "parallax-occlusion-mapping",
     "title": {
       "zh": "视差遮蔽映射",
-      "en": "Parallax Occlusion Mapping"
+      "en": "Parallax Occlusion Mapping (POM)"
     },
     "aliases": {
       "zh": [
@@ -761,8 +842,8 @@
       ]
     },
     "summary": {
-      "zh": "沿观察方向在高度图里寻找最先碰到的表面，再到那个位置读取纹理。斜看时，近处的砖沿会挡住后面的砖缝。",
-      "en": "The shader follows the viewing ray through a height map to find the first visible surface. At a grazing angle, a raised brick can hide part of the joint behind it."
+      "zh": "斜看砖墙时，近处的砖沿似乎挡住了后面的砖缝，这种效果可以通过沿视线查询高度图来模拟。",
+      "en": "Parallax occlusion mapping traces into a height map so a raised brick appears to hide the mortar behind it at an angle."
     },
     "tryIt": {
       "zh": "斜看砖面，把「视差深度」从 0 往上调。盯住一条砖缝，看它怎样移到砖沿后面。",
@@ -796,8 +877,8 @@
       ]
     },
     "summary": {
-      "zh": "表面微小起伏会把反射分散到不同方向。粗糙度低时能辨清环境倒影，调高后，亮斑摊宽，倒影细节逐渐糊开。",
-      "en": "Small variations in surface orientation spread reflected light. Low roughness gives clear reflections. Higher roughness broadens highlights and blurs reflected detail."
+      "zh": "粗糙度决定反射有多散，同一颗球可以从照得清环境的镜面变成只有一团宽亮斑的磨砂面。",
+      "en": "Roughness controls how widely a surface spreads reflections, from a sharp image of the surroundings to a broad, soft highlight."
     },
     "tryIt": {
       "zh": "选一颗球，固定视角，把「粗糙度」从低推到高。在球上找一块环境亮斑，看它的边界如何变宽。",
@@ -831,8 +912,8 @@
       ]
     },
     "summary": {
-      "zh": "在金属度工作流中，塑料和石头主要通过漫反射显出底色。裸露金属主要反射周围环境，金、铜还会给这份反射染上自己的颜色。",
-      "en": "In a metallic workflow, materials such as plastic show their base color mainly through diffuse reflection. Bare metals reflect their surroundings, and metals such as gold and copper tint that reflection."
+      "zh": "金属度描述表面的反射更接近金属还是非金属，例如金色金属会把环境反射染成金色。",
+      "en": "Metalness controls whether a surface responds like a metal or a dielectric, including how its base color tints reflected light."
     },
     "tryIt": {
       "zh": "在「微表面 PBR 材质」里盯住同一颗有色球，来回切换金属度的两个端点，比较受光面和高光的颜色。",
@@ -866,8 +947,8 @@
       ]
     },
     "summary": {
-      "zh": "表面带有纤维或刷纹时，光会沿不同方向散开不同的距离。转动视角时，高光会沿纹理弯成带状。",
-      "en": "Fibers and brush marks spread reflected light by different amounts in different directions. Their highlights can stretch into bands that follow the material’s grain."
+      "zh": "拉丝金属和发丝上的高光常沿一个方向拉长，因为表面沿不同方向散射光线的程度不同。",
+      "en": "An anisotropic highlight stretches in a preferred direction because a surface such as brushed metal or hair reflects light differently along different axes."
     },
     "tryIt": {
       "zh": "先调高「高光强度」，再慢慢绕着模型转。沿着一条亮带看，它怎样随表面的纹理方向弯折。",
@@ -898,8 +979,8 @@
       ]
     },
     "summary": {
-      "zh": "沿模型表面向外叠放多层薄壳，每层只留下毛束占据的位置。各层的小片段在视线上接起来，就有了毛发的厚度。",
-      "en": "Thin copies of the surface sit progressively farther from the skin. Each layer keeps only the patches occupied by fur, and the stacked patches give the coat depth."
+      "zh": "壳层毛发在模型外套上多层只保留部分绒毛的薄壳，让短毛在轮廓处显出厚度。",
+      "en": "Shell fur builds a coat from thin, partially covered layers around a mesh, giving short fibers visible thickness at the silhouette."
     },
     "tryIt": {
       "zh": "把「毛发长度」先调短再拉长。盯住毛球和背景交界的位置，看绒毛轮廓如何向外伸。",
@@ -930,8 +1011,8 @@
       ]
     },
     "summary": {
-      "zh": "把原本连续的受光亮度分进几档颜色，曲面上就会出现界线清晰的亮部、半影和暗部。档位越少，大色块越明显。",
-      "en": "Continuous lighting is sorted into a few shades. On a curved surface this produces crisp boundaries between lit and shaded regions. Fewer levels make the shapes broader."
+      "zh": "卡通着色把连续的光照压成几块清晰的明暗色阶，能让三维曲面看起来像手绘赛璐璐画。",
+      "en": "Cel shading groups continuous lighting into distinct bands of tone, giving a curved 3D surface a hand-painted appearance."
     },
     "tryIt": {
       "zh": "慢慢增加「光照色阶」，数一数亮面到暗面之间的色带。再拖回低值，看这些色带如何合并。",
@@ -962,8 +1043,8 @@
       ]
     },
     "summary": {
-      "zh": "把图案沿一个方向投到限定区域里的表面。弹痕、地面警示线和墙上标识都能用这种方式附在已有场景上。",
-      "en": "A pattern is projected onto surfaces inside a bounded region. Bullet marks, hazard stripes and painted signs can all be added this way."
+      "zh": "投影贴花把有限范围内的图案投到场景表面，常见例子是弹痕、地面警示线和墙上标记。",
+      "en": "A projected decal places a graphic onto the surfaces inside its projection volume, as with bullet marks or warning stripes."
     },
     "tryIt": {
       "zh": "把「贴花透明度」从 0 调高，找到出现的橙色标记。绕到侧面，观察它覆盖到哪些表面。",
@@ -979,7 +1060,7 @@
     "slug": "signed-distance-field",
     "title": {
       "zh": "有符号距离场",
-      "en": "Signed Distance Field"
+      "en": "Signed Distance Field (SDF)"
     },
     "aliases": {
       "zh": [
@@ -994,8 +1075,8 @@
       ]
     },
     "summary": {
-      "zh": "每个采样点记录到最近边界的距离，正负号区分边界两侧。移动取轮廓的阈值，就能让同一个字形变粗或变细。",
-      "en": "Each sample stores its distance to the nearest boundary, with opposite signs on the two sides. Changing the contour threshold expands or contracts a glyph."
+      "zh": "有符号距离场给每个位置存一个到最近边界的距离，正负号表示它在轮廓里面还是外面。",
+      "en": "A signed distance field stores the distance to the nearest boundary, with opposite signs for positions inside and outside."
     },
     "tryIt": {
       "zh": "从中间值缓慢移动「距离阈值」，观察白色笔画和字里的空洞分别怎样变化。",
@@ -1029,8 +1110,8 @@
       ]
     },
     "summary": {
-      "zh": "在空间里撒下特征点，再根据到邻近点的距离生成纹理。两个最近点几乎等距的地方可以画成细线，围出不规则的胞格。",
-      "en": "Feature points are scattered through space and nearby distances determine the pattern. Where the two closest points are almost equally distant, a thin line can mark a cell boundary."
+      "zh": "细胞噪声按到周围特征点的距离生成图案，可以做出龟裂的泥地或一格格不规则的细胞纹路。",
+      "en": "Cellular noise builds patterns from distances to scattered points, producing shapes such as cracked mud or irregular cells."
     },
     "tryIt": {
       "zh": "拖动「切片深度」，盯住一块胞格，看它随切面移动变大、收缩，最后消失。",
@@ -1046,7 +1127,7 @@
     "slug": "screen-space-reflections",
     "title": {
       "zh": "屏幕空间反射",
-      "en": "Screen-Space Reflections"
+      "en": "Screen-Space Reflections (SSR)"
     },
     "aliases": {
       "zh": [
@@ -1061,8 +1142,8 @@
       ]
     },
     "summary": {
-      "zh": "沿反射方向查询当前画面的深度，找到命中点后读取那里的颜色。反射需要的物体一旦移出画面，可供查询的颜色也会消失。",
-      "en": "A reflected ray is tested against the depth of the current image. A hit supplies the reflected color. An object that leaves the frame takes its color information with it."
+      "zh": "屏幕空间反射借用当前镜头已经画出的颜色和深度寻找倒影，因此镜头转动会影响镜面里还能看到什么。",
+      "en": "Screen-space reflections trace against the current view’s depth and color, so what remains visible in a reflection changes as the camera turns."
     },
     "tryIt": {
       "zh": "让地面和它上方的物体同时入镜，找出倒影。慢慢旋转镜头，把物体移近画面边缘，观察倒影在哪里断开。",
@@ -1096,8 +1177,8 @@
       ]
     },
     "summary": {
-      "zh": "为平整的镜面生成一个与主视点对称的视图，再把它画到反射平面上。地面上的倒影会与物体相对这个平面对称。",
-      "en": "A second view is mirrored across a flat surface and drawn onto it. Objects and their reflected images line up on opposite sides of the mirror plane."
+      "zh": "平面反射从镜面另一侧的对称视点再画一次场景，让镜子或平静水面的倒影和物体正确对齐。",
+      "en": "Planar reflection renders the scene from a viewpoint mirrored across a plane so objects line up with their images in a mirror or still water."
     },
     "tryIt": {
       "zh": "找到物体底下的镜面，降低观察角度，再向侧面旋转。跟踪同一个物体及其倒影，看两者怎样在镜面处对齐。",
@@ -1116,25 +1197,29 @@
     "slug": "ambient-occlusion",
     "title": {
       "zh": "环境光遮蔽",
-      "en": "Ambient Occlusion"
+      "en": "Ambient Occlusion (AO)"
     },
     "aliases": {
       "zh": [
         "AO",
+        "HBAO",
+        "地平线环境遮蔽",
         "环境遮蔽",
         "缝隙发暗",
         "接触暗部"
       ],
       "en": [
         "AO",
+        "HBAO",
+        "horizon-based ambient occlusion",
         "ambient occlusion",
         "dark creases",
         "contact darkening"
       ]
     },
     "summary": {
-      "zh": "角落和接触缝附近有更多方向被周围表面挡住，接收到的环境光就少。案例根据屏幕深度估算这种遮蔽，让物体和地面的接缝更清楚。",
-      "en": "Creases and contact areas receive less ambient light because surrounding geometry blocks more directions. This example estimates the darkening from screen-space depth."
+      "zh": "墙角和物体贴地处能接收到的环境光较少，这种由周围几何遮挡造成的局部变暗叫环境光遮蔽。",
+      "en": "Ambient occlusion is the local darkening that occurs where nearby geometry blocks part of the ambient light reaching a surface."
     },
     "tryIt": {
       "zh": "找到物体贴近地面的地方，把「遮蔽强度」从 0 拖到高值。比较接缝暗下去的幅度和开阔地面的变化。",
@@ -1165,8 +1250,8 @@
       ]
     },
     "summary": {
-      "zh": "提取画面中的亮部，模糊后叠回原图。亮区周围因此出现一圈柔和的亮边，例如霓虹灯旁边被光晕漫过的暗背景。",
-      "en": "Bright parts of the image are isolated, blurred and added back. A bright surface can then spill a soft halo into the darker pixels around it."
+      "zh": "泛光让霓虹灯等明亮区域向周围漫出一层柔和光晕，在暗背景上尤其容易辨认。",
+      "en": "Bloom lets bright areas such as neon signs spread a soft glow into neighboring pixels, especially against a dark background."
     },
     "tryIt": {
       "zh": "绕到人物明亮轮廓贴着暗背景的角度，沿着轮廓看一圈。找出亮色延伸到模型外的位置，再和阴影一侧比较。",
@@ -1197,8 +1282,8 @@
       ]
     },
     "summary": {
-      "zh": "镜头对不同波长的光折射程度不同，同一条边可能留下细小的彩边。游戏常用略微错开的颜色通道模拟这种现象。",
-      "en": "A lens can refract wavelengths by different amounts, producing colored fringes along an edge. Games often imitate it by sampling the color channels at slightly different positions."
+      "zh": "镜头色差让同一条轮廓的几种颜色略微错开，常在画面边缘留下细小的红边或蓝边。",
+      "en": "Chromatic aberration slightly separates colors along a contour, often leaving a thin red or blue fringe near the edge of the frame."
     },
     "tryIt": {
       "zh": "把「通道分离」从 0 向上调，同时看画面中心和靠边缘的轮廓。比较哪处的红蓝边先分开。",
@@ -1229,8 +1314,8 @@
       ]
     },
     "summary": {
-      "zh": "把附近像素的颜色混到一起，越靠近中心的像素权重越大，权重按高斯曲线衰减。相邻的亮暗两侧会形成柔软的过渡。",
-      "en": "Each pixel takes a weighted average of its neighbors. Gaussian weights fall off with distance from the center, turning a sharp step from dark to light into a soft transition."
+      "zh": "高斯模糊按距离混合周围像素，近邻的影响更大，清晰的明暗分界因而变成柔和的过渡。",
+      "en": "Gaussian blur blends neighboring pixels using weights that fall off with distance, softening sharp light-to-dark transitions."
     },
     "tryIt": {
       "zh": "把「滤波半径」从 0 调大，找一处物体与背景的明暗分界，看亮色向暗侧扩展了多远。",
@@ -1264,8 +1349,8 @@
       ]
     },
     "summary": {
-      "zh": "混合邻近像素时，同时比较位置和像素值。颜色或亮度越相近，越容易混合，所以细小起伏能被抹平，强烈的明暗边界仍然清楚。",
-      "en": "A bilateral filter weighs neighboring pixels by both distance and similarity in value. Small variations smooth out while strong brightness edges retain more definition."
+      "zh": "双边滤波优先混合位置相近、取值也相似的像素，让平坦区域变干净，同时尽量保住明显轮廓。",
+      "en": "A bilateral filter favors neighbors that are close in both position and value, smoothing flat regions while preserving strong edges."
     },
     "tryIt": {
       "zh": "调高「滤波半径」，先看相近亮度的细节，再看物体外侧明暗反差大的一条边。比较两处软化的程度。",
@@ -1299,8 +1384,8 @@
       ]
     },
     "summary": {
-      "zh": "沿视线穿过一团云雾，每前进一步就采样一次密度，累积散射过来的光和沿途损失的透光量。厚云心和薄云边因此有不同的通透感。",
-      "en": "A ray steps through the cloud, sampling density along the way. Each step adds scattered light and reduces the light that can pass through, giving the core and thin edges different opacity."
+      "zh": "体积光线步进沿视线穿过云雾，逐步累积各段的散射光和透光量，从而画出薄云边与厚云心。",
+      "en": "Volumetric ray marching samples through cloud or fog along a view ray, accumulating scattered light and transmittance to reveal its thickness."
     },
     "tryIt": {
       "zh": "把「云体密度」从低调高，选一处薄云边和云心作比较，观察哪里最先遮住背景。",
@@ -1331,8 +1416,8 @@
       ]
     },
     "summary": {
-      "zh": "同一个像素后面可能叠着几层透明表面。深度剥离按深度逐层取出它们再合成，让相互穿插的透明片在交叉线两边呈现正确的前后关系。",
-      "en": "Several transparent surfaces can cover one pixel. Depth peeling extracts successive depth layers to composite them in order, including where intersecting sheets trade places."
+      "zh": "深度剥离把一个像素后面重叠的透明表面按前后逐层取出，再合成它们的颜色。",
+      "en": "Depth peeling separates overlapping transparent surfaces into depth-ordered layers at each pixel before combining their colors."
     },
     "tryIt": {
       "zh": "绕着三张彩色透明片转动，再拖动「片层透明度」。盯住两片的交叉线，看前方颜色怎样随观察方向改变。",
@@ -1364,8 +1449,8 @@
       ]
     },
     "summary": {
-      "en": "An attack combo chains several strikes into one sequence. Each strike can have its own direction, contact time and recovery.",
-      "zh": "几段攻击按顺序衔接成一套动作。每一击的出手方向、命中时刻和收势都可以不同。"
+      "zh": "连击是按规则衔接起来的一串攻击，例如前两刀快速横斩，第三刀接一记方向和节奏都不同的重击。",
+      "en": "An attack combo links strikes in a sequence, such as two quick horizontal cuts leading into a slower finishing blow."
     },
     "tryIt": {
       "en": "Turn on Slow motion in Ink Slash and replay. Count the two quick cuts, then watch the direction of the final descending strike.",
@@ -1400,8 +1485,8 @@
       ]
     },
     "summary": {
-      "en": "Connected points form a flexible sheet. Anchors hold it up while gravity draws the free fabric down. Contact with a sphere changes the shape of the folds.",
-      "zh": "布面由许多相连的点组成。固定点挂住布料，其余部分受重力下垂。遇到球体时，接触处沿球面弯折。"
+      "zh": "布料模拟让一张布在重力、拉扯和碰撞作用下下垂、摆动或包住物体。",
+      "en": "Cloth simulation makes fabric sag, swing and fold around objects in response to gravity, tension and contact."
     },
     "tryIt": {
       "en": "Play the cloth scene and orbit to the side. Follow the checks from the suspended edge to the place where the sheet bends around the red sphere.",
@@ -1437,8 +1522,8 @@
       ]
     },
     "summary": {
-      "en": "A mass–spring model connects weighted points with springs. Stretch or compress a link and its restoring force pulls the points back toward their rest spacing.",
-      "zh": "把物体看成一串有质量的点，相邻点由弹簧连接。拉开或压近两个点时，弹簧力会把距离拉回原来的长度附近。"
+      "zh": "质点弹簧系统把物体看成由弹簧连接的一组质量点，拉动一端时，运动会传到相邻的点。",
+      "en": "A mass–spring system models an object as masses linked by springs, so pulling one end sets neighboring points in motion."
     },
     "tryIt": {
       "en": "Play the spring scene. Trace the beads back to the fixed end, then follow the free end as the chain swings under gravity.",
@@ -1474,8 +1559,8 @@
       ]
     },
     "summary": {
-      "en": "A ray query finds surfaces along a direction from an origin. Casting through a screen position turns a pointer press into a hit location in the 3D scene.",
-      "zh": "从一个起点沿某个方向查询会碰到哪些表面。把屏幕上的点转换成相机射线后，就能找到玩家实际点到的三维位置。"
+      "zh": "射线检测从一个位置沿指定方向查找命中的表面，点选三维场景中的物体就是常见用途。",
+      "en": "Raycasting tests a line from an origin in a chosen direction to find surfaces, as when picking a 3D object with a mouse."
     },
     "tryIt": {
       "en": "Choose Paint in the UV painting scene. Draw once across the model and once across the empty background. The stroke appears where the pointer ray hits the paintable surface.",
@@ -1508,18 +1593,21 @@
       ]
     },
     "summary": {
-      "en": "A prefab brush places copies of a reusable object on a surface. Brush radius and density control the spread and number of instances in a stroke.",
-      "zh": "把可复用的物件当作笔刷的内容。刷过场景表面时，工具按半径和密度摆放多个实例，适合铺草、碎石或装饰物。"
+      "zh": "预制体笔刷把摆好的模型当作笔刷内容，沿地面刷动就能成片放置草丛、碎石或装饰物。",
+      "en": "A prefab brush paints copies of prepared objects onto a surface, making it quick to lay out grass, stones or props."
     },
     "tryIt": {
-      "en": "Choose Place and tap the ground. Raise Density and tap a different patch. Compare the spacing, then use Erase on the new objects.",
-      "zh": "打开场景笔刷，点「布置」，在地面点一下。调高「数量」再点另一处，对比疏密，然后用「擦除」扫过刚放的物件。"
+      "zh": "在场景笔刷里选「布置」，在两块空地分别用小、大笔刷点一下。先比较两簇白色胶囊占地多宽，再增加「数量」试试同样的范围能放下多少。",
+      "en": "Choose Place in Prefab Painter. Tap two clear patches with a small and then a large brush to compare the footprint of each cluster of white capsules. Increase Density to see how many fit into the same area."
     },
     "demos": [],
     "examples": [
       "unity:dc76b4f66844baf45a033ed41991b96f"
     ],
-    "topic": "tools"
+    "topic": "tools",
+    "related": [
+      "texture-painting"
+    ]
   },
   {
     "slug": "bezier-surface",
@@ -1542,8 +1630,8 @@
       ]
     },
     "summary": {
-      "en": "A Bézier patch takes its shape from a grid of control points. Moving one influences a region of the surface. The segment count controls how finely the displayed mesh approximates it.",
-      "zh": "用一组控制点决定曲面的走向。移动一个点会牵动周围一片区域。细分段数决定渲染时用多少小面去贴近这个形状。"
+      "zh": "贝塞尔曲面由控制点塑形，移动一个点会牵动周围一片曲面，适合调整道路、曲面面板等平滑形状。",
+      "en": "A Bézier surface uses control points to shape a smooth patch, so moving one handle bends a surrounding region."
     },
     "tryIt": {
       "en": "Select a control point in the Bézier mesh scene and move Point height. Watch which region rises. Hold its height fixed and raise Segments to compare the silhouette.",
@@ -1576,8 +1664,8 @@
       ]
     },
     "summary": {
-      "en": "A flipbook packs successive drawings into cells of a texture. Showing one cell at a time makes the image on a flat surface appear to move.",
-      "zh": "把一段动作画成多张小图，排进同一张纹理。播放时依次显示各个格子，平面上的图案就像翻页书一样动起来。"
+      "zh": "图集序列帧动画把连续动作拆成多张小图，播放时依次显示它们，常用于爆炸、烟雾或手绘特效。",
+      "en": "Flipbook animation plays successive pictures from a texture atlas to animate effects such as fire, smoke or hand-drawn bursts."
     },
     "tryIt": {
       "en": "Play the sequence and pause at different moments. Compare the drawings. The image changes to the next frame while its supporting plane keeps its shape.",
@@ -1610,8 +1698,8 @@
       ]
     },
     "summary": {
-      "en": "A particle system builds an effect from many small elements with individual positions and motion. Sparks, smoke and rain take shape from how those elements appear, move and disappear.",
-      "zh": "用许多各自有位置和运动状态的小元素组成一个整体效果。火花、烟雾或雨滴的外观取决于粒子怎样出现、移动和消失。"
+      "zh": "粒子系统用许多各自运动的小元素组成火花、烟雾、雨滴等整体效果。",
+      "en": "A particle system combines many independently moving elements into effects such as sparks, smoke or rain."
     },
     "tryIt": {
       "en": "Watch a batch of colored points spread from the center. Pause and orbit to compare the distribution of the points from the front and side.",
@@ -1644,8 +1732,8 @@
       ]
     },
     "summary": {
-      "en": "Skinning moves mesh vertices with a skeleton. A vertex can follow several bones. Its weights determine their contributions so the surface bends smoothly between joints.",
-      "zh": "让网格顶点跟随骨骼运动。顶点可以同时受几根骨骼影响，权重决定各自占比，让关节附近的表面连续弯曲。"
+      "zh": "骨骼蒙皮让网格跟随骨骼变形，例如手臂弯曲时，肘部的表面会同时受到上下臂骨骼的影响。",
+      "en": "Skeletal skinning deforms a mesh with bones, blending their influences around joints such as a bending elbow."
     },
     "tryIt": {
       "en": "Set Pose amplitude to zero in Planar GPU skinning, then raise it slowly. Trace a stripe as the mesh bends continuously across the joints.",
@@ -1663,7 +1751,7 @@
   {
     "slug": "vertex-animation-texture",
     "title": {
-      "en": "Vertex animation texture",
+      "en": "Vertex animation texture (VAT)",
       "zh": "顶点动画纹理"
     },
     "aliases": {
@@ -1681,8 +1769,8 @@
       ]
     },
     "summary": {
-      "en": "A vertex animation texture stores baked motion for playback in a vertex shader. Rigid-body versions can store a transform per piece so its vertices move together.",
-      "zh": "把动画预先记录到纹理里，播放时按时间读取并移动网格顶点。刚体破碎常按碎块记录位置和旋转，让同一块里的顶点一起运动。"
+      "zh": "顶点动画纹理把运动预先存进贴图，播放时读取对应时刻的数据，就能让网格起伏或让碎块飞散。",
+      "en": "A vertex animation texture stores motion in advance and reads it back by time to deform a mesh or move fragments."
     },
     "tryIt": {
       "en": "Set Motion amplitude to zero in the rigid VAT scene, then turn it all the way up. Watch the pieces move and rotate while each keeps its shape.",
@@ -1717,8 +1805,8 @@
       ]
     },
     "summary": {
-      "zh": "同一个声音在左右声道中分配的电平不同，听起来就会偏向一侧。游戏可以用它提示物体位于画面的哪边。",
-      "en": "A sound appears to move sideways as its level changes in the left and right channels. Games can use this to indicate which side of the screen an object is on."
+      "zh": "立体声声像通过分配左右声道的音量，让同一个声音听起来来自左侧、中央或右侧。",
+      "en": "Stereo panning distributes a sound between the left and right channels so it appears to come from a position between them."
     },
     "tryIt": {
       "zh": "戴上耳机开始试听，把声源从最左移到正中再移到最右。看两个声道的电平怎样交换，同时留意听到的位置。",
@@ -1748,8 +1836,8 @@
       ]
     },
     "summary": {
-      "zh": "声源离听者越远，直达声通常越弱。游戏用距离曲线来控制变小的速度。这个演示采用反距离模型。",
-      "en": "A distant source is usually quieter. A game sets how fast the direct sound loses level over distance. This example uses an inverse-distance curve."
+      "zh": "声音距离衰减描述同一声源随着听者走远而逐渐变小的过程。",
+      "en": "Distance attenuation makes the same sound grow quieter as the listener moves farther from its source."
     },
     "tryIt": {
       "zh": "把距离从 1 米调到 2 米，再调到 4 米。观察每次翻倍时振幅怎样变化，试听同一个音符。",
@@ -1782,8 +1870,8 @@
       ]
     },
     "summary": {
-      "zh": "声源和听者之间的障碍会改变直达声。游戏中常同时削弱高频和音量，模拟关门后声音变闷的感觉。",
-      "en": "An obstacle changes the direct sound that reaches a listener. Games often reduce high frequencies and level together to suggest a closing door."
+      "zh": "声音遮挡模拟墙或门隔在听者和声源之间的变化，例如隔壁房间的脚步听起来更轻、更闷。",
+      "en": "Sound occlusion changes what you hear when an obstacle lies between listener and source, such as footsteps muffled by a closed door."
     },
     "tryIt": {
       "zh": "让同一声短音重复播放，逐渐增加遮挡。听音色怎样变闷，观察图中先下降的是哪一端的频率。",
@@ -1817,8 +1905,8 @@
       ]
     },
     "summary": {
-      "zh": "房间里许多反射声密集地叠在一起，声源停下后还会留下一段逐渐减弱的尾音。干湿混合量决定直达声和这段空间声的比例。",
-      "en": "Closely spaced reflections build up into a decaying sound that continues after the source stops. A wet/dry mix controls the balance between the direct sound and the room response."
+      "zh": "声源已经停下，房间里的反射声还在继续衰减，这段能让人听出空间大小和材质的尾音就是混响。",
+      "en": "Reverberation is the decaying tail of reflections that remains after a sound stops and helps convey the space around it."
     },
     "tryIt": {
       "zh": "从全干声开始试听，再增加混响比例。盯住两声之间的空隙，听短音结束后还有多久才安静。",
@@ -1853,8 +1941,8 @@
       ]
     },
     "summary": {
-      "zh": "天空或雾的亮度本应平滑变化，可用色阶太少时，相邻的一片像素会落在同一档，交界处便出现条带。",
-      "en": "A sky or fog gradient can break into visible bands when nearby pixel values round to the same limited set of colors."
+      "zh": "天空或雾本应平滑的渐变被有限的色阶分成一条条可见分界，这种现象叫色带。",
+      "en": "Color banding occurs when a gradual change, such as a clear sky, breaks into visible steps because too few levels are available."
     },
     "tryIt": {
       "zh": "把可用色阶从 6 降到 3，看下方渐变如何分成几块；再慢慢增加色阶，观察边界间距。",
@@ -1890,8 +1978,8 @@
       ]
     },
     "summary": {
-      "zh": "色阶有限时，让相邻像素有规律地选用不同色阶，可以让远看时的渐变更连续。演示用 4×4 阈值矩阵生成有序点阵。",
-      "en": "With a limited palette, neighboring pixels can choose different available colors so their average looks closer to the intended shade. This example uses a repeating 4×4 ordered threshold matrix."
+      "zh": "抖动处理让邻近像素交替使用有限的颜色，远看时能把渐变中的硬分界柔化。",
+      "en": "Dithering distributes a limited set of colors across neighboring pixels so harsh steps in a gradient blend at normal viewing distance."
     },
     "tryIt": {
       "zh": "把可用色阶降到 3；两行使用相同的三种颜色。近看下方的点阵，再退远一点比较两条渐变。",
@@ -1902,7 +1990,16 @@
     "topic": "rendering",
     "related": [
       "color-banding"
-    ]
+    ],
+    "examples": [
+      "unity:0b66426601daf0a4183164fc98676b8e"
+    ],
+    "exampleNotes": {
+      "unity:0b66426601daf0a4183164fc98676b8e": {
+        "zh": "同样的抖动原理也能模拟透明度。这个材质用重复的 4×4 阈值表裁掉部分像素，改变图案的覆盖率。",
+        "en": "The same dithering principle can approximate transparency. This material uses a repeating 4×4 threshold pattern to discard pixels and vary surface coverage."
+      }
+    }
   },
   {
     "slug": "camera-damping",
@@ -1926,8 +2023,8 @@
       ]
     },
     "summary": {
-      "zh": "跟随目标突然移位时，镜头中心逐步消除位置误差。这里用半衰期控制跟随速度：每经过一段相同的时间，剩余距离减半。",
-      "en": "A follow camera can close the gap to a new target gradually. In this exponential model, each half-life cuts the remaining distance in half."
+      "zh": "镜头阻尼让相机在目标转向或停下后逐渐追上，跟随过程会带有可调的迟滞感。",
+      "en": "Camera damping makes a following camera ease toward its target as the target turns or stops."
     },
     "tryIt": {
       "zh": "点播放，看目标换边后镜头如何追上。暂停在 1.10 秒，拖动「误差减半时间」比较快跟随与慢跟随。",
@@ -1961,8 +2058,8 @@
       ]
     },
     "summary": {
-      "zh": "即使平均帧率相同，每帧停留的时间仍可能忽长忽短。匀速移动的物体会因此显得时停时跳。条带每一格的宽度代表一帧占用的时间。",
-      "en": "Two animations with the same average frame rate can hold frames for different lengths of time. Long and short intervals make steady movement look uneven. Each bar segment shows one frame’s duration."
+      "zh": "帧节奏描述每帧在屏幕上停留的时间是否均匀，平均帧率相同时也可能一边流畅、一边顿挫。",
+      "en": "Frame pacing describes how evenly frames are presented, which is why two sequences with the same average frame rate can feel very different."
     },
     "tryIt": {
       "zh": "点播放，比较同为每秒 12 帧的两行。把帧间隔偏差调到 0%，再调至 75%，观察下排停顿与跳步。",
@@ -1998,8 +2095,8 @@
       ]
     },
     "summary": {
-      "zh": "远端玩家的位置按快照到达。客户端把显示时间往回留一小段，再从前后两个已知位置之间取值，使其他玩家的移动平顺，但画面会稍晚一些。",
-      "en": "Remote positions arrive in snapshots. Rendering slightly in the past lets the client blend between two known positions, trading a small display delay for smoother movement."
+      "zh": "实体插值利用前后两份已收到的位置，在它们之间画出平滑运动，常用于显示远端玩家。",
+      "en": "Entity interpolation fills the gaps between received snapshots so a remote player moves smoothly between network updates."
     },
     "tryIt": {
       "zh": "调到 400 毫秒再播放。上排每收到一个位置才跳一次；下排保留一份快照的延迟，在相邻位置之间移动。",
@@ -2034,12 +2131,12 @@
       ]
     },
     "summary": {
-      "zh": "本机在输入发生时先模拟自己的角色，服务器仍决定最终状态。此例让两端按同样规则移动，专门比较输入到首次看到移动的等待时间。",
-      "en": "The client simulates its own character immediately, while the server remains authoritative. Both simulations agree here so the input-to-motion delay is easy to isolate."
+      "zh": "客户端预测让本机角色在按键后立即开始行动，等服务器回信后再核对结果。",
+      "en": "Client-side prediction moves the local character immediately after input and reconciles it with the server’s response."
     },
     "tryIt": {
-      "zh": "将往返延迟设为 350 毫秒，把时间拖回 0 再播放。0.65 秒按住移动键，下排立即起步，上排等待确认后才动。",
-      "en": "Set round-trip latency to 350 ms, scrub back to zero and press Play. The move input begins at 0.65 s. Compare the predicted lane with the lane that waits for confirmation."
+      "zh": "把往返延迟设为 350 毫秒，拉回起点并播放。演示在 0.65 秒自动发出移动输入，留意两行角色谁先起步，以及何时开始追上。",
+      "en": "Set round-trip latency to 350 ms, rewind and press Play. The demo issues a move input at 0.65 seconds. Watch which row starts first and when the other begins to move."
     },
     "demos": [],
     "lab": "comparison",
@@ -2070,8 +2167,8 @@
       ]
     },
     "summary": {
-      "zh": "在落地前提前按跳时，游戏可以短暂记住这次输入。在缓冲有效期内落地，角色就立即起跳。",
-      "en": "A jump buffer briefly remembers a press made before landing. If the character lands before it expires, the stored press starts a jump immediately."
+      "zh": "跳跃输入缓冲会短暂记住落地前稍早按下的跳跃键，让角色接触地面后立刻起跳。",
+      "en": "A jump input buffer briefly remembers a jump pressed before landing and performs it as soon as the character can jump."
     },
     "tryIt": {
       "zh": "先重播默认的「提前 80 毫秒」，观察谁能在落地后起跳。再把提前量调到 150 毫秒，让同一次输入落到 120 毫秒的缓冲窗外。",
@@ -2108,8 +2205,8 @@
       ]
     },
     "summary": {
-      "zh": "同一次起跳可以有不同的顶点。常见做法是在角色还在上升时，松开跳跃键就削减向上的速度，轻点形成小跳，按住能跳得更高。",
-      "en": "One takeoff can reach different heights. A common technique cuts upward velocity when jump is released during ascent, giving a short hop on a tap and a higher arc on a longer hold."
+      "zh": "可变跳跃高度让同一次起跳能跳出不同高度，玩家轻点得到小跳，按住则能越过更高的障碍。",
+      "en": "Variable jump height lets the same takeoff produce a short hop on a tap or a higher jump when the button is held."
     },
     "tryIt": {
       "zh": "重播 70 毫秒短按和 300 毫秒长按的对照，沿两条虚线找顶点。把第二组也调到 70 毫秒，比较两条轨迹。",

@@ -4,6 +4,7 @@ import { copyStudioQuery, studioPromptSuffix } from "./catalog/studio-panel";
 import { makeInkPrompt } from "./ink-prompt";
 import { presets } from "../skills/ink-slash/src/presets";
 import { copyText } from "./clipboard";
+import { recordEffectCopy } from "./catalog/heat";
 import { clearCopyFeedback, showCopyFeedback } from "./ui/feedback";
 
 type Key = keyof typeof presets.ink;
@@ -86,7 +87,9 @@ export function bindInkResources() {
     return url.href;
   }
   async function copy(button: HTMLButtonElement, value: string) {
+    if (!value.trim()) return;
     const ok = await copyText(value);
+    if (ok && button === copyButton) recordEffectCopy("skills:ink-slash");
     status.classList.toggle("gd-copy-announcement", ok);
     showCopyFeedback(button, ok, status);
     manual.hidden = ok;

@@ -11,7 +11,7 @@ const concepts: Record<string, string[]> = {
   fur: ["alpha-clip", "surface-normal"],
   grass: ["gpu-instancing", "draw-call", "alpha-clip"],
   tree: ["gpu-instancing", "draw-call"],
-  hbao: ["view-space-normal"],
+  hbao: ["ambient-occlusion", "view-space-normal"],
   hex: ["uv-mapping", "texture-stretch"],
   ice: ["view-direction", "surface-normal"],
   lightning: ["noise-mask"],
@@ -31,6 +31,12 @@ const concepts: Record<string, string[]> = {
   heavy: ["frame-time"],
   pbr: ["surface-normal", "view-direction"],
 };
+
+const indexedTerms = new Set(Object.values(concepts).flat());
+
+export function hasRelatedUrpTerm(slug: string) {
+  return indexedTerms.has(slug);
+}
 
 export function relatedTerms(kernel: string) {
   return concepts[kernel] ?? [];

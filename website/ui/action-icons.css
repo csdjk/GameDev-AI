@@ -1,0 +1,29 @@
+.gd-icon-action {
+  --gd-action-size: 36px;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  min-width: var(--gd-action-size);
+  min-height: var(--gd-action-size);
+  padding: 0;
+  touch-action: manipulation;
+}
+.gd-icon-action[hidden], .gd-icon-action > span[hidden] { display: none; }
+.gd-icon-action > svg.u-icon { width: 18px; height: 18px; flex: none; pointer-events: none; }
+.gd-icon-action:focus-visible { outline: 2px solid var(--gd-focus, currentColor); outline-offset: 2px; }
+.player-actions > button.gd-icon-action,
+#tools button.gd-icon-action,
+.ink-shell #stage :is(#bar, .view-actions) button.gd-icon-action {
+  width: var(--gd-action-size);
+  min-width: var(--gd-action-size);
+  height: var(--gd-action-size);
+  min-height: var(--gd-action-size);
+  padding: 0;
+}
+.player-actions > button.gd-icon-action[hidden],
+#tools button.gd-icon-action[hidden],
+.ink-shell #stage :is(#bar, .view-actions) button.gd-icon-action[hidden] { display: none; }
+@media (pointer: coarse), (max-width: 700px) {
+  .gd-icon-action { --gd-action-size: 44px; }
+}

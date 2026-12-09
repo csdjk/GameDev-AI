@@ -3,6 +3,7 @@ import { showCopyFeedback } from "../ui/feedback";
 import { copyText } from "../clipboard";
 import { localLanguage, type Language } from "../language";
 import { siteHeader } from "../ui/navigation";
+import { rememberListPosition } from "../catalog/navigation";
 import covers from "virtual:community-covers";
 import "./community.css";
 
@@ -224,11 +225,28 @@ function list() {
   clear.onclick = () => { for (const c of Object.values(controls)) c.value = ""; render(); search.focus(); };
   main.append(hero, form, toolbar, grid);
   render();
+  rememberListPosition(grid, "a.library-card");
 }
 
 function detail(slug: string) {
   const entry = cases.find(e => e.slug === slug);
   const back = link(t("← Community library", "← 返回社区案例库"), listURL(), "back-link");
+  const origin = history.state?.communitySource || document.referrer;
+  if (origin) {
+    const previous = new URL(origin);
+    const destination = new URL(back.href);
+    if (!previous.searchParams.has("lang")) previous.searchParams.set("lang", lang);
+    previous.searchParams.sort();
+    destination.searchParams.sort();
+    if (previous.origin === destination.origin && previous.pathname === destination.pathname && previous.search === destination.search) {
+      history.replaceState({ ...history.state, communitySource: previous.href }, "");
+      back.addEventListener("click", event => {
+        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || history.length < 2) return;
+        event.preventDefault();
+        history.back();
+      });
+    }
+  }
   main.append(back);
   if (!entry) {
     const title = t("Case not found", "未找到这个案例");

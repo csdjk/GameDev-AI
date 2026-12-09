@@ -30,7 +30,7 @@
 .admin input[type="search"],
 .admin .release-link {
   background: var(--gd-control);
-  border: 1px solid var(--gd-border);
+  border: var(--gd-frame-width) solid var(--gd-border);
   color: inherit;
   border-radius: 9px;
   padding: 8px 12px;
@@ -112,7 +112,7 @@
 }
 .admin-panel,
 .admin-changes {
-  border: 1px solid var(--gd-border);
+  border: var(--gd-frame-width) solid var(--gd-border);
   border-radius: 14px;
   background: linear-gradient(140deg, var(--gd-panel), var(--gd-surface) 72%);
   overflow: hidden;
@@ -230,7 +230,7 @@
   width: 100%;
   resize: vertical;
   background: var(--gd-surface);
-  border: 1px solid var(--gd-border);
+  border: var(--gd-frame-width) solid var(--gd-border);
   border-radius: 6px;
   color: var(--gd-text);
   font:
@@ -328,6 +328,83 @@
 .admin #show-pending { display: none; }
 .admin .admin-empty button { margin-top: 8px; }
 .admin .admin-status:empty { display: none; }
+.admin button.edit-card, .admin button.edit-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  background: transparent;
+}
+.admin .edit-card svg { width: 17px; height: 17px; pointer-events: none; }
+.card-editor {
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(48rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  border: var(--gd-frame-width) solid var(--gd-border);
+  border-radius: 16px;
+  background: var(--gd-panel);
+  color: var(--gd-text);
+  box-shadow: 0 18px 72px -12px #0008;
+}
+.card-editor::backdrop { background: #0008; }
+html:has(.card-editor:modal) { overflow: hidden; scrollbar-gutter: stable; }
+.card-editor form { display: flex; flex-direction: column; max-height: calc(100dvh - 2.4rem); }
+.edit-head, .edit-foot { padding: .7rem 1rem; }
+.edit-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; border-bottom: 1px solid var(--gd-border); }
+.edit-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 1rem; }
+.edit-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; gap: 1.1rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.edit-form, .edit-copy { display: grid; gap: .75rem; min-width: 0; }
+.edit-form :is(input, textarea, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: .4rem .6rem;
+  background: var(--gd-surface);
+  border: var(--gd-frame-width) solid var(--gd-border);
+  border-radius: 7px;
+  color: var(--gd-text);
+  font: 450 .88rem/1.45 var(--gd-font);
+}
+.edit-form textarea { resize: vertical; }
+.edit-languages { display: flex; justify-self: start; gap: 3px; padding: 2px; border: 1px solid var(--gd-border); border-radius: 8px; }
+.edit-languages button { border: 0; border-radius: 5px; background: transparent; min-height: 30px; padding: .25rem .7rem; font-size: .82rem; }
+.edit-languages button[aria-pressed=true] { background: var(--gd-hover); font-weight: 650; }
+.edit-chips, .preview-tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+.edit-chips:not(:empty) { margin-top: .5rem; }
+.edit-chips button, .preview-tags span { min-height: 25px; padding: .15rem .55rem; border-radius: 2rem; border: 1px solid var(--gd-border); background: transparent; font-size: .76rem; }
+.edit-preview { position: sticky; top: 0; min-width: 0; }
+.edit-preview figure { margin: 0; overflow: hidden; border: var(--gd-frame-width) solid var(--gd-border); border-radius: 12px; background: var(--gd-surface); }
+.edit-preview img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: var(--gd-control); }
+.edit-preview figcaption { padding: .7rem .8rem .8rem; }
+.edit-preview strong, .edit-english { display: block; overflow-wrap: anywhere; }
+.edit-preview strong { font-size: 1.15rem; line-height: 1.2; }
+.edit-english, .preview-tags { font-size: .78rem; color: var(--gd-muted); }
+.edit-english { margin-top: .25rem; }
+.preview-tags { margin-top: .55rem; }
+.edit-preview .preview-summary { margin-top: .55rem; font-size: .8rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.preview-error { display: block; margin-top: .45rem; color: var(--gd-error); }
+.edit-foot { border-top: 1px solid var(--gd-border); }
+.edit-actions { display: flex; justify-content: flex-end; align-items: center; gap: .5rem; }
+.edit-actions button { min-height: 36px; font-size: .85rem; }
+.edit-actions #card-defaults { margin-right: auto; background: transparent; }
+.edit-feedback:not(:empty) { margin-bottom: .6rem; font-size: .85rem; }
+@media (max-width: 600px) {
+  .card-editor { width: calc(100% - 1rem); }
+  .edit-scroll { padding: .75rem; }
+  .edit-fields { grid-template-columns: minmax(0,1fr); gap: 1rem; }
+  .edit-preview { position: static; grid-row: 1; }
+  .edit-preview figure { display: grid; grid-template-columns: minmax(84px, 30%) minmax(0, 1fr); align-items: center; }
+  .edit-preview figcaption { padding: .45rem .65rem; }
+  .edit-preview strong { font-size: 1rem; }
+  .edit-preview .preview-tags { margin-top: .35rem; }
+  .preview-tags span { min-height: 0; padding: .1rem .35rem; font-size: .67rem; }
+  .admin button.edit-card { width: 40px; min-height: 40px; }
+}
 .admin .admin-status:not(:empty) { margin-top: 12px; }
 .admin :is(#summary, #selection, #page-number, #range) { font-variant-numeric: tabular-nums; }
 #commit-tools:focus { outline: 2px solid var(--gd-focus); outline-offset: 2px; }
@@ -340,7 +417,7 @@
     max-width: 35rem;
     margin-inline: auto;
     padding: 8px 10px;
-    border: 1px solid var(--gd-border);
+    border: var(--gd-frame-width) solid var(--gd-border);
     border-radius: 12px;
     background: var(--gd-panel);
     box-shadow: 0 3px 18px #0003;

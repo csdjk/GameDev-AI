@@ -37,7 +37,8 @@ export type Term = {
   topic: string;
   examples?: string[];
   related?: string[];
-  lab?: "audio" | "jump" | "comparison";
+  exampleNotes?: Record<string, Text>;
+  lab?: "audio" | "jump" | "comparison" | "surface-normal" | "view-direction" | "alpha-clip";
 };
 export const base = import.meta.env.BASE_URL;
 export const repo = "https://github.com/csdjk/GameDev-AI";
@@ -91,7 +92,11 @@ export { categories };
 export const categoryName = (category: string, language: Language) =>
   categories[category]?.[language] || category;
 export const imageURL = (slug: string) => base + "effect-covers/skills/" + slug + ".webp";
-export const cardClipURL = (slug: string) => base + "effect-covers/skills/" + slug + ".mp4";
+const previewClips = new Set(Object.keys(import.meta.glob("../public/effect-covers/{skills,urp}/*.mp4", { query: "?url" })));
+export function cardClipURL(slug: string, collection: "skills" | "urp" = "skills") {
+  const path = `effect-covers/${collection}/${slug}.mp4`;
+  return previewClips.has("../public/" + path) ? base + path : "";
+}
 export { localLanguage } from "../language";
 export const lang = localLanguage();
 export const t = (en: string, zh: string) => (lang === "zh" ? zh : en);
@@ -171,7 +176,11 @@ export function score(item: SearchItem, query: string) {
   return 0;
 }
 export function termScore(term: Term, query: string) {
-  return techniqueScore(term.title.en, query) ?? score(term, query);
+  const technique = techniqueScore(term.title.en, query);
+  if (technique === undefined) return score(term, query);
+  if (technique) return technique;
+  const aliases = [...term.aliases.en, ...term.aliases.zh];
+  return aliases.some(alias => techniqueScore(alias, query) === 100) ? 100 : 0;
 }
 export function entryScore(entry: Entry, query: string) {
   const own = score(entry, query);

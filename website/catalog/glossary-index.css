@@ -1,0 +1,64 @@
+.glossary-list {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+}
+
+.glossary-list .glossary-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: clamp(.7rem, 1.3vw, 1.1rem);
+  margin: 0;
+  padding: clamp(1.1rem, 2.7vw, 2.2rem) clamp(.85rem, 2.5vw, 2rem);
+}
+.glossary-list .text-intro {
+  width: min(100%, 41rem);
+  text-align: center;
+}
+.glossary-list .text-intro p { text-wrap: balance; }
+.glossary-list .glossary-head .finder { width: min(100%, 32rem); }
+
+.glossary-list .library-facets {
+  width: 100%;
+  justify-content: center;
+  gap: .15rem 1.15rem;
+  margin: 0;
+}
+.glossary-list .library-facets label {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-height: 44px;
+}
+.glossary-list .library-facets select {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+}
+.glossary-list .filter-status {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .35rem .8rem;
+  margin: .35rem 0;
+  text-align: center;
+}
+
+.glossary-list .term-grid {
+  --term-columns: 3;
+  --term-gap: clamp(.75rem, 1.35vw, 1.2rem);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--term-gap);
+}
+.glossary-list .term-card {
+  flex: 0 0 calc((100% + var(--term-gap)) / var(--term-columns) - var(--term-gap));
+  overflow-wrap: anywhere;
+}
+.glossary-list .term-grid .empty { text-align: center; }
+
+@media (max-width: 980px) {
+  .glossary-list .term-grid { --term-columns: 2; }
+}
+@media (max-width: 640px) {
+  .glossary-list .term-grid { --term-columns: 1; }
+}

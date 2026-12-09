@@ -5,21 +5,20 @@ import {
   kindNames,
   loadUnityCards,
   loadUrpCards,
-  skills,
+  rawSkills,
   type GalleryItem,
 } from "../catalog/gallery-items";
 import { siteHeader } from "../ui/navigation";
 import { showCopyFeedback } from "../ui/feedback";
 import { copyText } from "../clipboard";
 import { effectKey, nearDuplicates } from "./duplicates";
+import { applyCardOverride, type CardOverride, type CardOverrides } from "../catalog/card-overrides";
+import { editCard, sameCard } from "./card-editor";
 import "./curation.css";
 
-type Change = { key: string; hidden: boolean };
-type Snapshot = { hidden: string[]; revision?: string; baseline?: string[] };
-const local =
-  import.meta.env.DEV &&
-  ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-const endpoint = base + (local ? "__admin/curation" : "gallery-curation.json");
+type Change = { key: string; hidden?: boolean; card?: CardOverride | null; expectedCard?: CardOverride | null };
+export type Snapshot = { hidden: string[]; revision: string; cards?: CardOverrides; baseline?: string[]; baselineCards?: CardOverrides };
+const endpoint = base + "__admin/curation";
 const workflow =
   "https://github.com/csdjk/GameDev-AI/actions/workflows/curate-gallery.yml";
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -29,10 +28,10 @@ document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
 document.title = t("Manage effects", "效果馆管理") + " · GameDev-AI";
 root.innerHTML =
   siteHeader("admin", lang) +
-  `<main class="admin" id="main-content">
-  <header class="admin-head"><h1>${t("Manage effects", "效果馆管理")}</h1><p>${t("Compare entries, then unlist or restore them. Published changes reach everyone.", "比对案例，选择要下架或恢复的条目。发布后所有访客都会看到更新。")}</p></header>
+  `<main class="admin" id="main-content" tabindex="-1">
+  <header class="admin-head"><h1>${t("Manage effects", "效果馆管理")}</h1><p>${t("Edit cards and visibility locally. Publish your changes to update the public gallery.", "在本机编辑卡片、管理上下架，发布后对所有访客生效。")}</p></header>
   <div class="admin-tools">
-    <label class="admin-field">${t("Search entries", "搜索条目")}<input id="search-admin" type="search" placeholder="${t("Name, original path or ID", "效果名称、原始路径或 ID")}"></label>
+    <label class="admin-field">${t("Search entries", "搜索条目")}<input id="search-admin" type="search" aria-keyshortcuts="/" placeholder="${t("Name, original path or ID", "效果名称、原始路径或 ID")}"></label>
     <label class="admin-field">${t("Visibility", "上架状态")}<select id="visibility"><option value="all">${t("All entries", "全部条目")}</option><option value="visible">${t("Listed", "已上架")}</option><option value="hidden">${t("Unlisted", "已下架")}</option></select></label>
     <label class="toggle"><input id="duplicates" type="checkbox">${t("Similar names", "疑似重复")}</label>
   </div>
@@ -42,11 +41,11 @@ root.innerHTML =
       <div id="rows" aria-busy="true"></div><nav class="admin-pager" aria-label="${t("Page navigation", "翻页")}"><button type="button" id="prev">${t("Previous", "上一页")}</button><span id="page-number"></span><button type="button" id="next">${t("Next", "下一页")}</button></nav>
     </section>
     <aside class="admin-changes">
-      <h2>${t("Visibility changes", "上下架管理")}</h2>
-      <div class="admin-ops" id="admin-ops"><p id="selection"></p><button id="hide">${t("Unlist selected", "下架所选")}</button><button id="restore">${t("Restore selected", "恢复所选")}</button><button id="clear-selection" hidden>${t("Clear selection", "清除选择")}</button><div class="history-ops"><button type="button" id="undo-stage" hidden>${t("Undo", "撤销上一步")}</button><button type="button" id="redo-stage" hidden>${t("Redo", "重做")}</button></div><button type="button" id="show-pending" hidden>${t("Review", "查看暂存")}</button></div>
+      <h2>${t("Changes", "变更管理")}</h2>
+      <div class="admin-ops" id="admin-ops"><p id="selection"></p><button id="hide">${t("Unlist selected", "下架所选")}</button><button id="restore">${t("Restore selected", "恢复所选")}</button><button id="clear-selection" hidden>${t("Clear selection", "清除选择")}</button><div class="history-ops"><button type="button" id="undo-stage" hidden>${t("Undo", "撤销上一步")}</button><button type="button" id="redo-stage" hidden>${t("Redo", "重做")}</button></div><button type="button" id="show-pending" hidden>${t("Review changes", "查看变更")}</button></div>
       <div class="commit" id="commit-tools" tabindex="-1" hidden><p id="summary"></p>
-      <button id="save-local" class="primary" ${local ? "" : "hidden"}>${t("Save locally", "保存到本机")}</button>
-      <button id="prepare" ${local ? "" : 'class="primary"'}>${t("Copy publishing list", "复制发布清单")}</button><button id="discard">${t("Discard all pending changes", "清空全部暂存")}</button>
+      <button id="save-local" class="primary">${t("Save locally", "保存到本机")}</button>
+      <button id="prepare">${t("Copy publishing list", "复制发布清单")}</button><button id="discard">${t("Discard all pending changes", "清空全部暂存")}</button>
       <details id="review" hidden><summary>${t("Review publishing list", "查看发布清单")}</summary><textarea id="commands" readonly rows="4" aria-label="${t("Publishing list", "发布清单")}"></textarea></details>
       <div id="release" hidden><p class="note">${t("In GitHub Actions, choose Run workflow on main, paste the list and confirm. Publishing requires repository write access.", "进入 GitHub Actions，点击 Run workflow，在 main 分支粘贴清单并运行。发布需要仓库写入权限。")}</p><a class="release-link" target="_blank" rel="noopener" href="${workflow}">${t("Open GitHub to publish ↗", "前往 GitHub 发布 ↗")}</a></div>
       </div><p class="admin-status" role="status" aria-live="polite" id="feedback"></p><button id="retry-admin" type="button" hidden>${t("Retry", "重试")}</button>
@@ -73,6 +72,8 @@ let byId = new Map<string, GalleryItem>(),
   page = 1,
   loaded = false,
   busy = false;
+let originals = new Map<string, GalleryItem>();
+let cards: CardOverrides = {}, baselineCards: CardOverrides = {};
 let pageItems: GalleryItem[] = [];
 let groupOrigin: { query: string; visibility: string; similar: boolean; page: number; scroll: number; key: string } | undefined;
 const searchNames = new Map<string, string>();
@@ -86,13 +87,22 @@ function effective(key: string) {
 }
 
 function publishingChanges(): Change[] {
-  const touched = new Set([...baseHidden, ...listedHidden, ...pending.keys()]);
-  return [...touched]
-    .filter((key) => baseHidden.has(key) !== effective(key) && byId.has(key))
-    .sort()
-    .map((key) => ({ key, hidden: effective(key) }));
+  const touched = new Set([...baseHidden, ...listedHidden, ...pending.keys(), ...Object.keys(baselineCards), ...Object.keys(cards)]);
+  const result: Change[] = [];
+  for (const key of [...touched].sort()) {
+    if (!byId.has(key)) continue;
+    const change: Change = { key };
+    if (baseHidden.has(key) !== effective(key)) change.hidden = effective(key);
+    if (!sameCard(cards[key], baselineCards[key])) {
+      change.card = cards[key] ?? null;
+      change.expectedCard = baselineCards[key] ?? null;
+    }
+    if ("card" in change || "hidden" in change) result.push(change);
+  }
+  return result;
 }
 function commands(changes: Change[]) {
+  if (changes.some(change => "card" in change)) return JSON.stringify(changes, null, 2);
   return changes
     .map((change) => (change.hidden ? "-" : "+") + change.key)
     .join(" \n");
@@ -128,10 +138,11 @@ function toolbar() {
     ? t(`${selected.size} selected`, `已选 ${selected.size} 项`) +
       (outsidePage ? t(` · ${outsidePage} outside this page`, ` · 其中 ${outsidePage} 项在其他页面`) : "")
     : !loaded ? "" : pending.size ? t(`${pending.size} pending`, `已暂存 ${pending.size} 项`)
+      : changes.length ? t(`${changes.length} to publish`, `待发布 ${changes.length} 项`)
       : t("Select entries to change their visibility.", "勾选条目后可以下架或恢复。");
   el("hide").hidden = !canHide;
   el("restore").hidden = !canRestore;
-  el("save-local").hidden = !local || !pending.size;
+  el("save-local").hidden = !pending.size;
   el("prepare").hidden = !changes.length;
   el("discard").hidden = !pending.size;
   el("summary").hidden = !pending.size && !changes.length;
@@ -141,7 +152,7 @@ function toolbar() {
   el<HTMLButtonElement>("redo-stage").disabled = busy;
   el("commit-tools").hidden = !changes.length && !pending.size;
   el("show-pending").hidden = !pending.size && !changes.length;
-  el("admin-ops").classList.toggle("has-actions", !!selected.size || !!pending.size || !!redoStack.length || !!undoStack.length);
+  el("admin-ops").classList.toggle("has-actions", !!selected.size || !!pending.size || !!changes.length || !!redoStack.length || !!undoStack.length);
   el<HTMLButtonElement>("hide").disabled = busy || !canHide;
   el<HTMLButtonElement>("restore").disabled = busy || !canRestore;
   el("clear-selection").hidden = !selected.size;
@@ -149,12 +160,10 @@ function toolbar() {
   el<HTMLButtonElement>("save-local").disabled = busy || !pending.size;
   el<HTMLButtonElement>("prepare").disabled = busy || !changes.length;
   el<HTMLButtonElement>("discard").disabled = busy || !pending.size;
-  el("summary").textContent = local
-    ? t(
+  el("summary").textContent = t(
         `${pending.size} unsaved · ${changes.length} to publish`,
         `待保存 ${pending.size} 项 · 待发布 ${changes.length} 项`,
-      )
-    : t(`${changes.length} changes to publish`, `待发布 ${changes.length} 项`);
+      );
   el("review").hidden = !changes.length;
   el<HTMLTextAreaElement>("commands").value = commands(changes);
   pageCheck.checked =
@@ -213,6 +222,7 @@ function render() {
       <span class="admin-desc"><span class="admin-name">${esc(item.title[lang])}</span>
       <small class="meta">${esc(collectionNames[item.collection][lang])} · ${esc(kindNames[item.kind]?.[lang] ?? item.kind)} · <span class="state">${visibilityLabel}</span></small>
       <span class="admin-path">${esc(path)}</span></span></label>
+      <button type="button" class="edit-card" data-edit="${esc(key)}" aria-label="${esc(t("Edit card", "编辑卡片") + " · " + item.title[lang])}" title="${t("Edit card", "编辑卡片")}" ${busy ? "disabled" : ""}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5 4 4m-14 10 4.6-1.1L20 7.6a2.8 2.8 0 0 0-4-4L5.8 14.3z"/></svg></button>
       ${group && !related ? `<button type="button" data-peers="${esc(key)}" title="${t("Compare similarly named entries", "比对相似名称条目")}">${t("Similar", "相似")} ${group.size + 1}</button>` : ""}
       ${hidden ? "" : `<a href="${esc(item.href)}" target="_blank" rel="noopener">${t("Preview ↗", "预览 ↗")}</a>`}</div>`;
       })
@@ -273,25 +283,28 @@ function travel(back: boolean) {
 }
 function adopt(state: Snapshot) {
   listedHidden = new Set(state.hidden);
-  revision = state.revision ?? "";
+  revision = state.revision;
+  cards = state.cards ?? {};
   if (state.baseline) baseHidden = new Set(state.baseline);
-}
-async function start() {
-  feedback(t("Loading entries…", "正在加载条目…"));
-  const [unity, urp, state] = await Promise.all([
-    loadUnityCards(),
-    loadUrpCards(),
-    fetch(endpoint, { cache: "no-store" }).then(async (r) => {
-      if (!r.ok) throw new Error(String(r.status));
-      return (await r.json()) as Snapshot;
-    }),
-  ]);
-  items = [...skills, ...unity, ...urp];
+  if (state.baselineCards) baselineCards = state.baselineCards;
+  items = Array.from(originals, ([key, item]) => applyCardOverride(item, cards[key]));
   byId = new Map(items.map((i) => [effectKey(i), i]));
   for (const [key, item] of byId) {
     searchNames.set(key, [item.title.zh, item.title.en, key, item.path, item.slug, ...item.aliases.zh, ...item.aliases.en].join(" ").normalize("NFKC").toLowerCase());
   }
   peers = nearDuplicates(items);
+}
+async function start(snapshot?: Snapshot) {
+  feedback(t("Loading entries…", "正在加载条目…"));
+  const [unity, urp, state] = await Promise.all([
+    loadUnityCards(true),
+    loadUrpCards(true),
+    snapshot ?? fetch(endpoint, { cache: "no-store" }).then(async r => {
+      if (!r.ok) throw Error(String(r.status));
+      return await r.json() as Snapshot;
+    }),
+  ]);
+  originals = new Map([...rawSkills, ...unity, ...urp].map(i => [effectKey(i), i]));
   adopt(state);
   if (!state.baseline) baseHidden = new Set(state.hidden);
   loadDraft();
@@ -312,6 +325,14 @@ el("rows").addEventListener("change", (e) => {
 el("rows").addEventListener("click", (e) => {
   const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
   if (!button) return;
+  if (button.dataset.edit && !busy) {
+    const key = button.dataset.edit;
+    const original = originals.get(key);
+    if (original) editCard(original, () => cards[key], card => saveCard(key, card), () => {
+      (el("rows").querySelector<HTMLButtonElement>(`[data-edit="${CSS.escape(key)}"]`) ?? query).focus({ preventScroll: true });
+    });
+    return;
+  }
   if (button.id === "all-groups" && groupOrigin) {
     const previous = groupOrigin;
     groupOrigin = undefined;
@@ -420,25 +441,45 @@ el("prepare").onclick = async () => {
       : t("Select and copy the list above.", "请手动复制上方已选中的清单。"),
   );
 };
+async function persist(changes: Change[]) {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ revision, changes }),
+  });
+  if (!response.ok && response.status !== 409) throw Error(String(response.status));
+  adopt(await response.json());
+  if (response.status === 409) {
+    for (const [key, value] of pending) {
+      if (listedHidden.has(key) === value) pending.delete(key);
+    }
+    undoStack.length = redoStack.length = 0;
+    saveDraft();
+  }
+  return response.ok;
+}
+async function saveCard(key: string, card: CardOverride | null) {
+  if (busy) throw Error(t("Another save is in progress.", "正在保存其他改动。"));
+  busy = true;
+  clearRelease();
+  try {
+    const saved = await persist([{ key, card }]);
+    if (saved) feedback(t("Card saved locally. Publish to update the public gallery.", "卡片已保存到本机，发布后同步到公开效果馆。"));
+    return saved;
+  } finally {
+    busy = false;
+    render();
+  }
+}
 el("save-local").onclick = async () => {
-  if (!local || busy || !pending.size) return;
+  if (busy || !pending.size) return;
   busy = true;
   render();
   clearRelease();
   feedback(t("Saving changes…", "正在保存…"));
   try {
     const changes = [...pending].map(([key, hidden]) => ({ key, hidden }));
-    const r = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ revision, changes }),
-    });
-    if (r.status === 409) {
-      adopt(await r.json());
-      for (const [key, value] of pending)
-        if (listedHidden.has(key) === value) pending.delete(key);
-      saveDraft();
-      undoStack.length = redoStack.length = 0;
+    if (!await persist(changes)) {
       feedback(
         t(
           "Another editor saved changes. Review the updated list and save again.",
@@ -446,8 +487,7 @@ el("save-local").onclick = async () => {
         ),
         true,
       );
-    } else if (r.ok) {
-      adopt(await r.json());
+    } else {
       pending.clear();
       undoStack.length = redoStack.length = 0;
       saveDraft();
@@ -457,7 +497,7 @@ el("save-local").onclick = async () => {
           "已保存到本机。复制发布清单即可更新公开站点。",
         ),
       );
-    } else throw Error(String(r.status));
+    }
   } catch (e) {
     feedback(
       t(
@@ -479,11 +519,11 @@ el("language").onclick = () => {
   u.searchParams.set("lang", lang === "zh" ? "en" : "zh");
   location.href = u.href;
 };
-async function load() {
+export async function loadAdmin(snapshot?: Snapshot) {
   const retryFocused = document.activeElement === el("retry-admin");
   el("retry-admin").hidden = true;
   try {
-    await start();
+    await start(snapshot);
     if (retryFocused && document.activeElement === document.body) query.focus({ preventScroll: true });
   } catch {
     el("rows").setAttribute("aria-busy", "false");
@@ -491,6 +531,5 @@ async function load() {
     el("retry-admin").hidden = false;
   }
 }
-el("retry-admin").onclick = () => void load();
+el("retry-admin").onclick = () => void loadAdmin();
 toolbar();
-void load();
