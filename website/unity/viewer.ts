@@ -1,19 +1,32 @@
 import * as T from "three";
-import { createStudio, configureStudioOrbit } from "../catalog/studio";
+import { mountImageComparison } from "../ui/image-comparison";
+import { acquirePreviewRuntime, releaseIdlePreviewRuntime } from "../ui/preview-runtime";
+export { releaseIdlePreviewRuntime };
+import { createStudio, configureStudioOrbit, focusStudioOrbit } from "../catalog/studio";
+import { preparePostReferenceImage, createPostReferenceImage } from "../catalog/post-reference-image";
+import { usesUnityImageReference } from "./reference-input";
+import { createMaterialPreview, usesAnimatedGeometryCharacter } from "./geometry-character";
+import { registerPreviewModelControl } from "../catalog/studio-panel";
+import type { PreviewModelController } from "../catalog/preview-model";
+import type { SurfacePresetController } from "../catalog/surface-presets";
 import { uvProgramSubject, isUvProgram } from "./uv-program";
 import { filmSampleManifest, programSubject, needsScene } from "./program-stage";
 import { bindDrawnInputs, type Edit, type MaterialInputs } from "./material-inputs";
 export type { Edit } from "./material-inputs";
+export { unityTexturePreviews } from "./material-textures";
+import { drawnTextureGroups, type UnityTextureBinding } from "./material-textures";
 import { shaderToyDisplay, shaderToyProgram } from "./shader-toy";
 import { imageProgram, addImageSubjects } from "./program-image";
-import { referenceCamera } from "./reference-camera";
-import { prepareSubjects, studyFrame } from "./study-stage";
+import { prepareSubjects, studyFrame, studySubjectCenter, animatedStudyDistance } from "./study-stage";
+import { createWaterShowcase } from "./pool-showcase";
+import { withPoolFoamTextures } from "./pool-water";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { loadUnityScene } from "../unity-assets/loader";
 import type { UnitySceneManifest } from "../unity-assets/types";
 import {
   createUnityShaderMaterial,
   lookupUnityShader,
+  prepareShaderBundles,
   installUnityPasses,
 } from "./shaders";
 import { installCameraEffects } from "./camera-effects";
@@ -21,27 +34,50 @@ import { installMotion } from "./motion";
 import { installCanvas } from "./canvas";
 import { installGeometryLesson } from "./geometry-lessons";
 import { installScreen } from "./behaviors/screen";
+import type { ParameterHistory } from "../ui/parameter-history-core";
 import { installEditor } from "./editors";
 import { installUnityBehavior, type UnityBehavior } from "./behaviors";
-import editModeScriptPaths from "./behaviors/edit-mode-scripts.json";
-const editModeScripts = new Set(editModeScriptPaths);
 import type { Item, Program, Study } from "./index-types";
+
+// The HDR studio replaces the archive sky before the first draw. Keep
+// authored cubemaps, material inputs, and baked reflection probes intact.
+function studioManifest(archive: UnitySceneManifest, replacesSky: boolean) {
+  archive = withPoolFoamTextures(archive);
+  prepareShaderBundles(archive.materials);
+  const sky = archive.environment.skyTexture;
+  if (!replacesSky || !sky?.startsWith("generated_") ||
+      sky === archive.environment.reflection ||
+      archive.materials.some(m => m.textures.some(t => t.id === sky)) ||
+      archive.nodes.some(n => n.reflectionProbe?.texture === sky)) return archive;
+  return { ...archive, textures: archive.textures.filter(t => t.id !== sky) };
+}
 
 export interface View {
   playable: boolean;
+  referenceImage?: boolean;
+  modelCreditURL?: string;
+  previewModel?: PreviewModelController;
+  surfacePresets?: SurfacePresetController;
   interactionHint?: { en: string; zh: string };
   manualEdit(field: Edit): boolean;
+  clearEdit(field: Edit): void;
   onOrbitPause(listener: () => void): void;
   onParameterChange(listener: (field: Edit) => void): void;
+  cameraState(): string;
+  restoreCamera(value: string | null): void;
+  finishInitialFrame(): Promise<void>;
+  pausedTime(): number | null;
+  flatOutput(): boolean;
+  focusSubject(): void;
   reset(): void;
   pause(value: boolean): void;
   dispose(): void;
   outputs?: string[];
   setOutput?(name: string | null): void;
-  reference?: UnitySceneManifest["reference"];
   notes: string[];
   behaviors: string[];
   parameters: Map<string, Edit[]>;
+  textureGroups: Map<string, UnityTextureBinding[]>;
   activeMaterials?: Set<string>;
   manifest?: UnitySceneManifest;
 }
@@ -52,52 +88,53 @@ export async function startView(
   study: Study | undefined,
   programs: Map<string, Program>,
   baseUrl: string,
-  sourceView = false,
+  parameterEdits?: ParameterHistory,
 ): Promise<View> {
-  const editMode = sourceView && new URL(location.href).searchParams.get("ref") === "edit";
-  const renderer = new T.WebGLRenderer({
-    antialias: true,
+  const runtime = acquirePreviewRuntime({
+    reuse: true,
     alpha: false,
     powerPreference: "high-performance",
     stencil: true,
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-  renderer.outputColorSpace = T.SRGBColorSpace;
+  const renderer = runtime.renderer;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const localDisposals: (() => void)[] = [];
-  let data: SceneResources | undefined,
-    animation = 0,
-    observer: ResizeObserver | undefined;
+  let data: SceneResources | undefined;
   let controls: OrbitControls | undefined;
   const notes: string[] = [],
     parameters = new Map<string, Edit[]>(),
     boundMaterials: MaterialInputs[] = [];
   let standalone: MaterialInputs | undefined;
-  const dispose = () => {
-    cancelAnimationFrame(animation);
-    observer?.disconnect();
-    controls?.dispose();
-    for (const fn of localDisposals.splice(0)) fn();
-    data?.dispose();
-    renderer.dispose();
-    renderer.forceContextLoss();
-    renderer.domElement.remove();
+  let disposed = false;
+  const dispose = (reusable = true) => {
+    if (disposed) return;
+    disposed = true;
+    runtime.stop();
+    try {
+      controls?.dispose();
+      for (const fn of localDisposals.splice(0)) {
+        try { fn(); } catch (error) { reusable = false; console.error(error); }
+      }
+      data?.dispose();
+    } catch (error) { reusable = false; console.error(error); }
+    finally { runtime.dispose(reusable); }
   };
   try {
     let scene: T.Scene, manifest: UnitySceneManifest | undefined;
     const byPath = new Map([...programs.values()].map((p) => [p.path, p]));
-    const toyProgram = sourceView ? undefined : shaderToyProgram(item, programs);
+    const toyProgram = shaderToyProgram(item, programs);
     // Even in standalone mode the solar disk needs its two authored texture inputs.
-    const filmSample = !study && item.kind === "shader" && item.group === "FilmInterference" ? item : undefined;
-    const assetScene = study?.id ?? filmSample?.scenes[0] ?? toyProgram?.scenes[0];
+    const filmSample = item.kind === "shader" && item.group === "FilmInterference" ? item : undefined;
+    const assetScene = filmSample?.scenes[0] ?? study?.id ?? toyProgram?.scenes[0];
+    const referenceImage = usesUnityImageReference(item);
     if (assetScene) {
       data = await loadUnityScene(assetScene, {
         baseUrl,
-        studioLights: !sourceView,
-        replayOneShots: !sourceView,
-        editModeScripts: editMode ? editModeScripts : undefined,
-        selectManifest: filmSample ? archive => filmSampleManifest(archive, filmSample) : undefined,
+        studioLights: true,
+        replayOneShots: true,
+        selectManifest: archive => filmSample ? filmSampleManifest(archive, filmSample) :
+          studioManifest(archive, !referenceImage && !usesAnimatedGeometryCharacter(item) && renderer.extensions.has("EXT_color_buffer_float")),
         materialFactory: filmSample ? undefined : async (d, textures) => {
           const material = await createUnityShaderMaterial(d, textures);
           if (!material && d.shaderPath.startsWith("Assets/"))
@@ -119,9 +156,7 @@ export async function startView(
       for (const f of manifest.withheld ?? []) notes.push(f.source + " · " + f.reason);
     } else scene = new T.Scene();
 
-    const explicit = new URL(location.href).searchParams.get("scene");
-    const isolated = !!toyProgram || !!filmSample || (!sourceView && item.kind === "shader" &&
-      item.group !== "FilmInterference" && (!data || (!explicit && !needsScene(item, data))));
+    const isolated = !!toyProgram || !!filmSample || (item.kind === "shader" && (!data || !needsScene(item, data)));
     const contextData = isolated ? undefined : data;
     const sample = !toyProgram && isolated && item.kind === "shader"
       ? isUvProgram(item.name) ? await uvProgramSubject(renderer,item) : await programSubject(item,data)
@@ -135,14 +170,15 @@ export async function startView(
       localDisposals.push(() => toy.dispose());
     } else if (sample) {
       scene = new T.Scene();
-      if (sample.image) localDisposals.push(addImageSubjects(scene));
-      else scene.add(sample.subject);
+      if (sample.image) {
+        if (!referenceImage) localDisposals.push(addImageSubjects(scene));
+      } else scene.add(sample.subject);
       standalone = {name:item.name, program:item as Program, material:sample.material};
       localDisposals.push(() => sample.dispose());
       if (sample.generatedMaps) notes.push("Procedural studio textures supply missing inputs for this program.");
-    } else if (data && !sourceView) localDisposals.push(prepareSubjects(data, item, notes));
+    } else if (data && !usesAnimatedGeometryCharacter(item)) localDisposals.push(await prepareSubjects(data, item, notes));
     else if (!data && item.kind === "shader") notes.push(lookupUnityShader(item.path)?.passes.find((p) => p.reason)?.reason ?? "No standalone WebGL material");
-    if (!sourceView && item.kind === "scene" && item.name === "DrawCall" && !manifest?.nodes.length) {
+    if (item.kind === "scene" && item.name === "DrawCall" && !manifest?.nodes.length) {
       // The upstream study is an empty scene. Show the actual batching operation on equivalent geometry.
       const geometry = new T.IcosahedronGeometry(.13, 1);
       const material = new T.MeshStandardMaterial({ color:0x78bdb5, roughness:.41, metalness:.24 });
@@ -161,25 +197,34 @@ export async function startView(
       notes.push("The original scene is empty. This interactive draw-call study submits the same 42 objects separately or in one instanced draw.");
       localDisposals.push(()=>{batched.dispose(); material.dispose(); geometry.dispose();});
     }
+    const poolShowcase = contextData && createWaterShowcase(contextData);
+    if (poolShowcase) {
+      localDisposals.push(() => poolShowcase.dispose());
+      await poolShowcase.mountCharacter();
+    }
+    const animatedGeometry = await createMaterialPreview(scene, item,
+      sample ? [sample.material] : contextData?.materials.values() ?? []);
+    if (animatedGeometry) localDisposals.push(() => animatedGeometry.dispose());
     const sceneManifest = contextData?.manifest;
     const passes = await installUnityPasses(scene, sample?.maps ?? contextData?.textures ?? new Map());
+    animatedGeometry?.prepareFraming();
     localDisposals.push(() => passes.dispose());
     const aspect = host.clientWidth && host.clientHeight ? host.clientWidth / host.clientHeight : 16 / 9;
     // Fit the submerged shore and log together with the surface. Framing only the flat
     // water mesh would place the studio display floor in front of the original basin.
-    const frameItem = study && (item.name === "CartoonWater" || (item.kind === "shader" && item.group === "FilmInterference"))
-      ? study : item;
-    const first = studyFrame(scene, frameItem, contextData?.camera, aspect);
-    const reference = sourceView && contextData ? referenceCamera(contextData.camera, first.bounds) : undefined;
-    const camera = reference?.camera ?? first.camera;
-    const initialRotation = camera.quaternion.clone();
+    const frameItem = study && (poolShowcase || item.name === "CartoonWater" || item.name === "BrushShader") ? study : item;
+    const authoredCamera = animatedGeometry ? undefined : contextData?.camera;
+    const first = studyFrame(scene, frameItem, authoredCamera, aspect);
+    const camera = first.camera;
     const orbit = new OrbitControls(camera, renderer.domElement);
     controls = orbit;
-    orbit.target.copy(reference?.target ?? first.target);
+    orbit.target.copy(first.target);
     orbit.update();
     host.append(renderer.domElement);
+    const imageView = new T.Vector3(0, 0, 1);
     const ctx = {
-      galleryPreview: !sourceView,
+      imageView,
+      galleryPreview: true,
       id: contextData ? study!.id : item.id,
       sourcePath: contextData ? study!.path : item.path,
       scene,
@@ -192,11 +237,11 @@ export async function startView(
       nodes: contextData?.nodes,
       geometries: contextData?.geometries,
     };
-    const editor = !editMode && contextData && installEditor(contextData, renderer, camera, orbit, host, !sourceView);
+    const editor = contextData && installEditor(contextData, renderer, camera, host, true, item.name === "BrushShader", parameterEdits);
     if (editor) localDisposals.push(() => editor.dispose());
     const effects = contextData && installCameraEffects(contextData, renderer, camera);
     if (effects) localDisposals.push(() => effects.dispose());
-    const motion = contextData && installMotion(contextData, host, camera, !sourceView);
+    const motion = contextData && installMotion(contextData, host, camera, true);
     if (motion) localDisposals.push(() => motion.dispose());
     const overlay = contextData && installCanvas(contextData, renderer);
     if (overlay) localDisposals.push(() => overlay.dispose());
@@ -213,22 +258,23 @@ export async function startView(
               cover.properties.map((p) => [p.name, p.value]),
             ),
           })
-        : null) ?? installUnityBehavior(ctx, editMode);
-    const geometryLesson = contextData && installGeometryLesson(contextData, host, camera);
+        : null) ?? installUnityBehavior(ctx);
+    const geometryLesson = contextData && installGeometryLesson(contextData, host, camera, parameterEdits);
     if (geometryLesson) localDisposals.push(() => geometryLesson.dispose());
     if (behavior) {
       localDisposals.unshift(() => behavior.dispose());
       if (behavior.controls?.length) {
-        const label = document.documentElement.lang.startsWith("zh") ? "相机效果" : "Camera effect";
+        const language = document.documentElement.lang.startsWith("zh") ? "zh" : "en";
+        const label = behavior.controlsLabel?.[language] ?? (language === "zh" ? "相机效果" : "Camera effect");
         parameters.set(label, behavior.controls);
       }
     }
     // Some simulations create their geometry at start-up. Fit only after those systems are mounted.
     behavior?.update?.(0, 0);
-    const framing = studyFrame(scene, frameItem, contextData?.camera, aspect);
-    if (!reference) first.camera.copy(framing.camera);
+    let framing = studyFrame(scene, frameItem, authoredCamera, aspect);
+    first.camera.copy(framing.camera);
     const waterDepth = item.name === "CartoonWater" || item.name === "StylizedWater" ||
-      (!sourceView && !!contextData && boundMaterials.some(({ material }) =>
+      (!!contextData && boundMaterials.some(({ material }) =>
         material instanceof T.ShaderMaterial && material.uniforms._CameraDepthTexture && material.uniforms._DepthMaxDistance));
     if (waterDepth || (sample && /^FastVolumeLight(?:-(ObjectSpace|WorldSpace))?$/.test(item.name))) {
       // Neither water shader can compute thickness from the neutral texture. Unity's
@@ -237,33 +283,46 @@ export async function startView(
       camera.userData.unity = { ...node, camera: { ...node?.camera, depthTextureMode: "Depth" } };
     }
     if (sample && "mountBrush" in sample && sample.mountBrush) localDisposals.push(sample.mountBrush(renderer,first.camera));
-    const orbitDistance = reference ? camera.position.distanceTo(reference.target) : framing.distance;
+    const orbitDistance = framing.distance;
     configureStudioOrbit(orbit, Math.max(.003, orbitDistance * .08), orbitDistance * 12);
+    orbit.enabled = !referenceImage;
     const openingAngle = new T.Spherical().setFromVector3(camera.position.clone().sub(framing.target)).phi;
     orbit.minPolarAngle = Math.min(orbit.minPolarAngle, openingAngle);
     orbit.maxPolarAngle = Math.max(orbit.maxPolarAngle, openingAngle);
-    orbit.target.copy(reference?.target ?? framing.target);
-    if (reference) {
-      orbit.minPolarAngle = 0;
-      orbit.maxPolarAngle = Math.PI;
-    }
+    orbit.target.copy(framing.target);
     orbit.update();
-    if (reference) {
-      camera.quaternion.copy(initialRotation);
-      camera.updateMatrixWorld();
-    }
     orbit.saveState();
-    const studio = reference ? undefined : createStudio(renderer, scene, first.camera, study?.name ?? item.name, !effects?.render && !behavior?.render);
-    if (studio) {
-      studio.attachSubject(framing.objects, framing.bounds);
-      localDisposals.unshift(() => studio.dispose());
+    const imageCenter = new T.Vector3();
+    const imageDistance = camera.position.distanceTo(orbit.target);
+    const flatOutput = () => !!(overlay || behavior?.flatOutput?.());
+    const leftButton = orbit.mouseButtons.LEFT, oneFinger = orbit.touches.ONE, twoFingers = orbit.touches.TWO;
+    function updateImageNavigation() {
+      const flat = flatOutput();
+      orbit.mouseButtons.LEFT = flat ? T.MOUSE.PAN : leftButton;
+      orbit.touches.ONE = flat ? T.TOUCH.PAN : oneFinger;
+      orbit.touches.TWO = flat ? T.TOUCH.DOLLY_PAN : twoFingers;
+      if (!flat) imageView.set(0, 0, 1);
+    }
+    updateImageNavigation();
+    const authoredRender = effects?.render ?? behavior?.render;
+    if (effects?.render) scene.userData.studioGeometryTarget = effects.geometryTarget;
+    renderer.domElement.dataset.studioSourceColor = manifest?.colorSpace === "Linear" ? "linear" : "gamma";
+    if (referenceImage) preparePostReferenceImage(scene);
+    const studio = createStudio(renderer, scene, first.camera, study?.name ?? item.name,
+      !authoredRender && !overlay, !!filmSample);
+    studio.setLightOrbit(orbit);
+    studio.attachSubject(framing.objects, framing.bounds);
+    localDisposals.unshift(() => studio.dispose());
+    if (referenceImage) {
+      const reference = await createPostReferenceImage(renderer, scene);
+      localDisposals.push(() => reference.dispose());
     }
     let playback: Pick<UnityBehavior, "playbackField" | "resumePlayback"> | undefined = behavior ?? undefined;
     let imageTime = false;
     let interactionHint = behavior?.interactionHint ?? motion?.interactionHint ?? geometryLesson?.interactionHint;
     if (sample && "mountBrush" in sample && sample.mountBrush)
       interactionHint = { zh: "点按或拖动画面中的绘图板涂色", en: "Tap or drag on the drawing surface to paint" };
-    if (studio && sample?.image && item.kind === "shader") {
+    if (sample?.image && item.kind === "shader") {
       const pass = await imageProgram(renderer, first.camera, scene, item, sample.material, sample.maps);
       imageTime = pass.timeDependent;
       if (pass.playbackField) playback = pass;
@@ -276,14 +335,22 @@ export async function startView(
       localDisposals.push(() => pass.dispose());
     }
     host.dataset.program = item.kind === "shader" ? ((sample || toy) ? item.id : "context") : item.id;
-    host.dataset.studio = reference ? "source" : "gallery";
-    host.dataset.subjects = String(framing.objects.length);
+    host.dataset.studio = "gallery";
+    host.dataset.subjects = String(referenceImage ? 0 : framing.objects.length);
     let redraw = true;
-    const requestDraw = () => {
+    const requestDraw = (event?: {type: string}) => {
+      if (event instanceof PointerEvent && event.type === "pointermove" &&
+          (!event.buttons || event.target !== renderer.domElement)) return;
+      if (event?.type === "previewimagechange" || event?.type === "studiosettingschange" || event?.type === "parameterreplay" || event?.type === "input" ||
+          (event instanceof PointerEvent && event.type === "pointerdown" && event.target === renderer.domElement))
+        studio.resetHistory();
       redraw = true;
     };
     const events = [
+      "previewimagechange",
       "studiosettingschange",
+      "studiolightchange",
+      "parameterreplay",
       "input",
       "change",
       "click",
@@ -303,32 +370,109 @@ export async function startView(
         document.removeEventListener(event, requestDraw, true);
       orbit.removeEventListener("change", requestDraw);
     });
+    if (animatedGeometry) localDisposals.push(registerPreviewModelControl(renderer.domElement, {
+      initial: animatedGeometry.model.defaultModel,
+      controller: animatedGeometry.model,
+      apply(value) { animatedGeometry.setModel(value); requestDraw(); },
+    }));
+    let renderWidth = 0, renderHeight = 0;
+    let framingAspect = aspect;
+    let framingVersion = animatedGeometry?.framingVersion;
+    function refreshAnimatedFraming(nextAspect: number) {
+      if (!animatedGeometry) return;
+      // Settle drag inertia before changing the reference frame. Keep the user's
+      // bearing, pan and zoom relative to the previous clip's safe envelope.
+      const damping = orbit.enableDamping;
+      orbit.enableDamping = false;
+      orbit.update();
+      orbit.enableDamping = damping;
+      const bearing = camera.position.clone().sub(orbit.target);
+      const reference = animatedStudyDistance(framing.bounds, bearing, framingAspect, camera.fov);
+      const relativeZoom = bearing.length() / Math.max(.0001, reference);
+      const pan = orbit.target.clone().sub(framing.target);
+      animatedGeometry.prepareFraming();
+      const next = studyFrame(scene, frameItem, undefined, nextAspect, bearing);
+      camera.aspect = nextAspect;
+      camera.near = next.camera.near;
+      camera.far = next.camera.far;
+      orbit.target.copy(next.target).add(pan);
+      camera.position.copy(orbit.target).addScaledVector(bearing.normalize(), next.distance * relativeZoom);
+      orbit.minDistance = Math.max(.003, next.distance * .08);
+      orbit.maxDistance = next.distance * 12;
+      orbit.update();
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      // Reset always returns to the selected clip's opening view at this size,
+      // even after a portrait fullscreen or a change to a wider motion.
+      const opening = studyFrame(scene, frameItem, undefined, nextAspect);
+      orbit.target0.copy(opening.target);
+      orbit.position0.copy(opening.camera.position);
+      orbit.zoom0 = opening.camera.zoom;
+      framing = next;
+      framingAspect = nextAspect;
+      framingVersion = animatedGeometry.framingVersion;
+      studio.attachSubject(framing.objects, framing.bounds);
+      studio.resetHistory();
+    }
+    function refreshSubjectFraming(nextAspect: number) {
+      if (Math.abs(nextAspect - framingAspect) < 1e-6) return;
+      // Fullscreen and responsive panels must fit the subject again. Keep the
+      // user's orbit direction, pan and zoom relative to the previous opening.
+      const damping = orbit.enableDamping;
+      orbit.enableDamping = false;
+      orbit.update();
+      const offset = camera.position.clone().sub(orbit.target);
+      const relativeZoom = offset.length() / Math.max(.0001, framing.distance);
+      const pan = orbit.target.clone().sub(framing.target);
+      const tolerance = Math.max(1e-12, framing.distance * framing.distance * 1e-10);
+      const openingView = pan.lengthSq() < tolerance &&
+        camera.position.distanceToSquared(framing.camera.position) < tolerance;
+      const next = studyFrame(scene, frameItem, authoredCamera, nextAspect);
+      camera.aspect = nextAspect;
+      camera.fov = next.camera.fov;
+      camera.near = next.camera.near;
+      camera.far = next.camera.far;
+      orbit.target.copy(next.target).add(pan);
+      if (openingView) camera.position.copy(next.camera.position);
+      else camera.position.copy(orbit.target).addScaledVector(offset.normalize(), next.distance * relativeZoom);
+      orbit.minDistance = Math.max(.003, next.distance * .08);
+      orbit.maxDistance = next.distance * 12;
+      orbit.target0.copy(next.target);
+      orbit.position0.copy(next.camera.position);
+      orbit.zoom0 = next.camera.zoom;
+      orbit.update();
+      orbit.enableDamping = damping;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      framing = next;
+      framingAspect = nextAspect;
+      studio.resetHistory();
+    }
     function resize() {
+      const width = host.clientWidth, height = host.clientHeight;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      if (width < 1 || height < 1 || (width === renderWidth && height === renderHeight && ratio === renderer.getPixelRatio())) return;
+      renderWidth = width;
+      renderHeight = height;
       requestDraw();
-      const width = host.clientWidth,
-        height = host.clientHeight;
-      if (width < 1 || height < 1) return;
-      renderer.setSize(width, height, false);
-      if (camera instanceof T.PerspectiveCamera) {
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-      }
-      if (camera instanceof T.OrthographicCamera) {
-        camera.right = (camera.top - camera.bottom) * width / (2 * height);
-        camera.left = -camera.right;
-        camera.updateProjectionMatrix();
-      }
-      studio?.resize(width, height);
+      renderer.setDrawingBufferSize(width, height, ratio);
+      if (animatedGeometry) refreshAnimatedFraming(width / height);
+      else if (!referenceImage && !flatOutput()) refreshSubjectFraming(width / height);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      studio.resize(width, height);
       behavior?.resize?.(width, height);
       overlay?.resize(width, height);
       effects?.resize(width, height);
     }
     resize();
-    observer = new ResizeObserver(resize);
-    observer.observe(host);
+    runtime.observeSize(host, resize);
     const frozen = new URL(location.href).searchParams.get("t");
-    let time = frozen === null ? 0 : Math.max(0, Number(frozen) || 0),
-      last = performance.now(),
+    // The explosion atlas includes fully transparent frames between bursts.
+    // Enter its visible phase in the gallery; an explicit timestamp is exact.
+    const openingTime = (item.id === "39f7d96091b10e646a4cbcefae891adc" ||
+      item.id === "1511fa07529edf4429aebb8355aed49b") ? 1.767 : 0;
+    let time = frozen === null ? openingTime : Number.isFinite(Number(frozen)) ? Math.max(0, Number(frozen)) : 0,
       paused = frozen !== null,
       started = false;
     orbit.addEventListener("start", () => {
@@ -357,49 +501,77 @@ export async function startView(
     let notify: ((field: Edit) => void) | undefined;
     let turntable = false;
     let orbitPaused: (() => void) | undefined;
-    const stopTurntable = () => {
-      if (!turntable || paused) return;
+    const stopTurntable = (event: PointerEvent) => {
+      if (event.target !== renderer.domElement || !turntable || paused || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
       paused = true;
       orbitPaused?.();
     };
-    orbit.addEventListener("start", stopTurntable);
-    localDisposals.push(() => orbit.removeEventListener("start", stopTurntable));
+    // Observe the press before surface tools claim it in the canvas capture phase.
+    document.addEventListener("pointerdown", stopTurntable, true);
+    localDisposals.push(() => document.removeEventListener("pointerdown", stopTurntable, true));
+    // Unity draws screen-space UI after the source camera. Grade the completed image.
+    const composedRender = overlay ? () => {
+      if (authoredRender) authoredRender();
+      else renderer.render(scene, camera);
+      overlay.render(time, imageView);
+    } : authoredRender;
+    const drawOriginal = effects?.render ? effects.drawOriginal : behavior?.drawOriginal;
+    const originalWithOverlays = drawOriginal && (() => {
+      drawOriginal();
+      overlay?.render(time, imageView);
+    });
+    const toolbar = document.getElementById("tools");
+    if (toolbar && (drawOriginal || studio.hasPostEffect())) {
+      localDisposals.push(mountImageComparison(host, toolbar, split => {
+        studio.setComparison(split, originalWithOverlays);
+        requestDraw();
+      }));
+    }
+    const monitor = runtime.performance({ scene, camera, invalidate: requestDraw,
+      geometry: !referenceImage && !flatOutput() && !authoredRender, buffers: studio.diagnosticBuffers });
     const axis = new T.Vector3(0, 1, 0);
-    let initial = true;
-    const frame = (now: number) => {
-      const dt = initial ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
-      last = now;
+    let initial = true, initialFrameReady = false;
+    const frame = (elapsed: number) => {
+      const dt = initial || !initialFrameReady ? 0 : Math.min(0.1, elapsed);
       if (!paused) time += dt;
       scene.userData.unityTime = time;
       if (!paused && turntable && dt) {
         camera.position.sub(orbit.target).applyAxisAngle(axis, dt * 0.16).add(orbit.target);
         orbit.update();
       } else if (started) orbit.update();
-      if (paused && !initial && !redraw) {
-        animation = requestAnimationFrame(frame);
-        return;
-      }
+      if (paused && !initial && !redraw && !studio.needsSamples()) return;
+      const reflectionDirty = redraw;
       redraw = false;
-      if (!paused || initial) behavior?.update?.(time, paused ? 0 : dt);
-      if (!paused || initial) motion?.update(time, paused ? 0 : dt);
-      effects?.update();
-      initial = false;
-      contextData?.update(time, renderer);
-      if (driver && !paused) {
-        const x = (phase + (time - phaseTime) * .40) % 2;
-        const fraction = 1 - Math.abs(1 - x);
-        const next = Math.round((driver.min + fraction * (driver.max - driver.min)) / driver.step) * driver.step;
-        if (next !== driver.value) { driver.set(next); notify?.(driver); }
-      }
-      for (const [field, value] of overrides)
-        if (Math.abs((field.read?.() ?? value) - value) > 1e-6) field.set(value);
-      passes.update(camera, renderer);
-      toy?.update(camera, renderer, time);
-      if (effects?.render) effects.render();
-      else if (behavior?.render) behavior.render();
-      else if (studio) studio.render();
-      else renderer.render(scene, camera);
-      overlay?.render(time);
+      monitor.render(() => {
+        if (!paused || initial || behavior?.timeDependent === false) behavior?.update?.(time, paused ? 0 : dt);
+        poolShowcase?.update(time);
+        if (!paused || initial) motion?.update(time, paused ? 0 : dt);
+        effects?.update();
+        initial = false;
+        contextData?.update(time, renderer);
+        animatedGeometry?.update(time);
+        if (animatedGeometry && animatedGeometry.framingVersion !== framingVersion)
+          refreshAnimatedFraming(camera.aspect);
+        if (driver && !paused) {
+          const x = (phase + (time - phaseTime) * .40) % 2;
+          const fraction = 1 - Math.abs(1 - x);
+          const next = Math.round((driver.min + fraction * (driver.max - driver.min)) / driver.step) * driver.step;
+          if (next !== driver.value) { driver.set(next); notify?.(driver); }
+        }
+        for (const [field, value] of overrides)
+          if (Math.abs((field.read?.() ?? value) - value) > 1e-6) field.set(value);
+        passes.update(camera, renderer);
+        toy?.update(camera, renderer, time);
+        scene.userData.studioPaused = paused;
+        if (flatOutput()) {
+          camera.updateMatrixWorld();
+          imageCenter.copy(orbit.target0).project(camera);
+          const scale = imageDistance / Math.max(1e-6, camera.position.distanceTo(orbit.target)) * camera.zoom;
+          imageView.set(imageCenter.x * .5, imageCenter.y * .5, scale);
+        }
+        behavior?.prepareRender?.(time, reflectionDirty, paused);
+        studio.render(composedRender);
+      });
       for (const fields of parameters.values()) {
         for (const field of fields) {
           const live = field.read?.();
@@ -409,24 +581,28 @@ export async function startView(
           }
         }
       }
-      animation = requestAnimationFrame(frame);
     };
     try {
-      frame(performance.now());
+      frame(0);
+      // The discovery draw is internal; do not start playback before the panel
+      // has restored the saved state and the selected environment has settled.
     } finally {
       renderer.renderBufferDirect = draw;
     }
-    studio?.bindVisibleControls(active);
+    if (!overlay) studio.bindVisibleControls(active);
     // The brush pass renders offscreen as input arrives, outside this frame inventory.
     if (sample && "mountBrush" in sample && sample.mountBrush) active.add(sample.material);
     // Some particle streams are empty until their first scheduled emission.
     for (const material of contextData?.particleMaterials ?? []) active.add(material);
     if (waterDepth)
       boundMaterials.sort((a, b) => Number(b.program?.name === item.name) - Number(a.program?.name === item.name));
+    // Authored presets remain editable, even while not the active draw.
+    for (const material of animatedGeometry?.presetMaterials ?? []) active.add(material);
     const { activeMaterials, shaderTime } = bindDrawnInputs(
       renderer, active, byPath, boundMaterials, standalone, parameters, contextData?.manifest,
+      !composedRender,
     );
-    if (!sourceView && !cover && /diss?olv|disolv|burn/i.test(item.name)) {
+    if (!cover && /diss?olv|disolv|burn/i.test(item.name)) {
       for (const fields of parameters.values()) {
         driver = fields.find((field) => /^_(Threshold|BurnAmount|DissolveThreshold|DissolveAmount)(?: · |$)/i.test(field.label));
         if (!driver) continue;
@@ -436,11 +612,11 @@ export async function startView(
         break;
       }
     }
-    const sourceMotion = !editMode && contextData && (contextData.animatedControllers > 0 ||
+    const sourceMotion = !!animatedGeometry || contextData && (contextData.animatedControllers > 0 ||
       contextData.manifest.nodes.some((node) => node.active && node.particles?.stream && node.particles.settings.playOnAwake));
     const timeBased = !!(imageTime || driver || motion || sourceMotion || shaderTime || (behavior?.timeDependent ?? behavior?.update));
     const size = framing.bounds.getSize(new T.Vector3());
-    turntable = !sourceView && !timeBased && !editor && !sample?.image && !toy &&
+    turntable = !timeBased && !editor && !sample?.image && !toy &&
       !effects?.implemented.length && !geometryLesson && !overlay && framing.objects.length > 0 &&
       Math.min(size.x, size.y, size.z) > .06 * Math.max(size.x, size.y, size.z) &&
       /^(OtherShader|PBR|Character|Anisotropy|FilmInterference|Lighting|Matcap|LearnShader|Reflections|Shader|SubsurfaceScattering|ToonShading|ParallaxMapping|OutLine)$/i.test(item.group);
@@ -449,7 +625,19 @@ export async function startView(
     if (!playable) paused = true;
     return {
       playable,
-      interactionHint: editor ? editor.interactionHint : interactionHint && {
+      async finishInitialFrame() {
+        await studio.settleEnvironment();
+        if (disposed) return;
+        requestDraw();
+        frame(0);
+        initialFrameReady = true;
+        runtime.startFrames((_now, elapsed) => frame(elapsed));
+      },
+      referenceImage,
+      modelCreditURL: animatedGeometry?.creditURL ?? (scene.userData.gallerySceneCharacters ? import.meta.env.BASE_URL + "models/Quinn-SOURCE.md" : undefined),
+      previewModel: animatedGeometry?.model,
+      surfacePresets: animatedGeometry?.presets,
+      interactionHint: editor ? editor.interactionHint : referenceImage ? interactionHint : interactionHint && {
         en: interactionHint.en + " · Drag empty space to orbit",
         zh: interactionHint.zh + " · 拖动空白处环绕",
       },
@@ -457,6 +645,7 @@ export async function startView(
       onOrbitPause(listener) { orbitPaused = listener; },
       onParameterChange(listener) { notify = listener; },
       manualEdit(field) {
+        studio.resetHistory();
         requestDraw();
         if (field.read) overrides.set(field, field.value);
         if (field === playback?.playbackField) { paused = true; return true; }
@@ -465,12 +654,59 @@ export async function startView(
         paused = true;
         return true;
       },
-      reset() {
+      clearEdit(field) {
+        overrides.delete(field);
+        if (field === driver) manualThreshold = false;
+        studio.resetHistory();
         requestDraw();
+      },
+      pausedTime() { return paused ? Number(time.toFixed(4)) : null; },
+      cameraState() {
+        return [...camera.position.toArray(), ...orbit.target.toArray(), camera.zoom, ...camera.quaternion.toArray()]
+          .map(n => Number(n.toPrecision(10))).join(",");
+      },
+      restoreCamera(value) {
+        if (!value) return;
+        const parts = value.split(",");
+        if (parts.length !== 11 || parts.some(part => !part.trim())) return;
+        const coords = parts.map(Number);
+        if (coords.some(n => !Number.isFinite(n) || Math.abs(n) > 1e8) || coords[6] <= 0) return;
+        const position = new T.Vector3().fromArray(coords);
+        const target = new T.Vector3().fromArray(coords, 3);
+        const rotation = new T.Quaternion().fromArray(coords, 7);
+        if (position.distanceToSquared(target) < 1e-12 || Math.abs(rotation.lengthSq() - 1) > .001) return;
+        // Shared model/action settings may change the safe envelope before the first frame.
+        // Establish that frame before applying an absolute saved camera.
+        if (animatedGeometry && animatedGeometry.framingVersion !== framingVersion)
+          refreshAnimatedFraming(camera.aspect);
+        orbit.target.copy(target);
+        camera.position.copy(position);
+        camera.zoom = T.MathUtils.clamp(coords[6], .0001, 10000);
+        camera.updateProjectionMatrix();
+        orbit.update();
+        camera.updateMatrixWorld();
+        studio.resetHistory();
+        requestDraw();
+      },
+      flatOutput,
+      focusSubject() {
+        focusStudioOrbit(orbit, flatOutput() ? orbit.target0 :
+          framing.focusBounds ? framing.target : studySubjectCenter(framing.objects, framing.bounds));
+        studio.resetHistory();
+        requestDraw();
+      },
+      reset() {
+        if (animatedGeometry) { time = 0; animatedGeometry.reset(); }
+        studio.resetHistory();
+        requestDraw();
+        // Drain a drag already in motion before restoring the saved camera.
+        const damping = orbit.enableDamping;
+        orbit.enableDamping = false;
+        orbit.update();
         orbit.reset();
+        orbit.enableDamping = damping;
         started = false;
         orbit.update();
-        if (reference) camera.quaternion.copy(initialRotation);
         camera.updateMatrixWorld();
       },
       pause(v) {
@@ -486,13 +722,18 @@ export async function startView(
           playback.resumePlayback?.();
         }
         paused = v;
-        last = performance.now();
+        studio.resetHistory();
         requestDraw();
       },
       dispose,
       manifest,
       outputs: behavior?.outputs,
-      setOutput: behavior?.setOutput,
+      setOutput: behavior?.setOutput && (name => {
+        behavior.setOutput!(name);
+        updateImageNavigation();
+        studio.resetHistory();
+        requestDraw();
+      }),
       behaviors: [
         ...(behavior?.implemented ?? []),
         ...(geometryLesson ? [geometryLesson.name] : []),
@@ -501,12 +742,12 @@ export async function startView(
         ...(overlay ? ["UnityEngine.UI.Image"] : []),
         ...(editor ? [editor.name] : []),
       ],
-      reference: filmSample ? undefined : manifest?.reference,
       notes: [...new Set(notes)],
       parameters,
+      textureGroups: drawnTextureGroups(active, standalone, byPath, sample?.maps ?? data?.textures),
     };
   } catch (err) {
-    dispose();
+    dispose(false);
     throw err;
   }
 }

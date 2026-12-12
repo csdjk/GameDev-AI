@@ -303,8 +303,8 @@ const variants: Record<string, Variant> = {
     "均匀场中，不同位置方向相同的法线产生一致响应。",
   ],
   "wet:0": [
-    "Estimate the gradient of overlapping rain rings and perturb the reflective floor normal before environment sampling.",
-    "估算重叠雨滴波环的梯度，先扰动地板法线，再采样环境反射。",
+    "Use the authored height-mask wetness blend, packed RG/BA flipbook normals and advanced phase texture before PBR environment sampling.",
+    "使用原版高度图湿度混合、RG/BA 法线序列图及高级相位纹理，再进行 PBR 环境反射采样。",
     "Floor reflections wobble locally at expanding rings while dry areas remain stable.",
     "扩张波环处的地面反射局部波动，未受扰动区域稳定。",
   ],
@@ -375,8 +375,8 @@ const variants: Record<string, Variant> = {
     "合成后小孔洞减少，前景非反射几何仍是原色。",
   ],
   "ssr:0": [
-    "Reflect the view ray about the reconstructed normal, march it in view space, project samples to UV and test intersection against scene depth.",
-    "将视线按还原法线反射，在视空间步进，每步投影到 UV 与场景深度求交。",
+    "Reconstruct the receiver position, reflect the view ray about the floor normal, walk its projected line with perspective-correct depth interpolation, refine depth crossings by binary search, and validate hit thickness and distance. Keep environment reflection on misses.",
+    "重建接收面位置，按地面法线反射视线，沿屏幕投影线进行透视正确的深度步进，二分细化深度交点并验证厚度与距离，未命中时保留环境反射。",
     "Valid ray hits produce registered reflected colors; leaving the viewport fades the hit.",
     "射线命中后反射色和命中点对齐，离开视口时贡献淡出。",
   ],
@@ -516,12 +516,12 @@ const variants: Record<string, Variant> = {
 
 export function variantInstructions(
   row: { kernel: string; variant: number; kind: string },
-  recipe: { method: Text; summary: Text },
+  recipe: { method: Text; summary: Text; checks?: Text },
   label: Text,
 ) {
   const details = variants[row.kernel + ":" + row.variant];
   const method = { ...recipe.method };
-  const checks = { en: recipe.summary.en, zh: recipe.summary.zh };
+  const checks = { ...(recipe.checks ?? recipe.summary) };
   if (details) {
     method.en = details[0];
     method.zh = details[1];

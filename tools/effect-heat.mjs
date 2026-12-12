@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { isIP } from "node:net";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { curationPath, knownGalleryKeys, readCuration } from "./gallery-curation.mjs";
+import { curationPath, removalsPath, knownGalleryKeys, readCuration } from "./gallery-curation.mjs";
 
 const dayMs = 86_400_000;
 const idPattern = /^[a-zA-Z0-9._:-]{16,128}$/;
@@ -70,7 +70,9 @@ function listedKeys(root) {
   let known, hidden, stamp, refreshed = 0;
   return () => {
     const file = statSync(join(root, curationPath), { bigint: true });
-    const version = [file.ino, file.mtimeNs, file.size].join("/");
+    const removals = statSync(join(root, removalsPath), { bigint: true, throwIfNoEntry: false });
+    const version = [file.ino, file.mtimeNs, file.size,
+      removals?.ino, removals?.mtimeNs, removals?.size].join("/");
     const now = Date.now();
     if (!known || now - refreshed > 60_000 || stamp !== version) {
       known = knownGalleryKeys(root);

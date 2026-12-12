@@ -7,6 +7,7 @@ type Host = {
   camera: Three.PerspectiveCamera;
   container: HTMLElement;
   canvas: HTMLCanvasElement;
+  requestDraw?: () => void;
 };
 
 function seeded(seed: number) {
@@ -52,7 +53,7 @@ function grassClump(T: typeof Three) {
   return g;
 }
 
-export function createDemo({ THREE: T, scene, renderer, canvas, camera }: Host) {
+export function createDemo({ THREE: T, scene, renderer, canvas, camera, requestDraw }: Host) {
   const root = new T.Group();
   scene.add(root);
   const baseGeometry = new T.CylinderGeometry(1.57, 1.36, 0.24, 80, 1);
@@ -134,6 +135,7 @@ export function createDemo({ THREE: T, scene, renderer, canvas, camera }: Host) 
     const last = contacts[head];
     if (!last || Math.hypot(x-last.x, z-last.y) > .12) head = (head+1) % contacts.length;
     contacts[head].set(x, z, t, strength);
+    requestDraw?.();
   }
   const listeners = new AbortController();
   const options = { capture: true, passive: true, signal: listeners.signal };

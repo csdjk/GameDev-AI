@@ -1,13 +1,13 @@
-import type { Language } from "../language";
+import { sourceLanguage, type Locale } from "../language";
 import type { Collection } from "./gallery-items";
 import { visibleKey } from "./visibility";
+import { packageEntries } from "./data";
 
 // Only index filenames. The gallery doesn't need the contents of the packages or prompts.
 const skillSpecs = new Set(Object.keys(import.meta.glob("../../skills/*/SKILL.md", { query: "?raw" })));
 const promptFiles = new Set(Object.keys(import.meta.glob("../../skills/*/prompts/{en,zh}.md", { query: "?raw" })));
 
-const entries = Object.keys(import.meta.glob("../../skills/*/entry.json"));
-const slugs = ["ink-slash", ...entries.map(path => path.split("/").at(-2)!)];
+const slugs = packageEntries.map(entry => entry.slug);
 const packagesByEffect = new Map<string, string[]>();
 for (const slug of new Set(slugs)) {
   if (!skillSpecs.has(`../../skills/${slug}/SKILL.md`)) continue;
@@ -25,7 +25,7 @@ export function effectSkillPackages(collection: Collection, id: string): readonl
   return packagesByEffect.get(collection + ":" + id) ?? [];
 }
 
-export function hasEffectPrompt(collection: Collection, id: string, lang: Language): boolean {
+export function hasEffectPrompt(collection: Collection, id: string, lang: Locale): boolean {
   // Both imported catalogs build their bilingual prompts from the study or recipe at runtime.
-  return collection !== "skills" || promptFiles.has(`../../skills/${id}/prompts/${lang}.md`);
+  return collection !== "skills" || promptFiles.has(`../../skills/${id}/prompts/${sourceLanguage(lang)}.md`);
 }

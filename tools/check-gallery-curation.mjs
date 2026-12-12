@@ -6,11 +6,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { curationPath, galleryCuration, readCuration } from "./gallery-curation.mjs";
+import { curationPath, galleryCuration, knownGalleryKeys, readCuration, removalsPath } from "./gallery-curation.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "gallery-curation-"));
 const cli = fileURLToPath(new URL("./curate-gallery-cli.mjs", import.meta.url));
 const key = "skills:ink-slash";
+const removedKey = "unity:" + "d".repeat(32);
 const file = join(root, curationPath);
 const base = "/GameDev-AI/";
 const plugin = galleryCuration(base, root);
@@ -22,7 +23,8 @@ try {
     writeFileSync(target, JSON.stringify(data));
   }
   fixture(curationPath, { hidden: [] }); // A gallery created before card editing.
-  fixture("website/public/unity-index.json", { scenes: [], programs: [] });
+  fixture("website/public/unity-index.json", { scenes: [], programs: [{ id: removedKey.slice(6) }] });
+  fixture(removalsPath, { removed: [removedKey] });
   fixture("website/urp/source-index.json", { items: [] });
   mkdirSync(join(root, "skills"));
   plugin.configureServer({ middlewares: { use: handler => server.on("request", handler) } });
@@ -37,6 +39,9 @@ try {
   const initial = await get(admin);
   assert.deepEqual(initial.cards, {});
   assert.deepEqual(initial.baselineCards, {});
+  assert.ok(!knownGalleryKeys(root).has(removedKey), "A dependency must not revive a deleted card");
+  assert.equal((await save(initial.revision, [{ key: removedKey, hidden: false }])).status, 400);
+  assert.equal((await save(initial.revision, [{ key: removedKey, card: { category: "vfx" } }])).status, 400);
   const card = { title: { zh: "水墨", en: "Ink" }, category: "vfx", tags: ["animation"], image: "effect-covers/skills/ink-slash.webp" };
   const firstSave = await save(initial.revision, [{ key, card }]);
   assert.equal(firstSave.status, 200);
@@ -64,6 +69,7 @@ try {
       GALLERY_PREVIEW: String(preview) } });
   }
   const snapshot = readFileSync(file, "utf8");
+  assert.throws(() => publish("+" + removedKey), "Publishing cannot restore a deleted entry");
   publish("+" + key, true);
   assert.equal(readFileSync(file, "utf8"), snapshot);
   publish("+" + key);

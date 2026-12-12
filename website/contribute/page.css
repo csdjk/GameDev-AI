@@ -20,22 +20,25 @@
   font-size: .86rem;
   text-decoration: none;
 }
-.intro .back:hover, .review-links a:hover { color: var(--gd-text); text-decoration: underline; }
+.intro .back:hover, .review-links a:hover { color: var(--gd-accent); }
 .intro h1 {
   margin: 14px 0 6px;
   font-size: clamp(2rem, 4vw, 2.75rem);
   font-weight: 650;
   line-height: 1.15;
-  letter-spacing: -.045em;
+  letter-spacing: -.035em;
 }
 .intro p, .hint, .field small, .submit-note { color: var(--gd-muted); }
-.intro p { font-size: 1rem; }
-.builder {
-  margin-top: 22px;
+.intro p { font-size: 1rem; text-wrap: balance; }
+.contribution .builder {
+  background: var(--gd-surface);
+  border: 0;
+  border-radius: var(--gd-radius);
+  margin-top: 24px;
   padding: clamp(17px, 3vw, 27px);
   scroll-margin-top: 100px;
 }
-#case-form, .options { display: grid; gap: 14px; }
+#case-form, .options { display: grid; gap: 17px; }
 .field { display: grid; gap: 6px; min-width: 0; }
 .field label, .source-head label { font-size: .91rem; font-weight: 580; }
 .source-head, .submit-row, .review-links, .export-actions {
@@ -47,12 +50,12 @@
 .source-head { justify-content: space-between; gap: 6px; }
 .source-head .files-label, .source-head:has(+ #remote-source[hidden]) .url-label { display: none; }
 .source-head:has(+ #remote-source[hidden]) .files-label { display: inline; }
-#remote-source { margin-top: -8px; }
+#remote-source { margin-top: -10px; }
 .source-head select {
   max-width: 66%;
-  padding: 4px 5px;
-  border: 1px solid var(--gd-border);
-  border-radius: 6px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--gd-radius-control);
   background: var(--gd-control);
   color: var(--gd-text);
   font: 500 .8rem/1.4 var(--gd-font);
@@ -61,14 +64,18 @@
 .field :is(input, select, textarea), #manifest-json {
   width: 100%;
   min-width: 0;
-  padding: 9px 11px;
-  border: 1px solid var(--gd-border);
-  border-radius: 8px;
-  background: var(--gd-surface);
+  padding: 11px 13px;
+  border: 0;
+  border-radius: var(--gd-radius-control);
+  background: var(--gd-control);
   color: var(--gd-text);
   font: inherit;
 }
-.field :is(input, select) { min-height: 42px; }
+.field :is(input, select) { min-height: 44px; }
+.contribution select { cursor: pointer; }
+.contribution :is(input, select, textarea):hover { background-color: var(--gd-hover); }
+.field:focus-within > label, .source-head:focus-within label { color: var(--gd-accent); }
+.contribution :is(input, select, textarea):focus { background-color: var(--gd-tint); }
 .field textarea, #manifest-json { resize: vertical; }
 .field :is(input, textarea)::placeholder { color: var(--gd-muted); opacity: 1; }
 .field input[type=file] { font-size: .85rem; }
@@ -76,8 +83,8 @@
   margin-right: 8px;
   padding: 5px 8px;
   border: 0;
-  border-radius: 4px;
-  background: var(--gd-hover);
+  border-radius: var(--gd-radius-compact);
+  background: var(--gd-panel);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -93,7 +100,9 @@
   font-size: .88rem;
   cursor: pointer;
 }
-.disclosure > summary:hover, .json-view > summary:hover { color: var(--gd-text); }
+.contribution details > summary:is(:hover, :focus-visible), .contribution details[open] > summary { color: var(--gd-accent); }
+.contribution details > summary::marker { font-size: .84em; }
+.contribution details::details-content { overflow-clip-margin: 6px; }
 .options { margin-top: 12px; }
 #cover-selected { overflow-wrap: anywhere; color: var(--gd-text); font-size: .84rem; }
 #remove-cover {
@@ -104,7 +113,7 @@
   text-decoration: underline;
   cursor: pointer;
 }
-.submit-row { border-top: 1px solid var(--gd-border); padding-top: 17px; }
+.submit-row { padding-top: 4px; }
 .contribution .action {
   display: inline-flex;
   align-items: center;
@@ -112,23 +121,22 @@
   gap: 9px;
   min-height: 40px;
   padding: 8px 13px;
-  border: 1px solid var(--gd-border);
-  border-radius: 8px;
+  border: 0;
+  border-radius: var(--gd-radius-control);
   background: var(--gd-control);
   color: var(--gd-text);
   font: 600 .88rem/1.3 var(--gd-font);
   text-decoration: none;
   cursor: pointer;
 }
-.contribution .action:hover { border-color: var(--gd-muted); background: var(--gd-hover); }
+.contribution .action:hover { background: var(--gd-hover); }
 .contribution .primary {
   min-height: 43px;
   padding-inline: 17px;
   background: var(--gd-primary);
-  border-color: var(--gd-primary);
   color: var(--gd-on-primary);
 }
-.contribution .primary:hover { background: var(--gd-primary); border-color: var(--gd-primary); }
+.contribution .primary:hover { background: color-mix(in srgb, var(--gd-primary), var(--gd-accent) 24%); }
 #status { color: var(--gd-muted); font-size: .85rem; }
 #status:empty { display: none; }
 #manual-create { width: fit-content; font-size: .88rem; }
@@ -143,8 +151,8 @@
 .preview-card {
   overflow: hidden;
   padding: 15px;
-  border: 1px solid var(--gd-border);
-  border-radius: 9px;
+  border: 0;
+  border-radius: var(--gd-radius-group);
   background: var(--gd-surface);
   overflow-wrap: anywhere;
 }
@@ -162,8 +170,8 @@
 #preview-credits { display: block; margin-top: 8px; color: var(--gd-muted); }
 #preview-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
 #preview-chips > span {
-  padding: 2px 6px;
-  border-radius: 4px;
+  padding: 3px 8px;
+  border-radius: var(--gd-radius-control);
   background: var(--gd-control);
   color: var(--gd-text);
   font-size: .74rem;
@@ -173,12 +181,12 @@
 #preview-path { color: var(--gd-muted); font: .79rem/1.45 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
 .export-actions { gap: 6px; }
 #manifest-json { margin-top: 5px; font: .79rem/1.5 ui-monospace, Consolas, monospace; }
-.review-links { gap: 2px 17px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--gd-border); }
+.review-links { gap: 2px 17px; margin-top: 20px; }
 .review-links a { padding: 5px 0; }
 @media (max-width: 540px) {
   .pair, .export-grid { grid-template-columns: 1fr; }
   .field :is(input, select, textarea) { font-size: 16px; }
-  .builder { margin-top: 16px; scroll-margin-top: 126px; }
+  .contribution .builder { margin-top: 16px; scroll-margin-top: 126px; }
   .submit-note { font-size: .78rem; }
 }
 
@@ -190,5 +198,16 @@
 }
 .contribution .field-error, .contribution #cover-status { color: var(--gd-error); }
 .contribution #cover-status:empty { display: none; }
-.contribution [aria-invalid="true"] { border-color: var(--gd-error); }
+.contribution .field [aria-invalid="true"] {
+  background-color: color-mix(in srgb, var(--gd-control), var(--gd-error) 12%);
+  outline-color: var(--gd-error);
+}
+.contribution .field:has([aria-invalid="true"]) > label { color: var(--gd-error); }
 .contribution .field :is(input, textarea) { scroll-margin-block: 86px 22px; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ui-motion="on"] .contribution :is(input, select, textarea, label, .back, .review-links a) {
+    transition: background-color var(--gd-fast) var(--gd-ease), color var(--gd-fast) var(--gd-ease);
+  }
+  html[data-ui-motion="on"] #create-file span { transition: translate var(--gd-normal) var(--gd-out); }
+  html[data-ui-motion="on"] #create-file:is(:hover, :focus-visible) span { translate: 2px -2px; }
+}

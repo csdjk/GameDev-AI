@@ -1,0 +1,148 @@
+{
+  "slug": "fog-of-war",
+  "category": "rendering",
+  "title": {
+    "en": "Fog of War",
+    "zh": "战争迷雾"
+  },
+  "summary": {
+    "en": "Move a scout through a tactical map. Walls block vision, explored terrain remains dim, and hostile units disappear outside the current view.",
+    "zh": "移动侦察单位探索地图：墙体阻挡视线，已探索地形留下记忆，敌方单位离开视野后隐藏。"
+  },
+  "aliases": {
+    "en": [
+      "fog of war",
+      "FOW",
+      "visibility",
+      "line of sight",
+      "exploration",
+      "RTS",
+      "tactical map"
+    ],
+    "zh": [
+      "战争迷雾",
+      "视野遮挡",
+      "探索记忆",
+      "即时战略",
+      "地图探索",
+      "侦察",
+      "视野"
+    ]
+  },
+  "terms": [
+    "fog-of-war"
+  ],
+  "interaction": {
+    "en": "Click the ground to move the scout",
+    "zh": "点击地面移动侦察单位"
+  },
+  "controls": [
+    {
+      "key": "radius",
+      "type": "range",
+      "label": {
+        "en": "Vision radius",
+        "zh": "视野半径"
+      },
+      "default": 2.1,
+      "min": 0.8,
+      "max": 3.6,
+      "step": 0.1
+    },
+    {
+      "key": "softness",
+      "type": "range",
+      "label": {
+        "en": "Edge softness",
+        "zh": "边缘柔化"
+      },
+      "default": 0.8,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.1
+    },
+    {
+      "key": "memory",
+      "type": "toggle",
+      "label": {
+        "en": "Remember explored terrain",
+        "zh": "保留探索记忆"
+      },
+      "default": true
+    },
+    {
+      "key": "occlusion",
+      "type": "toggle",
+      "label": {
+        "en": "Walls block vision",
+        "zh": "墙体遮挡视线"
+      },
+      "default": true
+    },
+    {
+      "key": "patrol",
+      "type": "toggle",
+      "label": {
+        "en": "Auto patrol",
+        "zh": "自动巡逻"
+      },
+      "default": true
+    },
+    {
+      "key": "speed",
+      "type": "range",
+      "label": {
+        "en": "Movement speed",
+        "zh": "移动速度"
+      },
+      "default": 1.25,
+      "min": 0.3,
+      "max": 2.5,
+      "step": 0.05
+    },
+    {
+      "key": "view",
+      "type": "select",
+      "label": {
+        "en": "Display",
+        "zh": "显示模式"
+      },
+      "default": "terrain",
+      "options": [
+        {
+          "value": "terrain",
+          "label": {
+            "en": "Tactical terrain",
+            "zh": "战术地形"
+          }
+        },
+        {
+          "value": "mask",
+          "label": {
+            "en": "Visibility mask",
+            "zh": "可见性遮罩"
+          }
+        }
+      ]
+    }
+  ],
+  "sourceRepo": "https://github.com/csdjk/LcL-URP-Render",
+  "sourceRevision": "a325b296f98b330c8daf5f0082b0af0e575039e0",
+  "sourcePaths": [
+    "APP/Assets/Scripts/Render/FogOfWar/FogOfWarManager.cs",
+    "APP/Assets/Scripts/Render/FogOfWar/CPU/FogOfWarMapCPU.cs",
+    "APP/Assets/Scripts/Render/FogOfWar/FogOfWarStalker.cs"
+  ],
+  "method": {
+    "en": "A bounded grid stores current visibility and explored memory separately. Supercover sight lines stop at walls. Terrain uses the two-channel mask; hostile objects require current visibility. Browser adaptation of the source CPU/URP design.",
+    "zh": "网格分别保存当前可见与已探索状态。覆盖沿途格子的视线检测在墙体处停止，地形采样双通道遮罩；敌方实体只依据当前可见性显示。这是原 CPU/URP 方案的浏览器适配。"
+  },
+  "checks": {
+    "en": "Explore, move away and compare memory on/off. Hostiles must vanish outside vision even on explored terrain. Compare occlusion on/off, click behind a wall to route around it, then reset.",
+    "zh": "探索后离开，对比开启与关闭记忆；已探索区域的敌方单位仍须在离开视野后隐藏。切换墙体遮挡，点击墙后观察绕行，再清除探索。"
+  },
+  "sourceNote": {
+    "zh": "原始 URP 工程为私有仓库，查看原文件需要访问权限；此网页示例可独立下载运行。",
+    "en": "The original URP project is private and requires repository access. This browser example runs independently."
+  }
+}

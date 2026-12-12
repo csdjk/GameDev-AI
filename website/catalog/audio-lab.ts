@@ -1,4 +1,5 @@
-import type { Language } from "../language";
+import { seededRandom } from "../seeded-random";
+import { translate, message, type Locale } from "../language";
 import "./audio-lab.css";
 
 const modes = {
@@ -35,20 +36,19 @@ function roomImpulse(context: AudioContext) {
   const buffer = context.createBuffer(2, Math.ceil(rate * 1.15), rate);
   for (let channel = 0; channel < 2; channel++) {
     const samples = buffer.getChannelData(channel);
-    let seed = channel + 175;
+    const random = seededRandom(channel + 175);
     for (let i = Math.round(rate * 0.023); i < samples.length; i++) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      samples[i] = ((2 * seed) / 4294967296 - 1) * Math.exp((-6 * i) / rate);
+      samples[i] = (2 * random() - 1) * Math.exp((-6 * i) / rate);
     }
   }
   return buffer;
 }
 
-export function mountAudioLab(host: HTMLElement, slug: string, lang: Language) {
+export function mountAudioLab(host: HTMLElement, slug: string, lang: Locale) {
   const mode = slug as Mode;
   const config = modes[mode];
   if (!config) throw new Error("Unknown audio demonstration " + slug);
-  const tr = (en: string, zh: string) => (lang === "zh" ? zh : en);
+  const tr = (en: string, zh: string) => translate(en, zh, lang);
   host.classList.add("audio-lab", "hit-comparison");
   host.innerHTML = `<div class="hit-heading"><h2>${tr("Listen and compare", "试听对比")}</h2><button class="share" type="button" aria-pressed="false"></button></div>
     <canvas width="800" height="220" aria-hidden="true"></canvas>
@@ -84,24 +84,17 @@ export function mountAudioLab(host: HTMLElement, slug: string, lang: Language) {
     const decibels = (-20 * Math.log10(Math.max(1, value))).toFixed(1);
     reading.textContent =
       mode === "stereo-panning"
-        ? tr(
-            `Left channel ${Math.round(left * 100)}% · Right channel ${Math.round(right * 100)}%`,
-            `左声道 ${Math.round(left * 100)}% · 右声道 ${Math.round(right * 100)}%`,
-          )
+        ? message("Left channel {left}% · Right channel {right}%",
+            { left: Math.round(left * 100), right: Math.round(right * 100) },
+            "左声道 {left}% · 右声道 {right}%", lang)
         : mode === "distance-attenuation"
-          ? tr(
-              `Direct level at the listener: ${decibels} dB relative to 1 m`,
-              `与 1 米处相比，直达声电平为 ${decibels} dB`,
-            )
+          ? message("Direct level at the listener: {decibels} dB relative to 1 m",
+              { decibels }, "与 1 米处相比，直达声电平为 {decibels} dB", lang)
           : mode === "sound-occlusion"
-            ? tr(
-                `Low-pass cutoff: ${Math.round(cutoff)} Hz`,
-                `低通滤波截止频率为 ${Math.round(cutoff)} Hz`,
-              )
-            : tr(
-                `Direct ${100 - value}% · Room ${value}%`,
-                `直达声 ${100 - value}% · 空间声 ${value}%`,
-              );
+            ? message("Low-pass cutoff: {cutoff} Hz", { cutoff: Math.round(cutoff) },
+                "低通滤波截止频率为 {cutoff} Hz", lang)
+            : message("Direct {direct}% · Room {room}%", { direct: 100 - value, room: value },
+                "直达声 {direct}% · 空间声 {room}%", lang);
     if (context && nodes) {
       const now = context.currentTime;
       nodes.pan.pan.setTargetAtTime(

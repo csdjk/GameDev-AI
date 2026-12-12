@@ -1,5 +1,10 @@
+import { markPreviewReady } from "../ui/preview-ready";
+import { registerPreviewAdapter, type PreviewAdapter } from "../ui/preview-adapter";
+import { preloadPreview } from "./preview-load";
+import { cardMediaURL, cardThumbnailURL } from "./card-media";
 import "./term-examples.css";
 import "./term-detail.css";
+import { relatedTermStrip } from "./related-terms";
 import "./glossary-index.css";
 import { watchSearch } from "../search-input";
 import { listed, redirectUnlisted, visibleKey } from "./visibility";
@@ -8,7 +13,8 @@ import { bindCardPreviews } from "./card-preview";
 import { localGalleryEditor, siteHeader } from "../ui/navigation";
 import { cardCoverURL, savedCard } from "./card-overrides";
 import { setIconAction } from "../ui/action-icons";
-import topics from "../content/term-topics.json";
+import glossaryCategories from "../content/glossary-categories.json";
+import { glossaryLevels, termCategory } from "./glossary-model";
 import unityExamples from "../content/unity-term-examples.json";
 import { hasRelatedUrpTerm } from "../urp/terms";
 import { bindBrowseBack, rememberListPosition } from "./navigation";
@@ -22,6 +28,8 @@ import {
   esc,
   termScore,
   ranked,
+  localized,
+  message,
 } from "./data";
 import type { Term } from "./data";
 const app = document.querySelector<HTMLDivElement>("#app")!;
@@ -31,28 +39,26 @@ const route = decodeURI(location.pathname)
   .replace(/(?:^|\/)index\.html$/, "");
 const page =
   route === "terms" || route.startsWith("terms/") ? "terms" : "effects";
-document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
 
 function footer() {
-  const manage = localGalleryEditor ? `<a href="${base}admin/?lang=${lang}">${t("Manage effects", "管理效果")}</a>` : "";
-  return `<footer class="foot"><a href="${base}" class="foot-mark">GameDev–AI</a><span>${t("Open-source game development library", "开源游戏开发案例库")}</span>${manage}<a href="${repo}/blob/main/LICENSE">MIT ↗</a></footer>`;
+  const settingsIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.3" fill="currentColor"/><circle cx="15" cy="17" r="2.3" fill="currentColor"/></svg>';
+  const licenseIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8m-8 4h5"/></svg>';
+  const arrow = '<svg class="foot-external" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11 5M5 5h6v6"/></svg>';
+  const manage = localGalleryEditor ? `<a class="foot-action" href="${base}admin/?lang=${lang}">${settingsIcon}<span>${esc(t("Manage effects", "管理效果"))}</span></a>` : "";
+  return `<footer class="foot"><div class="foot-brand"><a href="${base}?lang=${lang}" class="foot-mark">GameDev–AI</a><span class="foot-description">${esc(t("Open-source game development library", "开源游戏开发案例库"))}</span></div><nav class="foot-actions" aria-label="${esc(t("Project links", "项目链接"))}">${manage}<a class="foot-action foot-license" href="${repo}/blob/main/LICENSE">${licenseIcon}<span>${esc(t("MIT License", "MIT 许可"))}</span>${arrow}</a></nav></footer>`;
 }
 const stopCardPreview = bindCardPreviews(app);
+if (import.meta.env.DEV && localGalleryEditor && (!route || page === "terms")) {
+  const { bindCardManagement } = await import("../admin/quick-card-actions");
+  bindCardManagement(app, stopCardPreview);
+}
 
 function render(body: string) {
   app.innerHTML = siteHeader(page, lang) + `<main class="page" id="main-content" tabindex="-1">${body}</main>` + footer();
   const back = app.querySelector<HTMLAnchorElement>("a.back");
   if (back) bindBrowseBack(back, base, lang, page === "terms");
-  document.querySelector("#language")!.addEventListener("click", () => {
-    const next = lang === "en" ? "zh" : "en";
-    try {
-      localStorage.setItem("language", next);
-    } catch {}
-    const url = new URL(location.href);
-    url.searchParams.set("lang", next);
-    history.replaceState(history.state, "", url);
-    location.reload();
-  });
+
 }
 const termStudies: Record<string, { id: string }[]> = unityExamples;
 
@@ -65,86 +71,51 @@ function demoKeys(term: Term) {
 function hasTermDemo(term: Term) {
   return !!term.lab || (term.slug === "hit-stop" && listed("skills", "ink-slash"));
 }
+function alternateTermTitle(term: Term) {
+  const source = lang === "en" ? "zh" : "en";
+  const text = term.title[source];
+  return text === localized(term.title, lang) ? ""
+    : `<span lang="${source === "zh" ? "zh-CN" : "en"}">${esc(text)}</span>`;
+}
 function termCard(term: Term) {
   const sample = [...demoKeys(term), ...studyKeys(term)].map(visibleKey).find(Boolean);
   const image = sample && savedCard(sample)?.image;
   const cover = term.lab ? base + "term-covers/" + term.slug + ".webp" :
-    (image && cardCoverURL(image)) || (sample && base + "effect-covers/" + sample.replace(":", "/") + ".webp");
+    (image && cardCoverURL(image)) || (sample && cardThumbnailURL(sample));
+  const alternate = alternateTermTitle(term);
+  const detail = alternate;
+  const category = glossaryCategories[termCategory(term) as keyof typeof glossaryCategories];
+  const level = glossaryLevels[term.level ?? "foundation"];
+  const metadata = `<div class="term-card-meta"><span>${esc(category ? localized(category.title, lang) : "")}</span><span>${esc(localized(level, lang))}</span>${hasTermDemo(term) ? `<span class="term-lab-badge">${t("Interactive demo", "独立演示")}</span>` : ""}</div>`;
   return `<a class="term-card" href="${base}terms/${esc(term.slug)}/?lang=${lang}">
-    <div class="term-card-head">${cover ? `<img class="term-sample" src="${esc(cover)}" width="64" height="64" loading="lazy" decoding="async" alt="">` : ""}
-    <div><h3>${esc(term.title[lang])}</h3><span class="term-alt"><span lang="${lang === "en" ? "zh-CN" : "en"}">${esc(term.title[lang === "en" ? "zh" : "en"])}</span>${hasTermDemo(term) ? " · " + t("Interactive demo", "独立演示") : ""}</span></div><span class="open-term" aria-hidden="true">↗</span></div>
-    <p>${esc(term.summary[lang])}</p></a>`;
+    ${metadata}<div class="term-card-head">${cover ? `<img class="term-sample" src="${esc(cover)}" width="64" height="64" loading="lazy" decoding="async" alt="">` : ""}
+    <div><h3>${esc(localized(term.title, lang))}</h3><span class="term-alt">${detail}</span></div><span class="open-term" aria-hidden="true">↗</span></div>
+    <p>${esc(localized(term.summary, lang))}</p></a>`;
 }
 function searchBox(placeholder: string) {
   return `<label class="finder"><i aria-hidden="true"></i><input id="search" type="search" aria-keyshortcuts="/" autocomplete="off" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"></label>`;
 }
-function glossary() {
-  document.title =
-    t("Game development glossary", "游戏开发术语图鉴") + " · GameDev-AI";
-  render(`<section class="glossary-list"><div class="glossary-head gd-rim"><div class="text-intro"><h1>${t("Visual glossary", "术语图鉴")}</h1>
-    <p>${t("Search by what you see or feel in a game. Open a term to try a demo or see how games use it.", "用游戏里的画面或手感来找词，动手验证概念，再看它在实际效果中怎么用。")}</p></div>
-    ${searchBox(t("Search a term or describe what you see", "搜索术语，或描述你看到的现象"))}
-    <div class="library-facets"><label>${t("Topic", "主题")}<select id="term-topic"><option value="">${t("All topics", "全部主题")}</option>${Object.entries(topics).map(([key, label]) => `<option value="${key}">${esc(label[lang])}</option>`).join("")}</select></label><label class="skill-filter"><input id="term-demo-filter" type="checkbox">${t("Only terms with interactive demos", "仅看有独立演示的术语")}</label></div></div>
-    <div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear filters", "清除筛选")}</button></div><div class="term-grid" id="term-grid"></div></section>`);
-  const field = document.querySelector<HTMLInputElement>("#search")!;
-  const params = new URL(location.href).searchParams;
-  field.value = params.get("q") || "";
-  const topic = app.querySelector<HTMLSelectElement>("#term-topic")!;
-  const demoFilter = app.querySelector<HTMLInputElement>("#term-demo-filter")!;
-  demoFilter.checked = params.get("lab") === "1";
-  demoFilter.addEventListener("change", draw);
-  const selected = params.get("topic") || "";
-  topic.value = Object.hasOwn(topics, selected) ? selected : "";
-  topic.addEventListener("change", draw);
-  const clear = app.querySelector<HTMLButtonElement>("#clear-browse")!;
-  clear.onclick = () => {
-    field.value = "";
-    topic.value = "";
-    demoFilter.checked = false;
-    draw();
-    field.focus();
-  };
-  const alphabetical = [...terms].sort((a, b) =>
-    a.title[lang].localeCompare(b.title[lang], lang === "zh" ? "zh-CN" : "en"));
-  let previous: Term[] | undefined;
-  function draw() {
-    clear.hidden = !field.value.trim() && !topic.value && !demoFilter.checked;
-    const scoped = alphabetical.filter(term => (!topic.value || term.topic === topic.value) && (!demoFilter.checked || hasTermDemo(term)));
-    const items = ranked(scoped, (term) => termScore(term, field.value));
-    document.querySelector("#search-status")!.textContent = field.value.trim()
-      ? t(
-          `${items.length} matching ${items.length === 1 ? "term" : "terms"}`,
-          `${items.length} 个相关术语`,
-        )
-      : t(`${items.length} terms`, `共 ${items.length} 个术语`);
-    if (!previous || previous.length !== items.length || items.some((item, i) => previous![i] !== item)) {
-      document.querySelector("#term-grid")!.innerHTML = items.length
-        ? items.map(termCard).join("")
-        : `<p class="empty">${t("No matching terms. Try a visual description or an English name.", "没有匹配词条。可以试试描述画面，或输入英文名。")}</p>`;
-      previous = items;
-    }
-    const url = new URL(location.href);
-    if (demoFilter.checked) url.searchParams.set("lab", "1");
-    else url.searchParams.delete("lab");
-    if (topic.value) url.searchParams.set("topic", topic.value);
-    else url.searchParams.delete("topic");
-    if (field.value.trim()) url.searchParams.set("q", field.value.trim());
-    else url.searchParams.delete("q");
-    if (url.href !== location.href) history.replaceState(history.state, "", url);
+async function glossary() {
+  try {
+    const { renderGlossary } = await import("./glossary-index");
+    renderGlossary(render, termCard, hasTermDemo);
+  } catch {
+    render(`<section class="text-intro"><h1>${t("Game development glossary", "术语图鉴")}</h1><p role="alert">${t("The glossary could not be loaded. Please try again.", "图鉴暂时无法加载，请重试。")}</p><button type="button" id="retry-glossary">${t("Try again", "重试")}</button></section>`);
+    app.querySelector<HTMLButtonElement>("#retry-glossary")!.onclick = () => location.reload();
   }
-  watchSearch(field, draw);
-  draw();
-  rememberListPosition(app.querySelector<HTMLElement>("#term-grid")!, "a.term-card");
 }
+
 function termPage(term: Term) {
-  document.title = term.title[lang] + " · GameDev-AI";
+  document.title = localized(term.title, lang) + " · GameDev-AI";
   const relatedTerms = (term.related ?? []).flatMap(slug => {
     const other = terms.find(item => item.slug === slug);
-    return other ? [`<a href="${base}terms/${esc(slug)}/?lang=${lang}">${esc(other.title[lang])} ↗</a>`] : [];
+    return other ? [other] : [];
   });
-  const guide = `<aside class="try-panel"><h2>${t("Try it", "动手验证")}</h2><p>${esc(term.tryIt[lang])}</p></aside>`;
+  const category = glossaryCategories[termCategory(term) as keyof typeof glossaryCategories];
+  const labels = `<div class="term-heading-tags">${category ? `<a href="${base}terms/?lang=${lang}&category=${esc(termCategory(term))}">${esc(localized(category.title, lang))}</a>` : ""}<span>${esc(localized(glossaryLevels[term.level ?? "foundation"], lang))}</span>${hasTermDemo(term) ? `<span>${t("Interactive demo", "独立演示")}</span>` : ""}</div>`;
+  const guide = `<aside class="try-panel"><h2>${term.definitionOnly ? t("In your project", "项目自查") : t("Try it", "动手验证")}</h2><p>${esc(localized(term.tryIt, lang))}</p></aside>`;
   render(`<article class="term-detail" aria-labelledby="term-name"><a class="back" href="${base}terms/?lang=${lang}">← ${t("Glossary", "术语图鉴")}</a>
-    <header class="term-overview term-heading"><div class="learning-title-row"><h1 id="term-name">${esc(term.title[lang])}</h1><span id="term-explanation" class="learning-note-host"></span></div><p lang="${lang === "en" ? "zh-CN" : "en"}" class="alternate">${esc(term.title[lang === "en" ? "zh" : "en"])}</p><p class="term-definition">${esc(term.summary[lang])}</p></header>
+    <header class="term-overview term-heading">${labels}<div class="learning-title-row"><h1 id="term-name">${esc(localized(term.title, lang))}</h1><span id="term-explanation" class="learning-note-host"></span></div>${alternateTermTitle(term) ? `<p class="alternate">${alternateTermTitle(term)}</p>` : ""}<p class="term-definition">${esc(localized(term.summary, lang))}</p></header>
     ${term.lab ? '<section id="term-lab"></section>' : ""}
     ${term.slug === "hit-stop" && listed("skills","ink-slash") ? '<section class="hit-comparison" id="hit-comparison"></section>' : ""}
     ${guide}
@@ -153,8 +124,10 @@ function termPage(term: Term) {
       <div class="term-examples-head"><h2 id="term-examples-heading">${t("Applied examples", "应用案例")}</h2><div class="term-examples-controls" hidden></div></div>
       <div id="term-example-strip" class="effect-grid" role="list" aria-labelledby="term-examples-heading"></div>
     </section>
-    ${relatedTerms.length ? `<section class="source-study-links"><h2>${t("Compare terms", "对照理解")}</h2><div>${relatedTerms.join("")}</div></section>` : ""}</article>`);
+    <section class="term-reading" id="term-knowledge" aria-busy="true"><p role="status">${t("Loading guide…", "正在加载说明…")}</p></section>
+    ${relatedTermStrip(relatedTerms, lang, "term")}</article>`);
   void showTermExplanation(term, app.querySelector<HTMLElement>("#term-explanation")!);
+  void showTermKnowledge(term, app.querySelector<HTMLElement>("#term-knowledge")!);
   bindTermExamples(term);
   if (term.lab) void showLab(term, term.lab);
   if (term.slug === "hit-stop" && listed("skills","ink-slash"))
@@ -162,17 +135,32 @@ function termPage(term: Term) {
       mountHitStop(document.querySelector("#hit-comparison")!),
     );
 }
+async function showTermKnowledge(term: Term, host: HTMLElement) {
+  try {
+    const { renderTermKnowledge } = await import("./term-knowledge");
+    if (host.isConnected) renderTermKnowledge(host, term, lang);
+  } catch {
+    if (!host.isConnected) return;
+    host.textContent = t("The guide could not be loaded.", "说明暂时无法加载。");
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = t("Try again", "重试");
+    retry.onclick = () => location.reload();
+    host.append(retry);
+    host.removeAttribute("aria-busy");
+  }
+}
 async function showTermExplanation(term: Term, host: HTMLElement) {
   try {
     const { mountLearningReader } = await import("../ui/learning-note");
     if (!host.isConnected) return;
     mountLearningReader(host, lang, {
-      key: term.slug, title: term.title[lang], kind: "term",
+      key: term.slug, title: localized(term.title, lang), kind: "term",
       read: async () => {
         const { default: explanations } = await import("../content/term-explanations.json");
         const content = explanations[term.slug as keyof typeof explanations];
         const comparison = "comparison" in content ? content.comparison as Record<"zh" | "en", string> : undefined;
-        return { use: content.use[lang], principle: content.principle[lang], comparison: comparison?.[lang] };
+        return { use: localized(content.use, lang), principle: localized(content.principle, lang), comparison: comparison ? localized(comparison, lang) : undefined };
       },
     });
   } catch {
@@ -191,6 +179,9 @@ async function showLab(term: Term, kind: NonNullable<Term["lab"]>) {
   try {
     let dispose: () => void;
     switch (kind) {
+      case "concept":
+        dispose = (await import("./concept-labs")).mountConceptLab(host, term.slug, lang);
+        break;
       case "surface-normal":
         dispose = (await import("./surface-normal-lab")).mountSurfaceNormal(host, lang);
         break;
@@ -223,6 +214,7 @@ async function showLab(term: Term, kind: NonNullable<Term["lab"]>) {
   }
 }
 function bindTermExamples(term: Term) {
+  if (term.definitionOnly) return;
   const section = app.querySelector<HTMLElement>(".term-demos")!;
   const strip = section.querySelector<HTMLElement>("#term-example-strip")!;
   const controls = section.querySelector<HTMLElement>(".term-examples-controls")!;
@@ -355,7 +347,11 @@ function bindTermExamples(term: Term) {
       const loaders = { unity: loadUnityCards, urp: loadUrpCards };
       async function loadSource(source: "unity" | "urp") {
         if (results.has(source)) return;
-        try { results.set(source, await loaders[source]()); draw(); }
+        // Inferred URP examples can redirect across collections. For explicit examples
+        // the visible keys are already known, so build metadata only for those cards.
+        const prefix = source + ":";
+        const ids = inferredUrp ? undefined : new Set(declared.filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length)));
+        try { results.set(source, await loaders[source](false, ids)); draw(); }
         catch { failed = true; }
       }
       await Promise.all(sources.map(loadSource));
@@ -390,7 +386,7 @@ function termExamples(term: Term, items: GalleryItem[], urp: GalleryItem[], cura
     const item = byKey.get(resolved);
     if (!item) return false;
     const note = term.exampleNotes?.[key] ?? term.exampleNotes?.[resolved];
-    examples.set(resolved, { key: resolved, item, note: note?.[lang] });
+    examples.set(resolved, { key: resolved, item, note: note ? localized(note, lang) : undefined });
     if (item.collection === "urp" && item.kernel) kernels.add(item.kernel);
     return true;
   }
@@ -425,9 +421,9 @@ function updateTermLinks(strip: HTMLElement, examples: TermExample[], badge: (ke
       card.dataset.caseId = item.id;
       card.dataset.collection = item.collection;
       card.dataset.kind = item.kind;
-      card.innerHTML = `<a class="effect-open" href="${esc(item.href)}" title="${esc(item.summary[lang])}"${item.clip ? ` data-clip="${esc(item.clip)}"` : ""}>
-        <div class="thumb">${badge(key)}<img src="${esc(item.image)}" alt="" loading="lazy" decoding="async" width="320" height="180"></div>
-        <div class="case-caption"><h3>${esc(item.title[lang])}</h3>${note ? `<p>${esc(note)}</p>` : ""}</div></a>`;
+      card.innerHTML = `<a class="effect-open" href="${esc(item.href)}" title="${esc(localized(item.summary, lang))}"${item.clip ? ` data-clip="${esc(item.clip)}"` : ""}>
+        <div class="thumb">${badge(key)}<img src="${esc(cardThumbnailURL(key,item.image))}" alt="" loading="lazy" decoding="async" width="320" height="180"></div>
+        <div class="case-caption"><h3>${esc(localized(item.title, lang))}</h3>${note ? `<p>${esc(note)}</p>` : ""}</div></a>`;
     }
     old.delete(key);
     if (strip.children[i] !== card) strip.insertBefore(card, strip.children[i] ?? null);
@@ -437,16 +433,75 @@ function updateTermLinks(strip: HTMLElement, examples: TermExample[], badge: (ke
   if (focus instanceof HTMLAnchorElement && strip.contains(focus) && document.activeElement !== focus)
     focus.focus({ preventScroll: true });
 }
+let activeDetail: Awaited<ReturnType<typeof import("./detail").renderDetail>> | undefined;
+let releaseCatalogRuntime: (() => void) | undefined;
+function catalogRoute(url: URL) {
+  return url.pathname.slice(base.length).replace(/(?:^|\/)index\.html$/, "").replace(/^\/+|\/+$/g, "");
+}
+async function mountCatalogEffect(url: URL) {
+  const path = catalogRoute(url);
+  const urp = path === "effects";
+  if (urp) {
+    void import("./preview-modules").then(m => m.preparePreviewModules(undefined, true)).catch(() => {});
+    const [{ urpEntries }, { renderDetail }] = await Promise.all([import("../urp/catalog"), import("./detail")]);
+    const entry = urpEntries.find(item => item.id === url.searchParams.get("case"));
+    if (!entry) return false;
+    activeDetail = await renderDetail(entry, render);
+    return true;
+  }
+  const entry = entries.find(e => e.slug === path && e.slug !== "ink-slash");
+  if (!entry) return false;
+  preloadPreview("skills:" + entry.slug);
+  const detailPromise = import("./detail");
+  void import("./preview-modules").then(m => m.preparePreviewModules(entry.slug)).catch(() => {});
+  activeDetail = await (await detailPromise).renderDetail(entry, render);
+  return true;
+}
+function exposeCatalogAdapter() {
+  if (window.parent === window || window.name !== "gamedev-detail-preview" || !activeDetail) return;
+  const adapter: PreviewAdapter = {
+    release() { releaseCatalogRuntime?.(); },
+    park() {
+      if (!activeDetail || document.documentElement.dataset.previewReady !== "true" ||
+          new URL(location.href).searchParams.get("capture") === "1") return false;
+      releaseCatalogRuntime = activeDetail.release;
+      activeDetail.dispose(true);
+      activeDetail = undefined;
+      app.replaceChildren();
+      return true;
+    },
+    canOpen(href: string) {
+      const url = new URL(href, location.href);
+      if (url.origin !== location.origin || !url.pathname.startsWith(base) ||
+          url.searchParams.get("lang") !== new URL(location.href).searchParams.get("lang") ||
+          url.searchParams.get("capture") === "1") return false;
+      const path = catalogRoute(url);
+      if (path === "effects") return url.searchParams.get("collection") === "urp" &&
+        !!url.searchParams.get("case") && listed("urp", url.searchParams.get("case")!);
+      return entries.some(e => e.slug === path && e.slug !== "ink-slash" && listed("skills", path));
+    },
+    open(href: string) {
+      if (!adapter.canOpen(href)) return false;
+      const url = new URL(href, location.href);
+      history.replaceState(history.state, "", url);
+      void mountCatalogEffect(url).then(ok => {
+        if (!ok) throw new Error("Unknown preview");
+      }).catch(error => {
+        console.error(error);
+        render('<p class="text-intro" role="alert">' + esc(t("Preview unavailable. Reopen this effect to retry.", "预览暂时无法加载，请重新打开效果重试。")) + '</p>');
+        markPreviewReady();
+      });
+      return true;
+    },
+  };
+  registerPreviewAdapter(adapter);
+}
 if (!route) {
   const {showGallery} = await import("./browse");
   await showGallery(render, searchBox, termCard, stopCardPreview);
 } else if (route === "effects") {
-  const query = new URLSearchParams(location.search);
-  const {urpEntries} = await import("../urp/catalog");
-  const entry = urpEntries.find(item => item.id === query.get("case"));
-  if (entry) {
-    const {renderDetail} = await import("./detail");
-    await renderDetail(entry, render);
+  if (await mountCatalogEffect(new URL(location.href))) {
+    exposeCatalogAdapter();
   } else {
     render(`<div class="text-intro"><h1>${t("Effect not found", "找不到这个效果")}</h1><a class="jump" href="${base}?lang=${lang}#catalog">${t("Browse effects", "返回效果馆")} →</a></div>`);
   }
@@ -462,8 +517,8 @@ else {
   if (redirectUnlisted("skills", route)) {
     // The gallery explains the status of a saved link.
   } else if (entry && entry.slug !== "ink-slash") {
-    const detail = await import("./detail");
-    await detail.renderDetail(entry, render);
+    await mountCatalogEffect(new URL(location.href));
+    exposeCatalogAdapter();
   } else {
     render(
       `<div class="text-intro"><h1>${t("Page not found", "页面不存在")}</h1><a class="jump" href="${base}">${t("Back to effects", "返回效果馆")} →</a></div>`,

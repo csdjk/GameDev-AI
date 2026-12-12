@@ -1,0 +1,170 @@
+{
+  "slug": "sdf-particle-collision",
+  "category": "vfx",
+  "title": {
+    "zh": "SDF 粒子碰撞",
+    "en": "SDF Particle Collision"
+  },
+  "summary": {
+    "zh": "让粒子落在球体、圆角方块或圆环上，改变弹性与碰撞体位置，对比开启和关闭距离场碰撞。",
+    "en": "Rain particles over a sphere, rounded box or torus and compare distance-field collisions with free fall."
+  },
+  "aliases": {
+    "zh": [
+      "距离场碰撞",
+      "粒子碰撞",
+      "体积SDF",
+      "粒子弹跳"
+    ],
+    "en": [
+      "SDF collision",
+      "volume SDF",
+      "particle collision",
+      "particle bounce"
+    ]
+  },
+  "terms": [
+    "signed-distance-field",
+    "particle-system",
+    "surface-normal"
+  ],
+  "controls": [
+    {
+      "key": "shape",
+      "type": "select",
+      "label": {
+        "zh": "碰撞体",
+        "en": "Collider"
+      },
+      "default": "torus",
+      "options": [
+        {
+          "value": "torus",
+          "label": {
+            "zh": "圆环",
+            "en": "Torus"
+          }
+        },
+        {
+          "value": "sphere",
+          "label": {
+            "zh": "球体",
+            "en": "Sphere"
+          }
+        },
+        {
+          "value": "box",
+          "label": {
+            "zh": "圆角方块",
+            "en": "Rounded box"
+          }
+        }
+      ]
+    },
+    {
+      "key": "count",
+      "type": "range",
+      "label": {
+        "zh": "粒子数量",
+        "en": "Particle count"
+      },
+      "default": 900,
+      "min": 100,
+      "max": 1600,
+      "step": 100
+    },
+    {
+      "key": "bounce",
+      "type": "range",
+      "label": {
+        "zh": "弹性",
+        "en": "Restitution"
+      },
+      "default": 0.65,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "key": "gravity",
+      "type": "range",
+      "label": {
+        "zh": "重力",
+        "en": "Gravity"
+      },
+      "default": 3.5,
+      "min": 0.5,
+      "max": 8,
+      "step": 0.25
+    },
+    {
+      "key": "colliderX",
+      "type": "range",
+      "label": {
+        "zh": "碰撞体横移",
+        "en": "Collider X"
+      },
+      "default": 0,
+      "min": -0.75,
+      "max": 0.75,
+      "step": 0.05
+    },
+    {
+      "key": "angle",
+      "type": "range",
+      "label": {
+        "zh": "碰撞体旋转",
+        "en": "Collider yaw"
+      },
+      "default": 20,
+      "min": -90,
+      "max": 90,
+      "step": 5
+    },
+    {
+      "key": "collision",
+      "type": "toggle",
+      "label": {
+        "zh": "启用 SDF 碰撞",
+        "en": "SDF collision"
+      },
+      "default": true
+    },
+    {
+      "key": "showCollider",
+      "type": "toggle",
+      "label": {
+        "zh": "显示碰撞体",
+        "en": "Show collider"
+      },
+      "default": true
+    },
+    {
+      "key": "color",
+      "type": "color",
+      "label": {
+        "zh": "粒子颜色",
+        "en": "Particle color"
+      },
+      "default": "#67e4ff"
+    }
+  ],
+  "sourceRepo": "https://github.com/csdjk/LcL-VisualEffectGraph",
+  "sourceRevision": "5877f1cc643b2c778656754fa509327d0a3d7ddc",
+  "sourcePaths": [
+    "Assets/Scenes/SDF/VolumeSDF.vfx",
+    "Assets/Scenes/SDF/VolumeSDF.cs"
+  ],
+  "method": {
+    "zh": "通过有符号距离判断穿入深度，由距离梯度求法线，沿法线推出粒子并反射向内速度。保留原案例的发射区、可移动碰撞体与地面；网页使用解析 SDF 展示同一碰撞方法。",
+    "en": "Use signed distance for penetration depth and its gradient for the surface normal, then project particles outward and reflect inward velocity. This analytic-SDF browser adaptation retains the source emitter, movable collider and floor."
+  },
+  "checks": {
+    "zh": "碰撞开启时粒子不滞留于碰撞体内部；关闭后穿过模型；弹性为零不会向内继续运动；页面暂停时模拟停止。",
+    "en": "With collisions on, particles do not remain inside the collider. Disabling collisions lets them pass through. Zero restitution removes inward normal velocity. Pausing the page pauses simulation."
+  },
+  "sourceNote": {
+    "zh": "网页使用解析 SDF 演示碰撞；原工程的体积 SDF 图和组件见参考文件。",
+    "en": "This browser example uses analytic distance fields. The original volume-SDF graph and component are linked below."
+  }
+}

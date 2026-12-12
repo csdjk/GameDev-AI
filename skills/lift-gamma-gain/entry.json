@@ -1,0 +1,148 @@
+{
+  "slug": "lift-gamma-gain",
+  "category": "post-process",
+  "title": {
+    "zh": "暗部、中间调与增益",
+    "en": "Lift, Gamma, Gain"
+  },
+  "summary": {
+    "zh": "用每通道的黑位、中间调和高光增益，为灰阶和色块分区调色。",
+    "en": "Grade the chart using per-channel shadow lift, midtone gamma and highlight gain."
+  },
+  "aliases": {
+    "zh": [
+      "色轮",
+      "黑位",
+      "伽马增益",
+      "三向调色"
+    ],
+    "en": [
+      "lift gamma gain",
+      "three-way color correction",
+      "black level",
+      "midtone gamma"
+    ]
+  },
+  "terms": [
+    "lift-gamma-gain"
+  ],
+  "controls": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": {
+        "zh": "启用效果",
+        "en": "Enable effect"
+      },
+      "default": true
+    },
+    {
+      "key": "liftR",
+      "type": "range",
+      "label": {
+        "zh": "暗部 R",
+        "en": "Lift R"
+      },
+      "default": 0.005,
+      "min": -0.25,
+      "max": 0.25,
+      "step": 0.005
+    },
+    {
+      "key": "liftG",
+      "type": "range",
+      "label": {
+        "zh": "暗部 G",
+        "en": "Lift G"
+      },
+      "default": 0.012,
+      "min": -0.25,
+      "max": 0.25,
+      "step": 0.005
+    },
+    {
+      "key": "liftB",
+      "type": "range",
+      "label": {
+        "zh": "暗部 B",
+        "en": "Lift B"
+      },
+      "default": 0.05,
+      "min": -0.25,
+      "max": 0.25,
+      "step": 0.005
+    },
+    {
+      "key": "gammaR",
+      "type": "range",
+      "label": {
+        "zh": "中间调 R",
+        "en": "Gamma R"
+      },
+      "default": 1.13,
+      "min": 0.25,
+      "max": 4,
+      "step": 0.01
+    },
+    {
+      "key": "gammaG",
+      "type": "range",
+      "label": {
+        "zh": "中间调 G",
+        "en": "Gamma G"
+      },
+      "default": 1,
+      "min": 0.25,
+      "max": 4,
+      "step": 0.01
+    },
+    {
+      "key": "gammaB",
+      "type": "range",
+      "label": {
+        "zh": "中间调 B",
+        "en": "Gamma B"
+      },
+      "default": 0.93,
+      "min": 0.25,
+      "max": 4,
+      "step": 0.01
+    },
+    {
+      "key": "gainR",
+      "type": "range",
+      "label": {
+        "zh": "增益 R",
+        "en": "Gain R"
+      },
+      "default": 1.13,
+      "min": 0,
+      "max": 3,
+      "step": 0.01
+    },
+    {
+      "key": "gainG",
+      "type": "range",
+      "label": {
+        "zh": "增益 G",
+        "en": "Gain G"
+      },
+      "default": 1.01,
+      "min": 0,
+      "max": 3,
+      "step": 0.01
+    },
+    {
+      "key": "gainB",
+      "type": "range",
+      "label": {
+        "zh": "增益 B",
+        "en": "Gain B"
+      },
+      "default": 0.86,
+      "min": 0,
+      "max": 3,
+      "step": 0.01
+    }
+  ]
+}

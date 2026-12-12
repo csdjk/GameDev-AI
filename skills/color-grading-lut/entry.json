@@ -1,0 +1,84 @@
+{
+  "slug": "color-grading-lut",
+  "category": "post-process",
+  "title": {
+    "zh": "三维查找表调色",
+    "en": "3D LUT Color Grading"
+  },
+  "summary": {
+    "zh": "在 24 色色卡和有色球上混合暖调、青调与恒等 LUT。",
+    "en": "Blend warm-print, cool-cyan and identity looks on a 24-patch color chart and glossy samples."
+  },
+  "aliases": {
+    "zh": [
+      "三维 LUT",
+      "颜色查找表",
+      "查色表",
+      "电影调色"
+    ],
+    "en": [
+      "3D LUT",
+      "color lookup table",
+      "colour grading",
+      "look-up table"
+    ]
+  },
+  "terms": [
+    "color-grading-lut"
+  ],
+  "controls": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": {
+        "zh": "启用效果",
+        "en": "Enable effect"
+      },
+      "default": true
+    },
+    {
+      "key": "look",
+      "type": "select",
+      "label": {
+        "zh": "LUT 风格",
+        "en": "LUT look"
+      },
+      "default": "print",
+      "options": [
+        {
+          "value": "print",
+          "label": {
+            "zh": "暖调印片",
+            "en": "Warm print"
+          }
+        },
+        {
+          "value": "cool",
+          "label": {
+            "zh": "冷青调",
+            "en": "Cool cyan"
+          }
+        },
+        {
+          "value": "identity",
+          "label": {
+            "zh": "恒等表",
+            "en": "Identity"
+          }
+        }
+      ]
+    },
+    {
+      "key": "amount",
+      "type": "range",
+      "label": {
+        "zh": "混合强度",
+        "en": "Blend strength"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    }
+  ]
+}

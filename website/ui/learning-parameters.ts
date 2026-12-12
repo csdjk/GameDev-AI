@@ -1,7 +1,7 @@
 /** Look up the actual editor. Different materials can legitimately expose the same property name. */
 export interface ReadingControl { key: string; label: string }
 type Field = HTMLInputElement | HTMLSelectElement;
-const primaryFields = 'input[type=range],input[type=color],input[type=checkbox],select';
+const primaryFields = 'input[type=range],input[type=color],input[type=checkbox],input.number-entry[data-parameter],select';
 
 function canReveal(field: Field, inspector: HTMLElement) {
   if (field.disabled) return false;
@@ -20,8 +20,6 @@ function normalize(name: string) {
 
 export function readingControls(inspector: HTMLElement, declared: ReadingControl[] | undefined, text: string) {
   const fields = [...inspector.querySelectorAll<Field>(primaryFields)];
-  for (const bar of inspector.closest(".workspace")?.querySelectorAll(".viewer .edit-bar") ?? [])
-    fields.push(...bar.querySelectorAll<Field>(primaryFields));
   const available = fields.filter(field => canReveal(field, inspector));
   const controls = new Map<string, Field>();
   for (const { key, label } of declared ?? []) {
@@ -45,6 +43,7 @@ export function readingControls(inspector: HTMLElement, declared: ReadingControl
 
 export function focusReadingControl(field: Field, inspector: HTMLElement) {
   if (!field.isConnected || !canReveal(field, inspector)) return;
+  inspector.dispatchEvent(new CustomEvent("previewinspectoropen", {detail:{scope: field.closest<HTMLElement>("[data-parameter-scope]")?.dataset.parameterScope ?? "effect"}}));
   const panels: HTMLElement[] = [];
   for (let parent = field.parentElement; parent && parent !== inspector; parent = parent.parentElement)
     if (parent.hasAttribute("aria-labelledby") && parent.matches('[role=region],[role=tabpanel]')) panels.unshift(parent);
@@ -54,6 +53,8 @@ export function focusReadingControl(field: Field, inspector: HTMLElement) {
     if (tab instanceof HTMLButtonElement && tab.getAttribute("role") === "tab" && tab.getAttribute("aria-selected") !== "true")
       tab.click();
   }
+  // Open at the final height so the reading jump measures the actual target row.
+  field.classList.add("learning-target");
   for (let parent = field.parentElement; parent && parent !== inspector; parent = parent.parentElement)
     if (parent instanceof HTMLDetailsElement) parent.open = true;
   const scroller = field.closest<HTMLElement>(".inspector-scroll");
@@ -66,7 +67,6 @@ export function focusReadingControl(field: Field, inspector: HTMLElement) {
   const navBottom = document.querySelector(".gd-header")?.getBoundingClientRect().bottom ?? 0;
   if (visible.top < Math.max(0, navBottom) || visible.bottom > innerHeight)
     field.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
-  field.classList.add("learning-target");
   field.focus({ preventScroll: true });
   field.addEventListener("blur", () => field.classList.remove("learning-target"), { once: true });
 }

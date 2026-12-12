@@ -11,8 +11,7 @@
     grid-template-columns: repeat(var(--gd-tab-count), minmax(0, 1fr));
     gap: var(--gd-tab-gap);
     padding: var(--gd-tab-space);
-    background: #101010;
-    border-color: #323232;
+    background: var(--gd-bg);
   }
   .gd-tab-rail:has(> button:nth-of-type(3)) {
     --gd-tab-count: 3;
@@ -34,12 +33,9 @@
         var(--gd-tab-count) - var(--gd-tab-gap)
     );
     box-sizing: border-box;
-    border: 1px solid #5a5a5a;
-    border-radius: 8px;
-    background: linear-gradient(180deg, #363636, #272727);
-    box-shadow:
-      inset 0 1px rgb(255 255 255 / 9%),
-      0 1px 3px rgb(0 0 0 / 35%);
+    border-radius: var(--gd-radius-compact);
+    background: var(--gd-control);
+    box-shadow: var(--gd-shadow);
     transform: translateX(
       calc((100% + var(--gd-tab-gap)) * var(--gd-tab-index))
     );
@@ -158,18 +154,11 @@ button[data-copy-state] {
 @media (prefers-reduced-motion: no-preference) {
   html[data-ui-motion="on"] .preview-stage[data-ready="true"] .stage-poster,
   html[data-ui-motion="on"] .unity-site #stage[data-ready="true"] > .unity-stage-poster {
-    transition: opacity var(--gd-normal, 170ms) var(--gd-ease, ease-out), visibility 0s var(--gd-normal, 170ms);
+    transition: opacity 90ms ease-out, visibility 0s 90ms;
   }
   html[data-ui-motion="on"] .studio-adjustments > summary::before {
     transition: transform var(--gd-fast, 120ms) var(--gd-ease, ease-out);
   }
-  html[data-ui-motion="on"] .is-comparing #ref-frame {
-    animation: gd-reference-in var(--gd-normal, 170ms) var(--gd-ease, ease-out);
-  }
-}
-@keyframes gd-reference-in {
-  from { opacity: .6; transform: translateX(4px); }
-  to { opacity: 1; transform: translateX(0); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

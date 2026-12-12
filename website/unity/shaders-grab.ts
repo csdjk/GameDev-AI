@@ -2,6 +2,7 @@ import * as T from "three";
 
 interface Capture {
   texture: T.FramebufferTexture;
+  resolved?: T.WebGLRenderTarget;
   frame: number;
   references: number;
 }
@@ -26,6 +27,10 @@ export function attachGrab(mat: T.ShaderMaterial, name: string) {
     if (mat.userData.externalUnityGrab) return;
     const rt = renderer.getRenderTarget();
     renderer.getDrawingBufferSize(size);
+    // Gallery water uses the very same framebuffer for both opaque color and
+    // depth. Unlike a camera prepass this includes the current AA jitter and
+    // adaptive render resolution, without drawing the opaque scene twice.
+    const paired = Boolean(mat.userData.poolRefractionComposite && rt?.depthBuffer && rt.depthTexture);
     const w = rt?.width ?? size.x,
       h = rt?.height ?? size.y;
     if (w < 1 || h < 1) return;
@@ -41,7 +46,7 @@ export function attachGrab(mat: T.ShaderMaterial, name: string) {
       "|" +
       (rt?.texture.uuid ?? "screen") +
       "|" +
-      name +
+      name + (paired ? "|paired-depth" : "") +
       (name === "_GrabTexture" ? "|" + object.id : "");
     let capture = pool.get(key);
     if (!capture) {
@@ -77,10 +82,40 @@ export function attachGrab(mat: T.ShaderMaterial, name: string) {
       capture.frame = -1;
     }
     if (capture.frame !== renderer.info.render.frame) {
-      renderer.copyFramebufferToTexture(texture);
+      if (rt && (rt.samples > 0 || paired)) {
+        // Resolve the opaque draws so far, never sample a texture attached to
+        // the framebuffer being rendered. Depth formats must match for WebGL2
+        // MSAA depth resolves (including DEPTH24_STENCIL8 when enabled).
+        const resolved = capture.resolved ??= new T.WebGLRenderTarget(w, h, {
+          type: rt.texture.type, format: rt.texture.format as T.PixelFormat,
+          internalFormat: rt.texture.internalFormat, colorSpace: rt.texture.colorSpace as T.ColorSpace,
+          minFilter: T.LinearFilter, magFilter: T.LinearFilter,
+          depthBuffer: paired, stencilBuffer: paired && rt.stencilBuffer,
+          depthTexture: paired ? new T.DepthTexture(w, h, rt.depthTexture!.type,
+            undefined, undefined, undefined, T.NearestFilter, T.NearestFilter, undefined,
+            rt.depthTexture!.format) : undefined,
+        });
+        resolved.setSize(w, h);
+        const gl = renderer.getContext() as WebGL2RenderingContext;
+        const source = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer;
+        const face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
+        renderer.setRenderTarget(resolved);
+        try {
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source);
+          gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | (paired ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST);
+        } finally {
+          renderer.setRenderTarget(rt, face, mip);
+        }
+      } else {
+        renderer.copyFramebufferToTexture(texture);
+      }
       capture.frame = renderer.info.render.frame;
     }
-    slot.value = texture;
+    slot.value = rt && (rt.samples > 0 || paired) ? capture.resolved!.texture : texture;
+    if (mat.uniforms.poolPairedDepth) {
+      mat.uniforms.poolPairedDepth.value = paired;
+      if (paired) mat.uniforms._CameraDepthTexture.value = capture.resolved!.depthTexture;
+    }
     const texels = mat.uniforms[name + "_TexelSize"];
     if (texels) texels.value = [1 / w, 1 / h, w, h];
     mat.uniformsNeedUpdate = true;
@@ -91,6 +126,7 @@ export function attachGrab(mat: T.ShaderMaterial, name: string) {
         const ref = pool.get(key);
         if (ref && --ref.references === 0) {
           ref.texture.dispose();
+          ref.resolved?.dispose();
           pool.delete(key);
         }
       }

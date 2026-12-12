@@ -1,0 +1,22 @@
+.parameter-scope-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.parameter-scope-tools button.parameter-reset {
+  --gd-action-size: 30px;
+  width: var(--gd-action-size);
+  height: var(--gd-action-size);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--gd-surface);
+  color: var(--gd-text);
+}
+.parameter-scope-tools button.parameter-reset > svg { width: 15px; height: 15px; }
+.parameter-scope-tools button.parameter-reset:disabled { opacity: .38; }
+.parameter-scope-tools button.parameter-reset:enabled:hover { background: var(--gd-hover); }
+.studio-adjustments .studio-reset-proxied { display: none; }
+@media (pointer: coarse) {
+  .parameter-scope-tools button.parameter-reset { --gd-action-size: 44px; }
+}

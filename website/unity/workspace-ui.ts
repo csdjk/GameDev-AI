@@ -1,58 +1,26 @@
+import { bindInspectorTabs, showInspectorTab } from "../ui/inspector-tabs";
+import { icon, isActionIcon, setIconAction, type ActionIcon } from "../ui/action-icons";
+export { icon } from "../ui/action-icons";
 import { scalarControl } from "./scalar-control";
 import type { Edit } from "./viewer";
 import { colorControl, colorControls } from "./color-control";
-import { localLanguage } from "../language";
+import { parameterLanguage, parameterLocalizer, parameterText } from "../ui/parameter-language";
 import { channelLabel, parameterLabel } from "./inspector-labels";
+import { createInlineVectorRow, createParameterModule, groupParameterRows } from "../ui/parameter-modules";
+import type { ParameterHistory } from "../ui/parameter-history-core";
 
-const lang = localLanguage();
-const glyphs = {
-  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
-  "chevron-left": '<path d="m14 6-6 6 6 6"/>',
-  viewport:
-    '<rect x="3" y="4" width="18" height="14" rx="2.4"/><path d="M9 21h6m-3-3v3"/>',
-  sliders:
-    '<path d="M4 7h6m4 0h6M4 17h11m4 0h1"/><circle cx="12" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>',
-  pause: '<path d="M8 5v14m8-14v14" stroke-width="3"/>',
-  play: '<path d="m7 4 13 8-13 8z"/>',
-  reset: '<path d="M3 5v6h6"/><path d="M4 10a8 8 0 1 1 1 7"/>',
-  compare:
-    '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M12 4v16"/>',
-  expand: '<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
-  collapse: '<path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/>',
-  copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
-  external:
-    '<path d="M14 3h7v7m0-7L10 14"/><path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/>',
-  scene: '<path d="m12 2 9 5v10l-9 5-9-5V7zm-9 5 9 5 9-5m-9 5v10"/>',
-  shader: '<path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18"/>',
-  compute:
-    '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/>',
-};
-type Icon = keyof typeof glyphs;
-export function icon(name: Icon) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  for (const [key, value] of Object.entries({
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    "stroke-width": "1.7",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "aria-hidden": "true",
-    focusable: "false",
-    class: "u-icon",
-  }))
-    svg.setAttribute(key, value);
-  svg.innerHTML = glyphs[name];
-  return svg;
-}
 export function addIcons() {
   for (const node of document.querySelectorAll<HTMLElement>("[data-icon]")) {
-    const key = node.dataset.icon as Icon;
-    if (key in glyphs) node.prepend(icon(key));
+    const key = node.dataset.icon;
+    if (isActionIcon(key)) node.prepend(icon(key));
   }
 }
-export function buttonLabel(id: string, label: string, glyph: Icon) {
+export function buttonLabel(id: string, label: string, glyph: ActionIcon) {
   const button = document.getElementById(id) as HTMLButtonElement;
+  if (button.parentElement?.id === "tools") {
+    setIconAction(button, glyph, label);
+    return;
+  }
   const span = document.createElement("span");
   span.textContent = label;
   button.replaceChildren(icon(glyph), span);
@@ -63,57 +31,32 @@ const paneScroll = new Map<string, number>();
 export function activateTab(key: string, focus = false, resetScroll = false) {
   const rail = document.querySelector<HTMLElement>(".tab-strip")!;
   const body = document.querySelector<HTMLElement>(".inspector-body")!;
+  const allTabs = [...rail.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const tabs = allTabs.filter(tab => !tab.hidden);
+  rail.hidden = tabs.length < 2;
+  rail.style.setProperty("--gd-tab-count", String(tabs.length));
+  rail.style.setProperty("--gd-tab-index", String(Math.max(0, tabs.findIndex(tab => tab.id === "tab-" + key))));
   const old = rail.querySelector<HTMLElement>('[aria-selected="true"]')?.id;
   if (resetScroll) paneScroll.clear();
   else if (old !== "tab-" + key && old) paneScroll.set(old, body.scrollTop);
-  for (const tab of document.querySelectorAll<HTMLButtonElement>(
-    ".tab-strip [role=tab]",
-  )) {
-    const active = tab.id === "tab-" + key;
-    tab.setAttribute("aria-selected", String(active));
-    tab.tabIndex = active ? 0 : -1;
-    document.getElementById(tab.getAttribute("aria-controls")!)!.hidden =
-      !active;
-    if (active && focus) tab.focus();
-  }
+  showInspectorTab(allTabs, allTabs.find(tab => tab.id === "tab-" + key), focus);
   if (resetScroll || old !== "tab-" + key) body.scrollTop = paneScroll.get("tab-" + key) ?? 0;
   if (old !== "tab-" + key) rail.dispatchEvent(new Event("tabchange"));
 }
 export function bindTabs() {
   const rail = document.querySelector<HTMLElement>(".tab-strip")!;
   rail.classList.add("gd-tab-rail");
-  const tabs = Array.from(
-    rail.querySelectorAll<HTMLButtonElement>("[role=tab]"),
-  );
-  tabs.forEach((tab, index) => {
-    tab.onclick = () => activateTab(tab.id.slice(4));
-    tab.onkeydown = (event) => {
-      const offset = {
-        ArrowLeft: -1,
-        ArrowRight: 1,
-        Home: -index,
-        End: tabs.length - 1 - index,
-      }[event.key];
-      if (offset == null) return;
-      event.preventDefault();
-      activateTab(
-        tabs[(index + offset + tabs.length) % tabs.length].id.slice(4),
-        true,
-      );
-    };
-  });
+  const tabs = [...rail.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+  bindInspectorTabs(tabs, (tab, focus) => activateTab(tab.id.slice(4), focus));
 }
-function control(field: Edit, labelText: string, spokenLabel: string, update: (field: Edit) => void, refresh: Map<Edit, () => void>) {
-  return scalarControl(field, labelText, spokenLabel, update, refresh, lang);
-}
-export function renderFields(
-  host: HTMLElement,
+function appendFields(
+  host: DocumentFragment,
   fields: Edit[],
-  update: (field: Edit) => void,
+  update: (field: Edit, previous: number) => void,
+  refresh: Map<Edit, () => void>,
 ) {
-  const refresh = new Map<Edit, () => void>();
-  host.replaceChildren();
-  const groups = new Map<string, HTMLFieldSetElement>();
+  const lang = parameterLanguage();
+  const groups = new Map<string, HTMLElement>();
   const colors = colorControls(fields);
   for (const field of fields) {
     const channel = field.label.match(/^(.+)\.([rgba]|[xyzw])$/);
@@ -125,24 +68,117 @@ export function renderFields(
           host.append(colorControl(key, parameterLabel(key, field.hint, lang), color, lang, update, refresh));
         continue;
       }
+      const vector = /^[xyzw]$/.test(component);
       let group = groups.get(key);
       if (!group) {
-        group = document.createElement("fieldset");
-        const legend = document.createElement("legend");
-        legend.textContent = parameterLabel(key, field.hint, lang);
-        legend.title = key;
-        group.append(legend);
+        if (vector) {
+          const inline = createInlineVectorRow(parameterLabel(key, field.hint, lang));
+          inline.element.title = key;
+          parameterLocalizer(inline.element, next => inline.setCaption(parameterLabel(key, field.hint, next)));
+          group = inline.values;
+          host.append(inline.element);
+        } else {
+          group = document.createElement("fieldset");
+          const legend = document.createElement("legend");
+          legend.textContent = parameterLabel(key, field.hint, lang);
+          parameterLocalizer(legend, next => { legend.textContent = parameterLabel(key, field.hint, next); });
+          legend.title = key;
+          group.append(legend);
+          host.append(group);
+        }
         groups.set(key, group);
-        host.append(group);
       }
       const channelName = channelLabel(component, lang);
       const name = parameterLabel(key, field.hint, lang);
-      group.append(control(field, channelName, name + " · " + channelName, update, refresh));
+      group.append(scalarControl(field, channelName, name + " · " + channelName, update, refresh, lang, next => {
+        const channel = channelLabel(component, next);
+        return [channel, parameterLabel(key, field.hint, next) + " · " + channel];
+      }, vector));
     } else {
       const [key, hint] = field.label.split(" · ");
       const name = parameterLabel(key, hint, lang);
-      host.append(control(field, name, name, update, refresh));
+      host.append(scalarControl(field, name, name, update, refresh, lang, next => {
+        const caption = parameterLabel(key, hint, next);
+        return [caption, caption];
+      }));
     }
   }
-  return (field: Edit) => refresh.get(field)?.();
+}
+
+// A pool's surface, depth and wave controls span several shader passes.
+function waterGroup(key: string, surface: boolean, ring: boolean) {
+  if (key === "基础细波强度" || key === "Surface ripple strength") return "waterSurface";
+  if (key === "水色吸收" || key === "Water absorption") return "waterDepth";
+  if (key === "Planar reflection" || /^Reflection /.test(key)) return "waterReflection";
+  if (/^(Contact foam |Foam )/.test(key)) return "waterFoam";
+  if (surface && /^_(DeepColor|ShallowColor|DepthMaxDistance)$/.test(key)) return "waterDepth";
+  if ((surface || ring) && /^_(FresnelPower|Distortion)$/.test(key)) return "waterSurface";
+  if ((surface || ring) && /^_Wave[XY]?Speed$/.test(key)) return "waterMotion";
+  if (key === "_RingPower" || (ring && /^_(Ring|BumpPower|BumpScale)/.test(key))) return "waterRipples";
+}
+
+export function renderMaterialFields(
+  host: HTMLElement,
+  materials: ReadonlyArray<readonly [string, Edit[]]>,
+  captions: Map<string, { en: string; zh: string }>,
+  update: (field: Edit, previous: number) => void,
+  refresh: Map<Edit, () => void>,
+) {
+  // Assemble channels locally. Different materials can use identical color/vector keys.
+  for (const [raw, fields] of materials) {
+    const fragment = document.createDocumentFragment();
+    appendFields(fragment, fields, update, refresh);
+    const surface = !!fragment.querySelector('[data-parameter="_ShallowColor"]');
+    const ring = !!fragment.querySelector('[data-parameter="_RingRange"]');
+    for (const row of fragment.children as HTMLCollectionOf<HTMLElement>) {
+      row.dataset.material = raw;
+      const key = row.querySelector<HTMLElement>("[data-parameter]")?.dataset.parameter ?? "";
+      const group = waterGroup(key, surface, ring);
+      if (group) row.dataset.parameterGroup = group;
+    }
+    host.append(fragment);
+  }
+  groupParameterRows(host, { kind: "effect" });
+  // Use one flat list per function. Mark material boundaries wherever ownership matters.
+  if (materials.length < 2) return;
+  let headingId = 0;
+  for (const body of host.querySelectorAll<HTMLElement>(".parameter-module-body")) {
+    const rows = [...body.querySelectorAll<HTMLElement>(":scope > [data-material]")];
+    const keys = rows.map(row => row.querySelector<HTMLElement>("[data-parameter]")?.dataset.parameter);
+    if (rows.every(row => row.dataset.parameterGroup?.startsWith("water")) && new Set(keys).size === rows.length) continue;
+    let previous: string | undefined;
+    for (const row of rows) {
+      const raw = row.dataset.material!;
+      if (raw !== previous) {
+        const title = document.createElement("h4");
+        title.id = host.id + "-caption-" + ++headingId;
+        title.className = "material-caption";
+        title.dataset.material = raw;
+        title.title = raw;
+        const name = captions.get(raw)!;
+        parameterText(title, name.en, name.zh);
+        row.before(title);
+        previous = raw;
+      }
+      for (const input of row.querySelectorAll("input,select"))
+        input.setAttribute("aria-describedby", host.id + "-caption-" + headingId);
+    }
+  }
+}
+
+// Use the same scrollable inspector as material controls. An in-flow sibling of
+// the absolute viewport would be painted behind the canvas.
+export function mountEditingTools(
+  host: HTMLElement, bar: HTMLElement, caption: { en: string; zh: string }, history?: ParameterHistory,
+) {
+  const properties = host.closest(".preview-workspace")?.querySelector("#properties");
+  if (!properties) {
+    (host.closest(".viewport") ?? host).after(bar);
+    history?.watch(bar);
+    return bar;
+  }
+  const group = createParameterModule("editor-tools", caption);
+  group.body.append(bar);
+  properties.append(group.element);
+  return group.element;
 }

@@ -1,35 +1,59 @@
+import { cardMediaURL } from "./card-media";
+import { localSource } from "./local-sources";
+import { createTextureReplacements } from "../ui/texture-replacements";
+import { mountReproduction, replayPrompt, restoreTextures, restoreLocalModel } from "../ui/reproduction";
+import { posterURL, resourceHint } from "./preview-load";
+import { usesNativePostReferenceImage, usesUrpPreviewModel } from "./preview-inputs";
+import { defaultUrpPreviewModel } from "./preview-model-policy";
+import { localized, translate, sourceLanguage, type Locale } from "../language";
+import { bindInspectorTabs, showInspectorTab } from "../ui/inspector-tabs";
+import { offerManualCopy, selectForCopy } from "../clipboard";
+import { mountPreviewShell } from "../ui/preview-shell";
+import { setIconAction } from "../ui/action-icons";
+import { markPreviewReady } from "../ui/preview-ready";
+import { mountImageComparison } from "../ui/image-comparison";
+import type { mountMaterialTextures } from "../ui/material-textures";
 import {
   base,
-  repo,
-  sourceRepo,
+  referenceURL,
   terms,
   lang,
   t,
   esc,
-  imageURL,
-  cardClipURL,
   readValues,
   copyText,
 } from "./data";
-import { makeRecipePrompt, renderPromptTemplate } from "./effect-brief";
+import { makeEffectPrompt } from "./effect-prompt";
+import { mountLearningReader } from "../ui/learning-note";
+import { relatedTermStrip } from "./related-terms";
 import { showFilmNavigation } from "./film-navigation";
 import { showDetailTags } from "./detail-tags";
 import { categories, urpGroup } from "./effect-tags";
-import { effectSkillPackages } from "./effect-delivery";
-import { cardCoverURL, savedCard } from "./card-overrides";
+import { acquirePreviewRuntime, releaseIdlePreviewRuntime } from "../ui/preview-runtime";
+import { hasEffectPrompt } from "./effect-delivery";
 import { recordEffectCopy } from "./heat";
+import { showEffectActions } from "../ui/effect-actions";
 import { galleryManagerURL, localGalleryEditor } from "../ui/navigation";
+import { savedCard } from "./card-overrides";
+import { preparePreviewDefaults, savedPreviewQuery, mountPreviewDefaultsAdmin } from "./preview-defaults";
 import { showCopyFeedback } from "../ui/feedback";
 import type { Entry, Values, Control } from "./data";
 import type * as Three from "three";
 import { tapHintFor } from "../urp/tap-hints";
 import type { UrpEntry } from "../urp/catalog";
+import { usesPostReferenceImage } from "../urp/post-input";
 import { galleryReturnURL } from "./study-route";
-import { mountStudioPanel, studioPromptSuffix } from "./studio-panel";
+import { mountStudioPanel, studioPromptSuffix, registerPreviewModelControl } from "./studio-panel";
+import { groupParameterRows } from "../ui/parameter-modules";
+import { mountPreviewAnimationControls, animationPromptSuffix, writePreviewAnimationSnapshot, restorePreviewAnimationSnapshot } from "./preview-animation-controls";
+import type { PreviewModelController } from "./preview-model";
+import { mountSurfacePresets, type SurfacePresetController } from "./surface-presets";
 import type { StudioPostEffect } from "./studio-post";
 import { mountParameterGroups } from "../ui/parameter-groups";
+import { parameterLanguage } from "../ui/parameter-language";
 import { bindNumberEntry } from "../ui/number-entry";
 import { bindHexEntry } from "../ui/hex-entry";
+import { createParameterHistory, mountParameterActions } from "../ui/parameter-history";
 type Context = {
   THREE: typeof Three;
   scene: Three.Scene;
@@ -38,43 +62,40 @@ type Context = {
   canvas: HTMLCanvasElement;
   container: HTMLDivElement;
   cameraManagedByHost: boolean;
+  requestDraw(): void;
   setPostEffect(effect?: StudioPostEffect): void;
   lang: "zh" | "en";
+  localize?(en: string, zh: string): string;
+  previewModel?: PreviewModelController;
 };
 type Demo = {
   set: (params: Values) => void;
   update: (time: number, delta?: number) => void;
   dispose: () => void;
   metrics?: () => string;
+  staticPreview?: boolean;
   setInputEnabled?: (enabled: boolean) => void;
   orbitAnchor?: Three.Object3D;
+  homeOffset?: Three.Vector3;
+  groundY?: number;
   resetInteraction?: () => () => void;
+  previewModel?: PreviewModelController;
+  previewBounds?: () => Three.Box3;
+  surfacePresets?: SurfacePresetController;
 };
 type Module = { createDemo: (ctx: Context) => Demo | Promise<Demo> };
 const modules = import.meta.glob<Module>("../../skills/*/src/index.ts");
-const prompts = import.meta.glob<string>("../../skills/*/prompts/*.md", {
-  eager: true,
-  query: "?raw",
-  import: "default",
-});
-function makePrompt(entry: Entry, values: Values) {
-  if (entry.method && entry.checks) {
-    return makeRecipePrompt({ ...entry, method: entry.method, checks: entry.checks }, values, lang);
-  }
-  const defaults = Object.fromEntries(entry.controls.map(control => [control.key, control.default]));
-  const template = prompts[`../../skills/${entry.slug}/prompts/${lang}.md`] || "";
-  return renderPromptTemplate(template, { ...defaults, ...values });
-}
 const pid = (key: string) => "control-" + key;
 function controlMarkup(c: Control, values: Values) {
+  const lang = parameterLanguage();
   const key = esc(c.key),
-    label = esc(c.label[lang]),
+    label = esc(localized(c.label, lang)),
     value = esc(values[c.key]),
     id = esc(pid(c.key));
   if (c.type === "range")
-    return `<div class="control-row"><div class="control-label"><label for="${id}" title="${key}">${label}</label><input class="number-entry" type="number" id="${id}-value" aria-label="${label} ${t("value", "数值")}"></div><input data-key="${key}" id="${id}" type="range" min="${c.min ?? 0}" max="${c.max ?? 1}" step="${c.step ?? 0.01}" value="${value}"></div>`;
+    return `<div class="control-row parameter-slider-row"><label for="${id}" title="${key}">${label}</label><input data-key="${key}" id="${id}" type="range" min="${c.min ?? 0}" max="${c.max ?? 1}" step="${c.step ?? 0.01}" value="${value}"><input class="number-entry" type="number" id="${id}-value" aria-label="${label} ${esc(translate("value", "数值", lang))}"></div>`;
   if (c.type === "select")
-    return `<div class="control-row"><label for="${id}" title="${key}">${label}</label><select data-key="${key}" id="${id}">${(c.options || []).map((o) => `<option title="${esc(o.value)}" value="${esc(o.value)}" ${String(o.value) === String(values[c.key]) ? "selected" : ""}>${esc(o.label[lang])}</option>`).join("")}</select></div>`;
+    return `<div class="control-row control-select"><label for="${id}" title="${key}">${label}</label><select class="parameter-select" data-key="${key}" id="${id}">${(c.options || []).map((o) => `<option title="${esc(o.value)}" value="${esc(o.value)}" ${String(o.value) === String(values[c.key]) ? "selected" : ""}>${esc(localized(o.label, lang))}</option>`).join("")}</select></div>`;
   if (c.type === "toggle")
     return `<div class="control-row compact"><label for="${id}" title="${key}">${label}</label><input id="${id}" type="checkbox" class="switch" data-key="${key}" ${values[c.key] ? "checked" : ""}></div>`;
   return `<div class="control-row compact"><label for="${id}" title="${key}">${label}</label><span class="catalog-color-entry"><input id="${id}" data-key="${key}" type="color" value="${value}"><input type="text" class="catalog-hex" id="${id}-value" aria-label="${label} HEX" autocomplete="off" spellcheck="false" maxlength="7"></span></div>`;
@@ -83,40 +104,57 @@ export async function renderDetail(
   entry: Entry,
   render: (markup: string) => void,
 ) {
-  // Older shares can request the former procedural ramp and its saved settings.
-  const legacyFilmRamp = entry.slug === "thin-film" && new URLSearchParams(location.search).get("model") === "ramp";
-  if (legacyFilmRamp) {
-    entry = { ...entry,
-      title: { zh: "程序虹彩色带", en: "Procedural Iridescence Ramp" },
-      summary: { zh: "转动样球，用视角和厚度扰动改变色带取样位置。", en: "Orbit the sample and vary the thickness field to shift a procedural color ramp." },
-      controls: entry.controls.filter(control => control.key !== "ior"),
-      method: { zh: "以掠射角和局部厚度为坐标，采样三个通道相位错开的余弦色带。", en: "Use grazing angle and local thickness to sample three phase-shifted cosine ramps." },
-      checks: { zh: "拖动镜头和改变厚度应移动色带。将厚度变化设为零可消除流痕。", en: "Orbit or vary thickness to shift the colors. Zero variation removes the streaks." },
-    };
-  }
   const urp = "sourcePath" in entry && "kernel" in entry ? entry as UrpEntry : undefined;
+  const defaultsKey = urp ? "urp:" + urp.id : "skills:" + entry.slug;
+  await preparePreviewDefaults(defaultsKey);
+  const savedQuery = savedPreviewQuery();
+  const imageReference = urp ? usesPostReferenceImage(urp.kernel) : usesNativePostReferenceImage(entry.slug);
+  if (imageReference) resourceHint(base + "media/post-process-reference.webp", "image", "preload", true);
+  if (urp ? usesUrpPreviewModel(urp) && (defaultUrpPreviewModel(urp)==="quinn" || new URLSearchParams(location.search).get("studio.model")==="quinn") : entry.slug === "mesh-particles") {
+    resourceHint(base + "models/Quinn.glb", "fetch", "preload");
+    void import("three/addons/loaders/GLTFLoader.js").catch(() => {});
+  }
+  const importer: (() => Promise<Module>) | undefined = urp
+    ? async () => {
+        const { createUrpEffect } = await import("../urp/effects");
+        return { createDemo: (ctx) => createUrpEffect(ctx, urp) };
+      }
+    : modules["../../skills/" + entry.slug + "/src/index.ts"];
+  const modulesReady = importer && Promise.all([
+    import("three"),
+    import("three/addons/controls/OrbitControls.js"),
+    import("./studio"),
+    importer(),
+    import("../ui/material-textures"),
+    import("./post-reference-image"),
+    import("./subject-framing"),
+  ]);
   const collection = urp ? "urp" : "skills";
   const effectId = urp?.id ?? entry.slug;
-  const card = legacyFilmRamp ? undefined : savedCard(collection + ":" + effectId);
+  const card = savedCard(collection + ":" + effectId);
   if (card) entry = { ...entry, title: card.title ?? entry.title, summary: card.summary ?? entry.summary };
-  document.title = entry.title[lang] + " · GameDev-AI";
+  document.title = localized(entry.title, lang) + " · GameDev-AI";
+  const defaults = readValues(entry, savedQuery);
   let values = readValues(entry);
-  const interactive = !urp && (entry.category === "game-feel" || entry.category === "tool");
-  const orbitHint = t(
-    "Drag to orbit · Scroll or pinch to zoom",
-    "拖动旋转 · 滚轮或双指缩放",
-  );
-  const tapHint = urp ? tapHintFor(urp.kernel, urp.variant)?.[lang]
+  const interactive = !urp && (Boolean(entry.interaction) || entry.category === "game-feel" || entry.category === "tool");
+  const hasMouse = matchMedia("(any-pointer: fine)").matches;
+  const panHint = hasMouse ? t(" · Middle/right drag to pan", " · 中键或右键拖动平移") : "";
+  const orbitHint = hasMouse
+    ? t("Left drag to orbit", "左键拖动环绕") + panHint + t(" · Scroll to zoom", " · 滚轮缩放")
+    : t("Drag to orbit · Pinch to zoom", "单指环绕 · 双指缩放");
+  const tapCopy = urp ? tapHintFor(urp.kernel, urp.variant) : undefined;
+  const tapHint = urp ? (tapCopy ? localized(tapCopy, lang) : undefined)
     : entry.slug === "instanced-grass" ? t("Move over or tap the grass to part it", "移过或点按草地拨开草叶") : undefined;
-  const sceneHint = tapHint ? tapHint + t(" · Drag to orbit", " · 拖动环绕") : orbitHint;
+  const sceneHint = tapHint ? tapHint + " · " + orbitHint : orbitHint;
   const actionLabel =
-    entry.category === "tool" ? t("Paint", "绘制") : t("Play", "试玩");
+    entry.interaction ? t("Interact", "交互") : entry.category === "tool" ? t("Paint", "绘制") : t("Play", "试玩");
   const related = terms.filter(
     (term) =>
       entry.terms.includes(term.slug) || term.demos.includes(entry.slug) ||
       term.examples?.includes(urp ? "urp:" + urp.id : "skills:" + entry.slug),
   );
-  const preview = (card?.image && cardCoverURL(card.image)) || (urp ? base + "effect-covers/urp/" + urp.id + ".webp" : imageURL(entry.slug));
+  const mediaKey = urp ? "urp:" + urp.id : "skills:" + entry.slug;
+  const preview = posterURL(mediaKey);
   // These lesson controls change what the viewer demonstrates or how it is framed.
   const previewKeys = ({
     "coyote-time": ["delayMs"], "flow-map": ["view"], "matcap-lookdev": ["showMap"],
@@ -124,58 +162,105 @@ export async function renderDetail(
   } as Record<string, string[]>)[entry.slug] ?? [];
   const effectControls = entry.controls.filter(c => !previewKeys.includes(c.key));
   const previewControls = entry.controls.filter(c => previewKeys.includes(c.key));
-  const backURL = galleryReturnURL();
-  const original = urp
-    ? "https://github.com/csdjk/LearnURP/blob/" + (await import("../urp/catalog")).urpRevision + "/" + urp.sourcePath.split("/").map(encodeURIComponent).join("/")
-    : repo + "/tree/main/skills/" + entry.slug;
-  render(`<a class="back" href="${esc(backURL)}">← ${t("Effect library", "效果馆")}</a>
-    <section class="detail-head"><div class="detail-title"><h1>${esc(entry.title[lang])}</h1></div>
-      ${lang === "zh" && entry.title.en !== entry.title.zh ? `<div class="effect-english-name" lang="en">${esc(entry.title.en)}</div>` : ""}
-      <nav id="detail-tags" class="detail-tags"></nav><p>${esc(entry.summary[lang])}</p></section>
+  const hasPrompt = hasEffectPrompt(collection, effectId, lang);
+  const hasModule = Boolean(modules[`../../skills/${entry.slug}/src/index.ts`]);
+  const original = urp ? localSource("urp", urp.sourcePath)
+    : hasModule ? localSource("skills", entry.slug) : "";
+  const clip = cardMediaURL(mediaKey, "mp4");
+  const references = urp ? [] : entry.sourcePaths?.filter(path => referenceURL(entry, path)) ?? [];
+  const hasFiles = Boolean(original || clip || references.length);
+  const resourceTab = hasFiles ? t("Resources", "资料") : t("Prompt", "提示词");
+  render(`<header class="detail-head effect-heading effect-heading-compact">
+      <a class="back effect-back" href="${esc(galleryReturnURL())}" title="${t("Effect library", "效果馆")}">← ${t("Effect library", "效果馆")}</a>
+      <div class="effect-heading-main"><div class="effect-heading-names"><h1>${esc(localized(entry.title, lang))}</h1>
+        ${lang !== "en" && entry.title.en !== localized(entry.title, lang) ? `<span class="effect-english-name" lang="en">${esc(entry.title.en)}</span>` : ""}</div>
+        <nav id="detail-tags" class="detail-tags"></nav></div>
+      <div id="detail-methods" class="effect-heading-methods"></div>
+      </header>
     <section class="workbench" aria-label="${t("Interactive preview", "交互预览")}"><div class="preview-main"><div id="preview-stage" class="preview-stage">
-      <img id="poster" class="stage-poster" src="${esc(preview)}" alt="${esc(entry.title[lang])}">
-      <canvas id="demo-canvas" aria-label="${esc(entry.title[lang])}"></canvas><div id="demo-layer"></div>
+      <img id="poster" class="stage-poster" fetchpriority="high" decoding="async" ${preview ? `src="${esc(preview)}"` : "hidden"} alt="">
+      <canvas id="demo-canvas" aria-describedby="stage-hint" aria-label="${esc(localized(entry.title, lang))}"></canvas><div id="demo-layer"></div>
       <span id="preview-message" class="preview-message" role="status">${t("Loading preview…", "正在加载预览…")}</span>
     </div><div class="stage-bar">${interactive ? `<div class="view-modes" role="group" aria-label="${t("Preview mode", "预览模式")}"><button type="button" id="mode-interact" aria-pressed="true">${actionLabel}</button><button type="button" id="mode-orbit" aria-pressed="false">${t("Orbit", "环绕")}</button></div>` : ""}
-      <div class="player-actions"><button id="pause" type="button">${t("Pause", "暂停")}</button><button id="reset" type="button">${t("Reset", "重置")}</button><button id="expand-stage" type="button" aria-haspopup="dialog" aria-controls="expanded-preview">${t("Expand", "放大预览")}</button></div>
-      <span id="stage-hint">${interactive ? t("Interactive demo", "互动演示") : sceneHint}</span></div></div>
-    <aside class="settings gd-rim" aria-label="${t("Preview settings and resources", "预览设置与资源")}">
-      <div class="inspector-tabs gd-tab-rail" role="tablist" aria-label="${t("Inspector", "检查器")}">
+      <div class="player-actions"><button id="pause" type="button">${t("Pause", "暂停")}</button><button id="focus-subject" type="button" disabled>${t("Focus subject", "聚焦主体")}</button><button id="reset" type="button">${t("Reset", "重置")}</button><button id="expand-stage" type="button" aria-haspopup="dialog" aria-controls="expanded-preview">${t("Expand", "放大预览")}</button></div>
+      <span id="stage-hint" hidden>${interactive ? t("Interactive demo", "互动演示") : sceneHint}</span></div></div>
+    <aside class="settings gd-rim preview-inspector" aria-label="${t("Preview settings and resources", "预览设置与资源")}">
+      <div class="inspector-heading-row"><div class="inspector-tabs gd-tab-rail" ${hasFiles || hasPrompt ? "" : "hidden"} role="tablist" aria-label="${t("Inspector", "检查器")}">
         <button type="button" id="tab-parameters" role="tab" aria-selected="true" aria-controls="panel-parameters" tabindex="0">${t("Parameters", "参数")}</button>
-        <button type="button" id="tab-resources" role="tab" aria-selected="false" aria-controls="panel-resources" tabindex="-1">${t("Prompt & files", "提示词与文件")}</button></div>
-      <section class="inspector-pane" id="panel-parameters" role="tabpanel" aria-labelledby="tab-parameters">
+        <button type="button" id="tab-resources" role="tab" aria-selected="false" aria-controls="panel-resources" tabindex="-1">${resourceTab}</button></div>
+        <span id="detail-explanation" class="learning-note-host"></span></div>
+      <section class="inspector-pane inspector-scroll" id="panel-parameters" role="tabpanel" aria-labelledby="tab-parameters">
         <div id="parameter-categories"></div>
         <div id="effect-parameters"><div id="controls" class="entry-controls">${effectControls.map((c) => controlMarkup(c, values)).join("")}</div>
           ${entry.slug === "noise-dissolve" ? `<p id="view-hint" class="prompt-note" hidden>${t("Choose Material in Preview scene to adjust the dissolve and its edge.", "在「预览场景」中将视图切回「材质」，即可调整溶解进度和边带。")}</p>` : ""}
           <div id="metrics" class="metrics" aria-live="off" hidden></div></div>
         <div id="scene-parameters"><div id="preview-controls" class="entry-controls">${previewControls.map((c) => controlMarkup(c, values)).join("")}</div><div id="scene-settings"></div></div>
       </section>
-      <section class="inspector-pane" id="panel-resources" role="tabpanel" aria-labelledby="tab-resources" hidden>
-        <p class="prompt-note">${t("The prompt includes your current preview settings.", "提示词会包含当前预览参数。")}</p>
-        <details id="prompt-details"><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details>
-        <div class="resource-files">${urp ? `${effectSkillPackages("urp", urp.id).map(slug =>
-          `<a class="package-download" href="${base}${esc(slug)}.zip" download>${t("Download Skill", "下载 Skill")} · ${esc(slug)} ↓</a>`).join("")}<a href="${original}">${t("Source file", "效果源码")} ↗</a>` : `<a class="package-download" href="${base}${entry.slug}.zip" download>${t("Download skill ZIP", "下载 Skill 压缩包")} <span aria-hidden="true">↓</span></a>
-        <a href="${original}">${t("Skill source", "Skill 源码")} <span aria-hidden="true">↗</span></a>
-        <a class="clip-link" href="${cardClipURL(entry.slug)}">${t("Watch preview clip", "观看演示短片")} <span aria-hidden="true">↗</span></a>`}${localGalleryEditor ? `<a href="${esc(galleryManagerURL(lang, collection + ":" + effectId))}">${t("Manage this effect", "管理此效果")}</a>` : ""}</div></section>
-      <div class="inspector-foot"><button id="copy-prompt" type="button" class="solid">${t("Copy prompt", "复制提示词")}</button>
-      <button class="share" id="share" type="button">${t("Copy preview link", "复制预览链接")}</button>
+      <section class="inspector-pane inspector-scroll" id="panel-resources" role="tabpanel" aria-labelledby="tab-resources" hidden>
+        <details id="prompt-details" ${hasPrompt ? "" : "hidden"}><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details>
+        <div class="resource-files">
+          ${original ? `<a href="${esc(original)}">${t("View source", "查看源码")}<span class="resource-origin">GameDev-AI ↗</span></a>` : ""}
+          ${entry.sourceNote ? `<p class="prompt-note">${esc(localized(entry.sourceNote, lang))}</p>` : ""}
+          ${clip ? `<a class="clip-link" href="${esc(clip)}">${t("Watch preview clip", "观看演示短片")} ↗</a>` : ""}
+          ${references.length ? `<details class="sources"><summary>${t("Bundled references", "随附参考文件")}</summary><ul>${references.map((path) => `<li><a href="${esc(referenceURL(entry, path))}">${esc(path)} ↗</a></li>`).join("")}</ul></details>` : ""}
+          ${localGalleryEditor ? `<a href="${esc(galleryManagerURL(lang, collection + ":" + effectId))}">${t("Manage this effect", "管理此效果")}</a>` : ""}</div></section>
+      <div class="inspector-foot"><div class="effect-toolbar"><div class="effect-actions"><button id="copy-prompt" type="button" class="solid">${t("Copy prompt", "复制提示词")}</button></div>
+      <button class="share preview-share" id="share" type="button" aria-label="${t("Copy preview link", "复制预览链接")}" title="${t("Copy preview link", "复制预览链接")}"></button></div>
       <span id="copy-status" class="gd-copy-announcement" role="status"></span>
       <input hidden readonly id="manual-url" aria-label="${t("Preview URL", "预览地址")}"></div></aside></section>
-    <dialog id="expanded-preview" aria-label="${esc(entry.title[lang])}"></dialog>
-    ${related.length ? `<section class="term-links"><h2>${t("Related terms", "关联术语")}</h2><div>${related.map((term) => `<a href="${base}terms/${term.slug}/">${esc(term.title[lang])} <span aria-hidden="true">↗</span></a>`).join("")}</div></section>` : ""}
-    ${!urp && entry.sourcePaths?.length ? `<details class="sources"><summary>${t("Unity reference files", "Unity 原工程参考")}</summary><ul>${entry.sourcePaths.map((path) => `<li><a href="${sourceRepo}${path.split("/").map(encodeURIComponent).join("/")}">${esc(path)} ↗</a></li>`).join("")}</ul></details>` : ""}`);
+    <dialog id="expanded-preview" aria-label="${esc(localized(entry.title, lang))}"></dialog>
+    ${relatedTermStrip(related, lang)}`);
   const $ = <E extends HTMLElement = HTMLElement>(selector: string) =>
     document.querySelector<E>(selector)!;
-  if (!urp) showFilmNavigation($("#detail-tags"), "skills", entry.slug, lang);
+  const removeReader = mountLearningReader($("#detail-explanation"), lang, {
+    title: localized(entry.title, lang), summary: card?.summary ? localized(card.summary, lang) : undefined, key: effectId, kind: (card?.category ?? entry.category) === "tool" ? "tool" : "effect",
+    read: async () => urp ? (await import("../urp/explanation")).urpExplanation(urp, lang)
+      : (await import("./native-explanation")).nativeExplanation(entry.slug, lang),
+  });
+  showEffectActions($(".effect-actions"), collection, effectId, lang);
+  if (!urp) showFilmNavigation($("#detail-methods"), "skills", entry.slug, lang);
   showDetailTags($("#detail-tags"), {
     collection: urp ? "urp" : "skills",
     kind: urp?.kind === "shadergraph" ? "graph" : urp?.kind ?? "skill",
     group: urp ? urpGroup(urp.sourcePath) : "", path: urp?.sourcePath ?? "",
     slug: entry.slug, category: entry.category in categories ? entry.category : "rendering", kernel: urp?.kernel,
   }, lang, card);
-  const groups = mountParameterGroups($("#parameter-categories"), $("#effect-parameters"), $("#scene-parameters"), lang);
-  const refreshGroups = () => groups.update(effectControls.length > 0, previewControls.length > 0 || Boolean($("#scene-settings").childElementCount));
+  function localizeParameters(language = parameterLanguage(lang)) {
+    for (const c of entry.controls) {
+      const input = document.getElementById(pid(c.key)) as HTMLInputElement | HTMLSelectElement;
+      const label = input.labels?.[0];
+      if (label) {
+        label.textContent = localized(c.label, language);
+        label.dataset.parameterZh = c.label.zh;
+        label.dataset.parameterEn = c.label.en;
+      }
+      const editor = document.getElementById(pid(c.key) + "-value");
+      if (editor) editor.ariaLabel = localized(c.label, language) + (c.type === "color" ? " HEX" : " " + translate("value", "数值", language));
+      if (input instanceof HTMLSelectElement)
+        c.options?.forEach((option, i) => { input.options[i].text = localized(option.label, language); });
+    }
+    const hint = document.getElementById("view-hint");
+    if (hint) hint.textContent = translate("Choose Material in Preview scene to adjust the dissolve and its edge.",
+      "在「预览场景」中将视图切回「材质」，即可调整溶解进度和边带。", language);
+  }
+  const groups = mountParameterGroups($("#parameter-categories"), $("#effect-parameters"), $("#scene-parameters"), lang, localizeParameters);
+  localizeParameters();
+  if (urp?.kernel === "ice") {
+    const depthRow = document.getElementById(pid("strength"))?.closest<HTMLElement>(".control-row");
+    if (depthRow) depthRow.dataset.parameterGroup = "appearance";
+  }
+  groupParameterRows($("#controls"), { prefix: "effect", kind: "effect" });
+  groupParameterRows($("#preview-controls"), { prefix: "preview", kind: "scene" });
+  let textures: ReturnType<typeof mountMaterialTextures>;
+  let surfacePreset: ReturnType<typeof mountSurfacePresets> | undefined;
+  const refreshGroups = () => groups.update(effectControls.length > 0 || Boolean(textures), previewControls.length > 0 || Boolean($("#scene-settings").childElementCount));
   refreshGroups();
+  const parameterEdits = createParameterHistory($("#panel-parameters"));
+  const maps = createTextureReplacements(() => parameterEdits, () => {
+    $("#panel-parameters").dispatchEvent(new Event("parameterreplay", { bubbles: true }));
+    kit.refresh();
+    updatePrompt();
+  });
   const refreshFields = new Map<string, () => void>();
   for (const c of entry.controls) {
     if (c.type !== "range" && c.type !== "color") continue;
@@ -189,61 +274,34 @@ export async function renderDetail(
     }
     const refresh = c.type === "color"
       ? bindHexEntry(editor, () => input.value, apply)
-      : bindNumberEntry(editor, { min: c.min ?? 0, max: c.max ?? 1, step: c.step ?? .01 },
+      : bindNumberEntry(editor, input, { min: c.min ?? 0, max: c.max ?? 1, step: c.step ?? .01 },
           () => Number(values[c.key]), apply, true);
     refreshFields.set(c.key, refresh);
     refresh();
   }
-  const compactInspector = window.matchMedia("(max-width: 780px)");
-  const actions = $(".inspector-foot");
-  function positionActions() {
-    // Keep reading and keyboard order aligned with the compact layout.
-    const focused = document.activeElement;
-    const restoreFocus = focused instanceof HTMLElement && actions.contains(focused);
-    if (compactInspector.matches) $("#panel-parameters").before(actions);
-    else $("#panel-resources").after(actions);
-    if (restoreFocus) focused.focus({ preventScroll: true });
-  }
-  positionActions();
-  compactInspector.addEventListener("change", positionActions);
   const tabs = [...document.querySelectorAll<HTMLButtonElement>(".inspector-tabs [role=tab]")];
-  function selectTab(active: HTMLButtonElement) {
-    for (const tab of tabs) {
-      const selected = tab === active;
-      tab.setAttribute("aria-selected", String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-      document.getElementById(tab.getAttribute("aria-controls")!)!.hidden = !selected;
-    }
-    if (promptDetails.open && active.id === "tab-resources") writePrompt();
+  function selectTab(active: HTMLButtonElement, focus = false) {
+    showInspectorTab(tabs, active, focus);
+    if (promptDetails.open && active.id === "tab-resources") writePrompt(true);
   }
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => selectTab(tab));
-    tab.addEventListener("keydown", (event) => {
-      let target: HTMLButtonElement;
-      switch (event.key) {
-        case "ArrowLeft":
-        case "ArrowRight": target = tabs[1 - tabs.indexOf(tab)]; break;
-        case "Home": target = tabs[0]; break;
-        case "End": target = tabs[tabs.length - 1]; break;
-        default: return;
-      }
-      event.preventDefault();
-      selectTab(target);
-      target.focus();
-    });
-  }
+  bindInspectorTabs(tabs, selectTab);
   const stage = $("#preview-stage"),
     poster = $("#poster"),
-    message = $("#preview-message"),
-    canvas = $<HTMLCanvasElement>("#demo-canvas");
+    message = $("#preview-message");
+  let canvas = $<HTMLCanvasElement>("#demo-canvas");
   const panel = $(".preview-main");
+  const previewWorkspace = mountPreviewShell(panel, {
+    lang, inspector: $(".preview-inspector"), delivery: $(".inspector-foot"), guide: $("#detail-explanation"),
+    hud: [$(".stage-bar"), $(".inspector-foot")],
+  });
   const expand = $<HTMLButtonElement>("#expand-stage");
   const dialog = $<HTMLDialogElement>("#expanded-preview");
   const placeholder = document.createElement("div");
+  setIconAction(expand, "expand", t("Expand preview", "放大预览"));
   function restorePanel() {
     if (dialog.open || !dialog.contains(panel)) return;
     placeholder.replaceWith(panel);
-    expand.textContent = t("Expand", "放大预览");
+    setIconAction(expand, "expand", t("Expand preview", "放大预览"));
     expand.setAttribute("aria-expanded", "false");
     expand.focus({ preventScroll: true });
   }
@@ -259,12 +317,15 @@ export async function renderDetail(
     placeholder.style.height = panel.offsetHeight + "px";
     panel.before(placeholder);
     dialog.append(panel);
-    expand.textContent = t("Collapse", "收起预览");
+    setIconAction(expand, "collapse", t("Collapse preview", "收起预览"));
     expand.setAttribute("aria-expanded", "true");
     dialog.showModal();
     expand.focus({ preventScroll: true });
   });
   dialog.addEventListener("close", restorePanel);
+  dialog.addEventListener("cancel", event => {
+    if (previewWorkspace.isOpen) { event.preventDefault(); previewWorkspace.close(true); }
+  });
   const overlay = $<HTMLDivElement>("#demo-layer"),
     pause = $<HTMLButtonElement>("#pause"),
     metrics = $("#metrics");
@@ -273,7 +334,7 @@ export async function renderDetail(
   const promptBody = $("#prompt-text"),
     initialURL = new URL(location.href);
   const capture = initialURL.searchParams.get("capture") === "1";
-  if (capture) document.body.classList.add("capture");
+  document.body.classList.toggle("capture", capture);
   let time = Math.max(
     0,
     Math.min(86400, Number(initialURL.searchParams.get("time")) || 0),
@@ -290,37 +351,49 @@ export async function renderDetail(
   let userOrbit = initialURL.searchParams.has("orbit");
   const staticShowcase = !interactive && !dissolve && (urp
     ? !entry.controls.some(control=>control.key==="speed")
-    : ["fresnel-rim","matcap-lookdev","thin-film","triplanar-mapping"].includes(entry.slug));
+    : ["fresnel-rim","matcap-lookdev","triplanar-mapping"].includes(entry.slug));
   let instance: Demo | undefined, camera: Three.PerspectiveCamera | undefined;
-  let focus: Three.Vector3 | undefined;
+  let focus: Three.Vector3 | undefined, trackedCenter: Three.Vector3 | undefined;
   let inspecting =
     !interactive || initialURL.searchParams.get("mode") === "orbit";
   let resetCamera = () => {},
     rememberCamera: () => () => void = () => () => {},
-    dispose = () => {};
+    dispose: (reuse?: boolean) => void = () => {};
+  const focusButton = $<HTMLButtonElement>("#focus-subject");
+  setIconAction(focusButton, "focus", t("Focus subject", "聚焦主体"));
   const reset = $<HTMLButtonElement>("#reset");
-  let undoReset: (() => void) | undefined;
-  function updateReset() {
-    reset.textContent = undoReset ? t("Undo", "撤销") : t("Reset", "重置");
-    reset.title = undoReset ? t("Undo preview reset", "撤销预览重置") : t("Reset preview", "重置预览");
-    reset.setAttribute("aria-label", reset.title);
-  }
-  function clearUndo() {
-    if (undoReset) { undoReset = undefined; updateReset(); }
-  }
-  updateReset();
+  setIconAction(reset, "reset", t("Reset preview", "重置预览"));
   let promptDirty = true;
-  function writePrompt() {
-    if (!promptDirty) return;
-    promptBody.textContent = makePrompt(entry, values) + studioPromptSuffix(lang);
+  function delivery() {
+    const url = new URL(sync(true, false));
+    writePreviewAnimationSnapshot(url.searchParams, instance?.previewModel);
+    const sources = urp
+      ? ["website/urp/effects.ts", "website/urp/surfaces.ts", "website/urp/post.ts", "website/urp/special.ts", "website/urp/recipes.json"]
+      : ["skills/" + entry.slug + "/src/index.ts"];
+    sources.push("website/catalog/detail.ts", "website/catalog/studio.ts");
+    let body = makeEffectPrompt(entry, values, lang) + studioPromptSuffix(lang) + animationPromptSuffix(lang, instance?.previewModel);
+    if (urp && instance?.previewModel && urp.kernel !== "probe") {
+      body += "\n\n" + t("Show one material subject at a time; preserve its companion passes and selectable material presets.", "每次只展示一个材质主体，保留其配套渲染遍和可切换的材质预设。");
+      sources.push("website/urp/preview-model.ts", "website/catalog/surface-presets.ts");
+    }
+    const parameters = urp ? { ...values, kernel: urp.kernel, variant: urp.variant } : { ...values };
+    if (instance?.previewModel) sources.push("website/catalog/preview-model.ts", "website/catalog/preview-model-policy.ts", "website/catalog/local-preview-model.ts");
+    return { body, state: { key: collection + ":" + effectId, url, sources, maps, parameters, keys: entry.controls.map(c => c.key), model: instance?.previewModel } };
+  }
+  const kit = mountReproduction($("#panel-resources"), $("#copy-prompt"), lang, delivery);
+  kit.refresh();
+  function writePrompt(force = false) {
+    if (!hasPrompt || (!force && !promptDirty)) return;
+    const { body, state } = delivery();
+    promptBody.textContent = replayPrompt(body, state, lang);
     promptDirty = false;
   }
   function updatePrompt() {
     promptDirty = true;
     if (promptDetails.open && !$("#panel-resources").hidden) writePrompt();
   }
-  promptDetails.addEventListener("toggle", () => { if (promptDetails.open) writePrompt(); });
-  $("#scene-settings").addEventListener("studiosettingschange", updatePrompt);
+  promptDetails.addEventListener("toggle", () => { if (promptDetails.open) writePrompt(true); });
+  $("#scene-settings").addEventListener("studiosettingschange", () => { kit.refresh(); updatePrompt(); });
   function updateViewControls() {
     if (!dissolve) return;
     const locked = values.view !== "material";
@@ -331,16 +404,16 @@ export async function renderDetail(
     $("#view-hint").hidden = !locked;
   }
   function updatePause() {
-    pause.textContent = paused ? t("Resume", "继续") : t("Pause", "暂停");
+    setIconAction(pause, paused ? "play" : "pause", paused ? t("Resume", "继续") : t("Pause", "暂停"));
     pause.setAttribute("aria-pressed", String(paused));
   }
   writePrompt();
   updatePause();
   updateViewControls();
-  function sync(pushCamera = false) {
+  function sync(pushCamera = false, persist = true) {
     const url = new URL(location.href);
     for (const control of entry.controls) {
-      if (String(control.default) === String(values[control.key]) ||
+      if ((!savedQuery.has(control.key) && String(control.default) === String(values[control.key])) ||
           (dissolve && control.key === "threshold" && !paused && !pushCamera))
         url.searchParams.delete(control.key);
       else url.searchParams.set(control.key, String(values[control.key]));
@@ -356,28 +429,23 @@ export async function renderDetail(
     }
     if (interactive) {
       if (inspecting) url.searchParams.set("mode", "orbit");
+      else if (savedQuery.has("mode")) url.searchParams.set("mode", "interact");
       else url.searchParams.delete("mode");
     }
-    if (pushCamera && instance?.orbitAnchor && focus && inspecting)
-      url.searchParams.set(
-        "focus",
-        focus
-          .toArray()
-          .map((v) => v.toFixed(3))
-          .join(","),
-      );
-    else if (!instance?.orbitAnchor || !inspecting)
-      url.searchParams.delete("focus");
-    if (pushCamera) url.searchParams.set("lang", lang);
-    if (pushCamera && camera)
-      url.searchParams.set(
-        "orbit",
-        camera.position
-          .toArray()
-          .map((v) => v.toFixed(3))
-          .join(","),
-      );
-    history.replaceState(history.state, "", url);
+    if (pushCamera) {
+      url.searchParams.set("lang", lang);
+      if (camera && focus) {
+        const encode = (v: Three.Vector3) => v.toArray().map(n => n.toFixed(3)).join(",");
+        url.searchParams.set("orbit", encode(camera.position));
+        url.searchParams.set("focus", encode(focus));
+        // A moving subject can be elsewhere when a live replay is opened.
+        // Save the pan relative to that subject as well as the absolute camera.
+        if (interactive && trackedCenter && focus.distanceToSquared(trackedCenter) > 1e-8) {
+          url.searchParams.set("pan", encode(focus.clone().sub(trackedCenter)));
+        } else url.searchParams.delete("pan");
+      }
+    }
+    if (persist) history.replaceState(history.state, "", url);
     return url.href;
   }
   function setForm() {
@@ -388,9 +456,54 @@ export async function renderDetail(
       refreshFields.get(c.key)?.();
     }
     instance?.set({ ...values });
+    textures?.refresh();
     updateViewControls();
     updatePrompt();
   }
+  function hasChanges(controls: Control[]) {
+    return controls.some(c => defaults[c.key] !== values[c.key] && !(dissolve && c.key === "threshold" && !paused));
+  }
+  const playStateKey = Symbol("dissolve playback");
+  function applyValue(key: string, value: Values[string]) {
+    values[key] = value;
+    setForm();
+    sync();
+  }
+  function setValue(key: string, next: Values[string]) {
+    const before = values[key];
+    if (next === before) return;
+    values[key] = next;
+    parameterEdits.record(key, before, next, value => applyValue(key, value));
+  }
+  function resetControls(controls: Control[]) {
+    for (const c of controls) setValue(c.key, defaults[c.key]);
+    if (dissolve && !paused) resumeSweep();
+    setForm();
+    sync();
+    $("#panel-parameters").dispatchEvent(new Event("parameterreplay", { bubbles: true }));
+  }
+  const removeActions = mountParameterActions($("#parameter-categories"), parameterEdits, {
+    reset() { surfacePreset?.reset(); maps.reset(); resetControls(effectControls); }, canReset: () => Boolean(surfacePreset?.canReset()) || maps.canReset() || hasChanges(effectControls),
+    showReset: () => groups.active === "effect" && (effectControls.length > 0 || !!textures || !!surfacePreset),
+    scene: previewControls.length ? { reset: () => resetControls(previewControls), canReset: () => hasChanges(previewControls) } : undefined,
+  });
+  let removeDefaultsAdmin = () => {};
+  const pageEvents = new AbortController();
+  let pageDisposed = false;
+  function disposePage(reuse = false) {
+    if (pageDisposed) return;
+    pageDisposed = true;
+    pageEvents.abort();
+    dispose(reuse);
+    removeReader();
+    removeDefaultsAdmin(); kit.dispose(); maps.dispose(); removeActions(); parameterEdits.dispose();
+    groups.dispose();
+    previewWorkspace.dispose();
+    delete document.documentElement.dataset.previewReady;
+  }
+  window.addEventListener("pagehide", event => {
+    if (!event.persisted) disposePage();
+  }, { signal: pageEvents.signal });
   $("#panel-parameters").addEventListener("change", event => {
     if ((event.target as HTMLElement).dataset.key) sync();
   });
@@ -398,13 +511,18 @@ export async function renderDetail(
     const input = event.target as HTMLInputElement,
       key = input.dataset.key;
     if (!key) return;
-    clearUndo();
-    values[key] =
-      input.type === "checkbox"
-        ? input.checked
-        : input.type === "range"
-          ? Number(input.value)
-          : input.value;
+    const next = input.type === "checkbox" ? input.checked : input.type === "range" ? Number(input.value) : input.value;
+    parameterEdits.batch(() => {
+      if (dissolve && key === "threshold" && !paused) {
+        parameterEdits.record(playStateKey, false, true, value => {
+          paused = value;
+          if (!paused) resumeSweep();
+          updatePause();
+          sync();
+        });
+      }
+      setValue(key, next);
+    });
     refreshFields.get(key)?.();
     if (dissolve && key === "view") {
       updateViewControls();
@@ -415,10 +533,10 @@ export async function renderDetail(
       updatePause();
     }
     instance?.set({ ...values });
+    textures?.refresh();
     updatePrompt();
   });
   pause.addEventListener("click", () => {
-    clearUndo();
     paused = !paused;
     if (!paused) {
       if (dissolve) resumeSweep();
@@ -427,33 +545,33 @@ export async function renderDetail(
     updatePause();
     sync();
   });
-  reset.addEventListener("click", () => {
-    if (undoReset) {
-      undoReset();
-      clearUndo();
-      return;
-    }
-    const previous = { values: { ...values }, time, paused, userOrbit, sweepStart, sweepPhase };
+  function resetPreview() {
+    const previous = { values: { ...values }, time, paused, userOrbit, sweepStart, sweepPhase,
+      previewPhase: instance?.previewModel?.state.phase };
     const previousURL = new URL(location.href);
     const restoreCamera = rememberCamera();
     const restoreInteraction = instance?.resetInteraction?.();
-    undoReset = () => {
-      values = previous.values;
+    instance?.previewModel?.reset();
+    const restore = () => {
+      values = { ...previous.values };
       ({ paused, time, userOrbit, sweepStart, sweepPhase } = previous);
+      if (instance?.previewModel && previous.previewPhase !== undefined) {
+        instance.previewModel.update(time);
+        instance.previewModel.restorePhase(previous.previewPhase);
+      }
       setForm();
       restoreInteraction?.();
       restoreCamera();
       updatePause();
       const url = new URL(sync());
-      for (const key of ["orbit", "focus"]) {
+      for (const key of ["orbit", "focus", "pan", "preview.phase"]) {
         const value = previousURL.searchParams.get(key);
         if (value !== null) url.searchParams.set(key, value);
         else url.searchParams.delete(key);
       }
       history.replaceState(history.state, "", url);
     };
-    updateReset();
-    values = Object.fromEntries(entry.controls.map((c) => [c.key, c.default]));
+    values = { ...defaults };
     paused = false;
     time = 0;
     userOrbit = false;
@@ -462,39 +580,40 @@ export async function renderDetail(
     resetCamera();
     updatePause();
     const url = new URL(sync());
-    url.searchParams.delete("orbit");
-    url.searchParams.delete("focus");
+    for (const key of ["orbit", "focus", "pan", "preview.phase"]) url.searchParams.delete(key);
     history.replaceState(history.state, "", url);
-  });
+    parameterEdits.action(restore, resetPreview);
+  }
+  reset.addEventListener("click", resetPreview);
   $("#copy-prompt").addEventListener("click", async () => {
-    writePrompt();
-    const text = promptBody.textContent;
-    if (!text?.trim()) return;
-    const ok = await copyText(text);
+    writePrompt(true);
+    if (!promptBody.textContent?.trim()) return;
+    const ok = await copyText(promptBody.textContent);
     if (ok) recordEffectCopy(collection + ":" + effectId);
     $("#manual-url").hidden = true;
     showCopyFeedback($("#copy-prompt"), ok, $("#copy-status"));
     if (!ok) {
       selectTab($<HTMLButtonElement>("#tab-resources"));
       $<HTMLDetailsElement>("#prompt-details").open = true;
-      const range = document.createRange();
-      range.selectNodeContents(promptBody);
-      const sel = getSelection();
-      sel?.removeAllRanges();
-      sel?.addRange(range);
+      selectForCopy(promptBody);
     }
   });
+  const beforeLanguageChange = (event: Event) => {
+    if (!stage.isConnected) return;
+    const next = (event as CustomEvent<{ locale: Locale; url: URL }>).detail;
+    const snapshot = new URL(sync(true));
+    writePreviewAnimationSnapshot(snapshot.searchParams, instance?.previewModel);
+    next.url.search = snapshot.search;
+    next.url.hash = snapshot.hash;
+  };
+  document.addEventListener("beforelanguagechange", beforeLanguageChange, { signal: pageEvents.signal });
   $("#share").addEventListener("click", async () => {
-    const url = sync(true),
-      ok = await copyText(url);
+    const url = new URL(sync(true));
+    writePreviewAnimationSnapshot(url.searchParams, instance?.previewModel);
+    history.replaceState(history.state, "", url);
+    const ok = await copyText(url.href);
     showCopyFeedback($("#share"), ok, $("#copy-status"));
-    const input = $<HTMLInputElement>("#manual-url");
-    input.hidden = ok;
-    if (!ok) {
-      input.value = url;
-      input.focus();
-      input.select();
-    }
+    offerManualCopy($<HTMLInputElement>("#manual-url"), url.href, ok);
   });
   function fallback() {
     stage.dataset.ready = "false";
@@ -502,84 +621,108 @@ export async function renderDetail(
     overlay.hidden = true;
     poster.hidden = false;
     message.hidden = false;
-    message.textContent = urp
-      ? t("Interactive preview unavailable. Explore the effect parameters and copy its prompt.", "当前设备无法启动交互预览，仍可调整参数并复制提示词。")
-      : t(
-      "Interactive preview unavailable.",
-      "当前设备无法启动交互预览。",
-    );
+    message.textContent = t("Interactive preview unavailable.", "当前设备无法启动交互预览。");
     const action = document.createElement("a");
     if (urp) {
       action.href = location.href;
       action.textContent = t("Retry preview", "重试预览");
       action.onclick = event => { event.preventDefault(); location.reload(); };
-    } else {
-      action.href = cardClipURL(entry.slug);
-      action.textContent = t("Watch clip", "观看演示短片");
+    } else if (clip || original) {
+      action.href = clip || original;
+      action.textContent = clip ? t("Watch clip", "观看演示短片") : t("View source", "查看源码");
     }
-    message.append(" ", action);
+    if (action.hasAttribute("href")) message.append(" ", action);
     pause.hidden = true;
-    clearUndo();
+    focusButton.hidden = true;
     rememberCamera = () => () => {};
     resetCamera = () => {};
     for (const button of document.querySelectorAll<HTMLButtonElement>(
       ".view-modes button",
     ))
       button.disabled = true;
+    markPreviewReady();
   }
   try {
-    const importer: (() => Promise<Module>) | undefined = urp
-      ? async () => {
-          const { createUrpEffect } = await import("../urp/effects");
-          return { createDemo: (ctx) => createUrpEffect(ctx, urp) };
-        }
-      : modules["../../skills/" + entry.slug + "/src/index.ts"];
-    if (!importer) throw Error("Demo module unavailable");
-    const [THREE, orbitModule, { createStudio, createStudioCamera, configureStudioOrbit }, demo] = await Promise.all([
-      import("three"),
-      import("three/addons/controls/OrbitControls.js"),
-      import("./studio"),
-      importer(),
-    ]);
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
+    if (!modulesReady) throw Error("Demo module unavailable");
+    const [THREE, orbitModule, { createStudio, createStudioCamera, configureStudioOrbit, focusStudioOrbit }, demo, { mountMaterialTextures }, referenceImages, { visibleSubjectBounds, visibleSubjectPoints, perspectiveSubjectDistance }] = await modulesReady;
+    const runtime = acquirePreviewRuntime({
+      ...(capture ? { canvas } : { reuse: true }),
       stencil: urp?.kernel === "outline" && urp.variant === 1,
-      antialias: true,
+      antialias: false,
       alpha: true,
       powerPreference: "high-performance",
       preserveDrawingBuffer: capture,
     });
-    dispose = () => renderer.dispose();
+    const renderer = runtime.renderer;
+    if (renderer.domElement !== canvas) {
+      const next = renderer.domElement;
+      for (const attr of Array.from(canvas.attributes)) next.setAttribute(attr.name, attr.value);
+      canvas.replaceWith(next);
+      canvas = next;
+    }
+    dispose = () => runtime.dispose(false);
     renderer.setClearColor(0x222426, 1);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
     const scene = new THREE.Scene();
+    if (imageReference) referenceImages.preparePostReferenceImage(scene);
+    let referenceInput: { dispose(): void } | undefined;
     camera = createStudioCamera();
     const cam = camera;
-    const studio = createStudio(renderer, scene, cam, entry.slug);
-    mountStudioPanel($("#scene-settings"), canvas, { embedded: true });
-    refreshGroups();
-    updatePrompt();
+    const occlusionStudy = urp?.kernel === "hbao";
+    const studio = createStudio(renderer, scene, cam, occlusionStudy ? "hbao" : entry.slug);
+    const historyEvents = new AbortController();
+    const eventOptions = { signal: historyEvents.signal };
+    let redraw = true, staticFrame = false;
+    const requestDraw = () => { redraw = true; };
+    // A paused stage still responds to form edits, tools, keyboard input and camera damping.
+    for (const type of ["input", "change", "studiosettingschange", "studiolightchange", "click", "keydown", "pointerdown", "pointerup"])
+      document.addEventListener(type, requestDraw, { capture: true, signal: historyEvents.signal });
+    stage.addEventListener("pointermove", event => { if (event.buttons) requestDraw(); }, eventOptions);
+    canvas.addEventListener("previewimagechange", () => { studio.resetHistory(); requestDraw(); }, eventOptions);
+    $("#panel-parameters").addEventListener("input", studio.resetHistory, eventOptions);
+    $("#panel-parameters").addEventListener("studiosettingschange", studio.resetHistory, eventOptions);
+    stage.addEventListener("pointerdown", event => { if (event.target === canvas) studio.resetHistory(); }, eventOptions);
+    stage.addEventListener("pointermove", event => { if (event.buttons && event.target === canvas) studio.resetHistory(); }, eventOptions);
+    $("#panel-parameters").addEventListener("parameterreplay", () => { studio.resetHistory(); requestDraw(); }, eventOptions);
+    let animationUI: ReturnType<typeof mountPreviewAnimationControls> | undefined;
+    let removeModelControl: (() => void) | undefined;
+    let pendingModel: PreviewModelController | undefined;
     dispose = () => {
+      historyEvents.abort();
       studio.dispose();
-      renderer.dispose();
+      runtime.dispose(false);
     };
     const orbit = new orbitModule.OrbitControls(cam, canvas);
+    studio.setLightOrbit(orbit);
     configureStudioOrbit(orbit, entry.category === "game-feel" ? .8 : 1.4, 18);
     orbit.enableDamping = !capture;
+    orbit.addEventListener("change", requestDraw);
     orbit.autoRotateSpeed = .85;
+    let mousePan = false;
+    // Play and paint modes own the primary pointer. Allow the two camera
+    // buttons through OrbitControls without diverting taps, painting or touch.
+    canvas.addEventListener("pointerdown", event => {
+      mousePan = event.pointerType === "mouse" && (event.button === 1 || event.button === 2);
+      if (!inspecting) orbit.enabled = mousePan;
+    }, { capture: true, signal: historyEvents.signal });
+    // Some platforms dispatch the context menu after the secondary button is
+    // released, when orbit input has already yielded to the interactive demo.
+    if (interactive) canvas.addEventListener("contextmenu", event => event.preventDefault(), eventOptions);
+    orbit.addEventListener("end", () => {
+      mousePan = false;
+      if (!inspecting && orbit.domElement === canvas) orbit.enabled = false;
+    });
     orbit.addEventListener("start", () => {
-      clearUndo();
       userOrbit = true;
       orbit.autoRotate = false;
-      if (!paused && (staticShowcase || (dissolve && values.view !== "material"))) {
+      if (!mousePan && !paused && !instance?.previewModel && (staticShowcase || (dissolve && values.view !== "material"))) {
         paused = true;
         updatePause();
         sync();
       }
     });
     focus = orbit.target;
-    const homeTarget = new THREE.Vector3(0, interactive ? -0.04 : 0, 0);
+    const homeTarget = new THREE.Vector3(0, occlusionStudy ? -.18 : interactive ? -.04 : 0, 0);
     const homeOffset = new THREE.Vector3();
     const shift = new THREE.Vector3();
     const target = new THREE.Vector3();
@@ -587,6 +730,119 @@ export async function renderDetail(
     let renderWidth = 0,
       renderHeight = 0;
     let fit = 1;
+    const subjectRoots: Three.Object3D[] = [];
+    const subjectBounds = new THREE.Box3(), subjectPadding = new THREE.Vector3();
+    let subjectPoints: Three.Vector3[] = [];
+    let subjectAspect = 1;
+    // These scenes demonstrate a moving play area or an authored lens/proxy.
+    // Their deliberate viewing envelope is independent of visible geometry.
+    const spatialFraming = !imageReference && entry.category !== "game-feel" &&
+      !["panini-projection", "vfx-portal", "sdf-particle-collision"].includes(entry.slug);
+    let modelVersion = -1, modelAspect = 1;
+    const modelBounds = new THREE.Box3();
+    function modelDistance(bounds: Three.Box3, bearing: Three.Vector3, aspect: number) {
+      const direction = bearing.clone().normalize();
+      const right = new THREE.Vector3().crossVectors(axisY, direction).normalize();
+      if (right.lengthSq() < .00001) right.set(1, 0, 0);
+      const up = new THREE.Vector3().crossVectors(direction, right);
+      const center = bounds.getCenter(new THREE.Vector3()), corner = new THREE.Vector3();
+      const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+      let distance = .1;
+      for (const x of [bounds.min.x, bounds.max.x])
+        for (const y of [bounds.min.y, bounds.max.y])
+          for (const z of [bounds.min.z, bounds.max.z]) {
+            corner.set(x, y, z).sub(center);
+            distance = Math.max(distance, corner.dot(direction) + Math.max(
+              Math.abs(corner.dot(up)) / (tan * .86),
+              Math.abs(corner.dot(right)) / (tan * Math.max(.05, aspect) * .9),
+            ));
+          }
+      return distance;
+    }
+    function frameModels(reset = false) {
+      const model = instance?.previewModel;
+      if (!model) return;
+      const next = instance!.previewBounds?.() ?? model.bounds;
+      if (next.isEmpty()) return;
+      const initial = modelBounds.isEmpty() || reset;
+      const damping = orbit.enableDamping;
+      orbit.enableDamping = false;
+      orbit.update();
+      const bearing = initial ? new THREE.Vector3(.14, .12, 1) : cam.position.clone().sub(orbit.target);
+      const oldDistance = initial ? 1 : modelDistance(modelBounds, bearing, modelAspect);
+      const zoom = initial ? 1 : bearing.length() / Math.max(.0001, oldDistance);
+      const pan = initial ? new THREE.Vector3() : orbit.target.clone().sub(modelBounds.getCenter(new THREE.Vector3()));
+      homeTarget.copy(next.getCenter(new THREE.Vector3()));
+      orbit.target.copy(homeTarget).add(pan);
+      const distance = modelDistance(next, bearing, cam.aspect);
+      cam.position.copy(orbit.target).addScaledVector(bearing.normalize(), distance * zoom);
+      orbit.minDistance = Math.max(.02, distance * .08);
+      orbit.maxDistance = distance * 12;
+      cam.near = Math.max(.005, next.getSize(new THREE.Vector3()).length() * .002);
+      cam.far = Math.max(100, distance * 25);
+      cam.updateProjectionMatrix();
+      orbit.update();
+      orbit.enableDamping = damping;
+      modelBounds.copy(next); modelAspect = cam.aspect; modelVersion = model.version;
+      trackedCenter = undefined;
+      studio.attachSubject(undefined, undefined, instance!.groundY ?? 0);
+      studio.resetHistory();
+      requestDraw();
+    }
+    function readSubjectBounds() {
+      const next = instance?.previewBounds?.().clone() ?? visibleSubjectBounds(subjectRoots);
+      if (next.isEmpty()) return next;
+      subjectPoints = instance?.previewBounds ? [] : visibleSubjectPoints(subjectRoots);
+      // GPU displacement is absent from CPU vertex positions. Include its motion
+      // envelope instead of measuring one quiet frame and clipping the next.
+      if (urp?.kernel === "rain") {
+        const rain = new THREE.Box3(new THREE.Vector3(-1.4, -.87, -.9), new THREE.Vector3(1.42, .94, .9));
+        next.union(rain);
+        for (const x of [rain.min.x, rain.max.x])
+          for (const y of [rain.min.y, rain.max.y])
+            for (const z of [rain.min.z, rain.max.z]) subjectPoints.push(new THREE.Vector3(x, y, z));
+      }
+      const padding = urp?.kernel === "grass" ? [.56, .2, .23]
+        : urp?.kernel === "tree" ? [1, .04, .04]
+        : urp?.kernel === "vat" || urp?.kernel === "skin" ? [.5, .8, .65]
+        : urp?.kernel === "cloudshell" ? [.25, .25, .25]
+        : urp?.kernel === "lightning" ? [.12, .25, .12]
+        : entry.slug === "instanced-grass" ? [.25, .08, .12] : undefined;
+      subjectPadding.fromArray(padding ?? [0, 0, 0]);
+      next.expandByVector(subjectPadding);
+      return next;
+    }
+    function frameSubjects(reset = false) {
+      if (!instance || instance.previewModel || !spatialFraming) return false;
+      const initial = subjectBounds.isEmpty() || reset;
+      const next = initial ? readSubjectBounds() : subjectBounds;
+      if (next.isEmpty()) return false;
+      const damping = orbit.enableDamping;
+      orbit.enableDamping = false;
+      orbit.update();
+      const bearing = initial ? homeOffset.clone() : cam.position.clone().sub(orbit.target);
+      const zoom = initial ? 1 : bearing.length() / Math.max(.0001,
+        perspectiveSubjectDistance(subjectBounds, bearing, subjectAspect, cam.fov, subjectPoints, subjectPadding));
+      const pan = initial ? new THREE.Vector3() : orbit.target.clone().sub(homeTarget);
+      homeTarget.copy(next.getCenter(new THREE.Vector3()));
+      orbit.target.copy(homeTarget).add(pan);
+      const distance = perspectiveSubjectDistance(next, bearing, cam.aspect, cam.fov, subjectPoints, subjectPadding);
+      cam.position.copy(orbit.target).addScaledVector(bearing.normalize(), distance * zoom);
+      orbit.minDistance = Math.max(.01, distance * .08);
+      orbit.maxDistance = distance * 12;
+      // The courtyard is a metre-scale scene. A needlessly tiny near plane
+      // loses precision when SSPR reconstructs its horizontal receiver.
+      cam.near = Math.max((urp?.kernel === "sspr" || urp?.kernel === "ssr") ? .065 : .001, next.getSize(new THREE.Vector3()).length() * .001);
+      cam.far = Math.max(100, distance * 25);
+      cam.updateProjectionMatrix();
+      orbit.update();
+      orbit.enableDamping = damping;
+      subjectBounds.copy(next); subjectAspect = cam.aspect;
+      trackedCenter = undefined;
+      studio.resetHistory();
+      requestDraw();
+      return true;
+    }
     // Preserve the inspection angle as the pane changes shape. Wide subjects
     // need additional distance when the horizontal field of view narrows.
     function resize() {
@@ -599,13 +855,15 @@ export async function renderDetail(
         renderer.getPixelRatio() === pixelRatio
       )
         return;
+      requestDraw();
       renderWidth = w;
       renderHeight = h;
-      renderer.setPixelRatio(pixelRatio);
-      renderer.setSize(w, h, false);
+      renderer.setDrawingBufferSize(w, h, pixelRatio);
       cam.aspect = w / h;
       cam.updateProjectionMatrix();
       studio.resize(w, h, pixelRatio);
+      if (instance?.previewModel) { frameModels(); return; }
+      if (frameSubjects()) return;
       const referenceAspect = entry.category === "game-feel" ? 1.52 : 0.95;
       const nextFit = Math.max(1, referenceAspect / cam.aspect);
       if (fit !== nextFit && cam.position.distanceToSquared(orbit.target) > 0) {
@@ -622,18 +880,37 @@ export async function renderDetail(
       cam.position.add(shift);
       orbit.target.copy(next);
     }
-    function followSubject() {
-      if (!inspecting || !instance?.orbitAnchor) return;
+    function subjectCenter() {
+      if (instance?.previewModel) return (instance.previewBounds?.() ?? instance.previewModel.bounds).getCenter(target);
+      if (!subjectBounds.isEmpty() || !instance?.orbitAnchor || occlusionStudy) return target.copy(homeTarget);
       instance.orbitAnchor.getWorldPosition(target);
-      target.y = Math.max(studio.floorY + 0.16, target.y);
-      moveFocus(target);
+      target.y = Math.max(studio.floorY + .16, target.y);
+      return target;
+    }
+    function followSubject() {
+      if (instance?.previewModel) return;
+      if (!inspecting || !instance?.orbitAnchor || occlusionStudy) return;
+      const center = subjectCenter();
+      if (!trackedCenter) {
+        trackedCenter = center.clone();
+        moveFocus(center);
+        return;
+      }
+      // Apply only the subject's displacement so a manual pan survives the next frame.
+      shift.subVectors(center, trackedCenter);
+      orbit.target.add(shift);
+      cam.position.add(shift);
+      trackedCenter.copy(center);
     }
     function setMode(next: boolean) {
       if (interactive && !next && instance?.orbitAnchor) moveFocus(homeTarget);
       inspecting = !interactive || next;
-      orbit.enabled = inspecting;
-      canvas.dataset.orbit = String(inspecting);
-      stage.dataset.mode = inspecting ? "orbit" : "interact";
+      trackedCenter = undefined;
+      if (orbit.domElement === canvas) orbit.enabled = inspecting && !imageReference;
+      orbit.enableDamping = inspecting && !capture;
+      followSubject();
+      canvas.dataset.orbit = String(orbit.enabled);
+      stage.dataset.mode = imageReference ? "image" : inspecting ? "orbit" : "interact";
       if (!interactive) return;
       overlay.classList.add("input-layer");
       overlay.inert = inspecting;
@@ -642,24 +919,33 @@ export async function renderDetail(
       $("#mode-interact").setAttribute("aria-pressed", String(!inspecting));
       $("#stage-hint").textContent = inspecting
         ? orbitHint
+        : entry.interaction ? localized(entry.interaction, lang) + panHint
         : entry.category === "tool"
-          ? t("Drag to paint with the selected color and radius", "拖动陶罐，用当前颜色和半径绘制")
-          : t("Tap or press Space to jump", "轻触或按空格跳跃");
-      followSubject();
+          ? t("Drag to paint", "拖动绘制") + panHint
+          : t("Tap or press Space to jump", "轻触或按空格跳跃") + panHint;
       orbit.update();
     }
     function setHome() {
       orbit.autoRotate = false;
+      if (instance?.previewModel) { instance.update(time, 0); frameModels(true); return; }
       // Drain residual drag inertia before restoring the saved framing.
       orbit.enableDamping = false;
       orbit.update();
-      if (entry.category === "game-feel") homeOffset.set(0.85, 1.08, 4.98);
+      if (instance?.homeOffset) homeOffset.copy(instance.homeOffset);
+      else if (occlusionStudy) homeOffset.set(2.17, 1.46, 2.87);
+      else if (entry.category === "game-feel") homeOffset.set(0.85, 1.08, 4.98);
       else if (entry.category === "tool") homeOffset.set(0.72, 1.1, 3.65);
       else homeOffset.set(2.6, 1.7, 3.4);
+      if (frameSubjects(true)) {
+        orbit.enableDamping = inspecting && !capture;
+        return;
+      }
       orbit.target.copy(homeTarget);
       cam.position.copy(homeOffset).multiplyScalar(fit).add(homeTarget);
+      trackedCenter = undefined;
+      followSubject();
       orbit.update();
-      orbit.enableDamping = !capture;
+      orbit.enableDamping = inspecting && !capture;
     }
     rememberCamera = () => {
       const mode = inspecting, target = orbit.target.clone(), position = cam.position.clone();
@@ -671,28 +957,38 @@ export async function renderDetail(
         orbit.target.copy(target);
         cam.position.copy(position);
         orbit.update();
-        orbit.enableDamping = !capture;
+        orbit.enableDamping = inspecting && !capture;
       };
     };
     resetCamera = () => {
-      setMode(!interactive);
+      setMode(!interactive || savedQuery.get("mode") === "orbit");
       setHome();
+      restoreOrbit(savedQuery);
     };
-    const observer = new ResizeObserver(resize);
-    let alive = true,
-      raf = 0;
-    dispose = () => {
+    let alive = true;
+    dispose = (reuse = false) => {
       if (!alive) return;
       alive = false;
-      cancelAnimationFrame(raf);
-      observer.disconnect();
+      runtime.stop();
+      orbit.removeEventListener("change", requestDraw);
       orbit.dispose();
+      kit.dispose();
+      maps.dispose();
+      textures?.dispose();
+      animationUI?.dispose();
+      removeModelControl?.();
+      pendingModel?.dispose();
       instance?.dispose();
+      referenceInput?.dispose();
+      historyEvents.abort();
       studio.dispose();
-      renderer.dispose();
+      runtime.dispose(reuse);
     };
     resize();
     setHome();
+    const studioObjects = new Set(scene.children);
+    if (!urp && entry.slug === "mesh-particles")
+      pendingModel = await (await import("./preview-model")).createPreviewModel();
     instance = await demo.createDemo({
       THREE,
       renderer,
@@ -700,56 +996,140 @@ export async function renderDetail(
       camera: cam,
       canvas,
       container: overlay,
-      lang,
+      lang: sourceLanguage(lang),
+      localize: t,
       cameraManagedByHost: true,
+      requestDraw,
       setPostEffect: studio.setPostEffect,
+      previewModel: pendingModel,
     });
-    instance.set(legacyFilmRamp ? { ...values, model: "ramp" } : { ...values });
+    pendingModel = undefined;
+    if (imageReference && !urp) referenceInput = await referenceImages.createPostReferenceImage(renderer, scene);
+    if (imageReference) {
+      focusButton.hidden = true;
+      $("#stage-hint").textContent = t("Adjust the parameters to compare the image", "调整参数，观察画面变化");
+    }
+    if (instance.homeOffset) setHome();
+    instance.set({ ...values });
     instance.update(time, 0);
-    studio.attachSubject();
-    setMode(inspecting);
-    const rawOrbit = initialURL.searchParams
-      .get("orbit")
-      ?.split(",")
-      .map(Number);
-    const rawFocus = initialURL.searchParams
-      .get("focus")
-      ?.split(",")
-      .map(Number);
-    if (rawOrbit?.length === 3 && rawOrbit.every(Number.isFinite)) {
-      target.copy(orbit.target);
-      if (
-        inspecting &&
-        instance.orbitAnchor &&
-        rawFocus?.length === 3 &&
-        rawFocus.every(Number.isFinite)
-      ) {
-        target.fromArray(rawFocus);
+    subjectRoots.push(...scene.children.filter(object => !studioObjects.has(object)));
+    if (!instance.previewModel) setHome();
+    if (instance.previewModel) {
+      const model = instance.previewModel;
+      await restoreLocalModel(collection + ":" + effectId, model);
+      scene.userData.previewModel = model.state;
+      const changed = () => {
+        instance!.update(time, 0);
+        frameModels();
+        animationUI?.refresh();
+        updatePrompt();
+        requestDraw();
+      };
+      animationUI = mountPreviewAnimationControls($("#preview-controls"), model, parameterEdits, changed);
+      removeModelControl = registerPreviewModelControl(canvas, {
+        initial: model.defaultModel, controller: model, apply(id) { model.setModel(id); changed(); },
+      });
+      instance.update(time, 0);
+      frameModels(true);
+    }
+    groupParameterRows($("#preview-controls"), { prefix: "preview", kind: "scene" });
+    mountStudioPanel($("#scene-settings"), canvas, { embedded: true, history: parameterEdits,
+      extraSettings: {
+        canReset: () => hasChanges(previewControls) || Boolean(animationUI?.hasChanges()),
+        reset: () => { resetControls(previewControls); animationUI?.reset(); },
+      },
+    });
+    restorePreviewAnimationSnapshot(initialURL.searchParams, instance.previewModel, time);
+    instance.update(time, 0);
+    refreshGroups();
+    updatePrompt();
+    const subjects = scene.children.filter(object => !studioObjects.has(object));
+    textures = imageReference ? undefined : mountMaterialTextures($("#effect-parameters"), subjects, urp?.kernel ?? entry.slug, maps);
+    if (instance.surfacePresets) surfacePreset = mountSurfacePresets($("#effect-parameters"), instance.surfacePresets, parameterEdits, () => {
+      instance!.update(time, 0); frameModels(); requestDraw(); updatePrompt(); kit.refresh();
+    });
+    parameterEdits.refresh();
+    if (textures) {
+      await restoreTextures(collection + ":" + effectId, maps);
+      parameterEdits.refresh();
+      refreshGroups();
+      if (entry.slug === "mesh-painter") {
+        // Painting and clearing both update the canvas texture outside the inspector.
+        stage.addEventListener("pointerup", textures.refresh, eventOptions);
+        stage.addEventListener("click", textures.refresh, eventOptions);
+        stage.addEventListener("pointercancel", textures.refresh, eventOptions);
       }
-      shift.fromArray(rawOrbit).sub(target);
-      if (shift.lengthSq() > 0.0001 && Number.isFinite(shift.lengthSq())) {
+    }
+    if (studio.hasPostEffect() || (!urp && (entry.category === "post-process" || entry.slug === "msaa"))) {
+      const removeComparison = mountImageComparison(stage, $(".player-actions"), split => {
+        studio.setComparison(split);
+        requestDraw();
+      });
+      historyEvents.signal.addEventListener("abort", removeComparison, { once: true });
+    }
+    if (instance.staticPreview) {
+      const temporalControls = ["grain", "autoExposure", "motionBlur"].map(key =>
+        document.getElementById("studio-" + key) as HTMLInputElement | HTMLSelectElement | null);
+      const refreshPlayback = () => {
+        staticFrame = !temporalControls.some(field => field && Number(field.value) > 0);
+        pause.hidden = staticFrame;
+        requestDraw();
+      };
+      $("#scene-settings").addEventListener("studiosettingschange", refreshPlayback, eventOptions);
+      refreshPlayback();
+    }
+    studio.attachSubject(undefined, undefined, instance.groundY);
+    setMode(inspecting);
+    function savedVector(query: URLSearchParams, key: string) {
+      const parts = query.get(key)?.split(",");
+      if (parts?.length !== 3 || parts.some(p => !p.trim())) return;
+      const xyz = parts.map(Number);
+      return xyz.every(Number.isFinite) ? new THREE.Vector3().fromArray(xyz) : undefined;
+    }
+    function restoreOrbit(query: URLSearchParams) {
+    const rawOrbit = savedVector(query, "orbit"), rawFocus = savedVector(query, "focus");
+    if (rawOrbit) {
+      shift.subVectors(rawOrbit, rawFocus ?? orbit.target);
+      if (shift.lengthSq() > .0001 && Number.isFinite(shift.lengthSq())) {
+        if (rawFocus) {
+          if (interactive && trackedCenter) {
+            const pan = savedVector(query, "pan");
+            if (pan) orbit.target.copy(trackedCenter).add(pan);
+          } else orbit.target.copy(rawFocus);
+        }
         shift.clampLength(orbit.minDistance, orbit.maxDistance);
         cam.position.copy(orbit.target).add(shift);
         orbit.update();
       }
     }
+    }
+    restoreOrbit(initialURL.searchParams);
+    kit.refresh();
+    updatePrompt();
+    focusButton.disabled = false;
+    focusButton.addEventListener("click", () => {
+      const center = subjectCenter();
+      focusStudioOrbit(orbit, center);
+      trackedCenter?.copy(center);
+      studio.resetHistory();
+      if (new URL(location.href).searchParams.has("orbit")) sync(true);
+    }, eventOptions);
     const captureOffset = cam.position.clone().sub(orbit.target);
     if (interactive) {
       $("#mode-orbit").addEventListener("click", () => {
-        clearUndo();
         setMode(true);
         sync();
       });
       $("#mode-interact").addEventListener("click", () => {
-        clearUndo();
         setMode(false);
         sync();
       });
     }
-    observer.observe(stage);
-    let previous = performance.now(),
-      lastMetrics = 0;
-    function draw(dt: number, now: number) {
+    runtime.observeSize(stage, resize);
+    let lastMetrics = 0;
+    const monitor = runtime.performance({ scene, camera: cam, invalidate: requestDraw,
+      geometry: !imageReference && entry.category !== "game-feel" && entry.category !== "tool", buffers: studio.diagnosticBuffers });
+    function draw(dt: number, now: number, skipIdle = false) {
       const cycle = dissolve && values.view === "material" && !paused && !capture;
       if (cycle) {
         const threshold = Math.round(100*(.5+.5*Math.sin(sweepPhase+(time-sweepStart)*.85)))/100;
@@ -762,16 +1142,29 @@ export async function renderDetail(
         }
       }
       if (orbit.enabled) {
-        orbit.autoRotate = !userOrbit && !capture && !paused && dt > 0 &&
+        const wasTurning = orbit.autoRotate;
+        orbit.autoRotate = !instance?.previewModel && !userOrbit && !capture && !paused && dt > 0 &&
           (staticShowcase || (dissolve && values.view !== "material"));
-        if (!paused) orbit.update(dt);
+        const damping = orbit.enableDamping;
+        // Settle automatic rotation on pause so a divider drag cannot move the camera.
+        if (wasTurning && paused) orbit.enableDamping = false;
+        orbit.update(dt);
+        orbit.enableDamping = damping;
       }
-      instance!.update(time, dt);
-      followSubject();
-      studio.render();
-      if (instance!.metrics && (capture || now - lastMetrics > 240)) {
+      if (skipIdle && (paused || staticFrame) && !redraw && !studio.needsSamples()) return;
+      redraw = false;
+      monitor.render(() => {
+        instance!.update(time, dt);
+        if (instance!.previewModel && instance!.previewModel.version !== modelVersion) frameModels();
+        followSubject();
+        scene.userData.studioTime = time;
+        scene.userData.studioPaused = paused || staticFrame;
+        studio.render();
+      });
+      if (instance!.metrics && (paused || capture || now - lastMetrics > 240)) {
         const value = instance!.metrics!();
-        metrics.textContent = value;
+        // Standalone demos keep their bilingual API; the site localizes visible readouts.
+        metrics.textContent = translate(value, undefined, lang);
         metrics.hidden = !value;
         lastMetrics = now;
       }
@@ -780,18 +1173,16 @@ export async function renderDetail(
         // The poster stays above the canvas until the first real frame is rendered.
         // CSS then removes it from view, including when motion is disabled.
         message.hidden = true;
+        markPreviewReady();
       }
     }
-    function frame(now: number) {
+    function frame(now: number, elapsed: number) {
       if (!alive) return;
       try {
-        const dt = Math.max(0, Math.min(0.06, (now - previous) / 1000));
-        previous = now;
-        if (!document.hidden) {
-          if (!paused) time += dt;
-          draw(paused ? 0 : dt, now);
-        }
-        raf = requestAnimationFrame(frame);
+        const dt = Math.min(0.06, elapsed);
+        const running = !paused && !staticFrame;
+        if (running) time += dt;
+        draw(running ? dt : 0, now, true);
       } catch (error) {
         console.error(error);
         dispose();
@@ -805,14 +1196,7 @@ export async function renderDetail(
         dispose();
         fallback();
       },
-      { once: true },
-    );
-    window.addEventListener(
-      "pagehide",
-      (event) => {
-        if (!event.persisted) dispose();
-      },
-      { once: true },
+      { once: true, signal: historyEvents.signal },
     );
     if (capture) {
       Object.assign(window, {
@@ -843,11 +1227,16 @@ export async function renderDetail(
         },
       });
     }
-    draw(0, previous);
-    if (!capture) raf = requestAnimationFrame(frame);
+    await studio.settleEnvironment();
+    if (pageDisposed || historyEvents.signal.aborted) return { dispose: disposePage, release: releaseIdlePreviewRuntime };
+    draw(0, performance.now());
+    removeDefaultsAdmin = mountPreviewDefaultsAdmin($(".preview-inspector"), defaultsKey, lang,
+      () => delivery().state.url, entry.controls.map(c => c.key), () => maps.files().length > 0 || Boolean(instance?.previewModel?.localModelFile) || canvas.dataset.previewImageId === "local");
+    if (!capture) runtime.startFrames(frame);
   } catch (error) {
     console.error(error);
     dispose();
     fallback();
   }
+  return { dispose: disposePage, release: releaseIdlePreviewRuntime };
 }

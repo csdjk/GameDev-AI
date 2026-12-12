@@ -131,6 +131,7 @@ function drawMesh(
   mesh.matrixAutoUpdate = false;
   return {
     implemented: [e.script],
+    timeDependent: false,
     update() {
       target.updateWorldMatrix(true, false);
       mesh.matrix.copy(target.matrixWorld);

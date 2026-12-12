@@ -15,6 +15,7 @@ export interface Edit {
   step: number;
   set(value: number): void;
   read?(): number;
+  restoreVariants?(): void;
 }
 function editFields(
   program: Program | undefined,
@@ -38,6 +39,10 @@ function editFields(
     ];
   return program.properties.flatMap((p) => {
     const uniform = material.uniforms[p.key];
+    // This shader computes mix(1, AO.r, strength). Only the known all-white
+    // runtime fallback makes it constant; authored AO maps remain adjustable.
+    if (p.key === "_AoPower" && material.userData.unityShader?.id === "a7cdc157fb292c04681a6ad51602a303" &&
+        material.uniforms._AOTex?.value?.userData?.unityFallback === "white") return [];
     if (material.userData.stencilLesson && p.key === "_MaskID" && uniform)
       return [
         {
@@ -98,12 +103,15 @@ function editFields(
           ? Array.from(value as ArrayLike<number>)
           : value?.toArray?.();
       if (!parts || parts.length < 2 || parts.length > 4) return [];
-      return (parts as number[]).map((v, axis) => {
+      const mask: number | undefined = material.userData.unityShader?.channelMasks?.[p.key];
+      return (parts as number[]).flatMap((v, axis): Edit[] => {
         const isColor = p.type.toLowerCase() === "color",
           component = (isColor ? "rgba" : "xyzw")[axis];
+        // Keep the picker intact; only remove independent inputs absent from every exported pass.
+        if ((!isColor || component === "a") && mask !== undefined && !(mask & (1 << axis))) return [];
         const min = isColor ? Math.min(0, v) : Math.min(-1, -2 * Math.abs(v));
         const max = Math.max(1, Math.abs(v) * (isColor ? 1 : 2));
-        return {
+        return [{
           label: p.key + "." + component,
           hint: p.label,
           linearColor: isColor && value?.isColor === true,
@@ -132,7 +140,7 @@ function editFields(
             else if (current?.isColor) current[component] = next;
             this.value = next;
           },
-        };
+        }];
       });
     }
     if (
@@ -149,8 +157,10 @@ function editFields(
     return [
       {
         label: p.key + (p.label && p.label !== p.key ? " · " + p.label : ""),
-        min,
-        max,
+        // Gallery presets can exceed the exported Range (e.g. pool depth 3.8 vs 2).
+        // Keep the authored step, but make the displayed default reachable again.
+        min: Math.min(min, value),
+        max: Math.max(max, value),
         integer: p.type === "Int",
         step: p.type === "Int" ? 1 : (max - min) / 200,
         value,
@@ -174,8 +184,13 @@ function combineFields(fields: Edit[]): Edit {
   const first = fields[0];
   if (fields.length === 1) return first;
   // Sprite instances and baked variants can use independent uniforms for one material asset.
+  const defaults = fields.map(field => field.value);
   return {
     ...first,
+    restoreVariants() {
+      fields.forEach((field, i) => field.set(defaults[i]));
+      this.value = defaults[0];
+    },
     read() {
       const value = first.read?.();
       if (value === undefined) return NaN;
@@ -213,7 +228,17 @@ export function bindDrawnInputs(
   standalone: MaterialInputs | undefined,
   parameters: Map<string, Edit[]>,
   manifest?: UnitySceneManifest,
+  directRGB = false,
 ) {
+  // Capture passes can read target alpha, and destination-alpha blending may
+  // carry an earlier surface's alpha into the final display.
+  const readsDestinationAlpha = (factor: number) =>
+    factor === T.DstAlphaFactor || factor === T.OneMinusDstAlphaFactor || factor === T.SrcAlphaSaturateFactor;
+  const rgbOnly = directRGB &&
+    !manifest?.nodes.some(n => n.active && n.camera?.enabled && n.camera.target) &&
+    ![...drawn].some(mat => readsDestinationAlpha(mat.blendSrc) || readsDestinationAlpha(mat.blendDst) ||
+      mat.userData.unityShader?.needs?.some((need: string) => need === "camera-texture" || need === "grab-pass"));
+  const alphaInUse = new Set<T.IUniform>();
   const activeMaterials = new Set<string>();
   const activeUniforms = new Set<T.IUniform>();
   let shaderTime = false;
@@ -227,11 +252,17 @@ export function bindDrawnInputs(
       currentProgram?: { getUniforms(): { map: Record<string, unknown> } };
     };
     const linked = props.currentProgram?.getUniforms().map;
+    const sourceAlphaBlend = (mat.transparent && mat.blending === T.NormalBlending) ||
+      (mat.blending === T.CustomBlending && [mat.blendSrc, mat.blendDst].some(factor =>
+        factor === T.SrcAlphaFactor || factor === T.OneMinusSrcAlphaFactor || factor === T.SrcAlphaSaturateFactor));
     const declared: string[] | undefined = mat.userData.unityShader?.uniformNames;
     for (const [key, uniform] of Object.entries(mat.uniforms)) {
       if (linked ? !(key in linked) : declared && !declared.includes(key)) continue;
       if (key === "_RingPower" && !mat.userData.waterContacts && hasEmptyRingMask(source, manifest)) continue;
       activeUniforms.add(uniform);
+      const displayMask: number | undefined = mat.userData.unityShader?.displayMasks?.[key];
+      if (displayMask === undefined || (displayMask & 8) || sourceAlphaBlend || mat.alphaToCoverage || mat.userData.studioProperty)
+        alphaInUse.add(uniform);
       if (["_Time", "_SinTime", "_CosTime"].includes(key)) shaderTime = true;
     }
     if (source?.id && !standalone)
@@ -267,6 +298,7 @@ export function bindDrawnInputs(
     ) {
       fields = fields.filter((field) => {
         const key = field.label.split(/[. ]/, 1)[0];
+        if (rgbOnly && field.label.endsWith(".a") && !alphaInUse.has(material.uniforms[key])) return false;
         return (
           activeUniforms.has(material.uniforms[key]) || key === "_SamplerState"
         );

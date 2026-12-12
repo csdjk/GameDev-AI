@@ -1,3 +1,4 @@
+import { seededRandom } from "../../seeded-random";
 import * as THREE from "three";
 import { bindUnityBuffer } from "../shaders-buffer";
 import {
@@ -8,13 +9,6 @@ import {
   type UnityBehaviorContext,
 } from "./types";
 
-function randomSequence(seed: number) {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
 export function releaseObject(object: THREE.Object3D) {
   object.removeFromParent();
   object.traverse((node) => {
@@ -48,7 +42,7 @@ export function installInstances(
     "instanceCount",
     numberValue(data, "count", 1000),
   );
-  const random = randomSequence(0x7d05),
+  const random = seededRandom(0x7d05),
     transform = new THREE.Object3D(),
     rgb = new THREE.Color();
   const asset = vectorValue(data, "instanceMaterial");
@@ -147,6 +141,7 @@ export function installInstances(
   ctx.scene.add(mesh);
   return {
     implemented: [data.script],
+    timeDependent: variant === 1,
     update(time) {
       elapsed.value = time;
     },
@@ -185,8 +180,28 @@ export function installGraphics(
   )
     return null;
   // ExecuteAlways created these exact points and the triangle before Unity exported the scene.
-  if (name === "RandomTriangle" && ctx.scene.getObjectByName("point_0"))
-    return { implemented: [data.script], dispose() {} };
+  if (name === "RandomTriangle" && ctx.scene.getObjectByName("point_0")) {
+    if (!ctx.galleryPreview) return { implemented: [data.script], dispose() {} };
+    const target = ctx.scene.getObjectByName(data.node);
+    const face = new THREE.MeshStandardMaterial({ color: 0x527190, roughness: .85, side: THREE.DoubleSide });
+    const dot = new THREE.MeshBasicMaterial({ color: 0xffd787 });
+    const samples = (data.values.triangle as XYZ[]).map(unityVector);
+    const shape = new THREE.BufferGeometry().setFromPoints(samples);
+    shape.computeVertexNormals();
+    const triangle = new THREE.Mesh(shape, face);
+    const originals = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+    target?.traverse(node => {
+      if (!(node instanceof THREE.Mesh)) return;
+      originals.set(node, node.material);
+      node.material = /point_/i.test(node.parent?.name ?? "") ? dot : face;
+    });
+    target?.add(triangle);
+    return { implemented: [data.script], dispose() {
+      triangle.removeFromParent(); shape.dispose();
+      for (const [mesh, original] of originals) mesh.material = original;
+      face.dispose(); dot.dispose();
+    } };
+  }
   const root = new THREE.Group();
   if (name === "Rasterize" || name === "TriangleLerp") {
     // The source treats any zero edge cross-product as inside, including the extended edge lines.
@@ -229,7 +244,7 @@ export function installGraphics(
         new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }),
       ),
     );
-    const random = randomSequence(numberValue(data, "randSeed", 0)),
+    const random = seededRandom(numberValue(data, "randSeed", 0)),
       samples: THREE.Vector3[] = [],
       colors: THREE.Color[] = [];
     for (let i = 0; i < numberValue(data, "randCount", 100); i++) {

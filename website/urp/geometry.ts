@@ -1,3 +1,4 @@
+import { seededRandom } from "../seeded-random";
 import * as T from "three";
 import grassTuft from "./assets/grass-tuft.json";
 import { Reflector } from "three/addons/objects/Reflector.js";
@@ -185,13 +186,6 @@ function material(u: Controls, vs: string, fs: string) {
     fragmentShader: `uniform float amount,clock; varying vec2 tc; varying vec3 p,n;${shaderLibrary}void main(){${fs}}`,
   });
 }
-function rng(seed: number) {
-  let x = seed;
-  return () => {
-    x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
-    return x / 4294967296;
-  };
-}
 function grass(u: Controls, contact: T.Vector2) {
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(grassTuft.position, 3));
@@ -225,7 +219,7 @@ function grass(u: Controls, contact: T.Vector2) {
       gl_FragColor=vec4(albedo*(vec3(.28)+diffuse),1.);
     }`,
   });
-  const count = 164, random = rng(1707);
+  const count = 164, random = seededRandom(1707);
   const tufts = new T.InstancedMesh(g,m,count);
   const seed = new T.Object3D();
   for (let i=0;i<count;i++) {
@@ -242,7 +236,7 @@ function grass(u: Controls, contact: T.Vector2) {
 
 export function foliage(item: UrpEntry, u: Controls, contact: T.Vector2) {
   if (item.kernel === "grass") return grass(u, contact);
-  const group = new T.Group(), count = 30, random = rng(1707);
+  const group = new T.Group(), count = 30, random = seededRandom(1707);
   const geo = new T.IcosahedronGeometry(.21,1);
   const mat = material(
     u,
@@ -401,7 +395,7 @@ export function cloud(item: UrpEntry, u: Controls) {
     return new T.Mesh(geometry, mat);
   }
   const group = new T.Group(),
-    random = rng(485),
+    random = seededRandom(485),
     g = new T.IcosahedronGeometry(1, 3);
   const m = material(
     u,
@@ -440,7 +434,7 @@ export function lightning(item: UrpEntry, u: Controls, end: T.Vector3) {
     const stamp = [frame, u.amount.value, end.x, end.y, end.z].join(":");
     if (stamp === prev) return;
     prev = stamp;
-    const rand = rng(33 + frame * 13),
+    const rand = seededRandom(33 + frame * 13),
       xs = [new T.Vector3(-1, 0.4, 0), end.clone()];
     for (let iteration = 0; iteration < 6; iteration++) {
       for (let i = xs.length - 1; i > 0; i--) {
@@ -491,7 +485,7 @@ export function rain(u: Controls, contact: T.Vector2) {
     );
   roof.position.set(contact.x, 0.05, contact.y);
   group.add(roof);
-  const random = rng(90),
+  const random = seededRandom(90),
     a: number[] = [];
   for (let i = 0; i < 900; i++) {
     const x = (random() - 0.5) * 2.8,

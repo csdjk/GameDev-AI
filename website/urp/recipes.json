@@ -222,12 +222,16 @@
   "hbao": {
     "category": "lighting",
     "summary": {
-      "zh": "让交界和凹角处产生与深度有关的环境遮蔽。",
-      "en": "Darken creases and contact points using visible depth horizons."
+      "zh": "切换到仅遮蔽视图，观察柱脚、墙角与狭缝，再调半径比较阴影的扩散范围。",
+      "en": "Inspect contacts and narrow gaps in the occlusion view. Adjust the radius to change how far the shading extends."
     },
     "method": {
-      "zh": "从深度重建视空间邻点，沿多个屏幕方向取最高遮挡仰角，用半径衰减后合成环境阴影。",
-      "en": "Reconstruct view-space neighbors, find directional horizon elevations, attenuate by radius and composite their occlusion."
+      "zh": "由深度重建视空间位置与表面法线，将世界空间半径投影到屏幕。沿各方向由近到远搜索遮挡轮廓，积分地平线仰角的增量，并按距离衰减。角度偏置抑制平面的自遮蔽，以深度和法线引导双边滤波，再按强度合成或显示灰度可见度。",
+      "en": "Reconstruct view-space positions and surface normals from depth. Project the world-space radius into screen space, then march outward in each direction and integrate increases in the horizon angle with distance falloff. Apply angle bias and a depth- and normal-aware bilateral filter. Composite the result by strength or display its grayscale visibility."
+    },
+    "checks": {
+      "zh": "仅遮蔽视图中，开阔平面应接近白色，柱脚、墙角与窄缝应自然加深。扩大半径时遮蔽范围应变宽，跨越前后景轮廓仍应保持清晰。强度为零时，合成结果应与原画面一致。",
+      "en": "In the occlusion view, open planes should stay nearly white while contacts, corners and tight gaps darken. Increase the radius to widen the falloff without spreading shading over depth silhouettes. Zero strength must reproduce the original composite."
     }
   },
   "hex": {
@@ -376,12 +380,12 @@
   "wet": {
     "category": "material",
     "summary": {
-      "zh": "让积水表面出现多个错开时间的雨滴涟漪。",
-      "en": "Superimpose staggered raindrop rings on a wet surface."
+      "zh": "用真实地面纹理和高度图恢复湿润地面与局部积水，叠加序列图雨滴与流动法线。",
+      "en": "Blend textured wet paving and puddles using the source height maps, animated raindrop atlas and flow normals."
     },
     "method": {
-      "zh": "在相邻格点生成雨滴中心和起始时间，对传播的环形高度函数求梯度并扰动反射法线。",
-      "en": "Seed raindrop centers and phase per cell, differentiate expanding ring heights and perturb the reflective wet normal."
+      "zh": "按高度图的阈值和平滑范围混合地面与积水的颜色、光滑度、金属度和切线法线。两种普通材质分别采样 8×8 序列图的 RG、BA 通道；高级材质根据 RGBA 雨滴数据、相位与频率生成波纹。使用 PBR 光照与环境反射。",
+      "en": "Blend ground and water color, smoothness, metallic and tangent normals using a smoothed height threshold. The two standard materials sample the RG and BA channels of an 8×8 flipbook; the advanced material evaluates phase and frequency from the packed RGBA raindrop map. Shade using PBR lighting and environment reflections."
     }
   },
   "flow": {

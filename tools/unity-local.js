@@ -54,7 +54,7 @@ function inkInputs() {
     .filter((file) => file.isFile())
     .map((file) => resolve(file.parentPath, file.name));
   return [
-    ...["demo.ts", "scene.ts", "ink-camera.ts", "ink-sword.ts"].map((name) =>
+    ...["demo.ts", "scene.ts", "ink-sword.ts"].map((name) =>
       resolve("website", name),
     ),
     ...skill,
@@ -92,8 +92,11 @@ export function localUnityAssets(base) {
   const privateCovers = resolve(root, "gallery-covers");
   const library = resolve("website/public");
   function serve(server) {
-    const local = existsSync(resolve(root, "export-report.json"));
     const mode = process.env.UNITY_ASSET_PROFILE;
+    // A new checkout, an author's workstation and a static deployment use identical data.
+    // Private Unity captures are opt-in and never replace published scenes automatically.
+    if (mode !== "capture-local" && mode !== "local") return;
+    const local = existsSync(resolve(root, "export-report.json"));
     const inkDir = resolve("Temp/gallery-card-media");
     let current;
     let signature;
@@ -172,7 +175,8 @@ export function localUnityAssets(base) {
         const name = path.slice((base + "effect-covers/unity/").length);
         if (
           !profile.cases ||
-          !/^[0-9a-f]{32}\.webp$/.test(name) ||
+          !/^[0-9a-f]{32}\.(webp|mp4)$/.test(name) ||
+          !existsSync(resolve(privateCovers, "unity", name)) ||
           !profile.cases.has(name.slice(0, 32))
         )
           return next();

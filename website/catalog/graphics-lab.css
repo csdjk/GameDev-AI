@@ -4,10 +4,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
-  background: #151a1d;
-  color: #edf2f2;
-  border: 1px solid var(--edge, #383d40);
-  border-radius: var(--r, 16px);
+  background: var(--gd-surface);
+  color: var(--gd-text);
+  border-radius: var(--r, 12px);
 }
 .graphics-stage figure { margin: 0; min-width: 0; }
 .graphics-stage figcaption {
@@ -23,7 +22,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: center;
-  gap: 1px;
+  gap: 0;
   background: #101419;
 }
 .alpha-pair canvas { aspect-ratio: 360 / 200; }
@@ -33,20 +32,19 @@
   align-items: start;
   gap: 12px clamp(16px, 3vw, 36px);
   padding: 16px clamp(16px, 2vw, 28px);
-  border-top: 1px solid #363e42;
 }
 .graphics-slider { display: grid; gap: 7px; }
 .graphics-slider > span, .graphics-readout > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.graphics-slider input { width: 100%; margin: 0; accent-color: #a5d9d1; min-height: 25px; }
+.graphics-slider input { width: 100%; margin: 0; accent-color: var(--gd-accent); min-height: 32px; }
 .graphics-slider output, .graphics-readout dd {
-  color: #d5ece9;
+  color: var(--gd-accent);
   font-variant-numeric: tabular-nums;
   word-spacing: .08em;
 }
 .graphics-readout { display: grid; gap: 5px; margin: 0; }
-.graphics-readout dt { color: #c2c7ca; }
+.graphics-readout dt { color: var(--gd-muted); }
 .graphics-readout dd { margin: 0; text-align: end; }
-.page .graphics-panel p { color: #b8c5ca; font-size: .87rem; line-height: 1.6; }
+.page .graphics-panel p { color: var(--gd-muted); font-size: .87rem; line-height: 1.6; }
 .view-plot { background: #11181d; }
 .view-plot canvas { height: clamp(195px, 22vw, 295px); }
 .view-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; padding: 12px 16px; }
@@ -55,7 +53,7 @@
 .view-legend span + span i { background: #ffc982; }
 @media (max-width: 760px) {
   .graphics-panel { grid-template-columns: 1fr; gap: 13px; }
-  .graphics-readout { padding-top: 10px; border-top: 1px solid #41484b; }
+  .graphics-readout { padding-top: 6px; }
   .graphics-stage figcaption { padding-inline: 10px; }
   .view-plot canvas { height: 215px; }
 }

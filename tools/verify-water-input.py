@@ -77,7 +77,15 @@ async def verify_taps(page, site, name, source, key, surface):
         # Subsequent taps isolate the exact footprint of each new wave.
         if surface and (name != "URP ripple" or i > 0):
             left, top, right, bottom = mask.getbbox()
-            assert abs((left + right) / 2 - px) < 8 and abs((top + bottom) / 2 - py) < 8, (
+            cx, cy = (left + right) / 2, (top + bottom) / 2
+            if name == "URP wet ground":
+                # A detached specular glint can skew the bounds. Check that the
+                # entire footprint is local and measure its changed-pixel centroid.
+                assert neighborhood.histogram()[255] == mask.histogram()[255], mask.getbbox()
+                pixels = mask.load()
+                points = [(u, v) for v in range(top, bottom) for u in range(left, right) if pixels[u, v]]
+                cx, cy = (sum(axis) / len(points) + .5 for axis in zip(*points))
+            assert abs(cx - px) < 8 and abs(cy - py) < 8, (
                 name, "new ripple is displaced", x, y, mask.getbbox()
             )
         previous = image
@@ -95,12 +103,12 @@ async def verify_pool_water_settles(page, site):
         quad["active"] = False
         await route.fulfill(response=response, json=scene)
 
-    async def sample_wave(click):
+    async def sample_wave(taps=()):
         stage = await capture["open_preview"](page, site, "unity", key)
         await page.locator(stage + " canvas").first.scroll_into_view_if_needed()
         initial = await read(page, stage)
-        if click:
-            await tap(page, stage, .41, .55)
+        for x, y in taps:
+            await tap(page, stage, x, y)
         await page.evaluate("() => { for (let i = 0; i < 6; i++) galleryStep(.08) }")
         expanded = await read(page, stage)
         await page.evaluate("() => { for (let i = 0; i < 24; i++) galleryStep(.08) }")
@@ -110,15 +118,128 @@ async def verify_pool_water_settles(page, site):
     # should match the actual gallery, including its moving background normals.
     await page.route(manifest, omit_static_quad)
     try:
-        idle = await sample_wave(click=False)
+        idle = await sample_wave()
     finally:
         await page.unroute(manifest, omit_static_quad)
-    touched = await sample_wave(click=True)
+    touched = await sample_wave([(.41, .55)])
     changed = [difference(a, b).histogram()[255] for a, b in zip(idle, touched)]
     assert changed[0] == 0, ("stationary ripple visible before input", changed[0])
     assert changed[1] >= 100, ("tap did not produce an expanding wave", changed[1])
     assert changed[2] == 0, ("a ripple remained after settling", changed[2])
     print("Pool is clear at rest, ripples after input, and settles completely", flush=True)
+
+    # Two nearby taps produce steep crests. Compare the same simulation instant
+    # in a patch of cyan water clear of the sphere, cube and pool edge.
+    _, crest, _ = await sample_wave([(.56, .50), (.566, .50)])
+    w, h = crest.size
+    region = (round(.465 * w), round(.38 * h), round(.66 * w), round(.62 * h))
+    calm, wave = idle[1].crop(region), crest.crop(region)
+    assert difference(calm, wave).histogram()[255] >= 100, "missing overlapping ripples"
+    loss = ImageChops.subtract(calm.getchannel("G"), wave.getchannel("G"))
+    dark = sum(loss.histogram()[100:])
+    assert dark <= 3, ("near-black arcs on overlapping crests", dark)
+    print("Overlapping pool ripples are visible without black arcs", flush=True)
+
+
+async def verify_pool_contact_foam(page, site):
+    source, key = SURFACES["Unity water contacts"]
+    stage = await open_at(page, site, source, key, .82)
+
+    async def set_parameter(name, value):
+        field = page.locator(f'#properties input[data-parameter="{name}"]')
+        assert await field.count() == 1, name
+        await field.evaluate("""(field, value) => {
+            field.value = value;
+            field.dispatchEvent(new Event('input', {bubbles: true}));
+            galleryStep(0); galleryStep(0);
+        }""", value)
+
+    await set_parameter("Contact foam strength", 0)
+    without_foam = await read(page, stage)
+    await set_parameter("Contact foam strength", 1)
+    with_foam = await read(page, stage)
+    mask = difference(without_foam, with_foam)
+    # Foam belongs to the two props, not the entire water plane or backdrop.
+    count = mask.histogram()[255]
+    assert 5 < count < with_foam.width * with_foam.height * .01, ("contact foam coverage", count)
+    await set_parameter("Contact foam width", 0)
+    assert difference(without_foam, await read(page, stage)).histogram()[255] == 0, "zero width must disable foam"
+    await set_parameter("Contact foam width", .1)
+    await set_parameter("Contact foam strength", .88)
+    await set_parameter("_Distortion", 0)
+    undistorted = await read(page, stage)
+    await set_parameter("_Distortion", 28)
+    assert difference(undistorted, await read(page, stage)).histogram()[255] > 100, "refraction must respond to distortion"
+    print("Pool contact foam is local, optional, and refraction remains adjustable", flush=True)
+
+    # The original CartoonWater noise and distortion texture parameters must
+    # each modify the foam independently at the same frozen simulation time.
+    await set_parameter("Contact foam width", .16)
+    for name, low, high, default in (
+        ("Foam noise cutoff", .1, 1, .799),
+        ("Foam distortion strength", 0, 1, .737),
+        ("Foam distortion scale", .1, 8, 1),
+        ("Foam noise scale", 2, 30, 8.5),
+        ("Foam scroll X", -.1, .1, -.02),
+        ("Foam scroll Y", -.1, .1, .02),
+    ):
+        await set_parameter(name, low)
+        a = await read(page, stage)
+        await set_parameter(name, high)
+        b = await read(page, stage)
+        assert difference(a, b).histogram()[255] > 5, ("CartoonWater foam control has no visible effect", name)
+        await set_parameter(name, default)
+    await set_parameter("Contact foam width", .1)
+    print("Original CartoonWater foam texture controls respond to their parameters", flush=True)
+
+    # Freeze ambient motion to isolate the foam response from ordinary water
+    # refraction. Changing only the foam's wave coupling must have no effect
+    # at rest, then move visible foam pixels when a real pointer wave arrives.
+    await set_parameter("Foam flow speed", 0)
+    await set_parameter("Foam wave influence", 0)
+    calm0 = await read(page, stage)
+    await set_parameter("Foam wave influence", 1.2)
+    calm1 = await read(page, stage)
+    assert difference(calm0, calm1).histogram()[255] == 0, "wave coupling changed calm foam"
+    await tap(page, stage, .455, .46)
+    await set_parameter("Foam wave influence", 0)
+    wave0 = await read(page, stage)
+    await set_parameter("Foam wave influence", 1.2)
+    wave1 = await read(page, stage)
+    assert difference(wave0, wave1).histogram()[255] > 10, "pointer wave did not deform foam"
+
+    # Continue the real simulation and check the travelling wave as well.
+    await page.locator("#pause").evaluate("button => button.click()")
+    peak = 0
+    for _ in range(3):
+        await page.evaluate("() => {for(let i=0;i<3;i++)galleryStep(.08)}")
+        await set_parameter("Foam wave influence", 0)
+        uncoupled = await read(page, stage)
+        await set_parameter("Foam wave influence", 1.2)
+        coupled = await read(page, stage)
+        peak = max(peak, difference(uncoupled, coupled).histogram()[255])
+    assert peak > 10, ("no travelling-wave foam response", peak)
+    await page.evaluate("() => {for(let i=0;i<26;i++)galleryStep(.08)}")
+    await set_parameter("Foam wave influence", 0)
+    settled0 = await read(page, stage)
+    await set_parameter("Foam wave influence", 1.2)
+    settled1 = await read(page, stage)
+    assert difference(settled0, settled1).histogram()[255] == 0, "foam did not settle after the wave"
+    print("Foam reacts to pointer waves, follows travelling crests, and settles", flush=True)
+
+    # At one frozen simulation instant, changing only flow speed must change
+    # the foam pattern, not the underlying water or object material.
+    await page.locator("#pause").evaluate("button => button.click()")
+    await set_parameter("Foam flow speed", .85)
+    flowing = await read(page, stage)
+    await set_parameter("Foam flow speed", -.85)
+    reversed_flow = await read(page, stage)
+    assert difference(flowing, reversed_flow).histogram()[255] > 10, "foam flow has no visible direction"
+    await set_parameter("Contact foam strength", 0)
+    off0 = await read(page, stage)
+    await set_parameter("Foam flow speed", .85)
+    assert difference(off0, await read(page, stage)).histogram()[255] == 0, "foam flow altered water outside foam"
+    print("Foam flow is independently animated and reversible", flush=True)
 
 
 async def verify_late_motion(page, site, name, key):
@@ -136,20 +257,20 @@ async def verify_late_motion(page, site, name, key):
 
 async def main(site):
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(args=["--enable-webgl", "--enable-unsafe-swiftshader"])
-        context = await browser.new_context(viewport={"width": 900, "height": 620}, has_touch=True)
-        await context.add_init_script(capture["CLOCK"])
-        page = await context.new_page()
-        errors = []
-        page.on("pageerror", lambda error: errors.append(str(error)))
-        for name, (source, key) in SURFACES.items():
-            await verify_taps(page, site, name, source, key, surface=True)
-        await verify_pool_water_settles(page, site)
-        for name, key in SCREEN_WAVES.items():
-            await verify_taps(page, site, name, "unity", key, surface=False)
-            await verify_late_motion(page, site, name, key)
-        assert not errors, errors
-        await browser.close()
+        async with await playwright.chromium.launch(args=["--enable-webgl", "--enable-unsafe-swiftshader"]) as browser:
+            context = await browser.new_context(viewport={"width": 900, "height": 620}, has_touch=True)
+            await context.add_init_script(capture["CLOCK"])
+            page = await context.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            for name, (source, key) in SURFACES.items():
+                await verify_taps(page, site, name, source, key, surface=True)
+            await verify_pool_water_settles(page, site)
+            await verify_pool_contact_foam(page, site)
+            for name, key in SCREEN_WAVES.items():
+                await verify_taps(page, site, name, "unity", key, surface=False)
+                await verify_late_motion(page, site, name, key)
+            assert not errors, errors
 
 
 if __name__ == "__main__":

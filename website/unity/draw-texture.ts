@@ -78,9 +78,20 @@ export function drawingSurface(material: T.ShaderMaterial, mesh: T.Mesh) {
     seed();
     display.needsUpdate = true;
     const canvas = renderer.domElement, ndc = new T.Vector2(), ray = new T.Raycaster();
-    let pointer: number | undefined, last: T.Vector2 | undefined;
+    let pointer: number | undefined, last: T.Vector2 | undefined, tapPending = false;
+    const touches = new Set<number>();
     function draw(event: PointerEvent) {
       const down = event.type === "pointerdown";
+      const touch = event.pointerType === "touch";
+      if (touch && down) {
+        touches.add(event.pointerId);
+        if (touches.size > 1) {
+          pointer = undefined;
+          last = undefined;
+          tapPending = false;
+          return;
+        }
+      }
       if (down ? !event.isPrimary || event.button !== 0 || pointer !== undefined : event.pointerId !== pointer) return;
       const box = canvas.getBoundingClientRect();
       if (!box.width || !box.height) return;
@@ -89,10 +100,18 @@ export function drawingSurface(material: T.ShaderMaterial, mesh: T.Mesh) {
       if (!uv) { last = undefined; return; }
       if (down) {
         pointer = event.pointerId;
+        if (touch) {
+          // OrbitControls must receive both downs to recognize a pinch. Defer the
+          // initial mark so a two-finger gesture does not leave paint behind.
+          tapPending = true;
+          last = uv;
+          return;
+        }
         canvas.setPointerCapture(pointer);
         last = undefined;
       }
-      event.stopImmediatePropagation();
+      if (event.type !== "pointerup") event.stopImmediatePropagation();
+      tapPending = false;
       const prev = renderer.getRenderTarget();
       try {
         const spacing = paint ? size.value * .5 : Math.max(.006, size.value / 1500);
@@ -109,10 +128,14 @@ export function drawingSurface(material: T.ShaderMaterial, mesh: T.Mesh) {
       } finally { renderer.setRenderTarget(prev); }
     }
     function stop(event: PointerEvent) {
+      if (event.type !== "lostpointercapture") touches.delete(event.pointerId);
       if (pointer !== event.pointerId) return;
+      if (tapPending && event.type === "pointerup") draw(event);
       pointer = undefined;
       last = undefined;
-      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+      tapPending = false;
+      if (event.pointerType !== "touch" && canvas.hasPointerCapture(event.pointerId))
+        canvas.releasePointerCapture(event.pointerId);
     }
     const listeners = new AbortController(), options = { capture: true, signal: listeners.signal };
     canvas.addEventListener("pointerdown", draw, options);

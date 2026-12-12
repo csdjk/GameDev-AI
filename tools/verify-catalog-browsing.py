@@ -23,7 +23,7 @@ async def browse_with_slow_indexes(browser, site, width, lang):
         await route.continue_()
 
     try:
-        await page.route("**/unity-index.json", delay_unity)
+        await page.route("**/unity-cards.json", delay_unity)
         await page.route("**/urp-index.json", delay_urp)
         await page.goto(site + "?lang=" + lang + "#catalog", wait_until="domcontentloaded")
         results = page.locator("#results")
@@ -119,7 +119,7 @@ async def retry_missing_source(browser, site):
         await route.continue_()
 
     try:
-        await page.route("**/unity-index.json", fail_first_unity)
+        await page.route("**/unity-cards.json", fail_first_unity)
         await page.route("**/urp-index.json", count_urp)
         await page.goto(site + "?lang=en&q=HBAO", wait_until="domcontentloaded")
         error = page.locator("#collection-error")
@@ -160,15 +160,12 @@ async def verify_glossary_and_community_return(browser, site):
 
 async def run(site):
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(args=["--disable-back-forward-cache", "--enable-unsafe-swiftshader"])
-        try:
+        async with await playwright.chromium.launch(args=["--disable-back-forward-cache", "--enable-unsafe-swiftshader"]) as browser:
             for width, lang in [(1100, "zh"), (360, "en")]:
                 await browse_with_slow_indexes(browser, site, width, lang)
                 await append_cards_on_scroll(browser, site, width, lang)
             await retry_missing_source(browser, site)
             await verify_glossary_and_community_return(browser, site)
-        finally:
-            await browser.close()
 
 
 if __name__ == "__main__":

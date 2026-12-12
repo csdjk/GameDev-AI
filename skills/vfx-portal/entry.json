@@ -1,0 +1,129 @@
+{
+  "slug": "vfx-portal",
+  "category": "vfx",
+  "title": {
+    "zh": "旋涡传送门",
+    "en": "Vortex Portal"
+  },
+  "summary": {
+    "zh": "旋转的能量环包围流动的入口，调整扭曲、半径与溶解，观察粒子沿门沿散开。",
+    "en": "Shape a swirling portal, dissolve its aperture and watch sparks escape along the luminous rim."
+  },
+  "aliases": {
+    "zh": [
+      "传送门",
+      "能量环",
+      "旋涡",
+      "VFX Graph"
+    ],
+    "en": [
+      "portal",
+      "vortex",
+      "energy ring",
+      "visual effect graph"
+    ]
+  },
+  "terms": [
+    "particle-system",
+    "uv-advection",
+    "noise-mask",
+    "dissolve-edge"
+  ],
+  "controls": [
+    {
+      "key": "radius",
+      "type": "range",
+      "label": {
+        "zh": "入口半径",
+        "en": "Portal radius"
+      },
+      "default": 1.15,
+      "min": 0.65,
+      "max": 1.55,
+      "step": 0.05
+    },
+    {
+      "key": "twirl",
+      "type": "range",
+      "label": {
+        "zh": "旋涡强度",
+        "en": "Twirl"
+      },
+      "default": 4,
+      "min": 0,
+      "max": 10,
+      "step": 0.1
+    },
+    {
+      "key": "speed",
+      "type": "range",
+      "label": {
+        "zh": "流动速度",
+        "en": "Flow speed"
+      },
+      "default": 0.8,
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "dissolve",
+      "type": "range",
+      "label": {
+        "zh": "溶解程度",
+        "en": "Dissolve"
+      },
+      "default": 0,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "key": "sparks",
+      "type": "range",
+      "label": {
+        "zh": "火花密度",
+        "en": "Spark density"
+      },
+      "default": 900,
+      "min": 0,
+      "max": 1800,
+      "step": 100
+    },
+    {
+      "key": "ringColor",
+      "type": "color",
+      "label": {
+        "zh": "能量环颜色",
+        "en": "Ring color"
+      },
+      "default": "#61e8ff"
+    },
+    {
+      "key": "portalColor",
+      "type": "color",
+      "label": {
+        "zh": "入口颜色",
+        "en": "Portal color"
+      },
+      "default": "#8264ff"
+    }
+  ],
+  "sourceRepo": "https://github.com/csdjk/LcL-VisualEffectGraph",
+  "sourceRevision": "5877f1cc643b2c778656754fa509327d0a3d7ddc",
+  "sourcePaths": [
+    "Assets/Scenes/PortalEffect/PortalEffect.vfx"
+  ],
+  "method": {
+    "zh": "将半径、扭曲、速度和溶解参数映射为极坐标噪声入口；环缘粒子独立旋转和衰减。网页版本以程序化纹理重建 VFX Graph 的主要行为。",
+    "en": "Map radius, twirl, speed and dissolve into a polar-noise aperture with independently orbiting rim sparks. This browser adaptation reconstructs the VFX Graph behavior procedurally."
+  },
+  "checks": {
+    "zh": "半径变化时入口与环同步；速度为零后动画停止；溶解为一时能量与火花完全消失；切换页面释放 GPU 资源。",
+    "en": "Ring and aperture stay aligned as radius changes. Zero speed stops motion. Full dissolve removes the energy and sparks. Release GPU resources when leaving."
+  },
+  "sourceNote": {
+    "zh": "根据原 VFX Graph 重建的 Three.js 网页示例，原始节点图见下方参考文件。",
+    "en": "A Three.js browser adaptation of the original VFX Graph. Original graph assets are linked below."
+  }
+}

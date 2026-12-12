@@ -1,16 +1,16 @@
 import { renderPromptTemplate } from "./catalog/effect-brief";
 import type { Values } from "./catalog/data";
-import type { Language } from "./language";
+import { translateDocument, type Locale } from "./language";
 
 export function makeInkPrompt(
   template: string,
-  lang: Language,
+  lang: Locale,
   settings: Values,
   combo: boolean,
   extra: string[],
 ) {
   const zh = lang === "zh";
-  let prompt = renderPromptTemplate(template, settings).replace(/\r\n?/g, "\n");
+  let prompt = template.replace(/\r\n?/g, "\n");
   function appendBefore(heading: string, text: string) {
     const boundary = "\n\n## " + heading;
     prompt = prompt.replace(boundary, "\n" + text + boundary);
@@ -40,5 +40,5 @@ export function makeInkPrompt(
       zh ? "验收标准" : "Acceptance checks",
       extra.join(zh ? "，" : ", "),
     );
-  return prompt;
+  return renderPromptTemplate(translateDocument(prompt, lang), settings);
 }

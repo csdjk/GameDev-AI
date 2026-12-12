@@ -4,17 +4,16 @@
 }
 .term-lab h2 { margin: 0 0 1rem; }
 .term-lab-stage {
-  --lane: #122537;
-  --line: #38506a;
+  --lane: color-mix(in srgb, var(--gd-accent) 6%, var(--gd-panel));
+  --line: color-mix(in srgb, var(--gd-muted) 14%, transparent);
   --first: #8fc1f4;
   --second: #88dbc1;
   display: grid;
   gap: 1rem;
   padding: clamp(.85rem, 2.5vw, 1.5rem);
-  border-radius: 1rem;
-  border: 1px solid #304254;
-  background: #0e1a26;
-  color: #eff4fb;
+  border-radius: var(--gd-radius);
+  background: var(--gd-surface);
+  color: var(--gd-text);
 }
 .term-lab .tl-row {
   min-width: 0;
@@ -34,7 +33,7 @@
   white-space: nowrap;
   font-size: .82rem;
 }
-.term-lab .tl-reading { color: #b7cadc; }
+.term-lab .tl-reading { color: var(--gd-muted); }
 .term-lab .tl-track, .term-lab .tl-ramp {
   border-radius: .45rem;
   width: 100%;
@@ -47,7 +46,7 @@
   display: flex;
   align-items: center;
   padding-inline: .8rem;
-  background: repeating-linear-gradient(to right,transparent,transparent calc(10% - 1px),#233a4f calc(10% - 1px),#233a4f 10%),var(--lane);
+  background: repeating-linear-gradient(to right,transparent,transparent calc(10% - 1px),var(--line) calc(10% - 1px),var(--line) 10%),var(--lane);
 }
 .term-lab .tl-runway {
   position: relative;
@@ -79,8 +78,16 @@
   font-size: .9rem;
   font-weight: 600;
 }
-.term-lab .tl-field input { grid-column: 1 / -1; width: 100%; margin: 0; min-height: 2rem; touch-action: pan-y; }
-.term-lab .tl-play { min-width: 5.5rem; min-height: 2.75rem; }
+.term-lab .tl-field input { grid-column: 1 / -1; width: 100%; margin: 0; min-height: 2rem; touch-action: pan-y; accent-color:var(--gd-accent); }
+.term-lab .tl-play {
+  min-width: 5.5rem; min-height: 2.75rem; padding:.55rem 1rem; border:0; border-radius:var(--gd-radius-control);
+  background:var(--gd-tint); color:var(--gd-accent); font-weight:600; font-size:.88rem;
+}
+.term-lab .tl-play:hover { background:var(--gd-hover); }
+.term-lab .tl-field:focus-within output { color:var(--gd-accent); }
+@media (prefers-color-scheme: light) {
+  .term-lab-stage { --first:#296caa; --second:#148264; }
+}
 .term-lab :where(button,input):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .term-lab .tl-input-state { font-size: .85rem; margin: .8rem 0 0; }
 @media (max-width: 500px) {

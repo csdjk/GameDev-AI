@@ -1,10 +1,6 @@
 {
   "noise-mask": [
     {
-      "name": "Noise",
-      "id": "d0d07ce048fd83343abe993f9f866741"
-    },
-    {
       "name": "Dissolve",
       "id": "b0c777880bfef7648945b2a35b7d7f4e"
     }
@@ -35,12 +31,6 @@
     {
       "name": "Fresnel",
       "id": "a1c244f88fd444c4c95f1b786eba11f7"
-    }
-  ],
-  "surface-normal": [
-    {
-      "name": "CalculateNormal",
-      "id": "0067875690a4a8843a818a2d8169ddf3"
     }
   ],
   "matcap": [

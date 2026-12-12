@@ -1,5 +1,6 @@
+import { captureLayout } from "../ui/motion";
 import { watchSearch } from "../search-input";
-import { base, esc, lang, t } from "../catalog/data";
+import { base, esc, lang, t, localized, message } from "../catalog/data";
 import {
   collectionNames,
   kindNames,
@@ -24,7 +25,7 @@ const workflow =
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const root = el("admin-root");
-document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
 document.title = t("Manage effects", "效果馆管理") + " · GameDev-AI";
 root.innerHTML =
   siteHeader("admin", lang) +
@@ -135,10 +136,10 @@ function toolbar() {
     canRestore = [...selected].some(effective);
   const outsidePage = selected.size - pageItems.filter(item => selected.has(effectKey(item))).length;
   el("selection").textContent = selected.size
-    ? t(`${selected.size} selected`, `已选 ${selected.size} 项`) +
-      (outsidePage ? t(` · ${outsidePage} outside this page`, ` · 其中 ${outsidePage} 项在其他页面`) : "")
-    : !loaded ? "" : pending.size ? t(`${pending.size} pending`, `已暂存 ${pending.size} 项`)
-      : changes.length ? t(`${changes.length} to publish`, `待发布 ${changes.length} 项`)
+    ? message("{count} selected", { count: selected.size }, "已选 {count} 项", lang) +
+      (outsidePage ? message(" · {count} outside this page", { count: outsidePage }, " · 其中 {count} 项在其他页面", lang) : "")
+    : !loaded ? "" : pending.size ? message("{count} pending", { count: pending.size }, "已暂存 {count} 项", lang)
+      : changes.length ? message("{count} to publish", { count: changes.length }, "待发布 {count} 项", lang)
       : t("Select entries to change their visibility.", "勾选条目后可以下架或恢复。");
   el("hide").hidden = !canHide;
   el("restore").hidden = !canRestore;
@@ -160,10 +161,9 @@ function toolbar() {
   el<HTMLButtonElement>("save-local").disabled = busy || !pending.size;
   el<HTMLButtonElement>("prepare").disabled = busy || !changes.length;
   el<HTMLButtonElement>("discard").disabled = busy || !pending.size;
-  el("summary").textContent = t(
-        `${pending.size} unsaved · ${changes.length} to publish`,
-        `待保存 ${pending.size} 项 · 待发布 ${changes.length} 项`,
-      );
+  el("summary").textContent = message("{pending} unsaved · {changes} to publish",
+        { pending: pending.size, changes: changes.length },
+        "待保存 {pending} 项 · 待发布 {changes} 项", lang);
   el("review").hidden = !changes.length;
   el<HTMLTextAreaElement>("commands").value = commands(changes);
   pageCheck.checked =
@@ -192,15 +192,16 @@ function render() {
     return searchNames.get(key)!.includes(needle);
   });
   if (similar.checked)
-    matches.sort((a, b) => a.title[lang].localeCompare(b.title[lang], lang));
+    matches.sort((a, b) => localized(a.title, lang).localeCompare(localized(b.title, lang), lang));
   const pages = Math.max(1, Math.ceil(matches.length / perPage));
   page = Math.max(1, Math.min(page, pages));
   const start = (page - 1) * perPage;
   pageItems = matches.slice(start, start + perPage);
   const rows = el("rows");
   const groupHeading = relatedTo
-    ? `<div class="admin-listbar"><span>${esc(byId.get(relatedTo)?.title[lang])} · ${t("related names", "相似名称")}</span><button id="all-groups">${groupOrigin ? t("Back to results", "返回筛选结果") : t("Show all", "查看全部")}</button></div>`
+    ? `<div class="admin-listbar"><span>${esc(byId.has(relatedTo) ? localized(byId.get(relatedTo)!.title, lang) : "")} · ${t("related names", "相似名称")}</span><button id="all-groups">${groupOrigin ? t("Back to results", "返回筛选结果") : t("Show all", "查看全部")}</button></div>`
     : "";
+  const finishMotion = captureLayout(rows, ".admin-row");
   rows.innerHTML =
     groupHeading +
     (pageItems
@@ -219,20 +220,18 @@ function render() {
         const path = item.path || "skills/" + item.id;
         return `<div class="admin-row${key === focused ? " is-focus" : ""}" data-key="${esc(key)}"><label class="identify">
       <input type="checkbox" class="pick" data-key="${esc(key)}" ${selected.has(key) ? "checked" : ""} ${busy ? "disabled" : ""}><img class="admin-img" src="${esc(item.image)}" width="82" height="47" alt="" loading="lazy">
-      <span class="admin-desc"><span class="admin-name">${esc(item.title[lang])}</span>
-      <small class="meta">${esc(collectionNames[item.collection][lang])} · ${esc(kindNames[item.kind]?.[lang] ?? item.kind)} · <span class="state">${visibilityLabel}</span></small>
+      <span class="admin-desc"><span class="admin-name">${esc(localized(item.title, lang))}</span>
+      <small class="meta">${esc(localized(collectionNames[item.collection], lang))} · ${esc(kindNames[item.kind] ? localized(kindNames[item.kind], lang) : item.kind)} · <span class="state">${visibilityLabel}</span></small>
       <span class="admin-path">${esc(path)}</span></span></label>
-      <button type="button" class="edit-card" data-edit="${esc(key)}" aria-label="${esc(t("Edit card", "编辑卡片") + " · " + item.title[lang])}" title="${t("Edit card", "编辑卡片")}" ${busy ? "disabled" : ""}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5 4 4m-14 10 4.6-1.1L20 7.6a2.8 2.8 0 0 0-4-4L5.8 14.3z"/></svg></button>
+      <button type="button" class="edit-card" data-edit="${esc(key)}" aria-label="${esc(t("Edit card", "编辑卡片") + " · " + localized(item.title, lang))}" title="${t("Edit card", "编辑卡片")}" ${busy ? "disabled" : ""}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5 4 4m-14 10 4.6-1.1L20 7.6a2.8 2.8 0 0 0-4-4L5.8 14.3z"/></svg></button>
       ${group && !related ? `<button type="button" data-peers="${esc(key)}" title="${t("Compare similarly named entries", "比对相似名称条目")}">${t("Similar", "相似")} ${group.size + 1}</button>` : ""}
       ${hidden ? "" : `<a href="${esc(item.href)}" target="_blank" rel="noopener">${t("Preview ↗", "预览 ↗")}</a>`}</div>`;
       })
       .join("") ||
       `<div class="admin-empty"><p>${t("No matching entries.", "没有匹配的条目。")}</p><button type="button" id="reset-filters">${t("Clear filters", "清除筛选")}</button></div>`);
+  finishMotion();
   rows.setAttribute("aria-busy", String(!loaded));
-  el("range").textContent = t(
-    `${matches.length} entries`,
-    `共 ${matches.length} 项`,
-  );
+  el("range").textContent = message("{count} entries", { count: matches.length }, "共 {count} 项", lang);
   el("page-number").textContent = page + " / " + pages;
   el("page-number").parentElement!.hidden = pages <= 1;
   el<HTMLButtonElement>("prev").disabled = page <= 1;
@@ -263,8 +262,8 @@ function stage(hidden: boolean) {
   selected.clear();
   const count = keys.filter(key => effective(key) !== hidden).length;
   applyEdit(keys, () => hidden);
-  feedback(hidden ? t(`Staged ${count} entries for removal.`, `已暂存下架 ${count} 项。`)
-    : t(`Staged ${count} entries for restoration.`, `已暂存恢复 ${count} 项。`));
+  feedback(hidden ? message("Staged {count} entries for removal.", { count }, "已暂存下架 {count} 项。", lang)
+    : message("Staged {count} entries for restoration.", { count }, "已暂存恢复 {count} 项。", lang));
   el("undo-stage").focus({ preventScroll: true });
 }
 function travel(back: boolean) {
@@ -277,8 +276,8 @@ function travel(back: boolean) {
   saveDraft();
   clearRelease();
   render();
-  feedback(back ? t(`Undid changes to ${edits.length} entries.`, `已撤销 ${edits.length} 项变更。`)
-    : t(`Reapplied changes to ${edits.length} entries.`, `已重做 ${edits.length} 项变更。`));
+  feedback(back ? message("Undid changes to {count} entries.", { count: edits.length }, "已撤销 {count} 项变更。", lang)
+    : message("Reapplied changes to {count} entries.", { count: edits.length }, "已重做 {count} 项变更。", lang));
   if (!from.length) el(back ? "redo-stage" : "undo-stage").focus({ preventScroll: true });
 }
 function adopt(state: Snapshot) {
@@ -290,7 +289,7 @@ function adopt(state: Snapshot) {
   items = Array.from(originals, ([key, item]) => applyCardOverride(item, cards[key]));
   byId = new Map(items.map((i) => [effectKey(i), i]));
   for (const [key, item] of byId) {
-    searchNames.set(key, [item.title.zh, item.title.en, key, item.path, item.slug, ...item.aliases.zh, ...item.aliases.en].join(" ").normalize("NFKC").toLowerCase());
+    searchNames.set(key, [item.title.zh, item.title.en, localized(item.title, lang), localized(item.summary, lang), key, item.path, item.slug, ...item.aliases.zh, ...item.aliases.en, ...localized(item.aliases, lang)].join(" ").normalize("NFKC").toLowerCase());
   }
   peers = nearDuplicates(items);
 }
@@ -514,11 +513,7 @@ el("save-local").onclick = async () => {
     render();
   }
 };
-el("language").onclick = () => {
-  const u = new URL(location.href);
-  u.searchParams.set("lang", lang === "zh" ? "en" : "zh");
-  location.href = u.href;
-};
+document.addEventListener("beforelanguagechange", saveDraft);
 export async function loadAdmin(snapshot?: Snapshot) {
   const retryFocused = document.activeElement === el("retry-admin");
   el("retry-admin").hidden = true;

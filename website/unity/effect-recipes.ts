@@ -1,8 +1,37 @@
-import type { Language } from "../language";
+import { translate, type Locale } from "../language";
 import type { Item } from "./index-types";
 
 // Specific material/stage variants precede their shared rendering family.
-const recipes: [RegExp, string, string, string, string, string, string][] = [
+type LearningNotes = { what: [string, string]; use: [string, string]; tryIt: [string, string] };
+const recipes: [RegExp, string, string, string, string, string, string, LearningNotes][] = [
+  [
+    /OtherShader\/FlipBook/i,
+    "A two-sided page curls over a turning axis and reveals a different image on its reverse.",
+    "翻页效果把一张双面纸页沿弯曲转轴翻起，翻过中线后能看见背面的另一幅图。",
+    "The vertex stage bends the sheet with angle and wavelength. Opposite culling modes draw the front and back with their respective page textures.",
+    "顶点位置按角度和波长弯折，两次绘制分别剔除前面和背面，各采样对应的一张页图。",
+    "The page bends and reveals the opposite texture as the angle increases.",
+    "加大翻页角度，纸面弯曲并露出另一侧图案。",
+    {
+      what: ["A two-sided page curls over a turning axis and reveals a different image on its reverse.", "翻页效果把一张双面纸页沿弯曲转轴翻起，翻过中线后能看见背面的另一幅图。"],
+      use: ["Animate books, card albums and page transitions where the moving silhouette matters.", "用于书本、卡册和界面翻页，翻动时纸页具有实际变化的轮廓。"],
+      tryIt: ["Watch the outside edge of the turning sheet. The edge curls in space and the opposite image appears as the page passes its midpoint.", "沿着纸页的侧边看翻动过程，留意纸张经过中线时图案换到背面，同时纸边的轮廓也会弯曲。"],
+    },
+  ],
+  [
+    /007_rampTextureMask/i,
+    "This material combines mapped surface relief with a separate mask for specular highlights.",
+    "这张材质使用凹凸纹理改变受光，并以独立遮罩控制表面的高光区域。",
+    "A tangent-space normal drives diffuse and half-vector specular lighting. The red channel of the specular mask scales the highlight before it is added to the textured diffuse term.",
+    "把切线空间法线用于漫反射与半角高光计算，将镜面遮罩的红通道乘入高光项，再加回带底色纹理的漫反射。",
+    "The mask limits where a highlight can appear while the surface retains its fine relief.",
+    "遮罩改变高光出现的区域，表面仍保留法线带来的细微起伏。",
+    {
+      what: ["This material combines mapped surface relief with a separate mask for specular highlights.", "这张材质使用凹凸纹理改变受光，并以独立遮罩控制表面的高光区域。"],
+      use: ["Give a polished trim and a matte body different highlights within a single material.", "适合让同一张贴图里的抛光饰件与哑光底材拥有不同光泽。"],
+      tryIt: ["Orbit the lit surface and follow a highlight. Some textured areas admit little shine even though their small bumps remain visible.", "绕着亮面看高光走过表面，注意某些纹理区域几乎不反光，而它们的细小凹凸仍可见。"],
+    },
+  ],
   [
     /GlassWithoutGrab/i,
     "Blurred background refraction",
@@ -11,6 +40,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "玻璃绘制前把背景捕获并模糊至第二张纹理，按法线偏移在屏幕空间中采样。",
     "Glass covers only its own silhouette and the background behind it is visibly softened.",
     "模糊折射只出现在玻璃轮廓中，后方物体细节变柔。",
+    {
+      what: ["Frosted refraction softens objects seen through glass and bends their outlines around surface detail.", "模糊折射让隔着玻璃看到的物体轮廓变软，表面细纹又会扭曲背景。"],
+      use: ["Use it for shower screens, frosted lamps and cloudy ice that reveal only broad background shapes.", "适合浴室隔断、磨砂灯罩或半透明冰块，让玩家看见背后的大形状。"],
+      tryIt: ["Find a background edge that crosses the glass silhouette. Compare its sharpness on either side, then orbit slightly to see how the section behind the glass shifts.", "选一条横跨玻璃轮廓的背景边线。比较同一条线在玻璃内外的清晰度，再稍微绕看它在玻璃内的位置。"],
+    },
   ],
   [
     /CommandBufferOutline/i,
@@ -20,15 +54,25 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将选定网格渲染到离屏遮罩，扩张边界，用扩张与原遮罩之差合成轮廓。",
     "The outline follows selected meshes and leaves unselected objects intact.",
     "选中物体显示轮廓，其余物体保持原色。",
+    {
+      what: ["An offscreen outline traces the outer silhouette of the objects drawn into a separate mask.", "离屏描边用单独一张图记录选中物体的剪影，再在剪影外沿画线。"],
+      use: ["Highlight pickups or selected characters, including targets assembled from multiple meshes.", "可突出可拾取物品或当前选中的角色，同一圈线也能包住由多块网格组成的目标。"],
+      tryIt: ["Trace the outside of a marked object, then look at a neighboring unmarked object. Compare which silhouettes acquire a line.", "沿被标记物体的外边缘看一圈，再看没有被标记的邻近物体，比较哪些轮廓有线。"],
+    },
   ],
   [
     /LearnShader\/learnShader1/i,
     "Compare lighting, ramp shading and transparency",
     "对比漫反射、高光、色带与透明材质",
-    "Use a row of comparable subjects. Apply each surface model below under one light rig and fixed camera so differences can be seen side by side.",
-    "用同类主体并排陈列下列材质，在同一光照和镜头下对比明暗、高光与透明边缘。",
+    "The models share a light rig and camera. Each material evaluates diffuse lighting, specular highlights or transparency differently, making its shading response visible side by side.",
+    "各材质在相同光照下分别计算漫反射、高光或透明度。同类主体并排放置，使明暗差异能与对应的着色模型联系起来。",
     "Rotate the light; highlights and transitions should differ as each shading model predicts.",
     "旋转灯光，逐一检查各光照模型对应的高光与过渡。",
+    {
+      what: ["The same light falls on a row of models so changes in shading, highlight shape and transparency can be seen side by side.", "同一组模型接受相同的灯光，不同材质让亮暗过渡、高光和透明边缘呈现不同形状。"],
+      use: ["Compare material models for a prop under controlled lighting before choosing a realistic or banded finish.", "在决定道具用写实材质还是色阶材质时，可用这组对照排除灯光和镜头差异。"],
+      tryIt: ["Compare neighboring samples under the same light. First find the light-to-dark transition, then the brightest patch. Compare the width and shape of each.", "在同一光照下对照相邻材质球。先找亮暗交界，再找最亮的小块，分别比较过渡宽度和高光形状。"],
+    },
   ],
   [
     /Shader2D\/playerShadow/i,
@@ -38,6 +82,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "沿光照方向偏移精灵覆盖形状并乘阴影颜色，保留原图的透明轮廓。",
     "The shadow follows the sprite silhouette.",
     "投影与精灵轮廓对应。",
+    {
+      what: ["A projected sprite shadow extends the visible silhouette of a character away from a light.", "精灵投影沿光线方向拉出一块与角色外形相符的暗影。"],
+      use: ["Ground a character and suggest the light direction in a top-down or side-view 2D scene.", "适合俯视或侧视的二维游戏，用较少的绘制开销交代角色站立的位置与光源方向。"],
+      tryIt: ["Start at the sprite's feet and trace the shadow along the ground. Follow the shadow edge to see which parts of the silhouette it preserves.", "沿精灵的脚边找到地上的投影，再顺着外缘看投影怎样保留人物剪影。"],
+    },
   ],
   [
     /shader\/ShaderOptimization\//i,
@@ -47,6 +96,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "取输入向量，将乘法重新分组以复用共同标量因子，保持输出通道与展开运算等价。",
     "Compare both variants with identical inputs and check that pixels agree within floating-point tolerance.",
     "在相同输入下比较两版本，像素差应仅在浮点误差范围内。",
+    {
+      what: ["Two expressions can produce the same pixel values while using different instructions and intermediate values.", "两种不同写法可以计算出相同像素，却给 GPU 不同的指令和中间值。"],
+      use: ["Check that a shader rewrite preserves the image before measuring any speedup on the target GPU.", "用于检验改写材质计算后画面是否一致，再用目标设备的 GPU 计时判断收益。"],
+      tryIt: ["Inspect the silhouette, flat patches and their boundaries. These are useful visual checks when optimizing the shader. The preview shows appearance, while timings require profiling.", "先看轮廓和平坦色块，再看材质交界。检验着色优化时，这些位置应维持相同外观；网页画面只能检查外观。"],
+    },
   ],
   [
     /RenderDoc\/RenderDoc/i,
@@ -56,6 +110,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将顶点变到相机裁剪空间，按平铺缩放和偏移采样主颜色纹理，把采样结果直接写入片元。",
     "With white vertex tint, visible texels should match the sampled input after output color conversion.",
     "白色染色时输出颜色经显示转换后应与输入纹素一致。",
+    {
+      what: ["A frame inspection isolates one mesh draw and the geometry, texture and render state bound to it.", "帧调试把一帧中的网格绘制单独拿出来，查看当时绑定的顶点、纹理和材质状态。"],
+      use: ["Trace a missing or incorrectly shaded mesh from its inputs through shading and the depth test.", "当物体消失、贴错图或被遮住时，可沿输入、着色和深度测试的顺序定位问题。"],
+      tryIt: ["Zoom in on a boundary between texture colors, then inspect a uniform patch. These are identifiable pixels to match against texture inputs and color outputs when taking a frame capture in Unity.", "放大底图的颜色交界，再比较大块纯色。这个采样例提供了明确的像素结果，可供在 Unity 抓帧时对应纹理输入与颜色输出。"],
+    },
   ],
   [
     /scene\/AnimationSimulation\/Cloth/i,
@@ -65,6 +124,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将双面网格用经纬、斜向及弯曲约束连接。固定步长施加重力，将穿入球体的节点推回球面，更新法线。用 UV 棋盘纹显示拉伸。",
     "Pause on contact: the cloth wraps the ball without tunnelling; reset restores the flat sheet.",
     "在接触帧暂停，布面包住球体且不会穿透；复位后重新从平面下落。",
+    {
+      what: ["Simulated cloth sags, folds and drapes around a sphere as gravity and support points act on the fabric.", "动态布料可以拉伸、垂落并与球体接触，褶皱会随着支撑点和重力改变。"],
+      use: ["Use it for flags, tablecloths or capes, and distinguish stretching from collision penetration.", "适合旗帜、桌布或披风，可观察约束太松与碰撞穿透分别会怎样影响轮廓。"],
+      tryIt: ["Play until the cloth reaches the sphere and pause. Orbit to the side to see the fabric turn along the contact surface while unsupported sections hang down.", "播放布料下落，等布碰到球后暂停。从侧面沿球面看，接触处的布改变方向，两旁没有支撑的部分继续下垂。"],
+    },
   ],
   [
     /MassSpringSystem/i,
@@ -74,6 +138,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用有静止长度的弹簧连接质点，固定锚点，逐步积分重力和阻尼，再按解出的位置画绳。",
     "The free end sags and oscillates while the anchor stays still.",
     "自由端下垂并振荡，锚点保持不动。",
+    {
+      what: ["A chain of connected masses sags under gravity and carries a disturbance from one end to the other.", "绳子被分成相连的质点，受重力下垂，扰动后产生逐段传递的摆动。"],
+      use: ["Animate hanging ropes, tassels or slack cables, tuning stiffness and damping for the desired settling time.", "可做吊绳、尾饰和松弛电缆，借刚度和阻尼控制回弹与停下的速度。"],
+      tryIt: ["View the anchored and free ends from the side. During playback, watch the last free point and compare its travel with the anchor.", "从侧面看固定端和自由端。播放后盯住最远的一个自由点，比较它与固定端的摆动幅度。"],
+    },
   ],
   [
     /shader\/AnimationSimulation\/cloth/i,
@@ -83,6 +152,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用布料 UV 采样格纹，使用变形后的网格法线计算漫反射并乘染色。",
     "The pattern moves with each fold and keeps its UV scale.",
     "褶皱移动时格纹贴着布面，UV 尺度稳定。",
+    {
+      what: ["Fabric shading keeps the weave attached to a bending mesh while lighting turns with its folds.", "布料网格弯折时，织纹随顶点移动，受光方向随曲面改变。"],
+      use: ["Reveal folds on a simulated surface while keeping its woven pattern attached.", "给模拟后的布面保留纹理细节，并用光线显出折痕。"],
+      tryIt: ["Look closely at the surface pattern and compare it across a bend and a flat patch. The pattern follows the underlying mesh.", "近看表面格纹，比较同一块纹理在转折处与平坦处的形状。纹理跟着承载它的网格走。"],
+    },
   ],
   [
     /RayTracing\/(?:part1|RayTracingShaderPart1)$/i,
@@ -92,6 +166,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "利用逆投影和相机变换逐像素生成射线，寻找球体和地面的最近交点，用交点法线着色，再向方向光发射阴影射线。",
     "Occluded points lose direct light; missed rays show the environment.",
     "被遮挡处失去直接光，未命中时显示环境。",
+    {
+      what: ["A camera ray finds the visible surface and a shadow ray tests whether that point can see the light.", "一次相机射线找到可见表面，另一次向光源的测试决定该点是否处于硬阴影中。"],
+      use: ["Use simple spheres and hard shadows to validate ray hits, normals and occlusion before adding indirect light.", "可用球体和硬阴影检查相交距离、法线与遮挡方向，再增加更多光照项。"],
+      tryIt: ["Pick a sphere highlight, a ground shadow and a patch of background. Compare a ray meeting a surface with one that travels past the scene.", "在球面高光、地面阴影和背景各选一处。看哪些射线先遇到球或地面，哪些方向直接看到背景。"],
+    },
   ],
   [
     /RayTracing\/(?:part2|RayTracingShaderPart2)$/i,
@@ -101,6 +180,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "寻找球或平面的最近交点，按材质抽样半球或光泽反射瓣，传播路径权重，累加自发光；跨帧平均抖动采样。",
     "Noise decreases when stationary; moving the camera restarts accumulation.",
     "镜头静止后噪声下降，移动镜头重新累积。",
+    {
+      what: ["Indirect light bounces between spheres, illuminating surfaces outside the direct light path.", "光线在球体间反弹，使背光面也能受到周围表面反射过来的光。"],
+      use: ["Explore how bounce count and sample count affect noise and convergence.", "适合观察反弹次数、采样噪声与图像收敛之间的关系。"],
+      tryIt: ["Move the camera slightly and hold it still. Watch the fine noise on a stationary surface as successive samples accumulate.", "轻轻移动镜头，再把镜头停住。留意静止表面的细小噪点在连续采样中是否逐渐稳定。"],
+    },
   ],
   [
     /RayTracing\/(?:part3|RayTracingShaderPart3)$/i,
@@ -110,6 +194,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "打包顶点、索引和物体变换，用重心坐标计算主射线与反弹射线的三角形交点，跨帧积累辐射度。",
     "Triangles occlude one another; moving a mesh invalidates the old samples.",
     "三角形互相遮挡，移动物体后清除原有采样。",
+    {
+      what: ["Tracing rays against triangles extends path tracing from analytic shapes to modeled silhouettes.", "路径追踪可直接求射线与三角网格的交点，因而能显示任意建模轮廓。"],
+      use: ["Inspect lighting and occlusion on imported geometry whose shape cannot be described by spheres alone.", "用于检查导入模型的几何、遮挡和间接光，而不必把形状近似成球。"],
+      tryIt: ["Follow the silhouettes where objects overlap and find a nearer triangle hiding geometry farther along the ray.", "沿重叠物体的剪影看一圈，找出近处的三角面遮住远处几何的位置。"],
+    },
   ],
   [
     /RayTracing\/CornellBox/i,
@@ -119,6 +208,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用漫反射彩色侧墙、面光源和遮挡体搭盒景，从可见表面发射次级射线并累积采样。",
     "The wall tint bleeds into nearby neutral surfaces as samples converge.",
     "采样收敛后，彩墙附近的中性表面可见反射染色。",
+    {
+      what: ["A Cornell box is an enclosed reference room where colored walls make indirect illumination visible.", "康奈尔盒用带有不同颜色墙面的封闭房间，显示光线反弹造成的串色和暗角。"],
+      use: ["Look for color bleeding on neutral objects when evaluating a global illumination solution.", "可用白色物体上的细微反射色，判断全局光照或路径追踪是否正确传递能量。"],
+      tryIt: ["Look at a neutral patch next to a colored wall and compare it with a patch farther into the room. Look for color transferred by indirect light.", "盯住靠近彩色墙面的浅色表面，再对照房间中央的同色表面，寻找间接反射带来的偏色。"],
+    },
   ],
   [
     /RayTracing\/AddShader/i,
@@ -128,6 +222,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "交换两个渲染目标，用 1/(n+1) 将新样本并入上次均值，镜头或场景变化时清零计数。",
     "The average converges on a static view and removes old-camera ghosting after a reset.",
     "静止时均值收敛，复位后没有旧镜头残影。",
+    {
+      what: ["Progressive accumulation combines repeated samples from one view so grain diminishes while the camera rests.", "渐进累积把同一视角的多次随机采样合成一张图，静置时颗粒逐渐减少。"],
+      use: ["Use it in offline previews or material viewers where a stationary camera can converge between edits.", "适合离线预览或允许静置收敛的材质查看器，镜头移动则需要清空旧图。"],
+      tryIt: ["Hold the view still and compare the first samples with the accumulated image. Watch individual bright specks settle into the surrounding color.", "固定视角比较刚开始和继续累积后的画面，留意细碎亮点怎样逐渐融入周围的颜色。"],
+    },
   ],
   [
     /RayTracing\//i,
@@ -137,6 +236,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "逐像素生成相机射线，与图元或索引三角面相交，保留最近的正距离交点，有限次数追踪反射；WebGL2 中用数据纹理和全屏片元阶段执行。",
     "Orbiting changes visibility and reflections coherently; a miss samples the sky.",
     "环绕时遮挡与反射同步变化，未命中射线采样天空。",
+    {
+      what: ["Ray tracing follows camera rays to their first hit and can query the scene again along a reflected direction.", "光线追踪从相机发出射线寻找最先命中的物体，并沿反射等方向继续查询场景。"],
+      use: ["Explore repeated reflections and visibility relationships that a single environment map cannot represent.", "适合演示镜面间的多次反射，检验光栅化环境贴图难以表达的遮挡关系。"],
+      tryIt: ["Look into a reflective surface and change the view slightly. Compare the reflected object's position with its directly visible silhouette.", "看反射物体内的倒影，再稍微改变视角。对照倒影中物体的位置和直接看到的物体轮廓。"],
+    },
   ],
   [
     /ComputeShader\/FirstComputeShader/i,
@@ -146,6 +250,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "逐纹素对 x 和 y 取按位与，结果写入红通道；区分工作组与组内索引。浏览器可用整型片元运算或 DataTexture 实现。",
     "Zero AND gives black; positions with overlapping bit flags show red.",
     "位与为零的区域黑色，共有位的像素显示红色。",
+    {
+      what: ["A compute texture assigns output pixels to parallel work items and generates a pattern directly from their coordinates.", "计算纹理让每个并行工作项直接写入输出像素，工作项的坐标本身就能生成规则图案。"],
+      use: ["Use the regular pattern to debug dispatch dimensions, pixel addressing and output bounds.", "可用来检查线程组尺寸、像素寻址与输出范围是否对应。"],
+      tryIt: ["Trace a row and then a column from the texture corner. Look for repeating bright blocks whose boundaries come from bit operations on integer pixel coordinates.", "从纹理左上角沿一行、一列分别看过去，找出亮块在什么位置重复。这些边界来自像素整数坐标的位运算。"],
+    },
   ],
   [
     /compute\/ComputeShader\/Particle$/i,
@@ -155,6 +264,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "以整数像素坐标计算 x 与 y 的按位与，仅写红通道，用原始采样尺度显示输出。",
     "The first row and first column are black and the bit pattern repeats across scales.",
     "第一行和第一列为黑色，并可见不同尺度的位图案。",
+    {
+      what: ["A red bitwise texture reveals repeating shapes formed by the binary digits of two pixel coordinates.", "红色位运算纹理把两条坐标轴的二进制关系显示成重复的几何图案。"],
+      use: ["Use it as a minimal compute test to see precisely which pixels the dispatch writes.", "适合作为最小计算着色器样例，验证输出图实际写入了哪些像素。"],
+      tryIt: ["Follow the black first row and column, then compare the sizes of the repeated blocks farther in. This compute kernel outputs a pixel pattern.", "沿第一行和第一列看黑色边界，再向内部观察重复方块的尺寸。这个计算核的输出是一幅像素图案。"],
+    },
   ],
   [
     /ComputeShader\/Particle/i,
@@ -164,6 +278,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "逐粒子存位置、速度和颜色，按时间更新同一组状态并复用槽位，读取更新位置绘制点。WebGL2 可交换浮点纹理或使用类型化数组。",
     "Pausing freezes positions; resuming advances the same population.",
     "暂停冻结粒子位置，继续时同一批粒子接着运动。",
+    {
+      what: ["A particle simulation updates a collection of independent state records and displays them as moving points.", "粒子由成批的状态记录驱动，每个点的位置和运动可以独立更新。"],
+      use: ["Use it for large groups of sparks or dust motes whose state updates independently from their rendering.", "适合火花、烟尘等大量相似元素，能将状态更新与几何绘制分开处理。"],
+      tryIt: ["Play briefly and pause on a few particles. Resume and compare the distribution of the group and the colors of the points.", "播放一小段后暂停，挑出几个粒子，再继续播放。比较粒子群的位置分布和各点颜色。"],
+    },
   ],
   [
     /JFA/i,
@@ -173,6 +292,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "初始化轮廓种子坐标，交换纹理在八邻域寻找最近种子，每轮将跳距减半到一个纹素；结合遮罩内外符号合成距离。",
     "The zero contour follows the seed mask, and distances grow away from the boundary.",
     "零等值线贴合输入轮廓，离开边缘时距离增大。",
+    {
+      what: ["Jump flooding propagates seed coordinates across an image to approximate the nearest seed at each pixel.", "跳跃洪泛从少量种子开始，快速为图像中的每个像素找一个近邻种子。"],
+      use: ["Build distance fields, Voronoi regions or soft outlines without comparing every pixel with every boundary seed.", "可用于生成距离场、区域分割或软描边，减少对所有边界像素逐一求距的成本。"],
+      tryIt: ["Trace across the input boundary at a right angle. Locate the nearest region first, then the more distant regions, and follow the changes in color or distance bands.", "从输入轮廓附近沿垂直于轮廓的方向向外看，依次找最近区域和更远区域，注意颜色或距离带在哪里换区。"],
+    },
   ],
   [
     /TextureToSDF|SDFComputeShader|TextureSDF|sdfgenerate_rt/i,
@@ -182,6 +306,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "阈值化遮罩，求最近的异侧纹素距离，让轮廓内外使用相反符号；显示距离灰度和零等值线。",
     "A circular seed gives circular equal-distance rings and its silhouette stays at the boundary value.",
     "圆形输入生成同心等距环，边界处保持约定零值。",
+    {
+      what: ["A signed distance texture records the distance to a contour and distinguishes its inside from its outside.", "纹理距离场为像素记录到轮廓的距离，用符号区分轮廓内外。"],
+      use: ["Scale an icon or vary a threshold to create outlines, soft edges and expanded silhouettes from one texture.", "同一张纹理可缩放渲染图标，也可通过改变阈值制作外扩、描边或软边。"],
+      tryIt: ["Trace a line across the shape's edge in the distance image. Locate the contour, then compare values close to it with values farther away.", "沿一条穿过形状边缘的线看距离图，先找轮廓，再对照近边和远离边界的值。"],
+    },
   ],
   [
     /SDF\/|RayMarching/i,
@@ -191,6 +320,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在物体空间计算到基本图元的距离。体积版本按距离步进射线，达到命中阈值或远界时停止，用中心差分求法线；二维版本对零等值线按屏幕导数抗锯齿。",
     "Scale and rotate the subject, checking the contour is continuous and empty regions remain empty.",
     "缩放和旋转主体时轮廓连续，空白区域不出现伪交点。",
+    {
+      what: ["An analytic distance field describes a shape by a function whose zero set is its boundary.", "解析距离场用一个函数描述形状。函数为零的位置构成边界，距离值还可用于融合形体。"],
+      use: ["Create procedural shapes, blend forms smoothly and resize contours without rebuilding a mesh.", "适合程序化形状、平滑融合和可实时调整尺寸的轮廓。"],
+      tryIt: ["Watch the silhouette against the background and move the view slightly to one side. Compare rays crossing the shape with rays that pass clear of it.", "盯住物体的外缘与背景交界，把镜头稍微移到侧面，观察形状怎样遮住背景，以及空白射线经过的区域。"],
+    },
   ],
   [
     /Billboard|LearnShader\/Board/i,
@@ -200,6 +334,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "以物体枢轴为原点建立朝向镜头的基，按镜头右向和上向展开四角，保留缩放与所选竖直约束。",
     "Orbit around the side; the image still faces the viewer without drifting off its pivot.",
     "转到侧面时仍能看清图案，中心不漂移。",
+    {
+      what: ["A billboard turns a textured plane toward the viewer so its silhouette remains legible from different directions.", "公告板让纹理面片始终朝向镜头，从多个角度看仍能读出完整图案。"],
+      use: ["Use it for distant trees, particle glows or markers in the 3D world.", "常用于远处树木、粒子光斑或世界空间标记。"],
+      tryIt: ["Look at the graphic head-on and orbit toward its side. Watch it turn toward the camera while staying anchored at its center.", "先正面看图案，再向侧面绕。留意图案如何重新朝向镜头，以及中心点是否仍在同一处。"],
+    },
   ],
   [
     /anisotrop/i,
@@ -209,6 +348,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "建立正交切线、副切线和法线坐标系，对半角方向沿两切线轴使用不同粗糙度，再将高光与基础光照合成。",
     "Rotating the tangent direction rotates the elongated highlight.",
     "旋转切线方向时，拉长的高光也随之转动。",
+    {
+      what: ["Anisotropy stretches a highlight along one surface direction more than the other.", "各向异性使高光沿一个表面方向拉长，沿另一个方向收窄。"],
+      use: ["Shade brushed metal, satin and hair, whose small surface features share a preferred direction.", "适合拉丝金属、丝绸和头发等表面具有明确纹理走向的材质。"],
+      tryIt: ["Find the longest highlight and follow the surface grain. Orbit and compare its spread along the grain with its width across it.", "先找最长的一道高光，再沿着表面的纹理方向看。转动视角，比较亮带沿纹理和横跨纹理时的宽度。"],
+    },
   ],
   [
     /ColorGradation|rampTexture/i,
@@ -218,6 +362,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将归一化光线或视线与法线的点积映射到 [0,1]，采样夹紧的一维色带，乘表面颜色和材质遮罩。",
     "Moving the light or viewpoint moves the bands while the ramp endpoints stay stable.",
     "移动对应光源或镜头时色带滑动，渐变两端不越界。",
+    {
+      what: ["Ramp shading maps a continuous lighting or viewing value to an artist-chosen sequence of colors.", "色带着色用可编辑的渐变替换连续的明暗变化，因此亮面、半影和暗面可拥有不同颜色。"],
+      use: ["Control the number of cartoon shadow bands or give a surface a distinct grazing-angle palette.", "可控制卡通阴影的级数，也可让同一材质在掠射角呈现另一组颜色。"],
+      tryIt: ["Find a curved surface turning away from the light. Look for transitions between discrete bands instead of a continuously changing shade.", "找一块从亮面转入阴影的弯曲区域，比较明暗是否连续改变，还是在几档颜色间分段过渡。"],
+    },
   ],
   [
     /FilmInterference\/SimpleColorRamp/i,
@@ -227,6 +376,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用 UV 采样底图，以法线与视线的点积查一维渐变，用视角色调为表面着色。",
     "Orbit around the mesh: the gradient slides over the curvature while the base texture stays in place.",
     "环绕时色带沿曲率移动，底图位置固定。",
+    {
+      what: ["A view-angle ramp changes the tint over a curved surface while the printed base texture stays in place.", "这层虹彩会沿曲面的朝向换色，印花等底图细节仍贴在原来的位置。"],
+      use: ["Art-direct the color sequence on a sticker, jacket or coated package with a single gradient.", "适合用一条美术渐变快速设计贴纸、外套或塑料包装的变色顺序。"],
+      tryIt: ["Keep the camera still and change Ramp offset to shift the existing colors over the surface. Then orbit in empty space and follow a band as the view angle changes.", "固定镜头移动「渐变带偏移」，看已有的颜色沿曲面重新排列。再拖动空白处环绕，观察色带怎样追随观察角度。"],
+    },
   ],
   [
     /FilmInterference\/SimpleFilmInterference/i,
@@ -236,6 +390,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在表面 UV 采样噪声，用它扰动视角渐变的取样坐标。调节色带的色相、饱和度与明暗，再用漫反射和反射高光调制。",
     "Vary distortion and orbit the mesh. The bands bend around the same surface features and brighten in the highlight.",
     "调整扰动并环绕模型，色带应随表面纹理起伏，在高光处变亮。",
+    {
+      what: ["Noise breaks up smooth iridescent bands, giving a coating a locally uneven appearance.", "噪声让原本平整的虹彩色带弯曲、断续，表面因此出现不均匀的镀层感。"],
+      use: ["Give a decorative film patchy color shifts and control their irregularity independently.", "适合表现表面厚薄视觉上不均匀的装饰膜，可独立调节色带的扰动。"],
+      tryIt: ["Keep the camera still and change Distortion to bend the bands around the texture. Then change Hue and compare changing the colors with changing the band shapes.", "固定视角调「扭曲强度」，看原本平顺的色带怎样沿纹理起伏。再调色相，对比改变颜色顺序与改变色带形状的区别。"],
+    },
   ],
   [
     /FilmInterference\/LaserMatcap/i,
@@ -245,6 +404,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用视空间法线采样 MatCap；用 N·V 查扰动色带，按 Fresnel 遮罩把色带与捕获光照混合。",
     "A studio highlight remains readable while the gradient changes towards the grazing silhouette.",
     "展台高光可辨，色带朝掠射轮廓发生变化。",
+    {
+      what: ["A MatCap supplies the highlight pattern while iridescence grows stronger near grazing angles.", "材质捕捉贴图负责反光形状，虹彩则在掠射角处变强，两者随观察方向共同变化。"],
+      use: ["Give collectibles a consistent studio highlight with a colorful coating near the silhouette.", "适合展示有固定摄影棚高光的饰品或道具，并给边缘增加彩色镀层。"],
+      tryIt: ["Find a studio highlight, then change Blend. Watch the same patch to compare captured lighting with the iridescence growing toward its edges.", "先看展台高光，再调整混合量。在同一处观察捕捉贴图的高光和沿边缘出现的虹彩分别占多少。"],
+    },
   ],
   [
     /FilmInterference\/LaserPBR_Reflect/i,
@@ -254,6 +418,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "由法线与视线的夹角取第一条色带；将入射视线绕表面法线反射，用反射方向查第二条色带。合成较窄的亮带，再用 PBR 计算受光。",
     "Orbit the subject and compare the broad base gradient with the narrower directional band. Roughness controls the lit highlight.",
     "环绕主体，比较宽色带和方向性窄亮带的移动。调整粗糙度，观察受光高光的宽度。",
+    {
+      what: ["Two ramps produce a broad color shift and a narrower highlight that travels in a different direction.", "双层虹彩同时出现宽的底色色带和另一条随反射方向滑动的窄亮带。"],
+      use: ["Use it for foil, textiles and decorative paint that need a second directional streak.", "适合需要两层方向性反光的织物、金属箔或装饰漆面。"],
+      tryIt: ["Orbit from the front toward a grazing view and follow the broad and narrow bands separately. Hold the view still and vary Roughness to inspect the highlight edge.", "从正面绕到侧面，分别追踪宽色带和窄亮带。固定镜头调粗糙度，观察亮斑边缘如何改变。"],
+    },
   ],
   [
     /FilmInterference\/LaserPBRFilm/i,
@@ -263,6 +432,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "以视线与法线的夹角及条带频率驱动正弦、余弦遮罩。合并通道后取亮度，用它在 RGB 加权的色带纹理与涂层基色之间混合，再计算 PBR 光照。",
     "Increase the band frequency while orbiting. Mask transitions repeat across the curvature and highlights still follow the lit surface.",
     "调高条带频率并环绕模型，通道遮罩应在曲面产生更多分区，光照高光仍沿表面变化。",
+    {
+      what: ["Channel masks divide the iridescent coating into bands with patches of base material showing between them.", "通道遮罩把虹彩分成多个区段，露出区段之间的材质基色。"],
+      use: ["Create patterned coatings or holographic fabric with art-directed band frequency.", "可做印花涂层或镭射布料，并单独控制色带重复频率。"],
+      tryIt: ["Hold the view still and change the tiling value. Count how the bands repeat across one curved patch, then orbit to find the base color between colored regions.", "固定镜头改变纹理平铺倍率，看同一块曲面上虹彩分区怎样由稀变密。再绕看，找出彩色区之间露出的基色。"],
+    },
   ],
   [
     /FilmInterference\/LaserPBR$/i,
@@ -272,15 +446,25 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "以 N·V 取渐变 RGB 着色 PBR 输出，用 pow(1−N·V,power) 调节镭射强度，将不透明度与边缘响应混合。",
     "The face-on area retains more of the base material and a colored grazing edge follows the silhouette.",
     "正面保留更多基底材质，彩色掠射边紧贴轮廓。",
+    {
+      what: ["This PBR coating keeps the roughness-dependent highlight while strengthening iridescence toward the silhouette.", "这个 PBR 镀层保留材质粗糙度决定的高光，在轮廓附近叠加更强的虹彩。"],
+      use: ["Use it on paint, apparel or equipment where the base surface must still respond to scene lighting.", "适合需要在场景光照下表现底材差异的车漆、服饰或装备。"],
+      tryIt: ["Trace the surface from a front-facing patch to its silhouette. Change the Fresnel exponent and compare the widths of the base-colored and iridescent areas.", "沿表面从正对镜头处看到轮廓。调整菲涅尔指数，再看基底颜色与边缘虹彩各占多宽。"],
+    },
   ],
   [
     /FilmInterference/i,
     "Iridescent thin-film highlights",
     "随角度变色的薄膜反光",
-    "Use view angle and optical thickness to compute wavelength-dependent phase shifts; combine the reflected RGB samples and keep the reflection consistent with the normal field.",
-    "用观察角和光学厚度计算不同波长的相位差，合成 RGB 反射，并让高光随表面法线连续移动。",
-    "Vary thickness or angle and check the color cycles rather than simply brightening.",
-    "改变厚度或角度时色相循环变化。",
+    "The materials independently map viewing angle, surface noise or reflection direction to color ramps. The MatCap version samples a captured lighting image while PBR versions combine the ramps with roughness-dependent shading.",
+    "各材质分别将观察夹角、表面噪声或反射向量映射到不同渐变。MatCap 版本采样预制受光图，PBR 版本把色带与粗糙度控制的表面光照合成。",
+    "Orbit the materials under common lighting and compare the shape and direction of their colored bands.",
+    "在相同光照下绕看各个材质，比较色带的形状及其随镜头移动的方向。",
+    {
+      what: ["The comparison scene shows several view-dependent coatings side by side, each producing distinct bands under the same light.", "虹彩对照场景并列展示随视角变色的多种涂层，材质即使在同一光线下也会有不同色带。"],
+      use: ["Choose a coating technique and see whether its bands come from view angle, noise, a MatCap or reflection direction.", "用于选择合适的虹彩做法，或辨别色带来自视角、噪声、MatCap 还是反射方向。"],
+      tryIt: ["Orbit the subjects under the same lighting. Pick a broad band and a narrow bright streak and compare the direction and speed of their travel.", "在同一光照下绕看各个主体，分别找一条宽色带和一条窄亮带，比较它们移动的方向与速度。"],
+    },
   ],
   [
     /FlowMap/i,
@@ -290,15 +474,25 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将 RG 解码为有符号速度，混合相差半周期的两次 UV 滚动采样，回卷的采样权重降至零。",
     "A neutral flow vector holds still; direction and speed follow RG.",
     "中性流向处静止，图案速度和方向服从 RG。",
+    {
+      what: ["A flow map makes different parts of a texture move in different directions across the same surface.", "流向图让纹理在不同位置沿不同方向运动，可以绕开突出物或汇入一条水道。"],
+      use: ["Paint local flow around river bends, drains or streams of energy.", "适合有弯道的河流、排水口或流动能量，让美术直接绘制局部流向。"],
+      tryIt: ["During playback, follow a recognizable feature and compare its travel with nearby patches. Pause to inspect the local flow directions.", "播放时盯住纹理中一条容易认出的纹路，看相邻区域的细节是否朝不同方向滑动。暂停后比较这些区域的朝向。"],
+    },
   ],
   [
     /Dissolve|Disolve/i,
     "Dissolution through a noise mask",
     "由噪声遮罩控制的溶解",
-    "Compare a texture channel against a threshold; discard or attenuate masked fragments. For edge variants color the narrow surviving interval and use the blend mode below.",
-    "把纹理通道与阈值比较，裁剪或衰减被遮罩的片元；带描边的版本给保留侧的窄区间着色，并使用下列混合方式。",
+    "Compare a noise sample with the threshold and discard fragments beneath it. Coloring a narrow interval just above that threshold makes a visible edge travel with the erosion.",
+    "将噪声样本与阈值比较，裁去低于阈值的片元。给刚超过阈值的一段着色，就会产生随溶解边界移动的描边。",
     "Sweep the threshold and verify holes open in the same order on replay.",
     "往返拖动阈值，孔洞按同一顺序出现和闭合。",
+    {
+      what: ["Dissolve erodes a surface in patches following a texture, leaving a moving irregular boundary.", "溶解让物体按纹理中的局部阈值逐块消失，留下不断移动的破碎边缘。"],
+      use: ["Use it for despawning, breaking shields or revealing an occluded subject, optionally coloring the eroding edge.", "适合角色退场、护盾破碎和遮挡揭示，也可单独给消失边缘上色。"],
+      tryIt: ["Follow the boundary between visible and dissolved material. Inspect the small openings along it and compare when small holes and larger patches disappear.", "沿显现与消失部分的交界看。观察边缘上的细碎孔洞，比较小孔和整片区域消失的先后。"],
+    },
   ],
   [
     /Dither|InterleavedGradientNoise|rand$/i,
@@ -308,6 +502,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "把透明度与屏幕像素的阈值图案比较，梯度噪声用像素坐标生成可重复的标量再阈值化。",
     "Intermediate coverage contains both surviving and rejected pixels.",
     "中间覆盖率应同时出现保留像素和被裁剪像素。",
+    {
+      what: ["Dithering represents an intermediate value with a pattern of discrete pixels that blends together at a distance.", "抖动用离散的像素覆盖率表示中间状态，近看是点阵，远看像平滑的淡入淡出。"],
+      use: ["Approximate fades, soften LOD changes or inspect the spatial distribution of screen noise.", "可用于透明物体的近似淡出、LOD 切换或观察屏幕噪声的空间分布。"],
+      tryIt: ["Zoom into a transition and inspect the interleaved visible pixels and gaps. Zoom back out to compare the apparent coverage.", "放大半透明过渡带，看交错出现的可见像素与空隙，再缩回正常尺寸比较整体覆盖率。"],
+    },
   ],
   [
     /DepthIntersection|DepthScan/i,
@@ -317,6 +516,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将场景与片元深度线性化到同一相机空间，使用两者之差或其与扫描深度之差构造平滑窄带。",
     "Moving the intersection or scan plane moves only the depth-matched highlight.",
     "移动交点或扫描面，仅与指定深度匹配的高亮移动。",
+    {
+      what: ["A depth band highlights a limited range of distances or the narrow region where two surfaces approach each other.", "深度带只在指定深度范围或两个表面彼此靠近的位置显色。"],
+      use: ["Build scan waves, contact highlights or intersection cues that make spatial relationships easier to read.", "可做扫描波、交界高亮或相交边缘提示，增强轮廓的空间关系。"],
+      tryIt: ["Find where foreground and background differ in depth. Follow the highlighted band and compare surfaces at different distances in the same view.", "找一处表面与前后景的深度交界，跟踪亮带经过的位置，并对比同一画面中深度不同的表面。"],
+    },
   ],
   [
     /Reconstruct|Depth\/ASE|Depth\/Test/i,
@@ -326,6 +530,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在屏幕 UV 采样深度，用逆投影变回齐次位置并除以 w，再用逆观察矩阵变为世界坐标；射线版本用线性眼空间深度缩放视锥射线。",
     "Moving the camera preserves the reconstructed world coordinates of a fixed point.",
     "移动镜头后，固定点的重建世界坐标保持一致。",
+    {
+      what: ["Depth reconstruction recovers the scene position represented by a screen pixel and its camera depth.", "深度重建从屏幕像素和相机深度恢复它对应的三维位置。"],
+      use: ["Let a fullscreen effect shade objects by world height, distance to a point or membership in a volume.", "让全屏效果能按世界高度、到某点的距离或局部体积对物体着色。"],
+      tryIt: ["Pick a recognizable surface point and move the view slightly. Watch the reconstruction follow perspective and check neighboring face boundaries for misalignment.", "选一个容易认出的表面位置，小幅移动镜头，观察重建结果如何随透视更新。对照相邻两面的交界最容易发现偏移。"],
+    },
   ],
   [
     /DepthSelf|DepthTexture|DepthBufferTest|ObjectDepth/i,
@@ -335,6 +544,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将不透明几何渲染到深度纹理，按近远面还原线性眼空间深度并显示归一化灰阶。物体自身深度应从独立通道获取。",
     "Place surfaces at different distances and verify near-to-far ordering, including overlaps.",
     "在不同距离放置表面，检查近远顺序及重叠时的遮挡。",
+    {
+      what: ["Depth visualization maps distance from the camera to color, revealing occluding surfaces and the useful depth range.", "深度可视化把离镜头的距离映射成颜色，帮助观察遮挡面和可用的深度范围。"],
+      use: ["Diagnose missing objects in a depth texture, unsuitable clipping planes and incorrect depth reads.", "可用于排查深度纹理缺少透明物体、近远裁剪面设置或深度读取异常。"],
+      tryIt: ["Compare a near and distant visible surface, then inspect the place where their silhouettes overlap to see how depth distinguishes them.", "比较镜头前方和后方的两个可见表面，再看两者轮廓相交的位置，辨认深度输出怎样区分前后。"],
+    },
   ],
   [
     /MotionBlur/i,
@@ -344,6 +558,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "保存上一帧颜色，与当前帧按权重混合并交换目标，复位或改变尺寸后重新初始化。",
     "Move then stop a bright object; its trail decays over successive frames.",
     "移动后停住亮物体，拖痕应随帧逐渐衰减。",
+    {
+      what: ["Motion blur combines image contributions across time to leave a trail behind moving subjects or camera motion.", "运动模糊把不同时刻的图像贡献叠在一起，让移动的物体或镜头留下拖影。"],
+      use: ["Convey speed and inspect how long an accumulation buffer retains a trail after motion stops.", "能强化速度感，也适合观察累积缓冲对突然停下的物体会留下多久的残影。"],
+      tryIt: ["During playback, follow a moving high-contrast edge. Compare its trail direction with a stationary edge.", "播放时盯住一条移动的高反差边缘，观察拖影的方向，再与静止边缘对照。"],
+    },
   ],
   [
     /DepthFiled/i,
@@ -353,6 +572,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "准备清晰与模糊颜色纹理，按线性深度与焦点距离的偏差混合。",
     "Objects crossing the focus distance sharpen, then soften on the other side.",
     "物体穿过焦距时先变清晰，继续前进再变模糊。",
+    {
+      what: ["Depth of field keeps a chosen distance sharp and softens objects farther from that focal plane.", "景深用不同的清晰度表现焦点前后景物，与焦平面距离越大通常越模糊。"],
+      use: ["Guide attention in close-ups, item inspections and photo mode.", "用于特写、道具展示或摄影模式，引导注意力到主体。"],
+      tryIt: ["Locate the sharpest contour and then inspect an edge behind it. Compare detail on either side of the region of focus.", "先找最清晰的轮廓，再看它后面的边缘，比较跨过焦点后背景细节软化的程度。"],
+    },
   ],
   [
     /Bloom/i,
@@ -362,6 +586,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "对 HDR 颜色缓冲做亮部提取、降采样和分离模糊，再于色调映射前叠加回原画面。",
     "A bright patch blooms while a dark patch stays dark; zero gain restores the input.",
     "亮块产生泛光，暗块维持暗色；增益归零恢复输入。",
+    {
+      what: ["Bloom spreads bright image features into a soft halo around their edges.", "泛光让亮度很高的区域在邻近像素产生柔和的光晕。"],
+      use: ["Make neon, spells and specular highlights read as luminous against ordinary bright surfaces.", "适合霓虹灯、法术和太阳高光，帮观众从普通亮色中辨认发光区域。"],
+      tryIt: ["Find the brightest patch and follow its soft glow into a darker neighboring region. Compare it with an area that falls below the bright threshold.", "找出最亮的区域，沿它的边缘向暗背景看，注意柔光扩散的范围，再对照不够亮的区域。"],
+    },
   ],
   [
     /RadialBlur|Zoom$/i,
@@ -371,6 +600,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "以指定中心为原点求 UV 向量，改变采样半径或沿径向多次取样并归一化权重。",
     "The center remains anchored as the periphery moves or blurs.",
     "边缘放大或拖糊时中心保持稳定。",
+    {
+      what: ["Radial sampling changes where a pixel reads the image relative to a center, pulling detail inward or stretching it outward.", "径向采样围绕一个中心改变取样位置，使细节朝中心聚集或向外拉开。"],
+      use: ["Use it for dashes, impacts and focal magnification that pull attention toward an epicenter.", "可做冲刺镜头、冲击波或局部放大，引导视线集中到作用点。"],
+      tryIt: ["Trace a line outward from the center and compare how far details stretch at the center and edges. Follow the streaks back toward their origin.", "从画面中心沿一条直线看到边缘，比较中心和边缘的细节拖长了多少，以及拖痕朝向哪里。"],
+    },
   ],
   [
     /BoxBlur/i,
@@ -380,15 +614,25 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "以渲染目标分辨率倒数作为采样步长，对邻域纹素等权平均。",
     "A single bright pixel spreads symmetrically and constant colors stay constant.",
     "单个亮像素向四周对称扩展，纯色区域保持原色。",
+    {
+      what: ["A box filter averages neighboring samples equally and suppresses detail smaller than its footprint.", "盒式模糊把邻域中的样本按相同权重平均，抹掉小于采样范围的细节。"],
+      use: ["Use it for inexpensive prefiltering, soft masks or comparing blur kernels on hard edges.", "适合低成本预滤波、快速模糊遮罩或对比不同模糊核的边缘表现。"],
+      tryIt: ["Pick a sharp contrast edge and a nearby uniform patch. Look for averaging across the edge and compare the uniform patch.", "选一条明暗分明的硬边和旁边一块纯色区域，比较平均采样怎样软化边缘，同时保留均匀区域。"],
+    },
   ],
   [
-    /Blur|Gauss/i,
+    /^(?!.*SkyCubemapBlur)(?:.*Blur|.*Gauss)/i,
     "Gaussian blur of scene color",
     "场景颜色的高斯模糊",
     "Read the scene into a texture, filter horizontal and vertical passes with normalized symmetric Gaussian weights, and clamp border sampling.",
     "先把场景输出为纹理，再在水平和竖直两个方向用归一化对称高斯权重滤波，边界采样夹紧。",
     "A hard edge softens; changing the radius does not change uniform gray brightness.",
     "硬边变柔和，改变半径不应改变均匀灰块亮度。",
+    {
+      what: ["Gaussian blur gives closer samples more weight, producing a smooth transition across sharp edges.", "高斯模糊让靠近像素中心的样本权重较大，亮暗边界因而平滑过渡。"],
+      use: ["Soften a bloom buffer, an out-of-focus backdrop or the background seen through frosted glass.", "适合泛光预滤波、离焦背景和半透明玻璃的柔化。"],
+      tryIt: ["Find a narrow contrast edge and compare its apparent width with the nearby flat color. For a local material, also inspect the edge of the area it covers.", "找一条跨过明暗区域的细边，比较软化前后它的宽度和旁边大片纯色的变化。若材质只覆盖局部，就同时看它的轮廓。"],
+    },
   ],
   [
     /EdgeDetection|OutLine_Edge|outLine_Post|OutlineShader/i,
@@ -398,6 +642,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "采样邻域颜色、深度或法线，计算水平和垂直梯度，将阈值化边缘与原画面合成。",
     "Strong discontinuities produce a line; flat regions remain free of edges.",
     "明显不连续处出现描边，平坦区域没有边线。",
+    {
+      what: ["Screen-space edge detection looks for discontinuities between adjacent rendered pixels and draws lines along them.", "屏幕描边在已渲染图像中找相邻像素的突变，并沿这些位置画线。"],
+      use: ["Outline a whole scene in one pass or inspect how an edge threshold treats fine detail.", "可统一处理整幅画面的卡通边线，也可检查小尺度细节是否被阈值漏掉。"],
+      tryIt: ["Inspect pixels inside and outside a contour. Compare the silhouette, high-contrast internal edges and flat areas to see which boundaries receive a line.", "查看轮廓线里侧和外侧的像素，分别找出外剪影、内部高反差边界和平坦区，比较哪些位置出现描线。"],
+    },
   ],
   [
     /Outline_NormalExpansion|NormalExpansion|ToonOutline|OutLine\/OutLine$|OutLine\/OutLine_c/i,
@@ -407,6 +656,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "增加仅绘制背面的外壳，沿顶点法线外推，再绘制原表面。分别控制壳宽和深度状态。",
     "A zero-width shell vanishes; increasing width expands the visible silhouette.",
     "壳宽归零描边消失，增大宽度后外轮廓加粗。",
+    {
+      what: ["An expanded mesh shell peeks out around the original surface to form a silhouette outline.", "外扩描边在模型外包一层略大的壳，只让它露出的边缘形成轮廓。"],
+      use: ["Give characters and shields a per-object outline with controllable width and color.", "常用于卡通角色和护盾，可按模型控制颜色和粗细。"],
+      tryIt: ["Trace the outline from a smooth stretch to a corner and orbit to the other side. Look at how the border follows the silhouette and changes near concavities.", "沿轮廓从平缓处看到尖角，再绕到另一侧；留意描边如何贴着剪影走，以及凹角处的线宽变化。"],
+    },
   ],
   [
     /Fresnel/i,
@@ -416,6 +670,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "把法线和朝向镜头的方向归一化到同一坐标系，对 1-clamp(dot(N,V),0,1) 取幂并将边色与底材合成。",
     "The highlight stays on grazing angles from every camera direction.",
     "从各个方向观察时，亮边均位于掠射角处。",
+    {
+      what: ["Fresnel rim shading grows stronger on surfaces seen at grazing angles.", "菲涅尔边缘光随视线与表面夹角变化，在斜着看过去的部位更明显。"],
+      use: ["Mark shields, hit characters and interactable objects with a view-dependent rim.", "用于能量护盾、角色命中高亮和可交互物品提示。"],
+      tryIt: ["Orbit slowly around a curved patch as it turns from grazing to front-facing. Watch the rim response change with the view angle.", "围绕曲面缓缓转动，找出原来靠近轮廓、现在转向正面的同一块表面，观察边缘亮度随视角怎样改变。"],
+    },
   ],
   [
     /XRay|OcclusionDissolve/i,
@@ -425,6 +684,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "先取得遮挡物深度，将目标片元深度与之比较，用独立通道处理隐藏部分，保留可见部分的表面光照。",
     "Move an occluder across the subject and check the reveal follows the overlap.",
     "将遮挡物移过主体，透视效果应只随遮挡区域移动。",
+    {
+      what: ["X-ray shading shows a separate silhouette where an obstacle hides a target.", "透视着色给被障碍物遮住的目标显示一层独立颜色，让玩家仍能读出轮廓。"],
+      use: ["Keep allies or a third-person character visible when walls and props intervene.", "适合队友标记和战术视图，也可防止第三人称角色在柱子后完全消失。"],
+      tryIt: ["Trace the occluder's edge across the target and compare the visible and hidden portions of the target.", "沿遮挡物的边缘看主体，比较主体露出和被挡住的两部分分别呈现什么颜色。"],
+    },
   ],
   [
     /Stencil|OutlineTools|OutLine\//i,
@@ -434,6 +698,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用模板缓冲或独立遮罩标记对象，按选定模板比较绘制或合成轮廓，每个通道独立设置深度测试。",
     "Outside the mask keep the original image; overlapping surfaces obey the chosen stencil rule.",
     "遮罩外保留原画面，表面重叠时遵循设定的模板比较。",
+    {
+      what: ["Mask-based outlining uses prior coverage or depth information to restrict where a later color pass appears.", "遮罩描边利用像素的覆盖标记或深度关系，把后续颜色限制在预定区域。"],
+      use: ["Restrict a highlight to selected or hidden contours, or confine reflections and shields to a shape.", "可只标记选中物体、只显示被挡轮廓，或把镜面和护盾效果约束到特定形状。"],
+      tryIt: ["Pick pixels just inside and outside the marked boundary. Compare which surfaces appear and which pixels retain their previous color.", "在标记区域的边界内外各找一个像素。观察两侧哪些表面被画出、哪些保留了原来的颜色。"],
+    },
   ],
   [
     /alphaTest/i,
@@ -443,6 +712,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "采样 alpha 并裁剪低于阈值的片元，投影通道使用相同条件，双面模式保留背面。",
     "Holes reveal the background and cast matching cutout shadows when enabled.",
     "裁剪处露出背景，启用阴影时孔洞与投影一致。",
+    {
+      what: ["Alpha testing keeps or discards each pixel at a cutoff, creating sharp holes in the surface.", "透明裁剪用阈值决定某个像素完整保留还是直接丢弃，形成硬边开孔。"],
+      use: ["Draw leaves, wire fences and cutout cards, including their silhouette shadows.", "适合树叶、铁丝网和具有清晰轮廓的贴片，也便于生成对应剪影阴影。"],
+      tryIt: ["Zoom in on the cutouts and move the view slightly. Look through the holes at the background and compare them with the solid surviving pixels.", "放大图案的孔隙并略微移动视角，确认空隙直接露出后方，而保留下来的像素仍然实心。"],
+    },
   ],
   [
     /alphaBlend|UnlitBlend/i,
@@ -452,6 +726,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "使用采样透明度与设定的源/目标混合因子，在不透明物体之后按深度写入及剔除设置绘制透明层。",
     "Place two layers in front of an opaque object and verify both coverage and occlusion.",
     "在实体前放两层材质，检查混合覆盖与深度遮挡。",
+    {
+      what: ["Alpha blending mixes the foreground with the previously drawn background according to its coverage.", "透明混合根据覆盖度合成前景与已绘制背景，同一像素可同时看到两层颜色。"],
+      use: ["Render smoke, glass and tinted sheets, and inspect ordering artifacts where layers overlap.", "适合烟、玻璃和彩色薄片，可观察多层重叠时绘制顺序的影响。"],
+      tryIt: ["Find where a transparent layer covers the background and compare single and overlapping regions. Inspect how the order of the surfaces affects the mixed color.", "找一处透明层与背景重叠的位置，再对照单层与重叠区域的颜色，留意前后绘制顺序对混色的影响。"],
+    },
   ],
   [
     /Diffuse_vertex|Diffuse_fargment|BumpedDiffuse/i,
@@ -461,6 +740,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在指定的顶点或片元阶段求 N·L。半兰伯特用 0.5*N·L+0.5，普通兰伯特夹到非负，再乘底色与灯光色。",
     "Rotate the light; the bright side follows it and the terminator follows the selected formula.",
     "旋转灯光，亮面随光移动，明暗交界符合所选公式。",
+    {
+      what: ["Diffuse shading brightens a rough surface facing a light and darkens it as it turns away.", "漫反射依据表面朝向受光，粗糙表面面对光源时更亮，转开时逐渐变暗。"],
+      use: ["Shade matte materials and compare vertex and pixel lighting on coarse geometry.", "构建哑光材质，也可比较低面数模型上逐顶点和逐像素着色的差异。"],
+      tryIt: ["Trace a curved patch from its lit side into shadow. Compare the lighting within broad triangles with the transitions along their borders.", "从面向光的区域沿曲面看到暗侧，比较大片三角面内和三角面交界处的明暗过渡。"],
+    },
   ],
   [
     /Specular_|BumpedSpecular/i,
@@ -470,6 +754,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "归一化 N、L、V；Phong 用 reflect(-L,N)·V，Blinn 用 N·normalize(L+V)，饱和后按光泽指数取幂，在指定顶点或片元阶段求值。",
     "A larger exponent narrows the highlight; rotating the camera changes it.",
     "增大指数高光收窄，旋转镜头时高光随视角变化。",
+    {
+      what: ["Specular lighting creates a highlight whose position depends on the light, view and surface normal.", "镜面高光随光源、镜头和表面法线移动，光滑表面通常形成较紧的亮斑。"],
+      use: ["Shade glossy plastic, polished stone and metal, and check whether coarse geometry loses small highlights.", "适合表现塑料、抛光石材或金属，并检查曲面上的高光是否被粗网格漏掉。"],
+      tryIt: ["Orbit around the brightest specular spot and compare its center, falloff and underlying diffuse color as the view changes.", "绕着材质看最亮的斑点，比较亮斑中心、边缘和漫反射底色怎样随观察方向改变。"],
+    },
   ],
   [
     /forwardRendering|PointLight/i,
@@ -479,6 +768,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在线性空间逐灯累加漫反射；点光源使用片元到光心的方向、距离衰减和作用半径，再把额外灯光加到底层光照上。",
     "Switching off one light removes just its contribution; moving a point light moves its pool of light.",
     "关闭一盏灯仅移除该灯贡献，移动点光源时光斑跟随光心。",
+    {
+      what: ["Forward lighting accumulates direct illumination from each light and can attenuate point lights with distance.", "多光源前向着色把各个光源对表面的贡献相加，近处的点光通常影响更强。"],
+      use: ["Show characters lit by torches, headlights or several nearby local lights.", "用于火把、车灯或多个局部光源同时照亮角色的场景。"],
+      tryIt: ["Compare a patch near a light with one farther away. Inspect brightness and the color in regions lit by more than one light.", "在靠近光源和远离光源的表面各选一处。比较它们的亮度，再看不同光源照射区域重叠的颜色。"],
+    },
   ],
   [
     /reflection|Mirror/i,
@@ -488,6 +782,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将入射观察方向按表面法线反射。反射探针按该方向采样环境；平面镜使用关于镜面的镜像相机渲染到纹理，再投影到镜面范围。",
     "Moving the viewer changes the reflection direction while the reflecting surface stays fixed.",
     "移动观察者时反射方向改变，反射表面保持原位。",
+    {
+      what: ["Reflective materials show surrounding scenery in directions determined by the view and surface normal.", "镜面材质把周围景物作为表面的可见颜色，反射方向随视角和法线改变。"],
+      use: ["Create mirrors, polished floors and props that pick up their surroundings.", "可制作镜子、抛光地面或带环境反光的道具。"],
+      tryIt: ["Pick a reflected shape and move the view sideways. Follow its movement across the reflecting surface while keeping the surface's own silhouette in sight.", "看清反射中的某个形状再侧移视角，留意它在反光面上滑向哪里，同时找出反射面自身的外缘。"],
+    },
   ],
   [
     /refraction|OtherShader\/Glass/i,
@@ -497,6 +796,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "绘制玻璃前捕获不透明场景，用法线和折射强度偏移屏幕 UV，将透射色与表面反射混合。",
     "A checker behind the glass bends with the surface and returns to its original position at zero distortion.",
     "玻璃后的格纹随曲面弯曲，扰动归零恢复原位。",
+    {
+      what: ["Refraction displaces the appearance of scenery seen through a medium, bending background contours on curved surfaces.", "折射使透过介质看到的景物产生位移，弯曲表面会让背景轮廓变形。"],
+      use: ["Use it on glass, ice and transparent crystals to control transmitted color and distortion.", "适合玻璃、冰或透明晶体，可独立调节透射的颜色和畸变。"],
+      tryIt: ["Find a background line visible through the material. Orbit toward a grazing view and follow its apparent shift inside the refracting surface.", "找一条透过材质可见的背景边线，从正面慢慢转到侧面，看它在界面内偏了多少。"],
+    },
   ],
   [
     /Matcap/i,
@@ -506,6 +810,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "变换表面法线到观察空间，归一化后将 XY 映射到 UV，采样包含摄影棚光照的球形外观图，可用程序绘制受光球图。",
     "Orbit around the subject and check the captured highlights track the view-space curvature.",
     "绕看主体时，捕捉图高光应跟随观察空间曲率。",
+    {
+      what: ["A MatCap transfers the baked appearance of a shaded reference sphere to the visible orientations of another mesh.", "MatCap 将一张预先画好或拍好的球面受光图贴到模型当前朝向上。"],
+      use: ["Preview sculpture or give props a fixed studio highlight without building a full light rig.", "可快速预览雕刻或做有固定高光的道具材质，省去完整环境布光。"],
+      tryIt: ["Follow a bright patch as you orbit. Compare its movement with a fixed texture feature to see how the MatCap follows the surface orientation in view space.", "盯住材质上的一道亮斑，再环绕模型。亮斑所在的位置随表面在镜头中的朝向而变，可与固定底图纹路对照。"],
+    },
   ],
   [
     /ParallaxMapping/i,
@@ -515,6 +824,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将视线变到切线空间，按采样高度和掠射角偏移 UV，再用偏移坐标读取颜色和法线。",
     "At an oblique angle relief shifts laterally while the outer silhouette stays unchanged.",
     "侧看时凹凸横向错移，外轮廓不改变。",
+    {
+      what: ["Parallax mapping offsets texture coordinates with viewing angle to give relief to a flat surface.", "视差贴图随观察角度偏移纹理坐标，让平面内部的凹凸关系显得有深度。"],
+      use: ["Add relief to brickwork, rock strata and embossed surfaces while retaining the original mesh outline.", "适合砖缝、岩层和压花表面，轮廓线本身仍由原网格决定。"],
+      tryIt: ["Look straight at the texture and then at a grazing angle. Pick a groove and compare the shift of its internal pattern with the unchanged mesh silhouette.", "先正对纹理看，再从低角度沿表面看。找一个凹槽，比较内部图案的横移和网格外轮廓。"],
+    },
   ],
   [
     /IntertorMapping|InteriorMapping/i,
@@ -524,6 +838,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "从窗户 UV 发出切线空间观察射线，与单位房间盒面相交，按最近墙面选择图集面或立方体贴图方向。",
     "Moving sideways reveals different walls with correct parallax while the facade remains flat.",
     "横移镜头能看到不同墙面，外墙仍然是平面。",
+    {
+      what: ["Interior mapping makes a flat window appear to enclose a room whose side walls shift as the viewer moves.", "室内映射在一张平窗后制造墙面和室内纵深，走动时能看到不同侧墙。"],
+      use: ["Give large numbers of facade windows room depth with little geometry.", "适合城市建筑立面，用少量几何展示大量有纵深的窗户。"],
+      tryIt: ["Move sideways past a window. Watch the side and back walls shift relative to one another and compare them with the outline of the window frame.", "沿窗面侧向移动镜头，观察里面的侧墙和后墙如何相对滑动，再看窗框外轮廓是否也发生位移。"],
+    },
   ],
   [
     /TriplanarMapping/i,
@@ -533,6 +852,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "把世界位置投影到三个轴平面，以世界法线绝对值的归一化幂次为权重混合采样。",
     "The texture remains visible across differently oriented faces without UV seams at axis changes.",
     "不同朝向的面均有纹理，轴向交界平滑连续。",
+    {
+      what: ["Triplanar mapping blends three axis-aligned texture projections according to surface orientation.", "三平面贴图从三个轴向投射纹理，用表面朝向决定各投影的贡献。"],
+      use: ["Texture rocks, terrain and procedural meshes with discontinuous or missing UVs.", "常用于岩石和地形，尤其适合 UV 不连续或未展开的程序网格。"],
+      tryIt: ["Orbit across a top face and a side face. Watch the texture orientation change at their join and inspect the blend on slopes.", "对着顶部和侧面转一圈，在两面相接的位置看纹理如何换方向，注意斜面上的混合过渡。"],
+    },
   ],
   [
     /NormalMap|CalculateNormal/i,
@@ -542,6 +866,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "法线贴图将 RGB 解码到 [-1,1] 并经正交切线基变换；几何导数则用 normalize(cross(dFdx(P),dFdy(P))) 并统一绕序。",
     "Surface lighting follows the normal field under a moving light.",
     "灯光移动时明暗变化符合局部法线方向。",
+    {
+      what: ["A shading normal controls how a surface pixel responds to light without changing the mesh silhouette.", "法线决定一个像素对灯光的朝向，改变法线可以改变明暗而无需改变网格轮廓。"],
+      use: ["Add fine relief to low-poly models or check that normals use the same coordinate space as the lighting.", "用于为低面数模型增加凹凸感，或检验模型法线是否与所用坐标空间一致。"],
+      tryIt: ["Orbit at a shallow angle and compare the fine lighting relief with the silhouette. Normal detail affects shading without adding matching bumps to the outline.", "用低角度绕看表面细小的明暗起伏，再看剪影。法线贴图会影响受光细节，通常不会让外轮廓产生同样的凹凸。"],
+    },
   ],
   [
     /SubsurfaceScattering|PBR\/PBR_SSS/i,
@@ -551,6 +880,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用较宽的次表面光扩散补充皮肤漫反射。屏幕空间扩散对邻域辐照度滤波但尊重深度边界；薄处透射按厚度加权逆光。",
     "Soft color spreads inside the subject without washing across unrelated silhouettes.",
     "柔和色彩在主体内部扩散，不漫过无关物体轮廓。",
+    {
+      what: ["Subsurface scattering approximates light traveling beneath a surface, softening transitions and tinting thin backlit areas.", "次表面散射表现光进入材质后在内部传播，使阴影边缘变软或使薄处透出暖色。"],
+      use: ["Shade skin, wax, jade and foliage where thickness and backlighting affect color.", "适合皮肤、蜡、玉石和叶片，可检查厚薄和逆光如何影响颜色。"],
+      tryIt: ["Trace the transition from the lit side into the backlit side. Compare its color and width with the sharpness of the object's outer silhouette.", "沿受光一侧看到背光一侧，比较两者交界处的颜色和过渡宽度，再看物体外轮廓有没有同样变软。"],
+    },
   ],
   [
     /PBR/i,
@@ -560,6 +894,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用含菲涅尔、法线分布和可见性项的微表面 BRDF，分配漫反射与镜面能量；在线性空间计算并用预滤环境反射。",
     "Increasing roughness broadens the highlight; metallic areas tint specular reflection.",
     "增大粗糙度后高光变宽，金属区域会给镜面反射着色。",
+    {
+      what: ["PBR materials separate surface color, metalness and roughness to produce consistent responses to changing illumination.", "物理材质分别描述表面颜色、金属度与粗糙度，使同一材质在不同灯光下有一致反应。"],
+      use: ["Keep metal and dielectric assets consistent across different lighting environments.", "用于统一金属与绝缘体的美术工作流，并在不同环境中复核材质外观。"],
+      tryIt: ["Find a broad highlight and orbit as it moves toward the silhouette. Compare the reflected highlight with the underlying surface color.", "找到一块平缓的高光区，绕看它从正面移到边缘时的变化，再比较高光与基底颜色。"],
+    },
   ],
   [
     /FlipBook|Squence/i,
@@ -569,6 +908,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将累计时间与帧率换算成整帧序号，按帧数循环后把局部 UV 重映射到单元格，保持行序并覆盖最后一帧。",
     "Pause on individual frames, then verify a continuous loop and no sampling of neighbor cells.",
     "逐帧暂停检查，循环时不卡帧且不串到相邻格子。",
+    {
+      what: ["Flipbook animation selects successive tiles of a texture atlas so one plane can display changing silhouettes.", "序列帧动画在一个图集中按时间切换小格，让一张面片显示变化的轮廓。"],
+      use: ["Play explosions, sparks and smoke puffs whose shapes change over time.", "适合爆炸、火花或烟团等很难只用 UV 平移表达的动画。"],
+      tryIt: ["Play and pause the sequence at different times. Compare which image occupies the same patch while the geometry carrying it stays put.", "播放图案并在不同时间暂停，比较相同位置的图像如何替换，而外部承载图像的面片始终停在原位。"],
+    },
   ],
   [
     /HSV|Shader2D\/Color/i,
@@ -578,6 +922,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将色相、饱和度和明度转换成工作颜色；极坐标模式用相对中心的 atan2 求色相，用 UV 距离求半径。",
     "Hue wraps continuously at one full turn; lowering saturation gives neutral gray.",
     "色相转一圈连续回到起点，降低饱和度后趋于灰色。",
+    {
+      what: ["HSV organizes color by hue, saturation and value and lends itself to strips and polar color wheels.", "HSV 用色相、饱和度和明度表示颜色，可以将颜色排列成条带或极坐标色盘。"],
+      use: ["Build color pickers, recolor materials or design procedural gradients.", "适合颜色选择器、材质换色和程序化渐变。"],
+      tryIt: ["Pick an identifiable color patch and follow where its hue moves. In the same patch, compare brightness and the amount of color.", "选一个容易识别的颜色区域，看色相变化时它移向哪种颜色，同时观察同一区域的明暗和饱和程度。"],
+    },
   ],
   [
     /RotateUV|Rotation|Scrolling|uvAnim|uvShader|uvScale|SpaceWarps|vertexAnim/i,
@@ -587,6 +936,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "按作用空间实施变换：旋转和缩放 UV 前先减中心，滚动时加时间偏移，顶点动画在投影前对网格位置加位移。",
     "Pausing freezes the transformation. UV motion moves details across the mesh; vertex motion changes the silhouette.",
     "暂停后变换冻结。UV 动画移动纹理细节，顶点动画会改变轮廓。",
+    {
+      what: ["Texture and vertex animation move patterns across a surface or periodically deform the geometry itself.", "纹理或顶点动画让图案在表面滑动、旋转，或让模型本身发生周期性变形。"],
+      use: ["Animate conveyor belts, turning emblems, ripples and swaying decorations with few texture assets.", "适合传送带、旋转标志、波纹和摆动装饰，不必逐帧替换整张纹理。"],
+      tryIt: ["Keep a recognizable texture feature and the mesh edge in view. During playback compare movement of the pattern with movement of the silhouette.", "把纹理里的一处图案和模型边缘同时放在视野内，播放后比较是图案在走、轮廓在变，还是两者同时变化。"],
+    },
   ],
   [
     /GPUInstance\/Grass/i,
@@ -596,6 +950,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用确定的实例变换和逐株差异排列草叶，在顶点阶段按高度加权风力，使贴地顶点固定。",
     "Changing wind bends tips more than roots without regenerating the placement.",
     "调风力时叶尖移动大于根部，草株位置不重新随机。",
+    {
+      what: ["Instanced grass reuses blade geometry and varies its bend over time and position.", "实例化草地重复使用少量草叶几何，并让弯曲量随位置和时间变化。"],
+      use: ["Fill fields with coherent wind motion while reducing per-plant draw submission.", "可在大面积植被中保留风向和成片摆动，减少逐株提交开销。"],
+      tryIt: ["Zoom in on a few blades near the edge of the field. Compare tip motion with the roots and watch whether neighboring blades sway together.", "在草丛边缘放大几株草，盯住叶根和叶尖。播放时比较两端摆动的幅度，再看相邻草株是否同步。"],
+    },
   ],
   [
     /ViewFrustumCulling/i,
@@ -605,6 +964,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用相机视锥六个平面测试实例包围体，压紧可见变换数组，仅绘制保留实例。",
     "Panning past the field changes the visible count without clipping visible instances early.",
     "扫过实例群时可见计数变化，视野内的实例不提前消失。",
+    {
+      what: ["Frustum culling removes instances outside the camera's viewing volume before drawing them.", "视锥裁剪筛掉相机可见范围外的实例，使绘制集中在当前可能看见的对象上。"],
+      use: ["Reduce work in grass fields and scattered-prop scenes as the camera moves.", "适合大规模草地或散布物，可观察移动相机时可见实例数量怎样变化。"],
+      tryIt: ["Pan from the center of the instance field toward an edge and then past it. Watch for any object disappearing while it is still inside the view.", "让镜头从实例群中央扫到边缘，再向外移。观察刚刚离开视野的区域，检查仍在画面中的对象有没有提前消失。"],
+    },
   ],
   [
     /GPUInstance\/|DrawCall|DrawcallTest/i,
@@ -614,33 +978,67 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用共享几何、逐实例变换和颜色属性批量提交；用同一组摆放对比独立 Mesh 绘制，读取渲染器的实际调用次数。",
     "Equivalent placements match visually while batching reduces submissions.",
     "相同摆放的图像一致，批处理后提交次数减少。",
+    {
+      what: ["GPU instancing reuses geometry and material across many copies while allowing per-instance transforms or colors.", "GPU 实例化用同一批几何和材质绘制许多副本，每个副本仍可有独立的位置或颜色。"],
+      use: ["Draw fields of rocks, trees or shell casings with fewer repeated CPU draw submissions.", "适合成片岩石、树木和弹壳，主要节省 CPU 反复提交相似绘制的成本。"],
+      tryIt: ["Frame a group of repeated objects and then zoom in on two neighbors. Compare the shared shape with the properties that vary per copy.", "拉开视野看一组重复的物体，再放大相邻的两个。比较共用的形状与各自的位置、朝向或颜色。"],
+    },
+  ],
+  [
+    /GeometryShader\/Geometry(?:Shader)?$/i,
+    "An animated character shown as points, edges and faces",
+    "动画角色的点、线、面对照",
+    "Evaluate one animated pose and share it across three views. Keep stable surface samples for points, deduplicate the three edges of every indexed triangle for lines, and expand faces with their own deformed normal and displacement. Render points and lines as open primitives, including their rear structure, without a filled or depth-only shell.",
+    "计算同一帧角色姿态，供三种视图共同使用：点云保持稳定的面内采样，线框从索引三角形提取并去重三条边，三角面按变形后的面法线和位移参数展开。点和线保持通透，显示背面的结构，不添加实体衬底或仅写深度的表面。",
+    "All three characters keep the same pose and playback time; switching animation adjusts framing once, while the camera remains still during playback.",
+    "三组角色保持相同动作和播放时间；切换动作时调整一次构图，播放过程中镜头保持稳定。",
+    {
+      what: ["The same moving character is presented as a surface point cloud, a triangle wireframe and shaded triangle faces.", "把同一个运动角色分别显示为表面点云、三角网格线框和有明暗的三角面。"],
+      use: ["Compare primitive types and animated topology, or prototype scanning, technical-display and model-disassembly effects.", "用于理解图元和动态拓扑，也可作为扫描、技术展示和模型解构效果的参考。"],
+      tryIt: ["Pause the animation and compare the three silhouettes. Switch actions, change each material color, then select the face view and increase displacement to inspect how individual faces separate.", "暂停后对照三组角色的轮廓。切换动作、分别调整颜色，再选择三角面材质增大位移，观察每片面如何从原表面分开。"],
+    },
   ],
   [
     /GeometryShader1$/i,
-    "Passing point primitives through the geometry stage",
-    "几何阶段逐点输出图元",
-    "Read each input point, append that position to a point buffer and render Points in WebGL2.",
-    "读取每个输入点的位置，写入点缓冲并在 WebGL2 以 Points 绘制。",
+    "Stable surface points on an animated character",
+    "动画表面的稳定点图元",
+    "Allocate stable samples across triangles by surface area, store their barycentric weights, and update their positions from the current animated triangle vertices. Draw soft circular point primitives with open gaps and no filled or depth-only surface.",
+    "按三角形面积分配固定采样点，记录各点的重心权重，再从当前动画顶点插值得到位置。绘制柔边圆点，保留点间空隙与背面点，不增加实体或深度衬底；稳定采样避免原网格顶点分布不均。",
     "One emitted point corresponds to one input point.",
     "每个输入点对应一个输出点。",
+    {
+      what: ["Stable samples reveal the animated surface as a cloud of separate points.", "用稳定采样点构成点云，在角色运动中显示表面的形状。"],
+      use: ["Turn sparse samples into marks or particles and inspect how primitive topology changes.", "适合把稀疏采样点变成标记或粒子，也可帮助理解图元拓扑。"],
+      tryIt: ["Zoom into the output to identify separate points. Check whether anything connects neighboring points into lines or filled triangles.", "靠近输出图案，辨认分散的点，再看相邻点之间是否被线或三角面连接。"],
+    },
   ],
   [
     /GeometryShader2$/i,
-    "Line-primitive passthrough",
-    "逐线段输出的线图元",
-    "Read each input line's two endpoints in order and emit its segment into a dedicated geometry buffer, and use the source color.",
-    "按顺序读取每条输入线段的两个端点并绘制线段，写入单独几何缓冲并用指定颜色绘制。",
+    "Triangle edges on an animated character",
+    "动画三角网格的边线",
+    "Extract all three edges of each indexed triangle, deduplicate undirected edges, and draw the line buffer using the same animated positions. Keep the gaps transparent and rear edges visible without adding a surface shell. Never connect unrelated triangle vertices.",
+    "从每个索引三角形提取三条边，对无向边去重，再使用同一动画顶点缓冲绘制线段。保留线间空隙和背面边线，不添加实体或深度衬底；不能把连续三角索引直接当成两两连接的线段。",
     "Changing the input geometry changes the line endpoints to match the new line primitives.",
     "更换输入几何后，输出线的端点与新输入线一致。",
+    {
+      what: ["The wireframe shows the true triangle-edge structure as the character moves.", "随着角色动作显示真实三角边连接，观察网格结构如何变形。"],
+      use: ["Build procedural wireframes and path visualizations or inspect line connectivity.", "适合程序线框、路径可视化和检查线图元的组织方式。"],
+      tryIt: ["Trace a segment between its endpoints. Compare joins between neighboring segments and the empty space between lines.", "挑一条线段从一个端点看到另一个，比较相邻线段怎样连接，以及线段之间哪些区域仍为空白。"],
+    },
   ],
   [
-    /GeometryShader3$|GeometryShader4$|GeometryShader\/Geometry/i,
+    /GeometryShader[34]$/i,
     "Geometry expanded from triangle faces",
     "由三角面生成的新几何",
     "Iterate indexed triangles, derive per-face centroids and normals, and emit new primitive vertices according to the displacement controls. Prebuild a WebGL2 BufferGeometry for topology the vertex shader cannot emit.",
     "遍历索引三角形，求面心和面法线，按位移控制生成新的图元顶点；WebGL2 中将额外拓扑预建为 BufferGeometry。",
     "Increasing the face displacement changes geometry along local face normals.",
     "增大面位移后，新几何沿各面法线展开。",
+    {
+      what: ["Geometry generation creates additional vertices and primitives from input triangles, changing the outline or topology.", "几何生成从输入三角面建立新的顶点和图元，因此轮廓或拓扑可以发生改变。"],
+      use: ["Create per-face expansion, geometric decoration and primitive animation without premodeling every shape.", "可做逐面展开、几何装饰和图元级动画，无需事先建好所有形状。"],
+      tryIt: ["Follow the silhouette made by the individual faces and orbit to an oblique angle. Inspect where the generated geometry sits relative to the source surface.", "沿主体边缘看每片三角面产生的轮廓，再从斜侧面观察，辨认新几何相对原表面的方向。"],
+    },
   ],
   [
     /Geometry_hair|Geometry_particl/i,
@@ -650,6 +1048,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "以三角面位置和法线为发射基点，生成线带状短毛或朝向相机的粒子片并加入逐点差异。",
     "Strands or particles remain attached to the generating surface when it rotates.",
     "转动物体时发射位置仍贴合模型表面。",
+    {
+      what: ["Short strands or particles grow from a mesh and inherit their placement from the emitting surface.", "细毛或粒子从网格表面长出，其位置和方向跟随产生它们的表面。"],
+      use: ["Generate surface fuzz or particles erupting from a mesh.", "适合程序化绒毛和表面喷发效果。"],
+      tryIt: ["Zoom into the silhouette and trace the small strands or particle cards from their roots to their ends. Orbit to see how they are oriented.", "在表面的轮廓处放大，逐个找出细毛或粒子片的根部与末端，再绕到旁边比较它们的方向。"],
+    },
   ],
   [
     /BoxMask|SphereMask|UniversalMask/i,
@@ -659,6 +1062,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将采样点变到遮罩空间，计算到盒体、球体或指定二维遮罩的有符号距离，用 smoothstep 控制过渡，乘目标透明度或颜色。",
     "Move the mask and verify only intersecting regions change.",
     "平移遮罩，只改变被覆盖区域。",
+    {
+      what: ["A spatial mask assigns a weight to each location according to its position within a shape.", "空间遮罩根据位置是否落入某一形状，为表面上的不同区域赋予不同权重。"],
+      use: ["Localize dissolves, scans or color changes without painting a new texture for every region.", "可限制溶解、扫描或换色的作用范围，不必为每个形状重新绘制贴图。"],
+      tryIt: ["Compare the same material just inside and outside a mask edge. Inspect the shape of its box, sphere or planar boundary from different angles.", "沿遮罩边界比较覆盖区内外的同一材质，注意盒形、球形或平面边界在不同方向上的轮廓。"],
+    },
   ],
   [
     /LightMap/i,
@@ -668,6 +1076,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "使用第二套 UV 及其缩放偏移采样光照贴图，将结果解码为线性辐照度再乘底色。",
     "Baked detail stays fixed on the mesh as the camera moves.",
     "移镜头时烘焙光斑固定在网格上。",
+    {
+      what: ["A lightmap stores precomputed illumination in a texture so static surfaces retain soft lighting detail.", "光照贴图把预计算的照明记录在纹理里，静态表面能保留柔和的光影关系。"],
+      use: ["Supply soft shadows and indirect light for static scenery with less runtime lighting work.", "适用于静态场景的间接光和柔和阴影，减少运行时的照明计算。"],
+      tryIt: ["Pick a baked patch, orbit away and return. Use a nearby texture feature as a landmark to check that the lighting stays on the same part of the mesh.", "选一个烘焙亮斑，绕到另一侧再转回来；用邻近的网格纹理作参照，检查亮斑是否一直贴着原处。"],
+    },
   ],
   [
     /ShadeSH9|LightProbe/i,
@@ -677,6 +1090,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "每个颜色通道保存九个实球谐系数，以归一化世界法线计算基函数，夹去负辐照度。",
     "Rotating the model changes directional shading smoothly without moving painted details.",
     "旋转模型时方向光照平滑变化，表面纹理保持贴合。",
+    {
+      what: ["Light probes store low-frequency incident lighting so differently oriented surfaces pick up different ambient colors.", "光照探针以少量系数记录空间中的低频环境光，物体不同朝向能获得不同颜色。"],
+      use: ["Light moving objects with ambient illumination consistent with their baked surroundings.", "为移动物体补上与静态环境协调的漫反射光。"],
+      tryIt: ["Compare patches facing up, sideways and down near the probe. Look for the broad color differences in their indirect lighting.", "比较光照探针附近表面朝上、朝侧和朝下的几块区域，观察它们接收到的低频光照颜色。"],
+    },
   ],
   [
     /VolumeLight/i,
@@ -686,6 +1104,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将观察射线与有限光体积相交，在有效段内积分散射并前向累积透明度，确保射线与边界在同一坐标系。",
     "The shaft brightens through a longer path and stops at the light volume or scene depth.",
     "视线穿过较长光路时变亮，达到光体边界或场景深度时截止。",
+    {
+      what: ["A volumetric light beam makes the path of illumination visible in space as well as on surfaces.", "体积光束让空气中的照明路径也可见，光照的形状从表面延伸到空间中。"],
+      use: ["Shape flashlight cones, skylight shafts and stage lights so their direction reads clearly.", "适合手电筒、天窗和舞台灯，用明暗梯度强调光源形状与方向。"],
+      tryIt: ["Find the light volume against the background and look through a thicker section. Compare the brightness or haze built up along different viewing paths.", "从光体外部看它与背景的交界，再沿较厚的部分观察积累的亮度或雾化程度。"],
+    },
   ],
   [
     /Cloth|AnimationSimulation\//i,
@@ -695,6 +1118,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "采用双面织物网格、平铺纹理和随法线变化的漫反射。",
     "Keep the pattern aligned to the deforming UVs.",
     "纹理随形变后的 UV 稳定贴合。",
+    {
+      what: ["Fabric shading combines the curved surface and weave texture into continuous bands of light across folds.", "织物受光由弯曲表面与纤维纹理共同决定，褶皱会形成连续的明暗带。"],
+      use: ["Shade clothing and flags while inspecting how illumination follows their folds.", "适合动态服装和旗面，可沿褶皱检查受光过渡。"],
+      tryIt: ["Follow a texture detail from a flat patch into a fold. View the fabric from the side to compare texture deformation with the changing silhouette.", "看布纹从平坦处进入褶皱时怎样弯曲，再从侧面比较纹理变化和轮廓变形。"],
+    },
   ],
   [
     /BezierMesh/i,
@@ -704,6 +1132,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "等距采样三次曲线及其导数，按切线摆放横截面，用索引三角形连接相邻截面。",
     "Moving a control point reshapes the mesh continuously.",
     "移动控制点后网格连续弯曲。",
+    {
+      what: ["A Bézier mesh turns a smooth editable curve into renderable strip or tube geometry.", "贝塞尔网格把可编辑的平滑曲线转换成可绘制的带状或管状几何。"],
+      use: ["Build roads, pipes and cables that follow an editable path.", "适合道路、管道、缆线等沿路径连续延伸的物件。"],
+      tryIt: ["Choose one control point and increase Point height. Watch the neighboring part of the patch rise. Keep the height fixed and change Segments to inspect the smoothness of the silhouette.", "选一个控制点调高「控制点高度」，观察邻近曲面被抬起的范围。保持高度不变再改变「细分段数」，比较轮廓的平滑程度。"],
+    },
   ],
   [
     /DrawGraph/i,
@@ -713,6 +1146,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "把曲线横纵坐标写入位置缓冲，用线段连接连续有效采样点。",
     "Changing the sampling resolution refines rather than translates the graph.",
     "提高采样分辨率时曲线变细致且位置稳定。",
+    {
+      what: ["Function plotting connects sampled coordinates into a curve that makes a numerical relationship visible.", "函数绘图将一组坐标采样连接成曲线，把数值关系变成可读的几何形状。"],
+      use: ["Inspect waveforms, interpolation and custom animation curves.", "可检查波形、插值和自定义动画曲线的形状。"],
+      tryIt: ["Trace the sampled outline from one end and zoom into its sharpest bend. Look for the short segments that approximate the curve.", "从一端沿着图形取样的轮廓往前看，放大弯折最明显的位置，辨认离散线段怎样近似连续曲线。"],
+    },
   ],
   [
     /RandomTriangle/i,
@@ -722,6 +1160,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用固定种子生成顶点三元组，记录绕序与顶点属性，将缓冲作为独立三角面提交。",
     "A reset with the same seed restores identical triangles.",
     "同一种子复位后得到相同三角形。",
+    {
+      what: ["A procedural triangle is defined by three generated vertices and can be drawn without importing a mesh.", "程序三角形由运行时生成的三个顶点确定，不需要预先导入网格文件。"],
+      use: ["Use it as a minimal test of coordinate ranges, winding and primitive assembly.", "可用作最小渲染测试，检查坐标范围、顶点顺序与图元构建。"],
+      tryIt: ["Trace the three generated corners of a triangle and compare the size and orientation of neighboring triangles.", "沿一个三角形的三条边依次看三个生成点，再看看相邻三角形的大小和朝向是否相同。"],
+    },
   ],
   [
     /Rasterize/i,
@@ -731,6 +1174,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在投影包围盒内对像素中心计算有向边函数，按一致的绕序符号决定覆盖。",
     "Pixels outside all triangle edges stay clear.",
     "三角形外的像素保持空白。",
+    {
+      what: ["Rasterization converts a projected triangle into a set of covered pixel samples.", "光栅化将连续的三角形投影转换为离散的像素覆盖。"],
+      use: ["Study pixel-edge stair steps and how the renderer decides whether a sample is inside a triangle.", "可理解细小三角形为何会在像素边缘出现台阶，以及三角形内外怎样判定。"],
+      tryIt: ["Zoom in on an oblique edge and trace from empty space into the triangle. Compare the first filled pixel on neighboring scan lines.", "放大一条斜边，从外部空白移到三角形内部，观察第一个被填充的像素如何随行号发生变化。"],
+    },
   ],
   [
     /RayCrossTriangle/i,
@@ -740,6 +1188,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用射线与三角形求交，要求距离为正且重心坐标 u、v 非负并满足 u+v≤1，在命中处绘制标记。",
     "Crossing an edge changes a hit to a miss.",
     "射线越过三角形边缘时从命中变为未命中。",
+    {
+      what: ["Ray–triangle intersection determines whether a ray hits a face and at what distance.", "射线与三角形求交计算一条射线是否命中面片，以及命中点到起点的距离。"],
+      use: ["Use it for mouse picking, visibility queries and ray tracing.", "是鼠标拾取、可见性检测和光线追踪的基础。"],
+      tryIt: ["Tap a collider to aim the ray across the triangle, then toward an edge. Watch where the green hit marker appears and disappears.", "点按碰撞体改变射线方向，先让射线穿过三角形内部，再移向边缘，观察绿色命中标记出现和消失的位置。"],
+    },
   ],
   [
     /TriangleLerp/i,
@@ -749,15 +1202,25 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "给三个顶点赋不同颜色，在面内求重心权重，以加权和还原各采样点属性。",
     "Each corner exactly recovers its own attribute and the interior varies smoothly.",
     "各角点还原各自属性，面内变化连续。",
+    {
+      what: ["Triangle interpolation blends the three vertex attributes according to position inside the face.", "三角形插值根据点在面内的位置混合三个顶点的属性。"],
+      use: ["Interpolate colors, UVs and normals and see how fragments receive data from vertices.", "可用于平滑颜色、UV 和法线，并理解光栅化后片元如何得到自己的数据。"],
+      tryIt: ["Trace an edge between two vertices and then move toward the triangle center. Compare a two-vertex blend with the blend of all three attributes.", "沿一条边从一个顶点走向另一个，再指向三角形中心，比较两个和三个顶点的属性怎样混合。"],
+    },
   ],
   [
     /PrefabPainter/i,
     "Prefab placement brush",
     "在表面刷放实例的工具",
-    "Raycast from the pointer, align a reusable mesh to the hit normal and apply adjustable spacing, scale and rotation. Keep an erase or clear action.",
-    "从指针发出射线，将可复用网格沿命中法线放置，控制间距、缩放与旋转，提供清除操作。",
+    "A ray from the pointer finds the ground. Sample candidate positions across a disk around the contact and project each back to the ground. Skip occupied points and clone a capsule at each remaining position.",
+    "鼠标射线先找到地面落点，笔刷在半径内均匀选点，再把候选点投回地面。太靠近现有物体或没有命中地面的点会被跳过，其余位置各放一个胶囊。",
     "Dragging across the surface places instances only at confirmed hits.",
     "拖过表面仅在实际命中处生成实例。",
+    {
+      what: ["Scatter small props across the ground with a brush stroke. This demo uses white capsules as stand-ins for vegetation or stones.", "铺碎石或草丛时，可以用一次笔触摆放一片物体。本例用白色胶囊代表要摆放的道具。"],
+      use: ["Block out patches of vegetation or rubble while dressing a level. Use Erase to thin one crowded patch or Clear edits to restore the starting layout.", "做关卡布景时可快速试排成片植被或碎石。「擦除」可以清理局部，「清空改动」恢复这次预览的初始布置。"],
+      tryIt: ["Choose Place and tap the ground once. Increase Radius and tap a clear spot beside it. Compare the footprints of the white capsules. Density sets the number of attempts per stamp. Crowded points are skipped.", "选择「布置」，用小笔刷点一下地面，再调大「笔刷大小」点旁边一块空地，比较两簇白色胶囊占地的范围。「数量」决定每次尝试摆放多少个，太挤的位置会被跳过。"],
+    },
   ],
   [
     /MarkIlsands/i,
@@ -767,6 +1230,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "按网格 UV 将三角形投影到图集，岛内输出实心红色，其余区域保持暗色。",
     "Six separated UV islands have red interiors and clean empty gaps.",
     "可辨认六块互不相连的红色 UV 岛与空白间隙。",
+    {
+      what: ["A UV-island mask identifies texels covered by the mesh's UV triangles.", "UV 岛遮罩标明贴图上哪些纹素被网格的 UV 三角形覆盖。"],
+      use: ["Separate usable surface texels from empty space during painting, baking and padding.", "可在绘制、烘焙和扩边时区分有效表面与 UV 岛之间的空白。"],
+      tryIt: ["Count the separate red UV islands and trace one outline. Check that empty gaps are excluded from the surface mask.", "在红色区域中数一数分开的 UV 岛，再沿岛边看一圈，确认空隙没有被记作模型表面。"],
+    },
   ],
   [
     /FixIlsandEdges2/i,
@@ -776,6 +1244,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "左右并排放置原始 UV 彩色图集与扩边输出。在等于背景色的纹素遍历 7×7 邻域，复制与背景色距离最大的颜色。",
     "The colored footprint expands up to three texels. Interior details retain their original values.",
     "彩色边界最多扩大三纹素，内部细节保持原值。",
+    {
+      what: ["Fixed-distance dilation extends border colors into a band of unused texels around each UV island.", "定距扩色把 UV 岛边缘的颜色推入周围若干纹素，为纹理过滤留出余量。"],
+      use: ["Reduce dark seams when filtering or sampling lower-resolution versions of a texture.", "减少缩小贴图或使用双线性过滤时从空白区域采到的黑边。"],
+      tryIt: ["Inspect the texels immediately outside a colored island and compare them with detail inside it. Follow how far the color extends beyond the boundary.", "把视线放在彩色岛边，比较边缘外侧几个纹素与岛内细节，辨认边缘往外填色的距离。"],
+    },
   ],
   [
     /FixIlsandEdges/i,
@@ -785,6 +1258,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "使用配准的 UV 占用遮罩与彩色图集。对岛外纹素，在以该纹素为中心的 4×4 邻域求已覆盖样本的平均色；无样本处保留背景。",
     "Display the two atlases together. A narrow colored border extends beyond the mask without replacing any already painted texels.",
     "并排显示输入和输出，遮罩外出现窄色边，原先涂色的纹素保留。",
+    {
+      what: ["Neighbor-based padding propagates valid island colors into adjacent unused texels.", "邻域扩边从 UV 岛内传播有效颜色，填补岛边紧邻的空白。"],
+      use: ["Pad painted or baked textures so distant UV seams do not pick up the background color.", "适合纹理绘制或烘焙后的补边，避免 UV 缝在远处泛出底色。"],
+      tryIt: ["Compare the same island in the input and output. Look at formerly empty texels just outside its edge and identify which nearby color fills them.", "对照输入和输出中同一个 UV 岛，盯住边缘外侧原本空白的纹素，看看它们取到了哪一边的颜色。"],
+    },
   ],
   [
     /PaintTest/i,
@@ -794,6 +1272,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "三角形用 UV 重建裁剪空间位置，翻转图集 Y 轴，保留原 UV 采样条纹色图，将离屏结果显示在展台画板上。",
     "The painted bands stay inside the UV islands; holes between islands remain empty.",
     "条纹颜色只落在 UV 岛内，岛间空隙清晰可见。",
+    {
+      what: ["UV reprojection transfers information from a model surface into its flattened texture atlas.", "UV 重投影把模型表面信息绘入 UV 图集，图像中每个岛对应模型的一块表面。"],
+      use: ["Bake painted results or inspect where a brush stroke lands in the atlas.", "适合烘焙绘画结果，或检查笔触如何映射回纹理。"],
+      tryIt: ["Follow a stripe across a UV-island boundary. Compare the painted pixels inside the island with the gap between neighboring islands.", "找一条穿过 UV 岛边界的条纹，比较岛内的着色区域和两块岛之间的空白。"],
+    },
   ],
   [
     /Painter|PaintShader|PaintTest|BrushShader|DrawShader/i,
@@ -803,6 +1286,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用指针射线命中模型，把 UV 或世界空间笔刷距离转换为软遮罩，将笔色合成到持久渲染目标，再把结果显示回模型。",
     "Orbit after painting; marks stick to the same physical surface. Clearing removes all marks.",
     "绘制后环绕观察，笔迹贴着同一表面；清除后笔迹消失。",
+    {
+      what: ["Mesh painting records brush hits into a texture so strokes accumulate on the surface.", "模型绘画把命中表面的笔触记录在纹理中，后续绘制可以持续累积。"],
+      use: ["Paint color, damage, dirt or other local marks that need to persist.", "适合涂色、伤痕、积尘或其他需要局部持久痕迹的效果。"],
+      tryIt: ["Find a painted mark and an adjacent untouched patch. Follow the edge to compare the brush footprint, softness and underlying color.", "先找一笔颜色和相邻的空白表面，再沿笔触边缘看。关注笔迹在模型的哪个位置、边缘有多软，以及底色透出多少。"],
+    },
   ],
   [
     /TessellShader\/(SnowGround|SnowFall|DrawTexture|FloorShader|PathDrawing|Player)/i,
@@ -812,6 +1300,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将接触点投影到可写高度遮罩，累加笔印，依遮罩位移细分地表，并由邻近高度差更新光照法线。",
     "Tracks persist after the contact moves away and reappear at the same world positions when orbiting.",
     "接触点离开后压痕保留，环绕观察时位于同一世界位置。",
+    {
+      what: ["A deformable snow surface sinks under passing objects, leaving footprints or tracks along their paths.", "积雪表面会被经过的物体压低，形成随路径延伸的脚印或车辙。"],
+      use: ["Show a character's route and the apparent depth of compressed snow.", "适合表现角色走过雪地后的痕迹，以及雪层受压后的厚度变化。"],
+      tryIt: ["Look for a depression near a contact point on the snow. After contact ends, orbit and check whether the mark remains at the same surface location.", "在雪面贴近接触点的位置找一块凹痕，等物体离开后再绕看，留意印记是否继续留在原来的表面位置。"],
+    },
   ],
   [
     /Tessell|GeometryShader\/GeometryShader3/i,
@@ -821,6 +1314,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "按重心坐标把三角形拆分成更小三角形。距离驱动版按镜头距离选择细分级数，使共享边的分段一致。",
     "Refinement adds surface samples without cracks at shared edges.",
     "提高细分级数时采样点增多，共享边不裂开。",
+    {
+      what: ["Tessellation divides coarse polygons into smaller faces, supplying extra vertices for displacement or silhouette detail.", "曲面细分把原有多边形拆成更多小面，为位移或细节轮廓提供额外顶点。"],
+      use: ["Add displacement detail to nearby terrain or deformable surfaces and limit cost with distance.", "适合近处地形与可变形表面，可按距离控制细分成本。"],
+      tryIt: ["View the displaced silhouette from the side and move closer. Inspect how many segments approximate a bend and whether neighboring faces meet.", "从斜侧面看起伏处的剪影，再逐渐靠近，辨认曲面由多少段几何近似以及相邻面是否连接。"],
+    },
   ],
   [
     /Projection|Decal/i,
@@ -830,6 +1328,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将世界坐标乘投影器观察投影矩阵，除以 w 后把 XY 映射到纹理 UV，裁掉投影体外的位置。",
     "Moving the projector slides the image across the receiving geometry.",
     "移动投影器时图案沿接收表面滑动。",
+    {
+      what: ["A projected decal maps an image from a projector volume onto existing scene geometry.", "投影贴花将投影体中的图案映射到现有场景几何上。"],
+      use: ["Add impacts, ground markers, light patterns and ability ranges without editing the receiver's textures.", "可做弹孔、地面指示、光斑或技能范围，无需修改接收模型的原贴图。"],
+      tryIt: ["Trace a projected detail from a flat region onto a sloping one. Compare stretching and clipping on the different receiving surfaces.", "沿投影图案从平面看到倾斜面，跟踪同一图案在不同接收面上的拉伸和截断。"],
+    },
   ],
   [
     /PlaneShadow|PlanarShadow/i,
@@ -839,6 +1342,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "让各投影顶点沿光线方向与接收平面相交，以深色半透明绘制投影三角形并加微小深度偏移。",
     "Moving the light shifts the shadow on the plane; the shadow stays on the receiver.",
     "移动灯光时阴影沿平面偏移并始终贴在接收面上。",
+    {
+      what: ["A planar shadow flattens a model's silhouette onto a receiving plane along a light direction.", "平面阴影把立体模型的外形压到接收平面上，形成随光方向变化的剪影。"],
+      use: ["Ground characters cheaply where the receiving surface is approximately flat.", "适合角色脚下的低成本阴影，尤其是接收面较平整的场景。"],
+      tryIt: ["Trace the shadow from the base of the object to its far end. Lower the viewpoint to inspect its contact with the receiving plane.", "从物体脚下顺着投影看到远端，再把视角降低，确认整片影子怎样贴合接收平面。"],
+    },
   ],
   [
     /Shadows\//i,
@@ -848,6 +1356,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "从灯光渲染最近投影体深度，将接收点变换到光空间并加偏移比较；滤波或深度矩应与写入通道匹配。",
     "A moving occluder casts a matching shadow and lit faces avoid self-shadow speckle.",
     "移动遮挡物时投影跟随，受光面无明显自阴影噪点。",
+    {
+      what: ["A shadow map stores the closest surface visible from the light so receivers can test whether something blocks it.", "阴影图记录从光源看到的最近表面，其他表面可据此判断自己是否被遮光。"],
+      use: ["Cast dynamic shadows and inspect bias artifacts such as acne and detached contact shadows.", "用于角色与场景之间的动态投影，也可观察偏移量导致的自遮挡或阴影脱离。"],
+      tryIt: ["Inspect the blocker and then the shadow boundary on the receiver. Compare the hidden and directly lit regions.", "先看挡光物体的轮廓，再看接收表面的投影边界，比较哪些物体被遮住、哪些仍直接受光。"],
+    },
   ],
   [
     /Shader2D\/Shadow/i,
@@ -857,6 +1370,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在精灵原图背后投影或偏移轮廓，乘阴影颜色并保留输入 alpha 轮廓。",
     "Transparent sprite corners remain transparent in the shadow.",
     "精灵透明角落在阴影中也保持透明。",
+    {
+      what: ["A sprite shadow draws an offset copy of the sprite's alpha silhouette.", "精灵阴影沿二维画面的方向偏移绘制，用原精灵的透明度保留剪影。"],
+      use: ["Separate UI icons and 2D characters from their background with a drop shadow.", "用于界面图标或二维角色的落影，帮助主体从背景中分离。"],
+      tryIt: ["Compare transparent corners of the sprite with its shadow. Follow a notch in the texture and locate the matching notch in the projection.", "对照精灵透明边角与地上阴影的边角，找出纹理缺口在投影里的对应位置。"],
+    },
   ],
   [
     /Shader2D\/outline/i,
@@ -866,6 +1384,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "采样四周 alpha 纹素，用邻域最大值减中心透明度得到窄带，再用描边色与精灵合成。",
     "The line hugs the sprite boundary and stays out of empty distant pixels.",
     "描边贴合精灵轮廓，远离主体的透明像素仍为空。",
+    {
+      what: ["A sprite outline follows its opaque regions, including cutouts as well as the outer silhouette.", "二维描边沿精灵的不透明区域生成窄边，透明孔洞和外轮廓都可以参与。"],
+      use: ["Highlight selected items, units and inventory icons.", "可标出被选中的道具、单位或背包图标。"],
+      tryIt: ["Zoom into a corner or notch in a sprite and follow the outline from opaque pixels into empty space.", "放大精灵的一处凸角或凹口，沿不透明像素到空白区的过渡看描边宽度。"],
+    },
   ],
   [
     /OldPhoto/i,
@@ -875,6 +1398,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "把输入转为明度，以温暖褐色映射亮暗区域，按强度与原图混合。",
     "Midtones warm while the original structure and alpha are preserved.",
     "中间调变暖且原图结构和透明度保留。",
+    {
+      what: ["An old-photo grade desaturates the image and shifts its tone toward an aged print.", "旧照片调色减少鲜艳的色彩并改变亮度对比，使图像带有泛黄的印相感。"],
+      use: ["Distinguish memories, collectible photographs or historical UI artwork from the present scene.", "用于回忆画面、收藏照片或需要与当下场景区分的 UI 插图。"],
+      tryIt: ["Compare bright, midtone and dark portions of the image. Inspect the warm midtones first, then check the original contours and highlight detail.", "比较图像中的亮、中、暗区域。先看中间调变暖的位置，再检查原有轮廓与亮部细节是否仍可辨。"],
+    },
   ],
   [
     /Shader2D\/Fire/i,
@@ -884,6 +1412,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在纵向火焰遮罩中滚动并扰动噪声，将密度映射为余烬到黄色的渐变并控制覆盖。",
     "The base stays anchored and detail travels up the flame.",
     "火焰根部固定，细节沿火舌上升。",
+    {
+      what: ["A stylized flame combines a changing silhouette with a color gradient from its base to its tip.", "风格化火焰用变化的轮廓和从底部到尖端的颜色过渡表现向上窜动。"],
+      use: ["Animate 2D torches, ability icons and decorative flames.", "适合二维火把、技能图标和装饰火焰。"],
+      tryIt: ["During playback follow one tongue of flame from base to tip. Watch the detail travel upward and the edge thin out near the top.", "播放时挑一条火舌，从底部跟到顶端。观察纹理怎样向上流动、外缘又怎样变薄并消失。"],
+    },
   ],
   [
     /ShaderToy\/sea/i,
@@ -893,6 +1426,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "将相机射线与随时间变化的多层海浪高度场求交，用邻域高度差估算法线，依视角合成天空反射、水体颜色和太阳高光。",
     "The horizon stays stable while crests move and reflections stretch at grazing angles.",
     "海天线稳定，波峰移动，斜视时反射伸长。",
+    {
+      what: ["A procedural seascape generates moving waves and a distant horizon from time-dependent functions.", "程序海面用随时间变化的波形生成起伏的海面和远处的海天线。"],
+      use: ["Create an ocean backdrop or study how wave shape affects normals and reflections.", "可用作海洋背景或探索波形怎样影响法线和反光。"],
+      tryIt: ["Frame near water and the horizon together. Compare traveling glints on nearby crests with the compressed wave detail in the distance.", "把近处水面和地平线同时放在视野内，对比波峰上移动的亮斑与远处相互挤压的细小波纹。"],
+    },
   ],
   [
     /ShaderToy\/fog/i,
@@ -902,6 +1440,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在有边界的噪声密度场中沿通道扭曲采样坐标，逐步积分，并按透射率从近到远累加云雾颜色。",
     "Near dense regions attenuate distant ones and the moving field evolves continuously.",
     "近处浓雾衰减远景，雾团随时间连续变化。",
+    {
+      what: ["Volume fog accumulates density along the view ray so distant structures recede into the haze.", "体积雾把不同深度上的密度累积到视线中，远处的形体逐渐融进雾色。"],
+      use: ["Build cloud tunnels, smoke volumes and atmospheric backdrops with depth.", "适合云雾通道、烟团和具有明显纵深的环境背景。"],
+      tryIt: ["During playback, pick two overlapping patches of fog and watch how the rear patch or background fades behind the nearer layer.", "播放一段时间，挑出前后两层雾团。看它们重叠时后面的轮廓或背景细节怎样变淡。"],
+    },
   ],
   [
     /ShaderToy\/sun/i,
@@ -911,6 +1454,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在球形太阳盘上叠加多层噪声和运动纹理，在外圈累加日冕发光并向周边空间渐隐。",
     "The bright disk remains coherent as surface detail and the halo evolve.",
     "盘面保持连贯，表面细节与外晕持续演变。",
+    {
+      what: ["An animated procedural sun combines turbulent surface detail with a luminous rim.", "程序太阳利用不断变化的表面纹理与边缘亮度塑造炽热球体。"],
+      use: ["Create a stellar backdrop, a star visualization or the core of a large spell.", "适合星体背景、恒星展示或大型法术核心。"],
+      tryIt: ["Watch the disk edge first, then compare the motion on its face with the motion in the surrounding halo.", "先盯住圆盘边界，再看盘面和外部光晕，比较三个区域随时间变化的速度。"],
+    },
   ],
   [
     /Fog|Distortion|airflow|waterWave|clickWave/i,
@@ -920,6 +1468,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在图像 UV 中生成随时间变化的位移场，以偏移 UV 采样原始颜色，用遮罩限定扰动范围。",
     "At zero offset the output matches the input; fine features visibly bend while active.",
     "偏移归零时输出还原输入，启用时局部细节发生弯折。",
+    {
+      what: ["Local distortion offsets texture or screen samples over a region, making existing edges appear bent by a medium.", "局部扰动让纹理或屏幕图像在一小片区域内偏移，原来的边缘看起来像被介质弯折。"],
+      use: ["Show heat haze, click ripples or airflow against background detail that reveals the distortion.", "可做热浪、点击水波或气流，靠背景中的直线更容易读出变形。"],
+      tryIt: ["Use a sharp background edge as a landmark. During playback compare the details displaced by the disturbance with those staying sharp.", "用背景的一条清晰边线作参照，播放时看哪些细节随扰动偏移、哪些仍清晰，比较它们的运动方向。"],
+    },
   ],
   [
     /Glitch/i,
@@ -929,6 +1482,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "由行号与时间选出横条，对不同颜色通道独立偏移采样，再用随机噪声控制突发时段。",
     "Bands displace selected rows and separate colors while undisturbed rows stay legible.",
     "选定行发生偏移和色道分离，其余行清晰。",
+    {
+      what: ["A glitch effect misaligns color channels or scan regions to imitate a brief loss of image synchronization.", "故障画面将颜色通道或局部扫描区域错开，产生图像短暂失锁的观感。"],
+      use: ["Use it for hit feedback, broken displays and signal-loss transitions.", "适合受击反馈、故障屏幕或信号干扰转场。"],
+      tryIt: ["Pick a vertical edge and compare it before and during a glitch pulse. Look for rows where positions or color channels split apart.", "在一次故障脉冲前后留意同一条垂直边，找出局部横向错位或颜色错开的扫描行。"],
+    },
   ],
   [
     /Brightness|ColorSpace|ConvertColorSpace/i,
@@ -938,6 +1496,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在正确边界显式转换 sRGB 与线性值。调色时先处理亮度，围绕明度混合饱和度，再以固定中点调整对比，最后做输出转换。",
     "Neutral settings reproduce the input ramp without a double gamma transform.",
     "中性设置还原输入色阶，无重复伽马转换。",
+    {
+      what: ["Color processing can change the encoding of image values or adjust brightness, saturation and contrast.", "颜色处理改变图像数值的表示或亮度、饱和度与对比关系，两者影响的操作阶段不同。"],
+      use: ["Match a color pipeline, establish a look or diagnose incorrectly encoded inputs and outputs.", "可用于匹配色彩管线、制作画面风格，或排查输入输出的伽马处理。"],
+      tryIt: ["Pick a midtone color, a shadow and a highlight. Compare the changes in each and distinguish a color shift from a change in brightness.", "选一个中间调颜色、一个暗部和一个亮部，比较它们发生的变化，注意颜色偏移与亮度变化的区别。"],
+    },
   ],
   [
     /ToneMapping|ACES/i,
@@ -947,6 +1510,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在线性 HDR 颜色上乘曝光，用 ACES 风格的趾部和肩部拟合曲线压缩动态范围，夹取到显示域后仅做一次 sRGB 转换。",
     "Bright steps roll off smoothly while grayscale remains neutral.",
     "过亮台阶平滑压缩，灰阶保持中性。",
+    {
+      what: ["Tone mapping compresses scene brightness into the displayable range while preserving highlight gradation.", "色调映射将超出显示范围的亮度压缩到屏幕可显示范围，同时保留亮部层次。"],
+      use: ["Shape highlight roll-off before displaying scenes containing bright emitters and dark surroundings.", "适合高亮光源与暗部同屏的场景，在输出前控制高光过渡。"],
+      tryIt: ["Pick a bright area that still contains detail and a nearby midtone. Inspect how much separation remains once the highlights are compressed.", "找一处很亮但仍有纹理的区域，再看旁边的中间调，比较压缩高光后两者的层次。"],
+    },
   ],
   [
     /ScreenEffect\/Mask/i,
@@ -956,6 +1524,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在归一化屏幕坐标中生成遮罩，用它逐像素合成处理后的场景颜色与输入图。",
     "The transition follows mask edges as the target changes size.",
     "窗口变化时过渡仍跟随遮罩边缘。",
+    {
+      what: ["A screen mask reveals or blends an image in selected regions and controls the transition at their edges.", "屏幕遮罩只在指定区域显示或混合一张图，遮罩边缘决定两幅图之间的过渡。"],
+      use: ["Create circular reveals, localized treatments and masked transitions.", "用于圆形揭示、局部特效、转场或只在指定形状内显示画面。"],
+      tryIt: ["Trace from the visible image into the masked region and compare the center and edges of the transition with the unaffected area.", "沿遮罩边缘从可见图像移向遮蔽区域，比较过渡带中央、两端和未受遮罩处的不同。"],
+    },
   ],
   [
     /WaterRing|Water_Interaction/i,
@@ -965,6 +1538,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "保存接触点、开始时间和寿命。按到各点的距离计算向外传播的衰减波环，累加到水面法线或位移使用的扰动场中。",
     "The wave expands from its contact point and fading rings do not remain after their lifetime.",
     "波纹从接触点扩大，寿命结束后消退。",
+    {
+      what: ["Touching the water launches ripples from the contact point that travel outward and fade.", "物体或点击碰到水面时，从接触位置向外传播一组逐渐消散的波纹。"],
+      use: ["Show where a character, raindrop or floating object disturbed the water.", "用在浅水行走、雨滴和漂浮物交互中，让玩家看出水面受到了哪里扰动。"],
+      tryIt: ["Tap the surface and follow a crest as it travels away from the contact and fades. Tap another spot to see where the next ring begins.", "点按表面，在接触处跟踪一条波峰，看它如何向外扩散并逐渐变弱。再点另一处，确认新波环从新的位置开始。"],
+    },
   ],
   [
     /WaterBottle/i,
@@ -974,6 +1552,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "按填充平面裁剪容器内部片元，将顶部液面与侧壁分开着色，并按晃动控制调整液面。",
     "Vary the fill and tilt the container; the liquid level and cap remain coherent.",
     "改变填充高度和容器倾角，液面与侧壁边缘相接。",
+    {
+      what: ["A bottle shader maintains a visible liquid level and colors its surface, rim and glass separately as it tilts.", "瓶子里保留一条清晰的液面，晃动时液面倾斜，液面、瓶壁和液体边缘各自着色。"],
+      use: ["Shade potions, transparent containers and liquid props that wobble with motion.", "适合药水瓶、容器道具和随动作晃动的液体。"],
+      tryIt: ["Look at the liquid line from the side and trace it to the vessel wall. Compare the liquid-facing region with the area outside the container.", "从侧面看容器里的液面线，沿它找到与侧壁相接的边缘，再比较液体正面与容器外面的颜色。"],
+    },
   ],
   [
     /Water|river|wave$/i,
@@ -983,6 +1566,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在水面坐标中动画波高或滚动法线层，扰动反射与折射采样，在掠射角处提高反射权重。把水面遮罩与不透明场景分离。",
     "Wave detail travels across the surface while the water boundary stays anchored.",
     "波纹细节在表面移动，水体边界固定。",
+    {
+      what: ["Animated water varies its wave shape or normals so moving reflections reveal the flow.", "动态水材质通过起伏的形状或变化的法线呈现流动，反射和水色也随之改变。"],
+      use: ["Shade ponds, rivers and stylized bodies of water.", "用于池塘、河面或游戏中的风格化水域。"],
+      tryIt: ["Track a small surface crest, then inspect the distant silhouette. During playback compare traveling detail, changing reflections and the water boundary.", "先盯住水面上一处细小波峰，再看远处轮廓。播放时比较纹理的移动、反射的变化和水体外缘。"],
+    },
   ],
   [
     /energy|GuiPaiQiGong|halfSphere/i,
@@ -992,6 +1580,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用亮核心、半透明外壳或光束网格分层，滚动并扭曲遮罩，以视角衰减塑形边缘，再按顺序混合。",
     "The core remains readable through the moving outer layers and transparent edges fade cleanly.",
     "外壳运动时核心仍清晰，透明边缘干净渐隐。",
+    {
+      what: ["An energy orb or beam combines an animated core with outer layers whose brightness reveals the volume.", "能量球或光柱由中心、外层和流动纹理共同塑形，亮度差让各层从背景中分离。"],
+      use: ["Build charging spells, energy beams and area effects with distinct core and shell motion.", "适合蓄力、光束和范围法术，可分别调整核心与外围的节奏。"],
+      tryIt: ["Find the brightest region and compare motion and transparency in the core and shell. Follow the outside edge until the background shows through.", "盯住能量体最亮的一处，比较中心和外壳的透明度与纹理运动。再看背景从哪个位置开始透出来。"],
+    },
   ],
   [
     /Ghost/i,
@@ -1001,6 +1594,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用随视角变化的边缘光、动态表面遮罩和启用深度测试的半透明层覆盖场景。",
     "The outer edge brightens at grazing angles and remains occluded by foreground objects.",
     "掠射角边缘发亮，前景不透明物体仍能形成遮挡。",
+    {
+      what: ["A ghost material uses translucency, tint and rim response to retain a recognizable silhouette over the background.", "幽灵材质用透明度、颜色和边缘响应保留人物轮廓，同时让背景透出。"],
+      use: ["Depict ghosts, afterimages and cloaking transitions.", "适合幽灵、残像和隐身过渡。"],
+      tryIt: ["Trace the ghost from a front-facing patch to a grazing edge. At an overlap, compare its translucent interior with its luminous rim.", "从正面看到掠射轮廓，再找一处由前景挡住的地方，对比透明主体内部和发亮外沿。"],
+    },
   ],
   [
     /PencilSketch/i,
@@ -1010,6 +1608,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "把光照明度分段，在较暗区域逐级混合更密的排线纹理，使排线坐标稳定在所选的表面或屏幕空间。",
     "Dark faces have denser hatching while highlights expose paper-colored regions.",
     "暗面排线更密，高光处露出纸色。",
+    {
+      what: ["Pencil hatching replaces smooth shading with strokes whose direction and density describe the form.", "铅笔排线用线纹的方向与密度表达明暗，让三维模型呈现素描质感。"],
+      use: ["Create illustrated rendering, archival portraits and concept-sketch looks.", "适合手绘插画风、档案展示和概念草图效果。"],
+      tryIt: ["Trace a curve from light into shadow and watch where hatch marks grow denser and highlights leave the paper visible.", "挑一块由亮转暗的曲面，沿着它看下去，观察排线从哪里变密、哪些高亮位置还露着纸色。"],
+    },
   ],
   [
     /ToonShading\/|Character\//i,
@@ -1019,6 +1622,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "按适用部分区分身体、脸或头发材质，以色带或平滑阈值分段漫反射，保留底色，再按区域遮罩控制高光。",
     "The terminator reads as deliberate bands while the relevant face or hair mask remains aligned.",
     "明暗交界呈明确分段，脸部或头发遮罩与模型稳定对齐。",
+    {
+      what: ["Character shading assigns different shadow or highlight responses to skin, hair and clothing so large shapes remain readable.", "角色分区着色给皮肤、头发和衣物不同的阴影或高光规则，让轮廓和大色块更易辨认。"],
+      use: ["Control facial shadows, hair highlights and costume materials in stylized characters.", "用于卡通角色的脸部阴影、发丝高光和服装材质区分。"],
+      tryIt: ["Find a clear shade boundary on skin, fabric or hair and orbit slightly. Compare surface markings with bands produced by lighting or the viewing direction.", "先找脸、衣服或头发上最清楚的明暗交界，再稍微绕看。对比贴在表面上的固有纹理和由光照或视角产生的色带。"],
+    },
   ],
   [
     /TextureSamplerState|ViewSampleTexture|mipmap_ddxddy/i,
@@ -1028,6 +1636,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "给高频纹理生成 mip 层，使用指定采样状态或显式 LOD；导数模式用 dFdx 与 dFdy 计算 UV 足迹。",
     "Magnification reveals texel/filter differences and minification selects coarser detail.",
     "放大可见纹素滤波差异，缩小采样更粗层级。",
+    {
+      what: ["Texture sampling chooses a color at a coordinate, including how borders, neighboring texels and detail levels are handled.", "纹理采样决定给定坐标取得什么颜色，包括边界如何处理、邻近纹素如何混合和使用哪层细节。"],
+      use: ["Diagnose distant shimmer, excessive blur, tiling seams and coordinate mismatches.", "用于排查远处闪烁、纹理过糊、平铺接缝或投影坐标失配。"],
+      tryIt: ["Move close enough to inspect texels or fine lines and then pull back slowly. Observe where the same features soften, thicken or shimmer as sampling changes.", "先靠近看单个纹素或细线，再缓慢拉远，同一处细纹变模糊、变粗或闪动的位置能体现取样方式的区别。"],
+    },
   ],
   [
     /edge_ddxddy/i,
@@ -1037,6 +1650,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "计算待检测量的 dFdx 和 dFdy，合并梯度幅度并映射成边缘遮罩。",
     "An abrupt discontinuity gives a stronger response than a constant region.",
     "突然变化处的响应大于常值区域。",
+    {
+      what: ["Screen-space derivatives estimate how quickly a value changes between nearby pixels, revealing discontinuities as edges.", "屏幕导数测量相邻像素间的变化率，变化剧烈之处可以被显示成边线。"],
+      use: ["Inspect normal or texture changes and reason about edge widths in screen pixels.", "可检查法线或纹理变化，也适合以像素尺度控制边缘宽度。"],
+      tryIt: ["Find a uniform patch beside a sharp boundary. Trace across it and inspect where the local rate of change is greatest.", "找一块平坦区域和旁边的突变边界，沿边界往两侧看，比较局部变化率在哪些地方最大。"],
+    },
   ],
   [
     /Noise\//i,
@@ -1046,6 +1664,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "对格点坐标哈希得到稳定随机值，平滑混合近邻，按需要叠加不同频率的噪声层。",
     "A fixed seed gives the identical field after reset.",
     "固定种子复位后图案一致。",
+    {
+      what: ["Procedural noise generates repeatable irregular patterns that shaders can sample as a varying signal.", "程序噪声用可重复的数学函数生成非规则图案，为着色提供连续变化的信号。"],
+      use: ["Drive clouds, wear, flames and distortion without hand-painting every variation.", "常作为云雾、表面破损、火焰和流动扰动的基础。"],
+      tryIt: ["Find a broad blotch and smaller neighboring speckles. Compare whether detail at each scale changes smoothly or in abrupt steps.", "沿噪声图案找到一块较大的斑和周围的小颗粒，比较不同尺度的细节是连续过渡还是突然跳变。"],
+    },
   ],
   [
     /CommandBufferBake|DrawMesh|CommandBuffer[12]|CommandPost|ScreenCap/i,
@@ -1055,6 +1678,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "在明确的渲染阶段将选定网格或场景颜色绘至离屏纹理，恢复主目标，再按顺序采样或重绘捕获结果。",
     "The output updates when its contributing geometry changes and other objects remain intact.",
     "参与捕获的物体变化时结果同步更新，其余对象仍正常绘制。",
+    {
+      what: ["A command buffer schedules drawing at a chosen render stage and can capture or reprocess selected objects or the image.", "命令缓冲把一段绘制安排在指定阶段，可单独捕获、重绘或加工某个对象或画面。"],
+      use: ["Produce object masks, bake material output and pass intermediate results to later stages.", "可做对象遮罩、材质烘焙或把某一阶段的结果提供给后续通道。"],
+      tryIt: ["Pick a recognizable mesh outline and background feature. Compare their position and sharpness in the drawn or captured region to identify what this stage processes.", "选一个可辨认的模型轮廓和背景图案，比较它们在被绘制或捕获的区域中的位置与清晰度，找出这一步处理的对象。"],
+    },
   ],
   [
     /ShaderGUI|Debugger/i,
@@ -1064,6 +1692,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "按声明类型、默认值和范围提供材质控件，将控件绑定到对应 uniform，并使功能开关与可见通道同步。",
     "Edit one setting and observe the matching surface property; reset restores its initial value.",
     "只改一个控件，应看到对应表面属性变化；复位恢复初值。",
+    {
+      what: ["A material inspector exposes shader properties and render states as controls so feature combinations can be examined.", "材质检查器将着色器参数和绘制状态组织成可操作的控件，使功能组合和状态变化可见。"],
+      use: ["Inspect blending, culling and stencil state or design material controls for artists.", "适合验证混合、剔除和模板设置，或设计美术人员可直接调整的材质面板。"],
+      tryIt: ["Inspect the swatch and then its exposed parameters. Match the control types to their material data. The source editor's layout attributes do not themselves draw anything on the mesh.", "看一眼材质样片，再查看这个条目公开的参数，对照参数类型与它表示的材质数据。原工程中控制检查器排列的标记本身不会画到模型上。"],
+    },
   ],
   [
     /ShaderOptimization|RenderDoc/i,
@@ -1073,6 +1706,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "绘制可观察的纹理样片，提供网格属性、活动纹理和绘制计数，以便单独核对材质通道的输出。",
     "Hold camera and inputs fixed and compare per-pass output and draw-call counts.",
     "固定相机与输入，对比各通道输出和实际绘制次数。",
+    {
+      what: ["A controlled rendering study holds the input fixed so the output of a single draw can be compared across changes.", "渲染检查在固定输入下观察单次绘制结果，比较更改前后的输出。"],
+      use: ["Diagnose a material difference or verify that an optimization preserves the result.", "用于定位材质差异、检查性能改写是否改变视觉结果。"],
+      tryIt: ["Check whether the material appearance is preserved and identify the calculation or submission step changed by the technique. To compare execution time, profile the source on the same device.", "先检查同一材质的外观是否维持一致，再看方法说明中改变了哪个计算或提交步骤。比较运行时间需要对原工程在相同设备上采样。"],
+    },
   ],
   [
     /Shader\/VertexColor/i,
@@ -1082,6 +1720,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "把逐顶点颜色传至片元阶段插值，并乘指定染色或纹理。",
     "Interior colors interpolate smoothly between differently colored vertices.",
     "不同顶点色之间平滑插值。",
+    {
+      what: ["Vertex colors live on mesh vertices and interpolate smoothly across the pixels of each triangle.", "顶点色保存在网格顶点上，面内部的像素会在三个顶点颜色之间平滑过渡。"],
+      use: ["Store local tints, blend weights and hand-painted masks directly in geometry.", "可给模型添加便宜的局部着色、混合权重或美术手绘遮罩。"],
+      tryIt: ["Locate vertices of different colors and follow an edge toward the center of a triangle. Watch the vertex values blend into pixel colors.", "找出不同颜色对应的几个顶点，沿着边走向三角形中心，看顶点颜色怎样过渡成片元颜色。"],
+    },
   ],
   [
     /SkyCubemapBlur/i,
@@ -1091,6 +1734,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "用视线方向采样立方体环境，根据模糊量选择过滤后的 mip 层，天空始终以镜头为中心。",
     "Translation does not move the sky; rotation changes its visible direction.",
     "平移时天空不发生近景位移，旋转时可见方向改变。",
+    {
+      what: ["A sky cubemap shows the distant environment by viewing direction and can use coarser levels to soften its detail.", "天空立方体贴图按观察方向显示远处环境，选择更粗的纹理层级会让天空细节变柔。"],
+      use: ["Soften distant scenery so a detailed sky does not compete with the foreground.", "适合柔化远景，避免清晰天空抢走前景主体的注意力。"],
+      tryIt: ["Turn the camera to find a recognizable environmental feature and compare its bright detail with the wider blurred surrounding area.", "转动镜头找一处容易辨认的环境图案，比较清晰亮点和周围较宽的模糊区域。"],
+    },
   ],
   [
     /PureColor|NewSurfaceShader|UnityStand|FrameTest/i,
@@ -1100,6 +1748,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "创建基础网格，将声明的颜色和纹理输入用于表面底色，受光版本再计算光照。",
     "Changing the main tint changes the swatch consistently across the object.",
     "改变底色时整个样片相应着色。",
+    {
+      what: ["A basic material swatch isolates color or shading on simple geometry so individual changes are easy to see.", "基础材质样片用简单表面隔离颜色或光照属性，便于凑近检查单一变化。"],
+      use: ["Check color, texture and light inputs before comparing them with a more complex shader.", "常用于确认底色、纹理和灯光已正确传入，以及对照复杂着色器的输出。"],
+      tryIt: ["Orbit around the swatch and trace its base-colored area. Check whether the color stays uniform or is modulated by lighting, texture or viewing angle.", "绕看样片并辨认主色块的范围，观察它是均匀覆盖整个物体，还是会被受光、纹理或观察角度调制。"],
+    },
   ],
   [
     /Test\/lod/i,
@@ -1109,6 +1762,11 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "准备共享材质与枢轴的多级网格，按投影大小和有序阈值切换，维持外观连续。",
     "Zooming out selects lower detail and zooming in restores it.",
     "拉远镜头选择较低细节，拉近恢复高细节。",
+    {
+      what: ["Level of detail switches between geometric representations according to an object's projected size.", "细节层级会根据画面中物体的大小切换不同复杂度的几何。"],
+      use: ["Reduce the geometric cost of distant objects and check for visible popping at transitions.", "用于减少远处物体的几何成本，并检查切换距离是否造成明显跳变。"],
+      tryIt: ["Dolly away in small increments and then return along the same path. Watch the smallest silhouette details for the distance at which they merge or disappear.", "用滚轮逐步拉远，再沿同一路径拉近。盯住模型轮廓上最小的几处细节，看它们在哪个距离合并或消失。"],
+    },
   ],
   [
     /Test\/Owerdraw/i,
@@ -1118,26 +1776,39 @@ const recipes: [RegExp, string, string, string, string, string, string][] = [
     "绘制相互重叠的层，每覆盖同一像素一次就在诊断目标中加一个固定增量。",
     "Areas beneath more layers are visibly brighter.",
     "叠层更多的区域明显更亮。",
+    {
+      what: ["An overdraw view colors pixels by how many overlapping surfaces draw over them.", "重复绘制热区用颜色表示同一像素被覆盖多少次，层叠越多的区域越亮。"],
+      use: ["Find fill-rate hotspots in layered effects, UI and hidden geometry.", "可快速发现密集透明特效、界面或遮挡几何造成的填充率浪费。"],
+      tryIt: ["Inspect the overlapping objects from the side, then return to the front and identify where several surfaces cover the same pixels. The image alone does not measure actual fragment executions.", "从侧面检查相互覆盖的物体，再回到正面，找出多个表面投影到同一屏幕区域的位置。仅凭画面不能得到精确的片元执行次数。"],
+    },
   ],
   [
     /Test\/Test/i,
     "A static scene used to inspect rendering",
     "静态场景中的渲染检查",
-    "Populate the stage with the listed visible subjects and material inputs; keep their relative placement and render state inspectable.",
-    "按列出的可见主体及材质输入摆放物体，使相对布局和渲染状态便于检查。",
+    "A fixed mesh, camera and material establish a baseline. Projection and depth testing determine the visible surfaces, allowing changes to the material or draw state to be inspected.",
+    "已知的网格、镜头和材质构成参照。投影和深度测试决定哪些表面可见，修改绘制状态时可以直接观察差异。",
     "With the scene paused, orbiting preserves relative placement and depth ordering.",
     "暂停后绕看时，相对位置与遮挡顺序保持一致。",
+    {
+      what: ["A baseline scene provides known geometry and visibility relationships for repeatable rendering checks.", "基础测试场景通过已知物体及其遮挡关系呈现一次可重复的渲染结果。"],
+      use: ["Use it as a reference when checking material, draw-order and rendering pipeline changes.", "适合验证材质、绘制顺序或渲染管线改动是否引入意外变化。"],
+      tryIt: ["Choose a contact between an object and the ground. Compare it from the front and side and match the changes in silhouette and occlusion to the same geometry.", "选一处物体与地面交界作为参照，先看正面，再环绕到侧面，观察轮廓与遮挡关系怎样对应同一组几何。"],
+    },
   ],
 ];
 
-export function describeStudy(item: Item, lang: Language) {
+export function describeStudy(item: Item, lang: Locale) {
   const key = item.kind + "/" + item.group + "/" + item.name;
   const recipe = recipes.find(([pattern]) => pattern.test(key));
   if (!recipe) return undefined;
-  const zh = lang === "zh";
+  const t = (en: string, zh: string) => translate(en, zh, lang);
   return {
-    goal: recipe[zh ? 2 : 1],
-    method: recipe[zh ? 4 : 3],
-    checks: recipe[zh ? 6 : 5],
+    what: t(...recipe[7].what),
+    use: t(...recipe[7].use),
+    tryIt: t(...recipe[7].tryIt),
+    goal: t(recipe[1], recipe[2]),
+    method: t(recipe[3], recipe[4]),
+    checks: t(recipe[5], recipe[6]),
   };
 }

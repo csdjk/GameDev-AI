@@ -1,5 +1,6 @@
-import type { Language } from "../language";
+import { translate, message, htmlLanguage, type Locale } from "../language";
 import { icon } from "./action-icons";
+import { createPreviewPopup } from "./preview-popups";
 import { focusReadingControl, readingControls, type ReadingControl } from "./learning-parameters";
 import "./learning-note.css";
 
@@ -33,19 +34,100 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text =
   return node;
 };
 
-export function mountLearningReader(host: HTMLElement, lang: Language, article: Article) {
-  const zh = lang === "zh";
+// Keep the reader outside the canvas and its clipped toolbar, including in fullscreen.
+function floatReader(dialog: HTMLDialogElement, header: HTMLElement, host: HTMLElement, signal: AbortSignal) {
+  const workspace = host.closest<HTMLElement>(".preview-workspace");
+  const expanded = document.getElementById("expanded-preview");
+  let x = 0, y = 0, maxX = 0, maxY = 0, gap = 12;
+  let moved = false;
+  let drag: { pointer: number; dx: number; dy: number } | undefined;
+
+  function place(left: number, top: number) {
+    x = Math.max(gap, Math.min(maxX, Math.round(left)));
+    y = Math.max(gap, Math.min(maxY, Math.round(top)));
+    dialog.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  }
+  function fit() {
+    const width = document.documentElement.clientWidth;
+    const roomX = width - dialog.offsetWidth;
+    const roomY = window.innerHeight - dialog.offsetHeight;
+    gap = Math.max(0, Math.min(12, roomX / 2, roomY / 2));
+    maxX = roomX - gap;
+    maxY = roomY - gap;
+    // Center by default; a parameter link can move the reader beside the inspector.
+    const left = roomX / 2;
+    place(moved ? x : left, moved ? y : roomY / 2);
+  }
+  function syncLayer() {
+    const layer = document.fullscreenElement ?? host.closest("dialog[open]") ?? document.body;
+    if (dialog.parentElement !== layer) layer.append(dialog);
+    if (!dialog.open) dialog.show();
+    fit();
+  }
+  syncLayer();
+  const size = new ResizeObserver(fit);
+  size.observe(dialog);
+  const layer = new MutationObserver(syncLayer);
+  if (expanded) layer.observe(expanded, { attributes: true, attributeFilter: ["open"] });
+  window.addEventListener("resize", fit, { signal });
+  document.addEventListener("fullscreenchange", syncLayer, { signal });
+  signal.addEventListener("abort", () => { size.disconnect(); layer.disconnect(); });
+
+  header.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest("button")) return;
+    event.preventDefault();
+    header.setPointerCapture(event.pointerId);
+    drag = { pointer: event.pointerId, dx: event.clientX - x, dy: event.clientY - y };
+    header.classList.add("dragging");
+  }, { signal });
+  header.addEventListener("pointermove", event => {
+    if (event.pointerId !== drag?.pointer) return;
+    moved = true;
+    place(event.clientX - drag.dx, event.clientY - drag.dy);
+  }, { signal });
+  // A fast title drag must not start a native fling that consumes the next tap.
+  header.addEventListener("touchmove", event => {
+    if (drag && event.cancelable) event.preventDefault();
+  }, { passive: false, signal });
+  header.addEventListener("lostpointercapture", event => {
+    if (event.pointerId !== drag?.pointer) return;
+    drag = undefined;
+    header.classList.remove("dragging");
+  }, { signal });
+  header.addEventListener("keydown", event => {
+    if (event.target !== header) return;
+    const dx = Number(event.key === "ArrowRight") - Number(event.key === "ArrowLeft");
+    const dy = Number(event.key === "ArrowDown") - Number(event.key === "ArrowUp");
+    if (!dx && !dy) return;
+    event.preventDefault();
+    moved = true;
+    place(x + dx * 16, y + dy * 16);
+  }, { signal });
+
+  return (inspector: HTMLElement) => {
+    // Use the resting position, even if the inspector is still sliding in.
+    const parent = inspector.offsetParent;
+    if (!parent || !inspector.offsetWidth) return false;
+    const edge = parent.getBoundingClientRect().left + inspector.offsetLeft - dialog.offsetWidth - gap;
+    if (edge < gap) return false;
+    if (x > edge) { moved = true; place(edge, y); }
+    return true;
+  };
+}
+
+export function mountLearningReader(host: HTMLElement, lang: Locale, article: Article) {
+  const t = (en: string, zh: string) => translate(en, zh, lang);
   const previous = active?.host === host ? active : undefined;
   const reopen = previous?.key === article.key;
-  const technical = previous?.dialog.querySelector("details")?.open ?? false;
+  const technical = previous?.dialog.querySelector("details")?.open ?? true;
   const scroll = previous?.body.scrollTop ?? 0;
   previous?.close(false);
   const trigger = element("button", "learning-trigger");
   trigger.type = "button";
   trigger.setAttribute("aria-expanded", "false");
   trigger.setAttribute("aria-haspopup", "dialog");
-  trigger.title = article.kind === "term" ? (zh ? "术语说明" : "Term guide")
-    : article.kind === "tool" ? (zh ? "工具说明" : "Tool guide") : (zh ? "效果说明" : "Effect guide");
+  trigger.title = article.kind === "term" ? t("Term guide", "术语说明")
+    : article.kind === "tool" ? t("Tool guide", "工具说明") : t("Effect guide", "效果说明");
   trigger.setAttribute("aria-label", trigger.title);
   trigger.append(icon("info"));
   host.replaceChildren(trigger);
@@ -55,17 +137,20 @@ export function mountLearningReader(host: HTMLElement, lang: Language, article: 
     active?.close(false);
     const inspector = article.kind === "term" ? null : document.querySelector<HTMLElement>(".preview-inspector");
     const dialog = element("dialog", "learning-reader");
-    // Keep a pre-existing desktop scrollbar gutter when the page is locked.
-    dialog.classList.toggle("preserve-page-gutter", window.innerWidth > document.documentElement.clientWidth);
-    dialog.lang = zh ? "zh-CN" : "en";
+    document.querySelector("dialog.learning-reader:not([open])")?.remove();
+    dialog.lang = htmlLanguage(lang);
     dialog.id = "learning-reader";
     dialog.setAttribute("aria-labelledby", "learning-reader-title");
     const header = element("div", "learning-reader-head");
+    header.tabIndex = 0;
+    header.setAttribute("role", "group");
+    header.title = t("Drag or use arrow keys to move", "拖动或使用方向键移动");
+    header.setAttribute("aria-label", header.title);
     const heading = element("h2", "", article.title);
     heading.id = "learning-reader-title";
     const back = element("button", "learning-close");
     back.type = "button";
-    back.setAttribute("aria-label", zh ? "关闭说明" : "Close guide");
+    back.setAttribute("aria-label", t("Close guide", "关闭说明"));
     back.title = back.getAttribute("aria-label")!;
     back.autofocus = true;
     back.append(icon("close"));
@@ -76,13 +161,17 @@ export function mountLearningReader(host: HTMLElement, lang: Language, article: 
     const events = new AbortController();
     let fieldsChanged: MutationObserver | undefined;
     let current: LearningCopy | undefined;
+    const popup = createPreviewPopup(host.closest<HTMLElement>(".preview-workspace"), () => close(false));
 
     function close(restoreFocus = true) {
       if (active?.dialog !== dialog) return;
+      popup.release();
       events.abort();
       fieldsChanged?.disconnect();
       if (dialog.open) dialog.close();
-      dialog.remove();
+      const transitions = dialog.getAnimations();
+      if (transitions.length) void Promise.allSettled(transitions.map(t => t.finished)).then(() => dialog.remove());
+      else dialog.remove();
       active = undefined;
       trigger.setAttribute("aria-expanded", "false");
       trigger.removeAttribute("aria-controls");
@@ -97,11 +186,12 @@ export function mountLearningReader(host: HTMLElement, lang: Language, article: 
         const field = targets.get(label)!;
         const button = element("button", "learning-jump", label);
         button.type = "button";
-        button.title = (zh ? "定位参数 · " : "Show parameter · ") + label;
+        button.title = message("Show parameter · {label}", { label }, "定位参数 · {label}", lang);
         button.dataset.key = field.dataset.key ?? field.dataset.parameter ?? field.id;
         button.onclick = () => {
-          close(false);
-          if (inspector) focusReadingControl(field, inspector);
+          if (!inspector) return;
+          focusReadingControl(field, inspector);
+          if (active?.dialog === dialog && (!inspector.contains(field) || !fitBeside(inspector))) close(false);
         };
         linked.add(label);
         return button;
@@ -128,13 +218,13 @@ export function mountLearningReader(host: HTMLElement, lang: Language, article: 
         fragment.append(node);
       }
       if (copy.what) fragment.append(paragraph("what", copy.what));
-      section("use", article.kind === "tool" ? (zh ? "适合用在哪" : "When to use it") :
-        article.kind === "term" ? (zh ? "开发中怎么用" : "In practice") : (zh ? "适用场景" : "When to use it"), copy.use);
-      section("try", zh ? "试一下" : "Try it", copy.tryIt);
-      section("comparison", zh ? "容易混淆" : "Often confused", copy.comparison);
+      section("use", article.kind === "tool" ? t("When to use it", "适合用在哪") :
+        article.kind === "term" ? t("In practice", "开发中怎么用") : t("When to use it", "适用场景"), copy.use);
+      section("try", t("Try it", "试一下"), copy.tryIt);
+      section("comparison", t("Often confused", "容易混淆"), copy.comparison);
       const details = element("details", "learning-technical");
       details.open = restoreTechnical;
-      details.append(element("summary", "", article.kind === "term" ? (zh ? "工作原理" : "How it works") : (zh ? "实现原理" : "How it works")), paragraph("principle", copy.principle));
+      details.append(element("summary", "", article.kind === "term" ? t("How it works", "工作原理") : t("How it works", "实现原理")), paragraph("principle", copy.principle));
       const extras = (copy.controls ?? []).filter(({ label }) => targets.has(label) && !linked.has(label));
       if (extras.length) {
         const row = element("div", "learning-links");
@@ -150,36 +240,34 @@ export function mountLearningReader(host: HTMLElement, lang: Language, article: 
         const copy = await article.read();
         if (active?.dialog !== dialog) return;
         current = article.summary ? { ...copy, what: article.summary } : copy;
-        render(current, restore && technical, restore ? scroll : 0);
+        render(current, !restore || technical, restore ? scroll : 0);
       } catch {
         if (active?.dialog !== dialog) return;
-        const error = element("p", "", zh ? "说明暂时无法加载。" : "The guide could not be loaded.");
-        const reload = element("button", "learning-reload", zh ? "重新加载" : "Reload page");
+        const error = element("p", "", t("The guide could not be loaded.", "说明暂时无法加载。"));
+        const reload = element("button", "learning-reload", t("Reload page", "重新加载"));
         reload.type = "button";
         reload.onclick = () => location.reload();
         body.replaceChildren(error, reload);
       }
     }
+    popup.activate();
     active = { host, key: article.key, dialog, body, close };
     trigger.setAttribute("aria-expanded", "true");
     trigger.setAttribute("aria-controls", dialog.id);
-    body.append(element("p", "", zh ? "正在加载说明…" : "Loading guide…"));
-    document.body.append(dialog);
-    dialog.showModal();
+    body.append(element("p", "", t("Loading guide…", "正在加载说明…")));
+    const fitBeside = floatReader(dialog, header, host, events.signal);
     back.onclick = () => close();
-    dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
-    function onBackdrop(event: MouseEvent) {
-      if (event.target !== dialog) return false;
-      const r = dialog.getBoundingClientRect();
-      return event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
-    }
-    let pressedBackdrop = false;
-    dialog.addEventListener("pointerdown", event => { pressedBackdrop = onBackdrop(event); });
-    dialog.addEventListener("click", event => {
-      if (pressedBackdrop && onBackdrop(event)) close();
-    });
-    // Page shortcuts must not change the preview while reading.
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const modal = (event.target as Element)?.closest?.(":modal");
+      if (modal && !modal.contains(dialog)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }, { capture: true, signal: events.signal });
     dialog.addEventListener("keydown", event => event.stopPropagation());
+    for (const name of ["pointerdown", "pointermove", "pointerup", "wheel"] as const)
+      dialog.addEventListener(name, event => event.stopPropagation(), { passive: true, signal: events.signal });
     window.addEventListener("pagehide", () => close(false), { signal: events.signal });
     window.addEventListener("popstate", () => close(false), { signal: events.signal });
     if (inspector) {
@@ -187,7 +275,7 @@ export function mountLearningReader(host: HTMLElement, lang: Language, article: 
       fieldsChanged = new MutationObserver(records => {
         if (current && records.some(record => [...record.addedNodes, ...record.removedNodes].some(node =>
           node instanceof Element && (node.matches("input,select") || node.querySelector("input,select"))))) {
-          render(current, dialog.querySelector("details")?.open ?? false, body.scrollTop);
+          render(current, dialog.querySelector("details")?.open ?? true, body.scrollTop);
         }
       });
       fieldsChanged.observe(inspector.closest(".workspace") ?? inspector, { childList: true, subtree: true });
@@ -196,4 +284,5 @@ export function mountLearningReader(host: HTMLElement, lang: Language, article: 
   }
   trigger.onclick = () => open();
   if (reopen) open(true);
+  return () => { if (active?.host === host) active.close(false); trigger.remove(); };
 }

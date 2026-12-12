@@ -1,9 +1,15 @@
-import { localLanguage, type Language } from "../language";
+import { bindInspectorTabs, showInspectorTab } from "../ui/inspector-tabs";
+import { mountPreviewShell } from "../ui/preview-shell";
+import { localLanguage, localized, translate, htmlLanguage, type Locale } from "../language";
 import { mountParameterGroups } from "../ui/parameter-groups";
+import { groupParameterRows } from "../ui/parameter-modules";
+import { parameterLanguage, refreshParameterText } from "../ui/parameter-language";
 import { bindNumberEntry } from "../ui/number-entry";
 import { bindHexEntry } from "../ui/hex-entry";
+import { showEffectActions } from "../ui/effect-actions";
 import { showDetailTags } from "../catalog/detail-tags";
 import { savedCard } from "../catalog/card-overrides";
+import { mountLearningReader } from "../ui/learning-note";
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string) {
   const node = document.createElement(tag);
@@ -11,154 +17,93 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
   return node;
 }
 
-/** Keep the original stage controls and their event targets when arranging the workbench. */
 export function mountInkWorkbench() {
   const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-  const main = document.querySelector("main")!;
-  const stage = byId("stage");
-  const title = stage.querySelector("h1")!;
+  const settings = byId("ink-material-controls"), resources = byId("ink-guide");
+  const tune = byId<HTMLButtonElement>("tune"), guide = byId<HTMLButtonElement>("ink-guide-tab");
+  const title = byId("ink-title"), advanced = byId("advanced"), sceneSettings = byId("scene-settings");
+  const scopeHost = byId("ink-parameter-categories");
+  const effectScope = byId("ink-effect-parameters"), sceneScope = byId("ink-preview-parameters");
+  const inspector = settings.parentElement!;
+  const inspectorHead = inspector.querySelector<HTMLElement>(".inspector-heading-row")!;
+  const footer = inspector.querySelector<HTMLElement>(".ink-inspector-footer")!;
+  const guideHost = inspectorHead.querySelector<HTMLElement>(".learning-note-host")!;
+  const viewport = document.querySelector<HTMLElement>("#stage .viewport")!;
+  const tagList = document.querySelector<HTMLElement>(".ink-heading .detail-tags")!;
+  const englishName = document.querySelector<HTMLElement>(".ink-heading .effect-english-name")!;
   const card = savedCard("skills:ink-slash");
-  const resources = document.querySelector<HTMLElement>(".ink-resources")!;
-  const settings = stage.querySelector("aside")!;
-  const tune = byId<HTMLButtonElement>("tune");
-  const guide = element("button", "ink-tab");
-  const tabs = element("div", "ink-tabs gd-tab-rail");
-  const intro = element("div", "ink-heading");
-  const preview = element("div", "ink-preview-panel gd-glass gd-rim");
-  const viewport = stage.querySelector<HTMLElement>(".viewport") || element("div", "viewport");
-  const playback = stage.querySelector<HTMLElement>(".controls") || element("div", "controls");
-  const inspector = element("div", "ink-inspector gd-glass gd-rim");
-  const footer = element("div", "ink-inspector-footer");
-  const presetsTitle = element("h2", "ink-section-heading");
-  const englishName = element("p", "effect-english-name");
-  englishName.lang = "en";
   englishName.textContent = card?.title?.en ?? title.dataset.t!.split("|")[0];
-  const summary = element("p", "ink-summary");
-  const tagList = element("nav", "detail-tags");
+  const surface = viewport.closest<HTMLElement>(".ink-preview-panel")!;
+  byId("stage").classList.add("preview-workbench");
+  const workspace = mountPreviewShell(surface, {
+    lang: localLanguage(), inspector, delivery: footer, guide: guideHost,
+    hud: [viewport.querySelector(".controls")!, viewport.querySelector(".view-actions")!, footer],
+  });
 
-  document.body.classList.add("ink-page");
-  main.className = "ink-shell";
-  main.id = "main-content";
-  main.tabIndex = -1;
-  intro.append(byId("ink-back"), title, englishName, tagList);
-  if (card?.summary) intro.append(summary);
-  main.prepend(intro);
-  stage.prepend(preview);
-  viewport.append(stage.querySelector("canvas")!, stage.querySelector(".view-actions")!, byId("error"));
-  playback.prepend(byId("bar"));
-  const timeline = byId("timeline");
-  if (timeline) playback.prepend(timeline);
-  playback.append(stage.querySelector(".caption")!);
-  preview.append(viewport, playback);
-
-  presetsTitle.dataset.t = "Brush presets|笔触预设";
-  settings.prepend(presetsTitle, byId("presets"));
-  const paramsHeading = element("h2", "ink-section-heading");
-  paramsHeading.dataset.t = "Brush parameters|笔触参数";
-  byId("fields").before(paramsHeading);
-  const sceneSettings = element("div", "ink-scene-settings");
-  sceneSettings.id = "scene-settings";
-  const scopeHost = element("div", "ink-parameter-groups");
-  const effectScope = element("div", "ink-effect-scope");
-  effectScope.id = "ink-effect-parameters";
-  const sceneScope = element("div", "ink-preview-scope");
-  sceneScope.id = "ink-preview-parameters";
-  effectScope.append(...Array.from(settings.childNodes));
-  const advanced = effectScope.querySelector<HTMLElement>("#advanced");
-  if (advanced) {
-    const fold = advanced.closest("details");
-    sceneScope.append(advanced);
-    fold?.remove();
-  }
-  sceneScope.append(sceneSettings);
-  settings.append(scopeHost, effectScope, sceneScope);
-  let scopeLanguage = localLanguage();
-  let groups = mountParameterGroups(scopeHost, effectScope, sceneScope, scopeLanguage);
-  function updateGroups(lang: Language) {
-    if (card?.title) title.textContent = card.title[lang];
-    englishName.hidden = lang !== "zh" || englishName.textContent === title.textContent;
+  let guideLanguage: Locale | undefined;
+  function localizeExplanation(lang: Locale) {
+    if (card?.title) title.textContent = localized(card.title, lang);
+    englishName.hidden = lang === "en" || englishName.textContent === title.textContent;
+    viewport.querySelector("canvas")!.setAttribute("aria-label", title.textContent ?? "");
     document.title = title.textContent + " · GameDev-AI";
-    if (card?.summary) summary.textContent = card.summary[lang];
+    if (guideLanguage === lang) return;
+    guideLanguage = lang;
+    mountLearningReader(guideHost, lang, {
+      title: title.textContent ?? "", summary: card?.summary ? localized(card.summary, lang) : undefined, key: "ink-slash",
+      kind: card?.category === "tool" ? "tool" : "effect",
+      read: async () => (await import("../catalog/native-explanation")).nativeExplanation("ink-slash", lang),
+    });
+  }
+  let scopeLanguage = localLanguage();
+  function translateFields(lang: Locale) {
+    for (const node of settings.querySelectorAll<HTMLElement>("#ink-effect-parameters [data-t], #advanced [data-t]")) {
+      node.lang = htmlLanguage(lang);
+      const [en, zh] = node.dataset.t!.split("|");
+      node.textContent = translate(en, zh, lang);
+    }
+  }
+  let groups = mountParameterGroups(scopeHost, effectScope, sceneScope, scopeLanguage, translateFields);
+  function updateGroups(lang: Locale) {
     if (tagList.lang !== lang) {
       tagList.lang = lang;
+      showEffectActions(footer.querySelector(".effect-actions")!, "skills", "ink-slash", lang);
+      resources.querySelector("details")!.hidden = byId("ink-copy").hidden;
+      const share = byId("ink-share");
+      share.title = translate("Copy preview link", "复制预览链接", lang);
+      share.setAttribute("aria-label", share.title);
       showDetailTags(tagList, { collection: "skills", kind: "skill", slug: "ink-slash", category: "vfx", path: "", group: "" }, lang, card);
     }
     const previous = groups.active;
     if (lang !== scopeLanguage) {
       scopeLanguage = lang;
-      groups = mountParameterGroups(scopeHost, effectScope, sceneScope, lang);
+      refreshParameterText(parameterLanguage(lang), sceneSettings);
+      groups = mountParameterGroups(scopeHost, effectScope, sceneScope, lang, translateFields);
     }
     groups.update(true, Boolean(advanced?.childElementCount || sceneSettings.childElementCount), previous);
+    translateFields(parameterLanguage(lang));
   }
-  settings.id = "ink-material-controls";
-  resources.id = "ink-guide";
-  tune.dataset.t = "Parameters|参数";
-  tune.classList.add("ink-tab");
-  guide.id = "ink-guide-tab";
-  guide.type = "button";
-  guide.dataset.t = "Prompt & resources|提示词与资源";
-  title.id = "ink-title";
-  tabs.setAttribute("role", "tablist");
-  tabs.setAttribute("aria-labelledby", title.id);
-  const pair = [[tune, settings], [guide, resources]] as const;
-  for (const [tab, panel] of pair) {
-    tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-controls", panel.id);
-    panel.setAttribute("role", "tabpanel");
-    panel.setAttribute("aria-labelledby", tab.id);
-  }
-  tabs.append(tune, guide);
-  footer.append(resources.querySelector(".ink-actions")!, byId("ink-status"), byId("ink-manual"));
-  inspector.append(tabs, settings, resources, footer);
-  stage.replaceChildren(preview, inspector);
-
-  const compact = matchMedia("(max-width: 800px)");
-  let selected: HTMLButtonElement = tune;
-  function positionActions() {
-    const focused = document.activeElement;
-    if (compact.matches) tabs.after(footer);
-    else inspector.append(footer);
-    if (focused instanceof HTMLElement && footer.contains(focused)) focused.focus({ preventScroll: true });
-  }
-  positionActions();
-  function select(tab: HTMLButtonElement) {
+  const tabs = [tune, guide];
+  let selected = tune;
+  function select(tab: HTMLButtonElement, focus = false) {
     selected = tab;
-    for (const [button, panel] of pair) {
-      const active = button === tab;
-      panel.hidden = !active;
-      button.setAttribute("aria-selected", String(active));
-      button.tabIndex = active ? 0 : -1;
-    }
+    showInspectorTab(tabs, tab, focus);
     tune.setAttribute("aria-expanded", String(!settings.hidden));
     if (tab === guide) resources.dispatchEvent(new Event("panelopen"));
   }
-  function bindTabs() {
-    tune.onclick = () => select(tune);
-    guide.onclick = () => select(guide);
-    select(selected);
-  }
-  tabs.onkeydown = event => {
-    const target = event.key === "Home" ? tune : event.key === "End" ? guide :
-      ["ArrowLeft", "ArrowRight"].includes(event.key) ? (selected === tune ? guide : tune) : null;
-    if (target && !target.disabled) {
-      event.preventDefault();
-      select(target);
-      target.focus();
-    }
-  };
-  bindTabs();
-  compact.addEventListener("change", positionActions);
+  bindInspectorTabs(tabs, select);
+  select(selected);
   new MutationObserver(() => {
-    if (!document.body.classList.contains("clean")) select(selected);
+    if (document.body.classList.contains("clean")) workspace.close(false);
+    else select(selected);
+    workspace.refresh();
   }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
   function ready() {
-    bindTabs();
     const syncValues: (() => void)[] = [];
     for (const input of settings.querySelectorAll<HTMLInputElement>("#fields input[id], #advanced input[id]")) {
       const label = input.closest("label")!;
-      const row = element("div", "ink-parameter");
-      const caption = element("div", "parameter-caption");
+      const isColor = input.type === "color";
+      const row = element("div", "ink-parameter " + (isColor ? "ink-color-row" : "parameter-slider-row"));
       label.replaceWith(row);
       label.htmlFor = input.id;
       label.id = "ink-label-" + input.id;
@@ -166,29 +111,34 @@ export function mountInkWorkbench() {
       if (output) output.hidden = true;
       const editor = document.createElement("input");
       editor.setAttribute("aria-labelledby", label.id);
-      if (input.type === "color") editor.className = "ink-hex";
+      if (isColor) editor.className = "ink-hex";
       function apply(value: number | string) {
         input.value = String(value);
         input.dispatchEvent(new Event("input", { bubbles: true }));
         input.dispatchEvent(new Event("change", { bubbles: true }));
       }
-      caption.append(label);
-      row.append(caption);
-      if (input.type === "color") caption.append(input);
-      else row.append(input);
-      caption.append(editor);
-      const refresh = input.type === "color" ? bindHexEntry(editor, () => input.value, apply)
-        : bindNumberEntry(editor, { min: Number(input.min), max: Number(input.max), step: Number(input.step) },
+      if (isColor) {
+        const colors = element("span", "ink-color-entry");
+        colors.append(input, editor);
+        row.append(label, colors);
+      } else {
+        row.append(label, input, editor);
+      }
+      const refresh = isColor ? bindHexEntry(editor, () => input.value, apply)
+        : bindNumberEntry(editor, input, { min: Number(input.min), max: Number(input.max), step: Number(input.step) },
             () => input.valueAsNumber, apply, true);
       input.addEventListener("input", refresh);
       syncValues.push(refresh);
     }
-    byId("presets").addEventListener("click", () => syncValues.forEach(refresh => refresh()));
+    groupParameterRows(byId("fields"), { prefix: "ink-effect", kind: "effect" });
+    groupParameterRows(advanced, { prefix: "ink-preview", kind: "scene" });
+    settings.addEventListener("inkparameterschange", () => syncValues.forEach(refresh => refresh()));
     updateGroups(scopeLanguage);
   }
   function unavailable() {
     tune.disabled = true;
     select(guide);
+    workspace.open(false);
   }
-  return { ready, unavailable, updateGroups };
+  return { ready, unavailable, updateGroups, localizeExplanation };
 }

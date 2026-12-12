@@ -1,12 +1,17 @@
+import { createHash } from "node:crypto";
 import { defineConfig } from "vite";
-import { urpGalleryIndex } from "./website/urp/catalog.ts";
+import { urpGalleryIndex, urpEntries } from "./website/urp/catalog.ts";
+import { galleryPreviewDefaults } from "./tools/preview-defaults.mjs";
 import { pageStart, pageStartHead } from "./tools/page-start.js";
 import { communityCovers } from "./website/community/cover-plugin.mjs";
-import { galleryCuration, knownGalleryKeys, readCuration } from "./tools/gallery-curation.mjs";
+import { galleryCuration, knownGalleryKeys, readCuration, readRemovals } from "./tools/gallery-curation.mjs";
 import { galleryHeat } from "./tools/effect-heat.mjs";
+import { retiredPage, retiredURL } from "./tools/gallery-retirement.mjs";
 import { renderPromptTemplate } from "./website/catalog/effect-brief.ts";
 import { presets as inkPresets } from "./skills/ink-slash/src/presets.ts";
 import { localUnityAssets } from "./tools/unity-local.js";
+import { reproductionSource } from "./tools/reproduction-source.mjs";
+import { effectSources } from "./tools/effect-sources.mjs";
 import {
   existsSync,
   readdirSync,
@@ -29,9 +34,11 @@ const esc = (s) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const validSlug = (s) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);
-function entries() {
+function entries(includeRemoved = false) {
+  const removed = new Set(readRemovals(resolve(".")));
   return readdirSync(folder)
-    .filter((name) => existsSync(join(folder, name, "entry.json")))
+    .filter((name) => existsSync(join(folder, name, "entry.json")) &&
+      (includeRemoved || !removed.has("skills:" + name)))
     .map((name) => {
       const entry = json(join(folder, name, "entry.json"));
       if (entry.slug !== name || !validSlug(name))
@@ -39,12 +46,27 @@ function entries() {
       return entry;
     });
 }
+function removedSkillTarget(slug) {
+  const key = "skills:" + slug;
+  if (!readRemovals(resolve(".")).includes(key)) return undefined;
+  const target = json(resolve("website/content/gallery-duplicates.json"))[key];
+  if (!target || readRemovals(resolve(".")).includes(target)) return base + "?unlisted=1";
+  const [collection, id] = target.split(":");
+  return collection === "skills" ? base + id + "/" :
+    base + "effects/?collection=" + collection + "&case=" + id;
+}
 function terms() {
   const file = resolve("website/content/terms.json");
   return existsSync(file) ? json(file) : [];
 }
-function archive(name) {
-  const pkg = join(folder, name);
+function unityCardIndex() {
+  const { groups, scenes, programs } = json(resolve("website/public/unity-index.json"));
+  const items = [...scenes, ...programs].map(({ id, kind, name, group, path, shaderName }) =>
+    ({ id, kind, name, group, path, shaderName }));
+  return JSON.stringify({ groups, items });
+}
+export function archive(name, skillsDirectory = folder) {
+  const pkg = join(skillsDirectory, name);
   const files = {};
   const defaults = name === "ink-slash" ? inkPresets.ink :
     Object.fromEntries(json(join(pkg, "entry.json")).controls.map(c => [c.key, c.default]));
@@ -66,6 +88,12 @@ function archive(name) {
     if (/^prompts\/(?:en|zh)\.md$/.test(relative)) {
       const prompt = renderPromptTemplate(bytes.toString("utf8").replace(/\r\n/g, "\n"), defaults) + "\n";
       files[name + "/" + relative] = Buffer.from(prompt);
+      return;
+    }
+    if (/^examples\/main\.(?:ts|js)$/.test(relative)) {
+      files[name + "/" + relative] = Buffer.from(bytes.toString("utf8")
+        .replace("../../../website/ui/standalone-parameters.ts", "./standalone-parameters.ts")
+        .replace(/\r\n/g, "\n"));
       return;
     }
     const isText =
@@ -104,6 +132,10 @@ function archive(name) {
     "scripts",
   ])
     add(dir);
+  for (const shared of ["standalone-parameters.ts", "parameter-history-core.ts", "action-icons.ts", "action-icons.css"]) {
+    const source = readFileSync(resolve("website/ui", shared), "utf8").replace(/\r\n/g, "\n");
+    files[name + "/examples/" + shared] = Buffer.from(source);
+  }
   const sortedFiles = Object.fromEntries(
     Object.keys(files)
       .sort()
@@ -147,15 +179,67 @@ function legacyAssets() {
     )
     .map((node) => node.name);
 }
+// Pair each cover with its own recording so a recapture only expires that card.
+const cardVersions = {};
+const cardThumbnails = {};
+const mediaRegistryPath = resolve("website/content/preview-media.json");
+const mediaRegistry = existsSync(mediaRegistryPath) ? json(mediaRegistryPath) : {};
+// Full-size posters and the small scene manifests are the only per-card
+// resources hinted by the gallery. Keep 3D assets out of the gallery bundle.
+const previewAssets = {};
+const sceneFor = new Map(json(resolve("website/public/unity-index.json")).programs
+  .filter(item => item.kind === "shader")
+  .map(item => [item.id, item.scenes[0]]));
+for (const collection of ["unity", "urp", "skills"]) {
+  const dir = resolve("website/public/effect-covers", collection);
+  for (const file of readdirSync(dir).sort()) {
+    if (!file.endsWith(".webp")) continue;
+    const id = file.slice(0, -5);
+    const thumbnail = resolve("website/public/effect-thumbnails", collection, file);
+    const coverBytes = readFileSync(join(dir, file));
+    const recorded = mediaRegistry[collection + ":" + id];
+    if (existsSync(thumbnail) && recorded &&
+        recorded.coverSha256 === createHash("sha256").update(coverBytes).digest("hex")) {
+      const hash = createHash("sha256").update(readFileSync(thumbnail)).digest("hex");
+      if (hash === recorded.thumbnailSha256) cardThumbnails[collection + ":" + id] = hash.slice(0,12);
+    }
+    const poster = resolve("website/public/effect-posters", collection, file);
+    if (existsSync(poster)) {
+      const digest = createHash("sha256").update(readFileSync(poster));
+      for (const folder of ["wide", "mobile"]) {
+        const variant = resolve("website/public/effect-posters", folder, collection, file);
+        if (existsSync(variant)) digest.update(readFileSync(variant));
+      }
+      const hash = digest.digest("hex").slice(0, 12);
+      const scene = collection === "unity" && (sceneFor.get(id) || id);
+      previewAssets[collection + ":" + id] = scene && existsSync(resolve("website/public/unity-assets/scenes", scene + ".json"))
+        ? [hash, scene === id ? true : scene] : [hash];
+    }
+    const movie = join(dir, id + ".mp4");
+    if (!existsSync(movie)) continue;
+    cardVersions[collection + ":" + id] = createHash("sha256")
+      .update(coverBytes).update(readFileSync(movie))
+      .digest("hex").slice(0, 12);
+  }
+}
 function shareCover(slugs, examples = [], curation = readCuration(resolve("."))) {
-  const hidden = new Set(curation.hidden);
+  const hidden = new Set([...curation.hidden, ...readRemovals(resolve("."))]);
   const equivalents = json(resolve("website/content/gallery-duplicates.json"));
   const keys = [...examples, ...slugs.map(slug => "skills:" + slug)];
   const cover = keys.map(key => hidden.has(key) ? equivalents[key] : key).find(key => key && !hidden.has(key));
-  return cover ? curation.cards?.[cover]?.image ?? ("effect-covers/" + cover.replace(":", "/") + ".webp") : "brand.svg";
+  if (!cover) return "brand/logo.png?v=13ee1654065a";
+  const version = cardVersions[cover];
+  return curation.cards?.[cover]?.image ?? ("effect-covers/" + cover.replace(":", "/") + ".webp" + (version ? "?rev=" + version : ""));
 }
 const catalog = {
   name: "effect-catalog",
+  config(config, { command }) {
+    if (command === "serve" && !config.cacheDir) {
+      // Independent gallery previews can discover Three.js modules in different orders.
+      const port = config.server?.port ?? 5173;
+      return { cacheDir: resolve("Temp/vite-cache", String(port || process.pid)) };
+    }
+  },
   transformIndexHtml: {
     order: "pre",
     handler(html, ctx) {
@@ -172,33 +256,41 @@ const catalog = {
       html = html.replace(/<meta name="theme-color" content="[^"]*"\s*\/?>/gi, "")
         .replace("<head>", () => "<head>" + pageStartHead())
         .replace("</head>", '<link rel="stylesheet" href="/ui/page-start.css"></head>');
-      return pageStart(html, base, path, { dev: Boolean(ctx.server), brandSrc: "/brand.svg" });
+      return pageStart(html, base, path, { dev: Boolean(ctx.server), brandSrc: "/brand/logo.webp?v=13ee1654065a" });
     },
   },
   configureServer(server) {
+    const urpCards = JSON.stringify(urpGalleryIndex());
     server.middlewares.use((req, res, next) => {
       const url = new URL(req.url || "/", "http://local");
       if (!url.pathname.startsWith(base)) return next();
       const part = url.pathname.slice(base.length).replace(/(?:^|\/)index\.html$/, "").replace(/^\/+|\/+$/g, "");
-      if (part === "urp-index.json") {
+      if (part === "urp-index.json" || part === "unity-cards.json") {
         res.setHeader("Content-Type", "application/json; charset=utf-8");
-        return res.end(JSON.stringify(urpGalleryIndex()));
+        return res.end(part === "urp-index.json" ? urpCards : unityCardIndex());
       }
       if (part === "effects") {
         req.url = base + "unity/index.html" + url.search;
         return next();
       }
-      if (!part.includes("/") && legacyAssets().includes(part)) {
+      if (validSlug(part)) {
+        const target = removedSkillTarget(part);
+        if (target) {
+          res.writeHead(302, { Location: retiredURL(target, url.href), "Cache-Control": "no-store" });
+          return res.end();
+        }
+      }
+      const ext = part.split(".").pop().toLowerCase();
+      if (!part.includes("/") && Object.hasOwn(mime, ext) && legacyAssets().includes(part)) {
         res.setHeader(
           "Content-Type",
           mime[part.split(".").pop().toLowerCase()],
         );
         return res.end(readFileSync(join(folder, "ink-slash/assets", part)));
       }
-      const skills = entries();
       if (part.endsWith(".zip")) {
         const id = part.slice(0, -4);
-        if (id === "ink-slash" || skills.some((e) => e.slug === id)) {
+        if (validSlug(id) && (id === "ink-slash" || existsSync(join(folder, id, "entry.json"))) && existsSync(join(folder, id, "SKILL.md"))) {
           res.setHeader("Content-Type", "application/zip");
           res.setHeader(
             "Content-Disposition",
@@ -209,8 +301,8 @@ const catalog = {
       }
       if (
         part === "terms" ||
-        terms().some((t) => part === "terms/" + t.slug) ||
-        skills.some((s) => s.slug === part) ||
+        (part.startsWith("terms/") && terms().some((t) => part === "terms/" + t.slug)) ||
+        (validSlug(part) && existsSync(join(folder, part, "entry.json"))) ||
         (part === "ink-slash" && readCuration(resolve(".")).hidden.includes("skills:ink-slash"))
       )
         req.url = base + "index.html" + url.search;
@@ -218,14 +310,17 @@ const catalog = {
     });
   },
   generateBundle() {
+    this.emitFile({ type: "asset", fileName: "unity-cards.json", source: unityCardIndex() });
     this.emitFile({ type: "asset", fileName: "urp-index.json", source: JSON.stringify(urpGalleryIndex()) });
-    const ids = new Set(["ink-slash", ...entries().map((e) => e.slug)]);
-    for (const id of ids)
+    const ids = new Set(["ink-slash", ...entries(true).map((e) => e.slug)]);
+    for (const id of ids) {
+      if (!existsSync(join(folder, id, "SKILL.md"))) continue;
       this.emitFile({
         type: "asset",
         fileName: id + ".zip",
         source: archive(id),
       });
+    }
     for (const asset of legacyAssets())
       this.emitFile({
         type: "asset",
@@ -235,7 +330,12 @@ const catalog = {
   },
   writeBundle(options) {
     const dist = options.dir ?? resolve("dist");
-    const home = readFileSync(join(dist, "index.html"), "utf8");
+    const homePath = join(dist, "index.html");
+    const home = readFileSync(homePath, "utf8");
+    // Start the two list requests alongside the gallery modules, only on the gallery homepage.
+    const hints = ["unity-cards.json", "urp-index.json"].map(file =>
+      `<link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="${base}${file}">`).join("\n");
+    writeFileSync(homePath, home.replace("</head>", hints + "\n</head>"));
     mkdirSync(join(dist, "effects"), { recursive: true });
     writeFileSync(join(dist, "effects/index.html"), readFileSync(join(dist, "unity/index.html")));
     const items = entries();
@@ -245,7 +345,7 @@ const catalog = {
     for (const t of glossary) {
       if (
         !validSlug(t.slug) ||
-        !(t.demos.length || t.examples?.length || t.lab) ||
+        !(t.demos.length || t.examples?.length || t.lab || t.definitionOnly === true) ||
         t.examples?.some(key => !galleryKeys.has(key)) ||
         (t.lab && !existsSync(resolve("website/public/term-covers", t.slug + ".webp"))) ||
         t.demos.some((s) => !ids.has(s))
@@ -260,6 +360,12 @@ const catalog = {
         withMetadata(template, path, title, description, image, unlisted),
       );
     }
+    for (const key of readRemovals(resolve(".")).filter(key => key.startsWith("skills:"))) {
+      const slug = key.slice(7), target = removedSkillTarget(slug);
+      const output = join(dist, slug, "index.html");
+      mkdirSync(dirname(output), { recursive: true });
+      writeFileSync(output, retiredPage(target, site));
+    }
     const curation = readCuration(resolve("."));
     const hidden = new Set(curation.hidden);
     const ink = { slug: "ink-slash", title: { en: "Ink Slash" }, summary: { en: "Strike with an ink brush arc and scatter droplets on impact." } };
@@ -267,7 +373,7 @@ const catalog = {
       const key = "skills:" + item.slug, path = item.slug + "/";
       if (hidden.has(key)) {
         // Social crawlers and browsers with JavaScript disabled see no retired card copy.
-        page(path, "Effect unlisted", "This effect is no longer listed in the library.", "brand.svg", home, true);
+        page(path, "Effect unlisted", "This effect is no longer listed in the library.", "brand/logo.png?v=13ee1654065a", home, true);
         continue;
       }
       const card = curation.cards?.[key];
@@ -293,8 +399,14 @@ const catalog = {
 export default defineConfig({
   root: "website",
   publicDir: "public",
+  optimizeDeps: { include: ["three/addons/loaders/OBJLoader.js", "three/addons/loaders/FBXLoader.js", "three/addons/libs/meshopt_decoder.module.js"] },
+  define: {
+    __CARD_MEDIA_VERSIONS__: JSON.stringify(cardVersions),
+    __CARD_THUMBNAILS__: JSON.stringify(cardThumbnails),
+    __PREVIEW_ASSETS__: JSON.stringify(previewAssets),
+  },
   base,
-  plugins: [communityCovers(resolve("community/cases")), galleryCuration(base,resolve(".")), galleryHeat(base, resolve(".")), catalog, localUnityAssets(base)],
+  plugins: [reproductionSource(base), effectSources(base), communityCovers(resolve("community/cases")), galleryCuration(base,resolve(".")), galleryPreviewDefaults(base, resolve("."), urpEntries), galleryHeat(base, resolve(".")), catalog, localUnityAssets(base)],
   build: {
     outDir: "../dist",
     emptyOutDir: true,

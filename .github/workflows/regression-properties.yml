@@ -1,0 +1,31 @@
+name: Regression properties
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  properties:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PROPERTY_SEED: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tests/properties/requirements.txt
+      - run: npm ci
+      - run: python -m pip install -r tests/properties/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: npm test

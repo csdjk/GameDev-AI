@@ -1,0 +1,82 @@
+{
+  "slug": "msaa",
+  "category": "rendering",
+  "title": {
+    "zh": "多重采样抗锯齿",
+    "en": "Multisample Anti-Aliasing (MSAA)"
+  },
+  "summary": {
+    "zh": "切换 2×、4× 和 8×，观察细杆的几何轮廓和设备实际采样数。",
+    "en": "Compare geometric edge coverage at 2×, 4× and 8× and inspect the sample count supported by the device."
+  },
+  "aliases": {
+    "zh": [
+      "多采样",
+      "硬件抗锯齿",
+      "几何边缘"
+    ],
+    "en": [
+      "multisampling",
+      "hardware AA",
+      "coverage samples"
+    ]
+  },
+  "terms": [
+    "msaa"
+  ],
+  "controls": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": {
+        "zh": "启用效果",
+        "en": "Enable effect"
+      },
+      "default": true
+    },
+    {
+      "key": "samples",
+      "type": "select",
+      "label": {
+        "zh": "请求采样数",
+        "en": "Requested samples"
+      },
+      "default": "8",
+      "options": [
+        {
+          "value": "2",
+          "label": {
+            "zh": "2×",
+            "en": "2×"
+          }
+        },
+        {
+          "value": "4",
+          "label": {
+            "zh": "4×",
+            "en": "4×"
+          }
+        },
+        {
+          "value": "8",
+          "label": {
+            "zh": "8×",
+            "en": "8×"
+          }
+        }
+      ]
+    },
+    {
+      "key": "speed",
+      "type": "range",
+      "label": {
+        "zh": "转速 (°/秒)",
+        "en": "Rotation (°/s)"
+      },
+      "default": 16,
+      "min": 0,
+      "max": 65,
+      "step": 1
+    }
+  ]
+}

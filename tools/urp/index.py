@@ -5,6 +5,10 @@ import re
 import subprocess
 from argparse import ArgumentParser
 from pathlib import Path
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from gallery_prune import curate_urp, retired
 
 BASE = Path(__file__).resolve().parents[2]
 KINDS = {".unity": "scene", ".shader": "shader", ".compute": "compute", ".shadergraph": "shadergraph"}
@@ -48,7 +52,7 @@ def inventory(project):
 
     if len({item["id"] for item in items}) != len(items):
         raise ValueError("Duplicate Unity GUID")
-    return dict(revision=revision, items=items)
+    return curate_urp(dict(revision=revision, items=items), retired())
 
 
 if __name__ == "__main__":

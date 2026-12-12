@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "sourceManifestSha256": "35adfd8344216f6225bf45d48cb382e0b7e4db932a5b1787bea61640085a846a",
+  "generatedAt": "2026-12-09T18:17:32.059936+00:00",
+  "provider": "Build-assisted translation with reviewed game-development term overrides; runtime is fully local.",
+  "locales": {
+    "ja": {
+      "translated": 7448,
+      "required": 7448,
+      "missing": [],
+      "invalidProtectedContent": [],
+      "invalidFormatting": [],
+      "reviewedOverrides": 353,
+      "dictionaryEntries": 7691
+    },
+    "ko": {
+      "translated": 7448,
+      "required": 7448,
+      "missing": [],
+      "invalidProtectedContent": [],
+      "invalidFormatting": [],
+      "reviewedOverrides": 348,
+      "dictionaryEntries": 7691
+    },
+    "fr": {
+      "translated": 7448,
+      "required": 7448,
+      "missing": [],
+      "invalidProtectedContent": [],
+      "invalidFormatting": [],
+      "reviewedOverrides": 373,
+      "dictionaryEntries": 7691
+    },
+    "de": {
+      "translated": 7448,
+      "required": 7448,
+      "missing": [],
+      "invalidProtectedContent": [],
+      "invalidFormatting": [],
+      "reviewedOverrides": 360,
+      "dictionaryEntries": 7691
+    },
+    "es": {
+      "translated": 7448,
+      "required": 7448,
+      "missing": [],
+      "invalidProtectedContent": [],
+      "invalidFormatting": [],
+      "reviewedOverrides": 370,
+      "dictionaryEntries": 7691
+    },
+    "pt-BR": {
+      "translated": 7448,
+      "required": 7448,
+      "missing": [],
+      "invalidProtectedContent": [],
+      "invalidFormatting": [],
+      "reviewedOverrides": 368,
+      "dictionaryEntries": 7691
+    },
+    "pl": {
+      "translated": 7448,
+      "required": 7448,
+      "missing": [],
+      "invalidProtectedContent": [],
+      "invalidFormatting": [],
+      "reviewedOverrides": 351,
+      "dictionaryEntries": 7691
+    },
+    "ru": {
+      "translated": 7448,
+      "required": 7448,
+      "missing": [],
+      "invalidProtectedContent": [],
+      "invalidFormatting": [],
+      "reviewedOverrides": 356,
+      "dictionaryEntries": 7691
+    },
+    "sv": {
+      "translated": 7448,
+      "required": 7448,
+      "missing": [],
+      "invalidProtectedContent": [],
+      "invalidFormatting": [],
+      "reviewedOverrides": 368,
+      "dictionaryEntries": 7691
+    },
+    "fi": {
+      "translated": 7448,
+      "required": 7448,
+      "missing": [],
+      "invalidProtectedContent": [],
+      "invalidFormatting": [],
+      "reviewedOverrides": 368,
+      "dictionaryEntries": 7691
+    }
+  }
+}

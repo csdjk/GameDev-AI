@@ -138,7 +138,7 @@ try {
         assert.doesNotMatch(single, /3\.75/);
         assert.match(single, /0 droplets|0 个墨滴/);
       }
-      if (process.argv.includes("--archives")) {
+      if (process.argv.includes("--archives") && existsSync(pkg + "/SKILL.md")) {
         const zip = unzipSync(
           new Uint8Array(readFileSync("dist/" + id + ".zip")),
           { filter: (f) => f.name === id + "/prompts/" + lang + ".md" },

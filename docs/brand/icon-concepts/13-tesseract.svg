@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+<title id="title">GameDev-AI · Floating tesseract</title>
+<defs>
+  <radialGradient id="night" cx=".48" cy=".43" r=".8">
+    <stop stop-color="#18204c"/><stop offset=".65" stop-color="#101331"/><stop offset="1" stop-color="#0b0c23"/>
+  </radialGradient>
+  <radialGradient id="reflection">
+    <stop stop-color="#83ceff" stop-opacity=".68"/><stop offset=".22" stop-color="#7284f1" stop-opacity=".45"/>
+    <stop offset=".55" stop-color="#6464d7" stop-opacity=".17"/><stop offset="1" stop-color="#5148a5" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="outer" x1="92" y1="190" x2="866" y2="705" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#a3ffff"/><stop offset=".46" stop-color="#5dd7ff"/><stop offset="1" stop-color="#8798ff"/>
+  </linearGradient>
+  <linearGradient id="outer-far" x2="1" y2=".5"><stop stop-color="#36538e"/><stop offset="1" stop-color="#567cba"/></linearGradient>
+  <linearGradient id="inner" x1="300" y1="280" x2="704" y2="689" gradientUnits="userSpaceOnUse"><stop stop-color="#e3b2ff"/><stop offset=".5" stop-color="#ce8fff"/><stop offset="1" stop-color="#977aff"/></linearGradient>
+  <linearGradient id="inner-far"><stop stop-color="#695494"/><stop offset="1" stop-color="#9465b9"/></linearGradient>
+  <linearGradient id="connector"><stop stop-color="#8fbbea"/><stop offset="1" stop-color="#c49ae6"/></linearGradient>
+  <linearGradient id="connector-far"><stop stop-color="#485584"/><stop offset="1" stop-color="#686392"/></linearGradient>
+  <style>
+    .outer{stroke-width:13}.inner{stroke-width:11}.connector{stroke-width:7}
+    .outer.far{stroke-width:7}.inner.far{stroke-width:6}.connector.far{stroke-width:4}
+    @media(max-width:48px){.outer{stroke-width:22}.inner{stroke-width:17}.connector{stroke-width:12}.outer.far{stroke-width:12}.inner.far{stroke-width:10}.connector.far{stroke-width:8}.texture{display:none}}
+  </style>
+</defs>
+<rect width="1024" height="1024" fill="url(#night)"/>
+<ellipse cx="471" cy="935" rx="136" ry="12" fill="url(#reflection)"/>
+
+<polygon points="351.897,167.302 571.222,77.055 931.84,396.804 712.516,487.052" fill="#7596ff" opacity="0.045"/>
+<polygon points="712.516,487.052 931.84,396.804 672.103,764.538 452.778,854.785" fill="#6679e6" opacity="0.06"/>
+<polygon points="431.949,316.611 541.611,271.487 721.92,431.362 612.258,476.486" fill="#bb88ff" opacity="0.065"/>
+<polygon points="612.258,476.486 721.92,431.362 592.051,615.229 482.389,660.353" fill="#9c67dc" opacity="0.055"/>
+<g id="tesseract-edges">
+<line class="outer far" data-from="7" data-to="15" x1="311.484" y1="444.788" x2="672.103" y2="764.538" stroke="url(#outer-far)" stroke-linecap="round"/>
+<line class="connector far" data-from="6" data-to="7" x1="411.742" y1="455.354" x2="311.484" y2="444.788" stroke="url(#connector-far)" stroke-linecap="round"/>
+<line class="outer far" data-from="3" data-to="7" x1="571.222" y1="77.055" x2="311.484" y2="444.788" stroke="url(#outer-far)" stroke-linecap="round"/>
+<line class="connector far" data-from="14" data-to="15" x1="592.051" y1="615.229" x2="672.103" y2="764.538" stroke="url(#connector-far)" stroke-linecap="round"/>
+<line class="outer far" data-from="5" data-to="7" x1="92.16" y1="535.036" x2="311.484" y2="444.788" stroke="url(#outer-far)" stroke-linecap="round"/>
+<line class="inner far" data-from="6" data-to="14" x1="411.742" y1="455.354" x2="592.051" y2="615.229" stroke="url(#inner-far)" stroke-linecap="round"/>
+<line class="outer far" data-from="11" data-to="15" x1="931.84" y1="396.804" x2="672.103" y2="764.538" stroke="url(#outer-far)" stroke-linecap="round"/>
+<line class="inner far" data-from="2" data-to="6" x1="541.611" y1="271.487" x2="411.742" y2="455.354" stroke="url(#inner-far)" stroke-linecap="round"/>
+<line class="connector far" data-from="2" data-to="3" x1="541.611" y1="271.487" x2="571.222" y2="77.055" stroke="url(#connector-far)" stroke-linecap="round"/>
+<line class="outer far" data-from="3" data-to="11" x1="571.222" y1="77.055" x2="931.84" y2="396.804" stroke="url(#outer-far)" stroke-linecap="round"/>
+<line class="inner far" data-from="4" data-to="6" x1="302.08" y1="500.478" x2="411.742" y2="455.354" stroke="url(#inner-far)" stroke-linecap="round"/>
+<line class="inner far" data-from="10" data-to="14" x1="721.92" y1="431.362" x2="592.051" y2="615.229" stroke="url(#inner-far)" stroke-linecap="round"/>
+<line class="inner far" data-from="2" data-to="10" x1="541.611" y1="271.487" x2="721.92" y2="431.362" stroke="url(#inner-far)" stroke-linecap="round"/>
+<line class="outer far" data-from="13" data-to="15" x1="452.778" y1="854.785" x2="672.103" y2="764.538" stroke="url(#outer-far)" stroke-linecap="round"/>
+<line class="connector far" data-from="10" data-to="11" x1="721.92" y1="431.362" x2="931.84" y2="396.804" stroke="url(#connector-far)" stroke-linecap="round"/>
+<line class="inner far" data-from="12" data-to="14" x1="482.389" y1="660.353" x2="592.051" y2="615.229" stroke="url(#inner-far)" stroke-linecap="round"/>
+<line class="inner" data-from="0" data-to="2" x1="431.949" y1="316.611" x2="541.611" y2="271.487" stroke="url(#inner)" stroke-linecap="round"/>
+<line class="connector" data-from="4" data-to="5" x1="302.08" y1="500.478" x2="92.16" y2="535.036" stroke="url(#connector)" stroke-linecap="round"/>
+<line class="outer" data-from="1" data-to="3" x1="351.897" y1="167.302" x2="571.222" y2="77.055" stroke="url(#outer)" stroke-linecap="round"/>
+<line class="inner" data-from="4" data-to="12" x1="302.08" y1="500.478" x2="482.389" y2="660.353" stroke="url(#inner)" stroke-linecap="round"/>
+<line class="inner" data-from="0" data-to="4" x1="431.949" y1="316.611" x2="302.08" y2="500.478" stroke="url(#inner)" stroke-linecap="round"/>
+<line class="inner" data-from="8" data-to="10" x1="612.258" y1="476.486" x2="721.92" y2="431.362" stroke="url(#inner)" stroke-linecap="round"/>
+<line class="outer" data-from="5" data-to="13" x1="92.16" y1="535.036" x2="452.778" y2="854.785" stroke="url(#outer)" stroke-linecap="round"/>
+<line class="connector" data-from="12" data-to="13" x1="482.389" y1="660.353" x2="452.778" y2="854.785" stroke="url(#connector)" stroke-linecap="round"/>
+<line class="inner" data-from="8" data-to="12" x1="612.258" y1="476.486" x2="482.389" y2="660.353" stroke="url(#inner)" stroke-linecap="round"/>
+<line class="outer" data-from="1" data-to="5" x1="351.897" y1="167.302" x2="92.16" y2="535.036" stroke="url(#outer)" stroke-linecap="round"/>
+<line class="inner" data-from="0" data-to="8" x1="431.949" y1="316.611" x2="612.258" y2="476.486" stroke="url(#inner)" stroke-linecap="round"/>
+<line class="outer" data-from="9" data-to="11" x1="712.516" y1="487.052" x2="931.84" y2="396.804" stroke="url(#outer)" stroke-linecap="round"/>
+<line class="connector" data-from="0" data-to="1" x1="431.949" y1="316.611" x2="351.897" y2="167.302" stroke="url(#connector)" stroke-linecap="round"/>
+<line class="outer" data-from="9" data-to="13" x1="712.516" y1="487.052" x2="452.778" y2="854.785" stroke="url(#outer)" stroke-linecap="round"/>
+<line class="connector" data-from="8" data-to="9" x1="612.258" y1="476.486" x2="712.516" y2="487.052" stroke="url(#connector)" stroke-linecap="round"/>
+<line class="outer" data-from="1" data-to="9" x1="351.897" y1="167.302" x2="712.516" y2="487.052" stroke="url(#outer)" stroke-linecap="round"/>
+</g>
+<g id="level" stroke-linejoin="miter">
+  <g id="outer-platform">
+    <path fill="#3973bf" d="M212 656l77 15 51-17-75-15z"/>
+    <path fill="#244789" d="M212 656l77 15v18l-14 -3v9l-28-6v-9l-17-4v-8l-18-4z"/>
+    <path fill="#162d66" d="M289 671l51-17v16l-12 4v8l-20 7v-5l-19 6z"/>
+    <path fill="#74e4fc" d="M212 656l53-17 75 15-51 17v-4l37-12-61-11-43 14z"/>
+  </g>
+  <g id="inner-platform">
+    <path fill="#3e8fd5" d="M533 574l71 12 54-18-72-12z"/>
+    <path fill="#3055a0" d="M533 574l71 12v20l-17-3v5l-25-5v-7l-17-3v-7l-12-2z"/>
+    <path fill="#182d69" d="M604 586l54-18v18l-11 4v8l-23 8v-6l-20 7z"/>
+    <path fill="#8ce9fb" d="M533 574l53-18 72 12-54 18v-4l39-13-57-9-44 16z"/>
+  </g>
+  <g transform="translate(439 548)">
+    <path fill="#e6404c" d="M-12-6C-38-23-53 7-86-10c15 26 45 17 60 11l17 2z"/>
+    <path fill="#ff664a" d="M-14-4c-16-10-34-7-50 0 16-1 27 0 38 6l15 2z"/>
+    <g transform="scale(3.4)" shape-rendering="crispEdges">
+      <path fill="#9e405c" d="M-4-3H2V3H-4V5H-7V2H-6V-2H-4Z"/>
+      <path fill="#ff654d" d="M-4-4H3V-2H1V1H-3V0H-5V-2H-4Z"/>
+      <path fill="#583452" d="M-4-11H2V-10H4V-7H-1V-6H-3V-8H-5V-10H-4Z"/>
+      <path fill="#f59a5b" d="M-1-8H4V-5H3V-4H-2V-6H-1Z"/>
+      <path class="texture" fill="#362d59" d="M2-7h1v1H2Z"/>
+      <path fill="#ffb96c" d="M1-2H5V-4H8V-2H7V0H1Z"/>
+      <path fill="#9f4267" d="M-4 3H3V4H5V7H3V6H0V5H-3V8H-5v2H-8V8H-7V6H-5V4H-4Z"/>
+      <path fill="#ff8a5d" d="M3 6H6V7H8V9H5V8H3ZM-8 8h2v2h-2v2h-3v-2h2V9h1Z"/>
+    </g>
+  </g>
+  <g id="collectible">
+    <path fill="#ffae38" d="M563 475l20 21-20 24-20-24z"/>
+    <path fill="#fff098" d="M563 475v21h-20z"/>
+    <path fill="#ffdd65" d="M563 475l20 21h-20z"/>
+    <path fill="#ff8a32" d="M563 496h20l-20 24z"/>
+  </g>
+</g>
+</svg>

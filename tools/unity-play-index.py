@@ -25,6 +25,10 @@ def package(full, public_assets, public_play, log):
         local.append(value)
         if id in allow:
             copyfile(src,public_play/"frames"/src.name);public.append(value)
+    kept = {row["id"] for row in public}
+    for file in (public_play / "frames").glob("*.jpg"):
+        if file.stem not in kept:
+            file.unlink()
     save(full/"play-index.json",local);save(public_play/"index.json",public)
     print(len(local),"local play references,",len(public),"published")
 if __name__=="__main__":

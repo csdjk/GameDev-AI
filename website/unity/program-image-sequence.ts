@@ -145,7 +145,8 @@ export async function imageSequence(
     try {
       if (motion) {
         const t = Number(scene.userData.unityTime || 0);
-        if (!initialized || t < lastTime) {
+        const seed = !initialized || t < lastTime;
+        if (seed) {
           // Seed the accumulator with the same real scene at an earlier pose for paused stills.
           capturedTime = t - 0.18;
           renderer.autoClear = true;
@@ -155,6 +156,11 @@ export async function imageSequence(
           positionAt(t);
           initialized = true;
         }
+        // Preserve the previous simulated frame so a paused redraw or a
+        // divider drag cannot advance the accumulation or erase its trail.
+        renderer.autoClear = true;
+        if (seed || t !== lastTime) draw(identity, a.texture, b);
+        else draw(identity, b.texture, a);
         renderer.autoClear = false;
         draw(primary, color, a);
         draw(alphaPass!, color, a);

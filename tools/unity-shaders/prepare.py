@@ -8,11 +8,15 @@ import sys
 sys.dont_write_bytecode = True
 from topology import vertex_shader
 from storage import adapt_buffers
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from gallery_prune import ROOT, retained_shader_descriptors
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--project', type=Path, required=True)
 parser.add_argument('--work', type=Path, required=True)
 parser.add_argument('--out', type=Path, default=Path('website/unity/shaders'))
+parser.add_argument('--gallery-root', type=Path,
+                    help='Apply this gallery retirement registry; automatic only for the bundled gallery output')
 args = parser.parse_args()
 native = args.work / 'native'
 out = args.out
@@ -79,6 +83,27 @@ def extract_structure(source):
     def get_source(text):
         return '\n'.join(programs[int(index)] for index in re.findall(r'\bPROGRAM_(\d+)', text))
     return [(dict(inherited, **render_state(part)), get_source(part) + '\n' + get_source(outer)) for _, _, part in passes], inherited, grab, source, capture_by_index
+
+def specialize_webgl_headers(source):
+    """Fold only the two known HLSLcc desktop headers after selecting the WebGL target."""
+    if '##' in source or re.search(r'\b__LINE__\b|^\s*#\s*include\b', source, re.M):
+        return source
+    for flag, desktop, webgl in (
+        ('HLSLCC_ENABLE_UNIFORM_BUFFERS', '#define UNITY_UNIFORM', '#define UNITY_UNIFORM uniform'),
+        ('UNITY_SUPPORTS_UNIFORM_LOCATION',
+         '#define UNITY_LOCATION(x) layout(location = x)\n#define UNITY_BINDING(x) layout(binding = x, std140)',
+         '#define UNITY_LOCATION(x)\n#define UNITY_BINDING(x) layout(std140)'),
+    ):
+        header = f'#define {flag} 0\n#if {flag}\n{desktop}\n#else\n{webgl}\n#endif\n'
+        before, found, after = source.partition(header)
+        if not found or (before and not before.endswith('\n')):
+            continue
+        # A macro above the header may expand one of these names after the header.
+        names = set(re.findall(r'\b\w+\b', before + after))
+        definitions = [f'#define {flag} 0', *webgl.splitlines()]
+        kept = [line + '\n' for line in definitions if line.split()[1].split('(')[0] in names]
+        source = before + ''.join(kept) + after
+    return source
 
 def adapt_stage(source, vertex):
     source = re.sub(r'^#version[^\n]*\n', '', source.lstrip('\ufeff'), count=1)
@@ -239,9 +264,22 @@ for shader in shaders:
         title,author,url,terms=credits[path]
         info['credit']={'title':title,'author':author,'url':url,'terms':terms,'notice':'unity-shader-notices.md'}
     if programs:
+        for program in programs:
+            for stage in ('vertex', 'fragment'):
+                program[stage] = specialize_webgl_headers(program[stage])
         compact(out/'programs'/(guid+'.unityshader'),{'defaults':shader['defaults'],'programs':programs,**({'credit':info['credit']} if 'credit' in info else {})})
     else:
         (out/'programs'/(guid+'.unityshader')).unlink(missing_ok=True)
     index[guid]=info
+# The CLI also exports independent Unity projects and test fixtures. Their shaders
+# must not be filtered by this repository's unrelated published catalog.
+gallery_root = args.gallery_root
+if gallery_root is None and out.resolve() == (ROOT / 'website/unity/shaders').resolve():
+    gallery_root = ROOT
+if gallery_root is not None:
+    index = retained_shader_descriptors(gallery_root, index)
+    for file in (out / 'programs').glob('*.unityshader'):
+        if file.stem not in index:
+            file.unlink()
 compact(out/'index.json',index)
 print(f'{len(index)} source shaders, {sum(s["primary"] is not None for s in index.values())} with a primary program, {sum(sum("reason" not in p for p in s["passes"]) for s in index.values())} prepared passes')

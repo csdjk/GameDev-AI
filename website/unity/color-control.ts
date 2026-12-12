@@ -1,6 +1,9 @@
 import { LinearToSRGB, SRGBToLinear } from "three/src/math/ColorManagement.js";
-import type { Language } from "../language";
+import { translate, type Locale } from "../language";
+import { parameterLocalizer } from "../ui/parameter-language";
+import { parameterLabel } from "./inspector-labels";
 import { bindHexEntry } from "../ui/hex-entry";
+import { bindNumberEntry } from "../ui/number-entry";
 import type { Edit } from "./material-inputs";
 import "./color-control.css";
 
@@ -21,9 +24,9 @@ export function colorControls(fields: Edit[]) {
   return groups;
 }
 
-export function colorControl(key: string, name: string, channels: Map<string, Edit>, lang: Language,
-  update: (field: Edit) => void, refresh: Map<Edit, () => void>) {
-  const zh = lang === "zh";
+export function colorControl(key: string, name: string, channels: Map<string, Edit>, lang: Locale,
+  update: (field: Edit, previous: number) => void, refresh: Map<Edit, () => void>) {
+  const t = (en: string, zh: string) => translate(en, zh, lang);
   const rgb = ["r", "g", "b"].map(channel => channels.get(channel)!);
   // The HTML picker works in sRGB. Keep signed and HDR channel ranges intact
   // when picking a hue, and expose their original units for exact editing.
@@ -52,34 +55,44 @@ export function colorControl(key: string, name: string, channels: Map<string, Ed
   const hex = document.createElement("input");
   hex.className = "color-hex";
   hex.ariaLabel = name + " HEX";
-  hex.title = zh ? "十六进制颜色" : "Hex color";
+  hex.title = t("Hex color", "十六进制颜色");
   tools.append(picker, hex);
   group.append(caption, tools);
 
   const syncInputs: (() => void)[] = [];
   function apply(value: string) {
     const before = bytes();
-    const changed: Edit[] = [];
+    const changed = new Map<Edit, number>();
     rgb.forEach((field, i) => {
       const byte = parseInt(value.slice(1 + 2 * i, 3 + 2 * i), 16);
       // Avoid rounding unedited channels to eight bits.
       if (before[i] === byte) return;
       const encoded = byte / 255;
+      changed.set(field, field.value);
       field.set(floor + (peak - floor) * (field.linearColor ? SRGBToLinear(encoded) : encoded));
-      changed.push(field);
     });
-    for (const field of changed) update(field);
+    for (const [field, previous] of changed) update(field, previous);
     render();
   }
   picker.oninput = () => apply(picker.value);
-  const syncHex = bindHexEntry(hex, () => picker.value, apply);
+  const syncHex = bindHexEntry(hex, () => picker.value, apply, () => {
+    // An sRGB hex string cannot restore fractional, signed or HDR material channels exactly.
+    const original = rgb.map(field => field.value);
+    return () => {
+      const changed = new Map(rgb.filter((field, i) => field.value !== original[i]).map(field => [field, field.value]));
+      rgb.forEach((field, i) => { if (field.value !== original[i]) field.set(original[i]); });
+      for (const [field, previous] of changed) update(field, previous);
+      render();
+    };
+  });
 
   const alpha = channels.get("a");
   if (alpha && !alpha.hidden) {
-    const row = document.createElement("label");
-    row.className = "color-alpha";
-    const alphaName = zh ? "不透明度" : "Opacity";
-    row.append(alphaName);
+    const row = document.createElement("div");
+    row.className = "color-alpha parameter-slider-row";
+    const alphaName = t("Opacity", "不透明度");
+    const label = document.createElement("label");
+    label.textContent = alphaName + " (%)";
     const slider = document.createElement("input");
     slider.type = "range";
     slider.min = String(alpha.min);
@@ -87,22 +100,33 @@ export function colorControl(key: string, name: string, channels: Map<string, Ed
     slider.step = "any";
     slider.ariaLabel = name + " · " + alphaName;
     slider.dataset.parameter = alpha.label;
-    const percent = document.createElement("output");
+    label.htmlFor = slider.id = picker.id + "-alpha";
+    const percent = document.createElement("input");
+    percent.ariaLabel = slider.ariaLabel + " (%)";
+    percent.dataset.numberFor = alpha.label;
+    const setAlpha = (next: number) => {
+      const previous = alpha.value;
+      alpha.set(next);
+      sync();
+      update(alpha, previous);
+    };
+    const syncNumber = bindNumberEntry(percent, slider, { min: alpha.min * 100, max: alpha.max * 100, step: alpha.step * 100 },
+      () => alpha.value * 100, next => setAlpha(next / 100), false);
     const sync = () => {
       slider.value = String(alpha.value);
-      percent.value = Number((100 * alpha.value).toFixed(1)) + "%";
-      slider.setAttribute("aria-valuetext", percent.value);
+      slider.setAttribute("aria-valuetext", Number((100 * alpha.value).toFixed(1)) + "%");
+      syncNumber();
     };
-    slider.oninput = () => { alpha.set(slider.valueAsNumber); sync(); update(alpha); };
+    slider.oninput = () => setAlpha(slider.valueAsNumber);
     syncInputs.push(sync);
-    row.append(slider, percent);
+    row.append(label, slider, percent);
     group.append(row);
   }
 
   const extended = document.createElement("details");
   extended.className = "color-channels";
   const summary = document.createElement("summary");
-  summary.textContent = zh ? "RGB 原始值" : "Raw RGB values";
+  summary.textContent = t("Raw RGB values", "RGB 原始值");
   extended.append(summary);
   const numbers = document.createElement("div");
   rgb.forEach((field, i) => {
@@ -117,10 +141,12 @@ export function colorControl(key: string, name: string, channels: Map<string, Ed
     const sync = () => { if (document.activeElement !== input) input.value = String(Number(field.value.toPrecision(7))); };
     input.oninput = () => {
       if (!Number.isFinite(input.valueAsNumber)) return;
+      const previous = field.value;
       field.set(input.valueAsNumber);
       render();
-      update(field);
+      update(field, previous);
     };
+    input.onkeydown = event => { if (event.key === "Enter") input.blur(); };
     input.onblur = sync;
     syncInputs.push(sync);
     label.append(input);
@@ -135,9 +161,31 @@ export function colorControl(key: string, name: string, channels: Map<string, Ed
     picker.value = value;
     syncHex();
     group.style.setProperty("--picker-color", value);
-    extended.hidden = floor === 0 && peak === 1;
+    // Exact linear/fractional channels remain useful for ordinary colors too.
+    // Keep them discoverable in a collapsed section instead of hiding them.
+    extended.hidden = false;
     for (const sync of syncInputs) sync();
   }
+  parameterLocalizer(group, next => {
+    lang = next;
+    const localizedName = parameterLabel(key, rgb[0].hint, next);
+    group.setAttribute("aria-label", localizedName);
+    caption.textContent = localizedName;
+    picker.ariaLabel = localizedName;
+    hex.ariaLabel = localizedName + " HEX";
+    hex.title = translate("Hex color", "十六进制颜色", next);
+    summary.textContent = translate("Raw RGB values", "RGB 原始值", next);
+    const opacity = translate("Opacity", "不透明度", next);
+    const alphaLabel = group.querySelector<HTMLElement>(".color-alpha > label");
+    if (alphaLabel) alphaLabel.textContent = opacity + " (%)";
+    const alphaSlider = group.querySelector<HTMLInputElement>(".color-alpha input[type=range]");
+    if (alphaSlider) alphaSlider.ariaLabel = localizedName + " · " + opacity;
+    const alphaNumber = group.querySelector<HTMLInputElement>(".color-alpha input[type=number]");
+    if (alphaNumber) alphaNumber.ariaLabel = localizedName + " · " + opacity + " (%)";
+    numbers.querySelectorAll<HTMLInputElement>("input").forEach((input, i) => {
+      input.ariaLabel = localizedName + " · " + "RGB"[i];
+    });
+  });
   for (const field of channels.values()) refresh.set(field, render);
   render();
   return group;

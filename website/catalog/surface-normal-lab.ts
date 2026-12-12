@@ -1,4 +1,4 @@
-import type { Language } from "../language";
+import { translate, type Locale } from "../language";
 import "./surface-normal-lab.css";
 
 type Vector = [number, number, number];
@@ -38,8 +38,8 @@ function arrow(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, 
   ctx.closePath(); ctx.fill();
 }
 
-export function mountSurfaceNormal(host: HTMLElement, lang: Language): () => void {
-  const t = (en: string, zh: string) => lang === "zh" ? zh : en;
+export function mountSurfaceNormal(host: HTMLElement, lang: Locale): () => void {
+  const t = (en: string, zh: string) => translate(en, zh, lang);
   const label = t("Surface normals", "表面法线");
   const keys = t("Arrow keys to orbit · Enter to sample the center · Home to reset", "方向键旋转 · Enter 在画面中央取样 · Home 复位");
   host.classList.add("surface-normal");
@@ -77,7 +77,8 @@ export function mountSurfaceNormal(host: HTMLElement, lang: Language): () => voi
   const behind = host.querySelector<HTMLElement>(".sn-behind")!;
   const behindLabel = t("Sample on far side", "取样点在背面");
   let rgb = false, frame = 0, disposed = false, radius = 0;
-  let pixels: ImageData, depth = new Float32Array(0);
+  let pixels: ImageData, depth = new Float32Array(0), rim = new Float64Array(0);
+  let shadedYaw = NaN, shadedPitch = NaN, shadedRgb = false;
   const events = new AbortController();
   const listen = { signal: events.signal };
 
@@ -98,45 +99,51 @@ export function mountSurfaceNormal(host: HTMLElement, lang: Language): () => voi
   }
 
   function sphere(side: number, right: Vector, up: Vector, toward: Vector) {
+    // Probing a point and toggling arrows only change the overlay.
+    if (pixels && side === surface.width && shadedYaw === yaw && shadedPitch === pitch && shadedRgb === rgb) return;
     if (side !== surface.width || !pixels) {
       surface.width = surface.height = side;
       pixels = painter!.createImageData(side, side);
       depth = new Float32Array(side * side);
+      rim = new Float64Array(side * side);
       for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
         const u = (x + .5) * 2 / side - 1, v = 1 - (y + .5) * 2 / side;
         const d = 1 - u * u - v * v;
         const k = y * side + x;
         if (d < 0) continue;
         depth[k] = Math.sqrt(d);
+        rim[k] = (1 - depth[k]) ** 3;
         pixels.data[k * 4 + 3] = 255;
       }
     }
     const data = pixels.data;
+    const lightDirection: Vector = [-.43, .77, .47];
+    const lightX = dot(right, lightDirection), lightY = dot(up, lightDirection), lightZ = dot(toward, lightDirection);
     for (let y = 0; y < side; y++) {
       const v = 1 - (y + .5) * 2 / side;
       for (let x = 0; x < side; x++) {
         const k = y * side + x, w = depth[k];
         if (!data[k * 4 + 3]) continue;
         const u = (x + .5) * 2 / side - 1;
-        // Inverse orthographic projection. On a unit sphere the position is its outward normal.
-        const nx = u * right[0] + v * up[0] + w * toward[0];
-        const ny = v * up[1] + w * toward[1];
-        const nz = u * right[2] + v * up[2] + w * toward[2];
         const i = k * 4;
         if (rgb) {
+          // Inverse orthographic projection. On a unit sphere the position is its outward normal.
+          const nx = u * right[0] + v * up[0] + w * toward[0];
+          const ny = v * up[1] + w * toward[1];
+          const nz = u * right[2] + v * up[2] + w * toward[2];
           data[i] = (nx + 1) * 127.5;
           data[i + 1] = (ny + 1) * 127.5;
           data[i + 2] = (nz + 1) * 127.5;
         } else {
-          const light = Math.max(0, -.43 * nx + .77 * ny + .47 * nz);
-          const rim = (1 - w) ** 3;
-          data[i] = 29 + 86 * light + 22 * rim;
-          data[i + 1] = 43 + 101 * light + 36 * rim;
-          data[i + 2] = 60 + 103 * light + 53 * rim;
+          const light = Math.max(0, u * lightX + v * lightY + w * lightZ);
+          data[i] = 29 + 86 * light + 22 * rim[k];
+          data[i + 1] = 43 + 101 * light + 36 * rim[k];
+          data[i + 2] = 60 + 103 * light + 53 * rim[k];
         }
       }
     }
     painter!.putImageData(pixels, 0, 0);
+    shadedYaw = yaw; shadedPitch = pitch; shadedRgb = rgb;
   }
 
   function draw() {

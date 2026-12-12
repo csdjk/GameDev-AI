@@ -15,13 +15,20 @@ scene.add(new THREE.HemisphereLight(0xfff7e8, 0x708e9f, 2.1));
 const key = new THREE.DirectionalLight(0xfff0d7, 2.3);
 key.position.set(-3, 5, 2);
 scene.add(key);
-const orbit =
-  entry.category === "performance"
-    ? new OrbitControls(camera, renderer.domElement)
-    : null;
-if (orbit) {
-  orbit.enableDamping = true;
-  orbit.enablePan = false;
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true;
+orbit.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
+orbit.mouseButtons.RIGHT = THREE.MOUSE.PAN;
+renderer.domElement.addEventListener("mousedown", event => {
+  if (event.button === 1) event.preventDefault();
+});
+const center = new THREE.Vector3();
+if (entry.category !== "performance") {
+  orbit.mouseButtons.LEFT = null;
+  orbit.touches.ONE = null;
+  orbit.touches.TWO = null;
+  center.y = entry.category === "game-feel" ? -.02 : -.04;
+  orbit.target.copy(center);
 }
 const demo = createDemo({
   THREE,
@@ -31,6 +38,17 @@ const demo = createDemo({
   container,
   canvas: renderer.domElement,
 });
+const focus = document.querySelector("#focus-subject");
+focus.onclick = () => {
+  if (demo.orbitAnchor) demo.orbitAnchor.getWorldPosition(center);
+  const offset = camera.position.clone().sub(orbit.target);
+  orbit.enableDamping = false;
+  orbit.update();
+  orbit.target.copy(center);
+  camera.position.copy(center).add(offset);
+  orbit.update();
+  orbit.enableDamping = true;
+};
 const params = Object.fromEntries(
   entry.controls.map((c) => [c.key, c.default]),
 );
@@ -45,6 +63,7 @@ let language = navigator.language.startsWith("zh") ? "zh" : "en";
 function localize() {
   document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
   document.querySelector("h1").textContent = entry.title[language];
+  focus.title = focus.ariaLabel = language === "zh" ? "聚焦主体" : "Focus subject";
   document.querySelector("#description").textContent = entry.summary[language];
   document.querySelector("#language").textContent =
     language === "zh" ? "English" : "中文";
@@ -88,10 +107,12 @@ document.querySelector("#language").onclick = () => {
   localize();
 };
 localize();
+const history = import.meta.glob("../../../website/ui/standalone-parameters.ts", { eager: true, import: "mountExampleHistory" });
+Object.values(history)[0]?.();
 let lastRead = 0;
 renderer.setAnimationLoop((time) => {
   demo.update(time / 1000);
-  orbit?.update();
+  orbit.update();
   renderer.render(scene, camera);
   if (time - lastRead > 180) {
     document.querySelector("#readout").textContent = demo.metrics?.() || "";
@@ -104,7 +125,7 @@ window.addEventListener(
     resize.disconnect();
     renderer.setAnimationLoop(null);
     demo.dispose();
-    orbit?.dispose();
+    orbit.dispose();
     renderer.dispose();
   },
   { once: true },

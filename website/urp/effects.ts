@@ -1,6 +1,10 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { bindUrpWater } from "./water-input";
+import { createSsprCourtyard, ssprFloorY } from "./sspr-courtyard";
+import { installSspr } from "./sspr";
+import { installSsr } from "./ssr";
+import { createWetFloor } from "./wet-floor";
 import { bindCanvasTap } from "../ui/canvas-tap";
 import type { Values } from "../catalog/data";
 import type { StudioPostEffect } from "../catalog/studio-post";
@@ -27,7 +31,10 @@ import { cloudShells } from "./cloud-shells";
 import { fireTrail, starfieldCrack } from "./trails";
 import { bakedCloud } from "./baked-cloud";
 import { nativeSubjects } from "./specimens";
+import { installUrpPreviewModel } from "./preview-model";
 import { installPost, isPost } from "./post";
+import { usesPostReferenceImage } from "./post-input";
+import { createPostReferenceImage } from "../catalog/post-reference-image";
 import { paintCan, workshop, worleySlice } from "./bundled";
 
 type Context = {
@@ -88,15 +95,45 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   let post: ReturnType<typeof installPost> | undefined,
     speed = 1;
   const kernel = item.kernel;
+  if (kernel === "ice") Object.assign(uniforms, {
+    iceTint: { value: new T.Color(1, 1, 1) },
+    reflectionStrength: { value: 1 }, fresnelPower: { value: 3 },
+    crackIntensity: { value: 1 }, detailScale: { value: 1 },
+    normalStrength: { value: 1 }, refractionRatio: { value: .75 },
+  });
+  const imageReference = usesPostReferenceImage(kernel);
+  let groundY: number | undefined;
+  let wetFloor: Awaited<ReturnType<typeof createWetFloor>> | undefined;
+  let sspr: ReturnType<typeof installSspr> | undefined;
+  let ssr: ReturnType<typeof installSsr> | undefined;
+  let courtyard: Awaited<ReturnType<typeof createSsprCourtyard>> | undefined;
   const contact = kernel === "rain" ? new T.Vector2(-.33, -.1) : new T.Vector2(.19, -.02);
   const boltEnd = new T.Vector3(.95, -.35, 0);
   if (kernel === "polar") uniforms.polarCenter = { value: new T.Vector2(.5, .5) };
-  if (isPost(kernel)) {
-    const native = nativeSubjects(root, item);
-    const sample = native ?? subjects(root, kernel === "shafts");
-    if (kernel === "coords" && item.variant === 0) {
-      sample.rotation.y = 0.72;
-      sample.updateMatrixWorld(true);
+  if (kernel === "sspr" || (kernel === "ssr" && item.variant !== 1)) {
+    courtyard=await createSsprCourtyard(root,kernel);
+    groundY=ssprFloorY;
+    if(kernel==="sspr"){sspr=installSspr(ctx.renderer,ctx.camera,ctx.setPostEffect);cleanups.push(sspr.dispose);}
+    else{ssr=installSsr(ctx.renderer,ctx.camera,ctx.setPostEffect);cleanups.push(ssr.dispose);}
+    tickers.push(()=>courtyard!.update(uniforms.clock.value));
+    cleanups.push(courtyard.dispose);
+  } else if (isPost(kernel)) {
+    let sample: T.Object3D = root;
+    if (imageReference) {
+      const reference = await createPostReferenceImage(ctx.renderer, ctx.scene);
+      cleanups.push(reference.dispose);
+    } else {
+      const native = nativeSubjects(root, item);
+      // Unity's Floor is at the layout origin. Several primitives intentionally
+      // extend below it, so the lowest vertex is not the supporting plane.
+      if (kernel === "hbao" && native?.parent) {
+        groundY = native.parent.getWorldPosition(new T.Vector3()).y;
+      }
+      sample = native ?? subjects(root, kernel === "shafts");
+      if (kernel === "coords" && item.variant === 0) {
+        sample.rotation.y = 0.72;
+        sample.updateMatrixWorld(true);
+      }
     }
     post = installPost(
       ctx.renderer,
@@ -208,9 +245,12 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
               : Math.max(0.02, a * (1 - 0.68 * t));
       }),
     );
+  } else if (kernel === "wet") {
+    wetFloor = await createWetFloor(root,ctx.camera,ctx.renderer.domElement,uniforms.clock);
+    cleanups.push(wetFloor.dispose);
+    groundY = -.55;
   } else {
     const textureURL = kernel === "ice" && item.variant === 1 ? new URL("./assets/ice-cracks.webp", import.meta.url)
-      : kernel === "face" ? new URL("./assets/face-shadow.png", import.meta.url)
       : kernel === "sdf" && item.variant === 0 ? new URL("./assets/mask-distance.png", import.meta.url)
       : kernel === "glint" && item.variant === 0 ? new URL("./assets/sparkle-normal.webp", import.meta.url)
       : undefined;
@@ -270,9 +310,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       const obj = new T.Mesh(geo, mat);
       if (["polar", "hex", "ripple", "dispatch"].includes(kernel))
         obj.rotation.x = -0.8;
-      else if (kernel === "wet") {
-        obj.scale.set(1.35, 0.14, 1.15);
-      } else if (kernel === "face") obj.rotation.x = -0.187;
+      else if (kernel === "face") obj.rotation.x = -0.187;
       else if (kernel === "dither") {
         // Unity's Plane lies in XZ and the authored transform rolls it -53.55 degrees.
         // Orient the ramp upwards from the gallery's front orbit, as in the original camera.
@@ -290,7 +328,9 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       root.add(obj);
     }
   }
-  const water = kernel === "ripple" || kernel === "wet"
+  const preview = await installUrpPreviewModel(root, item);
+  if (preview) { ctx.scene.userData.previewModel = preview.model.state; groundY = 0; }
+  const water = kernel === "ripple"
     ? bindUrpWater(root, ctx.camera, ctx.renderer.domElement, item, uniforms) : undefined;
   if (water) cleanups.push(water.dispose);
   if (["grass", "rain", "lightning", "polar"].includes(kernel)) {
@@ -323,14 +363,29 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     uniforms.amount.value = Number.isFinite(n)
       ? T.MathUtils.clamp(kernel === "dither" ? n / 5 : kernel === "depth" ? n * 10 : n, 0, 1)
       : 0.7;
+    if (kernel === "ice") {
+      for (const [key, fallback, min, max] of [
+        ["reflectionStrength", 1, 0, 2], ["fresnelPower", 3, .5, 8],
+        ["crackIntensity", 1, 0, 2], ["detailScale", 1, .25, 4],
+        ["normalStrength", 1, 0, 2], ["refractionRatio", .75, .5, 1],
+      ] as const) {
+        const value = Number(values[key]);
+        uniforms[key]!.value = Number.isFinite(value) ? T.MathUtils.clamp(value, min, max) : fallback;
+      }
+      uniforms.iceTint!.value.set(typeof values.iceTint === "string" ? values.iceTint : "#ffffff");
+    }
+    wetFloor?.set(values);
+    sspr?.set(values);
+    ssr?.set(values);
     speed = typeof values.speed === "number" ? values.speed : 1;
     if (typeof values.tint === "string") post?.setTint(values.tint);
+    if (post && "setHbao" in post) post.setHbao?.(values);
   }
   let lastTime = 0;
   function rememberInteraction() {
     const field = contact.clone(), end = boltEnd.clone(), polar = uniforms.polarCenter?.value.clone();
     const elapsed = uniforms.clock.value, previous = lastTime;
-    const restoreWater = water?.snapshot(), restorePost = post?.rememberPlacement();
+    const restoreWater = water?.snapshot(), restoreWet = wetFloor?.snapshot(), restorePost = post?.rememberPlacement();
     return () => {
       contact.copy(field);
       boltEnd.copy(end);
@@ -338,17 +393,21 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       uniforms.clock.value = elapsed;
       lastTime = previous;
       restoreWater?.();
+      restoreWet?.();
       restorePost?.();
     };
   }
   const restoreDefaults = rememberInteraction();
   function update(time: number) {
+    preview?.update(time);
     if (time < lastTime) uniforms.clock.value = time * speed;
     else uniforms.clock.value += (time - lastTime) * speed;
     lastTime = time;
     for (const tick of tickers) tick();
   }
   function dispose() {
+    preview?.dispose();
+    if (preview) delete ctx.scene.userData.previewModel;
     for (const cleanup of cleanups) cleanup();
     root.removeFromParent();
     const geometries = new Set<T.BufferGeometry>(),
@@ -367,7 +426,9 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
   }
-  return { set, update, dispose, orbitAnchor: root,
+  return { set, update, dispose, orbitAnchor: root, groundY, staticPreview: imageReference,
+    homeOffset: courtyard ? (ssr ? new T.Vector3(1.85,1.65,6.4) : new T.Vector3(1.15,1.55,6.4)) : wetFloor ? new T.Vector3(-.799293636,.599300231,.044374683) : undefined,
+    previewModel: preview?.model, surfacePresets: preview?.presets, previewBounds: preview ? () => preview.bounds : courtyard?.previewBounds ?? wetFloor?.previewBounds,
     resetInteraction() {
       const undo = rememberInteraction();
       restoreDefaults();

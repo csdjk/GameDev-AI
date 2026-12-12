@@ -1,0 +1,146 @@
+{
+  "slug": "channel-mixer",
+  "category": "post-process",
+  "title": {
+    "zh": "通道混合器",
+    "en": "Channel Mixer"
+  },
+  "summary": {
+    "zh": "重新分配输入 RGB 对三个输出通道的贡献，在色卡上对比结果。",
+    "en": "Remix the red, green and blue contributions to each output channel on a color chart."
+  },
+  "aliases": {
+    "zh": [
+      "混合矩阵",
+      "RGB 混色",
+      "通道互换"
+    ],
+    "en": [
+      "RGB matrix",
+      "channel swap",
+      "channel mixing"
+    ]
+  },
+  "terms": [
+    "channel-mixer"
+  ],
+  "controls": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": {
+        "zh": "启用效果",
+        "en": "Enable effect"
+      },
+      "default": true
+    },
+    {
+      "key": "rr",
+      "type": "range",
+      "label": {
+        "zh": "红输出 · 红输入",
+        "en": "R into R"
+      },
+      "default": 0.14,
+      "min": -2,
+      "max": 2,
+      "step": 0.01
+    },
+    {
+      "key": "rg",
+      "type": "range",
+      "label": {
+        "zh": "红输出 · 绿输入",
+        "en": "G into R"
+      },
+      "default": 0,
+      "min": -2,
+      "max": 2,
+      "step": 0.01
+    },
+    {
+      "key": "rb",
+      "type": "range",
+      "label": {
+        "zh": "红输出 · 蓝输入",
+        "en": "B into R"
+      },
+      "default": 0.86,
+      "min": -2,
+      "max": 2,
+      "step": 0.01
+    },
+    {
+      "key": "gr",
+      "type": "range",
+      "label": {
+        "zh": "绿输出 · 红输入",
+        "en": "R into G"
+      },
+      "default": 0,
+      "min": -2,
+      "max": 2,
+      "step": 0.01
+    },
+    {
+      "key": "gg",
+      "type": "range",
+      "label": {
+        "zh": "绿输出 · 绿输入",
+        "en": "G into G"
+      },
+      "default": 1,
+      "min": -2,
+      "max": 2,
+      "step": 0.01
+    },
+    {
+      "key": "gb",
+      "type": "range",
+      "label": {
+        "zh": "绿输出 · 蓝输入",
+        "en": "B into G"
+      },
+      "default": 0,
+      "min": -2,
+      "max": 2,
+      "step": 0.01
+    },
+    {
+      "key": "br",
+      "type": "range",
+      "label": {
+        "zh": "蓝输出 · 红输入",
+        "en": "R into B"
+      },
+      "default": 0.82,
+      "min": -2,
+      "max": 2,
+      "step": 0.01
+    },
+    {
+      "key": "bg",
+      "type": "range",
+      "label": {
+        "zh": "蓝输出 · 绿输入",
+        "en": "G into B"
+      },
+      "default": 0,
+      "min": -2,
+      "max": 2,
+      "step": 0.01
+    },
+    {
+      "key": "bb",
+      "type": "range",
+      "label": {
+        "zh": "蓝输出 · 蓝输入",
+        "en": "B into B"
+      },
+      "default": 0.18,
+      "min": -2,
+      "max": 2,
+      "step": 0.01
+    }
+  ]
+}

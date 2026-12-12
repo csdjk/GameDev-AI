@@ -81,14 +81,20 @@ export function installCanvas(data: SceneResources, renderer: T.WebGLRenderer) {
     });
   }
   if (!layout.length) return null;
+  let width = 1, height = 1;
   return {
     resize(w: number, h: number) {
-      camera.right = w;
-      camera.top = h;
-      camera.updateProjectionMatrix();
+      width = w;
+      height = h;
       for (const apply of layout) apply(w, h);
     },
-    render(time: number) {
+    render(time: number, imageView: T.Vector3) {
+      const scale = imageView.z;
+      camera.left = width * (.5 - (.5 + imageView.x) / scale);
+      camera.bottom = height * (.5 - (.5 + imageView.y) / scale);
+      camera.right = camera.left + width / scale;
+      camera.top = camera.bottom + height / scale;
+      camera.updateProjectionMatrix();
       const prior = renderer.autoClear;
       overlay.userData.unityTime = time;
       renderer.autoClear = false;

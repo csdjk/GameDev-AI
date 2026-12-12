@@ -103,7 +103,7 @@ export async function installUnityPasses(
                 "SRPDEFAULTUNLIT",
                 "UNIVERSALFORWARD",
               ].includes(p.mode.toUpperCase()) ||
-              (p.mode.toUpperCase() === "FORWARDADD" && points)),
+              (p.mode.toUpperCase() === "FORWARDADD")),
         ) ?? []
       );
     });
@@ -187,6 +187,34 @@ export async function installUnityPasses(
         }
         draw.add(node);
         dispose.push(() => node.removeFromParent());
+        if ("mode" in p && p.mode?.toUpperCase() === "FORWARDADD" && !adapted) {
+          const originalPointDraw=points;
+          const extraNodes:T.Mesh[]=[];
+          updates.push(()=>{
+            const studio=scene.userData.galleryStudioLights as {edited:boolean;lights:T.Light[]}|undefined;
+            if(!studio?.edited){
+              node.visible=originalPointDraw;delete node.userData.galleryAddLight;
+              extraNodes.forEach(n=>n.visible=false);return;
+            }
+            const pointLights=studio.lights.filter(l=>l instanceof T.PointLight);
+            const wanted=pointLights.length;
+            node.visible=wanted>0;
+            if(wanted)node.userData.galleryAddLight=pointLights[0];
+            else delete node.userData.galleryAddLight;
+            while(extraNodes.length<Math.max(0,wanted-1)){
+              const added=new T.Mesh(geo,material);
+              added.name=node.name+" / studio additive";
+              added.layers.mask=node.layers.mask;added.renderOrder=node.renderOrder;
+              added.userData.unity=node.userData.unity;draw.add(added);extraNodes.push(added);
+            }
+            extraNodes.forEach((added,i)=>{
+              added.visible=i+1<wanted;
+              added.userData.galleryAddLight=pointLights[i+1];
+            });
+          });
+          node.visible=originalPointDraw;
+          dispose.push(()=>extraNodes.forEach(n=>n.removeFromParent()));
+        }
       }
     }
   }

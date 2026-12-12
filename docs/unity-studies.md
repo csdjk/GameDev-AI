@@ -1,25 +1,36 @@
-# 效果馆中的 LearnUnityShader
+# 在 GameDev-AI 中运行和查看移植效果
 
-[在效果馆浏览](https://csdjk.github.io/GameDev-AI/?lang=zh&collection=unity#catalog)可查看原工程的 162 个场景。切换类型可查看 260 个 ShaderLab 和 10 个 Compute 程序。每一项都有固定链接、源文件路径和双语复现提示词。同名场景分别使用各自的 Unity GUID。
+[效果馆](https://csdjk.github.io/GameDev-AI/?lang=zh#catalog)使用 Three.js 和 WebGL2 展示内置管线、URP 和独立效果。每一项都有固定链接。场景与着色程序用原 Unity GUID 标识，同名案例也能独立访问。
 
-## 使用
+## 预览与复现
 
-选择原场景后，可以拖动环绕、滚轮或双指缩放，并用「复位镜头」回到展台默认机位。「对照 Unity」并排显示 Unity 编辑器实拍。具备 Play 参考的场景可切换到加载后的第八帧，模拟以每秒 30 帧运行。对于模型绘制和预制体布置实验，可切换「观察」「绘制」或「布置」模式；选择「擦除」去掉笔迹或对象。材质滑杆会更新可复制提示词中的参数。参数名沿用原 ShaderLab。
+选择一个效果后，可以拖动环绕、滚轮或双指缩放，使用「复位镜头」回到默认机位。调整参数后再复制提示词，可以带上当前设置。要复现浏览器画面，请以本项目中的 Three.js 实现、公开资源和效果参数为准。
 
-LearnUnityShader、LearnURP 和精选材质共用效果馆的摄影棚、透视镜头与半透明棋盘地板。独立材质用曲面展示，模拟和屏幕处理使用各自需要的演示对象。有原始参考的案例可以点击「对照 Unity」。左侧的 Three.js 使用导出的 Unity 相机投影、朝向和原场景灯光，右侧是 Unity 编辑器实拍。切换「打开场景」或「运行第 8 帧」可同步两边的时刻，点击「重置为参考帧」可在调参后重做对照。再次点击「对照 Unity」返回效果馆展台。复制提示词会带上当前参数、效果做法和画面验收条件。
-
-[同馆的 LearnURP 案例](https://csdjk.github.io/GameDev-AI/?collection=urp&lang=zh#catalog)包含 58 个场景、96 个 ShaderLab、5 个 Compute 与 4 个 Shader Graph。清单按 Unity GUID 关联到已固定版本的源文件，包含场景模板、调试视图和独立渲染通道。160 项来自作者的案例和程序，另外 3 项是随工程提供的 URP 示例和噪声插件示例。清单涵盖 Assets 下四种类型的全部文件，Packages 下的引擎实现作为依赖。浏览器以 WebGL2 实现渲染和数据处理，示例模型与纹理可由程序生成。
-
-## 本机完整版
-
-在项目根目录运行：
+在项目根目录运行以下命令即可预览。正常启动、构建和访问资料页均无需克隆上游项目，也无需安装 Unity。
 
 ```powershell
 npm ci
 npm run dev
 ```
 
-打开终端打印的地址，在项目首页进入「效果馆」，按来源或关键词筛选。开发服务器和本机生产预览会检查 `Temp/unity-assets/gallery-covers/pack.json`。如果本地完整导出、案例索引和公开版封面批次都与记录一致，就配套使用完整素材和本地封面。首次安装或缓存过期时，网站使用公开素材与对应的公开封面。如完整导出在其他位置，可在启动前设置 `$env:UNITY_ASSETS_DIR`。完整目录含原模型、纹理、骨骼、粒子、相机参考图和运行参考图，网页只请求当前实验需要的数据。公开版的资源清单和原作者署名随项目发布。[资源来源与许可](../tools/unity-assets/CREDITS.md) · [着色器署名](../website/public/unity-shader-notices.md)
+## 本地资源与资料页
+
+- `website/public/unity-assets/` 存放公开场景清单、网格、纹理和粒子数据。`website/unity/shaders/`、`website/urp/` 和 `skills/` 包含实际的浏览器实现。
+- `website/sources/effect-references.zip` 存放固定版本的场景、Shader、材质和脚本等参考文件。`website/sources/index.json` 将原资源路径关联到本项目的文件。Vite 在开发时按需提供文件，在构建时写入 `dist/effect-sources/`。打开单个链接只会下载对应文件。
+- 资料页中的原路径用于说明出处。纹理和网格优先使用已转换的公开版本，一个模型含多个网格时链接到网格清单。Unity 内置包、受限制的第三方资源不会提供上游下载链接。若示例源码不能单独分发，资料页提供本站的 WebGL 程序或 Three.js 实现。
+- 原作者的许可与署名继续适用。详见[场景资源署名](../website/public/unity-assets/CREDITS.md)、[着色器署名](../website/public/unity-shader-notices.md)和 [URP 素材清单](../website/urp/assets/SOURCES.md)。各独立效果的原项目和版本记录在对应的 `entry.json` 中。
+
+```powershell
+node tools/check-unity.mjs
+node tools/check-effect-gallery.mjs
+npm run build
+```
+
+## 维护者可选步骤
+
+只有更新原工程资料时才需要上游 Git 工作副本。在这些仓库的父目录下准备对应版本，然后在 GameDev-AI 根目录运行 `python tools/archive-effect-sources.py <仓库父目录>`。工具按清单固定的提交读取资料，不会切换分支，生成的归档和索引应一起更新。
+
+如需在维护者电脑上核对私有导出，可显式设置 `$env:UNITY_ASSET_PROFILE = 'local'`。只有本地场景导出与私有封面批次一致时才会使用对应的场景素材；默认开发环境和公开网站均使用库内公开版。
 
 ## 重建与验证
 
@@ -41,7 +52,7 @@ $env:UNITY_CASE_EXPORT = (Resolve-Path Temp/unity-assets).Path
 python tools/unity-play-index.py --log Temp/unity-play.log
 ```
 
-为实时画面做回归时，启动网站，用安装了 Playwright Chromium、Pillow 和 NumPy 的 Python 环境运行 `python tools/verify-unity.py http://127.0.0.1:5173/GameDev-AI/`。工具会为每个场景打开真实浏览器、记录控制台错误、保存 Three.js 画面，并计算与已有 Unity 参考图的画面差异。展台与历史相机的取景、灯光和地板会影响这些数值。运行期生成的实例、粒子或笔迹还可通过页面上的 Play 参考和交互检查。运行时参考用同一命令加上 --phase play。
+为实时画面做回归时，启动网站，用安装了 Playwright Chromium、Pillow 和 NumPy 的 Python 环境运行 `python tools/verify-unity.py http://127.0.0.1:5173/GameDev-AI/`。工具会为每个场景打开真实浏览器、记录控制台错误、保存 Three.js 画面，并计算与已有 Unity 参考图的画面差异。展台与历史相机的取景、灯光和地板会影响这些数值。运行期生成的实例、粒子或笔迹可以在预览中交互检查。运行时参考用同一命令加上 --phase play。
 
 卡片封面取自普通详情入口的默认镜头、参数和第一帧。精选卡片的悬停视频从同一帧继续播放。重新拍摄需要 Playwright Chromium、Pillow 和 FFmpeg。在 PowerShell 中启动公开版生产预览：
 

@@ -123,7 +123,7 @@ export function createDemo({
   const clear = document.createElement("button");
   clear.type = "button";
   clear.style.cssText =
-    "position:absolute;left:10px;bottom:10px;z-index:3;padding:7px 12px;border:1px solid #ffffff55;border-radius:7px;color:white;background:#263330eb;font:600 12px system-ui;cursor:pointer";
+    "position:absolute;left:10px;inset-block:var(--demo-hud-inset,auto 10px);z-index:3;padding:7px 12px;border:1px solid #ffffff55;border-radius:7px;color:white;background:#263330eb;font:600 12px system-ui;cursor:pointer";
   container.append(inset, clear);
   let pigment = "#ed6b53",
     radius = 10,

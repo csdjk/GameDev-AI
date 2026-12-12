@@ -1,0 +1,50 @@
+{
+  "slug": "smaa",
+  "category": "post-process",
+  "title": {
+    "zh": "亚像素形态抗锯齿",
+    "en": "Subpixel Morphological Anti-Aliasing (SMAA)"
+  },
+  "summary": {
+    "zh": "比较斜边、交叉线与短小轮廓的形态抗锯齿。",
+    "en": "Compare morphological antialiasing on diagonal edges, line junctions and short contours."
+  },
+  "aliases": {
+    "zh": [
+      "抗锯齿",
+      "形态学",
+      "边缘检测"
+    ],
+    "en": [
+      "morphological AA",
+      "area search",
+      "edge blending"
+    ]
+  },
+  "terms": [
+    "smaa"
+  ],
+  "controls": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": {
+        "zh": "启用效果",
+        "en": "Enable effect"
+      },
+      "default": true
+    },
+    {
+      "key": "speed",
+      "type": "range",
+      "label": {
+        "zh": "转速 (°/秒)",
+        "en": "Rotation (°/s)"
+      },
+      "default": 16,
+      "min": 0,
+      "max": 65,
+      "step": 1
+    }
+  ]
+}

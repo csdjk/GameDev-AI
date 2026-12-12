@@ -1,0 +1,42 @@
+.preview-workspace .preview-model-tools.post-image-host {
+  min-width: 0; max-width: calc(100% - 132px); padding: 4px;
+}
+.post-image-picker {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; min-width: 0; width: 100%;
+}
+.post-image-thumbnails {
+  display: flex; align-items: center; gap: 4px; min-width: 0;
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain;
+}
+.post-image-thumbnails::-webkit-scrollbar { display: none; }
+.preview-workspace .post-image-picker :is(.post-image-thumb,.post-image-upload) {
+  display: grid; place-items: center; flex: 0 0 auto; box-sizing: border-box;
+  width: 48px; height: 30px; min-width: 0; min-height: 0; padding: 2px; margin: 0;
+  border: 1px solid transparent; border-radius: 5px; overflow: hidden;
+  background: transparent; color: #e9eff6; cursor: pointer;
+}
+.preview-workspace .post-image-picker .post-image-thumb img {
+  display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 3px; pointer-events: none;
+}
+.preview-workspace .post-image-picker .post-image-thumb[aria-pressed="true"] {
+  border-color: #9de3f6; background: rgb(146 221 240 / 20%);
+}
+.preview-workspace .post-image-picker .post-image-upload { width: 34px; background: rgb(255 255 255 / 7%); }
+.post-image-upload svg { width: 18px; height: 18px; pointer-events: none; }
+.preview-workspace .post-image-picker :is(button,input,span)[hidden] { display: none !important; }
+.preview-workspace .post-image-picker button:hover { background: rgb(255 255 255 / 14%); }
+.preview-workspace .post-image-picker button:focus-visible { outline: 2px solid #9de3f6; outline-offset: -2px; }
+.post-image-status {
+  grid-column: 1 / -1; max-width: 100%;
+  white-space: normal; padding: 5px 8px; border-radius: 5px; font-size: 11px;
+  color: #f3f5f8; background: rgb(15 19 25 / 90%); pointer-events: none;
+}
+.preview-workspace[data-image-drop="true"]::after {
+  content: ""; position: absolute; inset: 3px; z-index: 24; border: 2px dashed #9de3f6;
+  border-radius: 8px; background: rgb(125 210 240 / 9%); pointer-events: none;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .preview-workspace .preview-model-tools.post-image-host { max-width: calc(100% - 152px); }
+  .preview-workspace .post-image-picker .post-image-thumb { width: 44px; height: 36px; }
+  .preview-workspace .post-image-picker .post-image-upload { width: 40px; height: 40px; }
+}

@@ -10,6 +10,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0,str(Path(__file__).resolve().parent / "unity-shaders"))
 from script_links import extend_script_links
 from collections import defaultdict
+from gallery_prune import ROOT, curate_unity, retired
 
 GUID = re.compile(rb"(?m)^guid:\s*([0-9a-f]{32})")
 LINK = re.compile(rb"\bguid:\s*([0-9a-f]{32})")
@@ -99,7 +100,7 @@ def build(root):
         sha, path = line.strip().lstrip("+-").split()[:2]
         url = subprocess.check_output(["git","-C",str(root/path),"remote","get-url","origin"],text=True).strip().removesuffix(".git")
         modules.append({"path":path,"url":url,"revision":sha})
-    return {"source":origin,"revision":rev,"modules":modules,"groups":GROUPS,"scenes":scenes,"programs":programs}
+    return curate_unity({"source":origin,"revision":rev,"modules":modules,"groups":GROUPS,"scenes":scenes,"programs":programs}, retired(), ROOT / "website/public/unity-assets")
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)

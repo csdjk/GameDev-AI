@@ -1,0 +1,2 @@
+-r ../properties/requirements.txt
+sympy==1.14.0

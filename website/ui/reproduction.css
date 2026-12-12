@@ -1,0 +1,26 @@
+.replay-download {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 4px 0 12px;
+}
+.replay-download span { color: var(--gd-muted); font-size: .72rem; line-height: 1.5; overflow-wrap: anywhere; }
+:root .replay-download button, :root .preview-delivery .effect-actions button.replay-quick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: var(--gd-radius-control);
+  background: var(--gd-control);
+  color: var(--gd-text);
+  cursor: pointer;
+  font: 550 .78rem/1.5 var(--gd-font);
+}
+:root .replay-download button:hover, :root .preview-delivery .effect-actions button.replay-quick:hover {
+  background: var(--gd-hover);
+}
+:root .replay-download button:disabled { cursor: progress; opacity: .66; }
+:root .preview-delivery .effect-actions button.replay-quick[hidden] { display: none; }

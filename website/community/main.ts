@@ -1,13 +1,14 @@
+import { captureLayout } from "../ui/motion";
 import { watchSearch } from "../search-input";
 import { showCopyFeedback } from "../ui/feedback";
 import { copyText } from "../clipboard";
-import { localLanguage, type Language } from "../language";
+import { localLanguage, translate, translateDocument, message, type Locale } from "../language";
 import { siteHeader } from "../ui/navigation";
 import { rememberListPosition } from "../catalog/navigation";
 import covers from "virtual:community-covers";
 import "./community.css";
 
-type LocalText = string | Partial<Record<Language, string>>;
+type LocalText = string | Partial<Record<Locale, string>>;
 const kinds = {
   shader: ["Shader / material", "着色器 / 材质"],
   vfx: ["Visual effect", "视觉特效"],
@@ -33,15 +34,19 @@ interface Manifest {
 
 const lang = localLanguage();
 const zh = lang === "zh";
-const t = (en: string, chinese: string) => zh ? chinese : en;
+const t = (en: string, chinese: string) => translate(en, chinese, lang);
 const repo = "https://github.com/csdjk/GameDev-AI";
 const base = import.meta.env.BASE_URL;
 const listTitle = t("Community library", "社区案例库");
-const localized = (value: LocalText) =>
-  typeof value === "string" ? value : value[lang] || value[zh ? "en" : "zh"] || "";
+const localized = (value: LocalText) => {
+  if (typeof value === "string") return translateDocument(value, lang);
+  const direct = value[lang];
+  if (direct) return direct;
+  return translateDocument(value.en || value.zh || Object.values(value).find(Boolean) || "", lang);
+};
 const textVariants = (value: LocalText) => typeof value === "string" ? [value] : Object.values(value);
-const kindName = (kind: keyof typeof kinds) => kinds[kind][zh ? 1 : 0];
-const byName = new Intl.Collator(zh ? "zh-CN" : "en", { sensitivity: "base", numeric: true }).compare;
+const kindName = (kind: keyof typeof kinds) => t(kinds[kind][0], kinds[kind][1]);
+const byName = new Intl.Collator(lang, { sensitivity: "base", numeric: true }).compare;
 
 const manifests = import.meta.glob<Manifest>("../../community/cases/*/case.json", {
   eager: true, import: "default",
@@ -53,20 +58,16 @@ const cases = Object.entries(manifests).map(([path, data]) => {
   const { kind = "other", engines = [], tags = [] } = data;
   const licenseLabel = data.license ?? (data.source === "." ? t("Repository MIT (original code)", "本仓库 MIT（原创代码）") : undefined);
   const terms = [slug, ...textVariants(data.title), ...textVariants(data.summary), data.author?.name,
-    kind, ...kinds[kind], licenseLabel, ...engines, ...tags].join(" ").toLowerCase();
+    kind, ...kinds[kind], kindName(kind), localized(data.title), localized(data.summary), licenseLabel, ...engines, ...tags].join(" ").normalize("NFKC").toLowerCase();
   return { ...data, kind, engines, tags, slug, coverURL, terms, licenseLabel };
 }).sort((a, b) => byName(localized(a.title), localized(b.title)));
 type Entry = typeof cases[number];
 
-document.documentElement.lang = zh ? "zh-CN" : "en";
+document.documentElement.lang = zh ? "zh-CN" : lang;
 const app = document.querySelector<HTMLElement>("#app")!;
 app.innerHTML = siteHeader("community", lang) + '<main id="main-content" class="community" tabindex="-1"></main>';
 const main = document.getElementById("main-content")!;
-document.getElementById("language")!.onclick = () => {
-  const url = new URL(location.href);
-  url.searchParams.set("lang", zh ? "en" : "zh");
-  location.assign(url);
-};
+
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text?: string) {
   const node = document.createElement(tag);
@@ -199,13 +200,14 @@ function list() {
     }
     if (location.href !== url.href) history.replaceState(history.state, "", url);
     for (const facet of facets) facet.label.hidden = !facet.useful && !facet.control.value;
-    const words = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const words = search.value.normalize("NFKC").toLowerCase().trim().split(/\s+/).filter(Boolean);
     const found = cases.filter(c => (!kind.control.value || c.kind === kind.control.value)
       && (!engine.control.value || c.engines.includes(engine.control.value))
       && (!tag.control.value || c.tags.includes(tag.control.value))
       && words.every(word => c.terms.includes(word)));
     clear.hidden = !Object.values(controls).some(c => c.value);
-    count.textContent = zh ? found.length + " 个案例" : found.length + (found.length === 1 ? " case" : " cases");
+    count.textContent = message(found.length === 1 ? "{count} case" : "{count} cases",
+      { count: found.length }, "{count} 个案例", lang);
     const nodes = found.map(entry => {
       let node = cards.get(entry.slug);
       if (!node) { node = card(entry); cards.set(entry.slug, node); }
@@ -214,11 +216,13 @@ function list() {
     });
     if (shown && found.length === shown.length && found.every((entry, i) => entry === shown![i])) return;
     shown = found;
+    const finishMotion = captureLayout(grid, ".library-card");
     grid.replaceChildren(...nodes);
     if (!found.length) grid.append(el("p", "empty-state", t(
       "No matching cases. Try another keyword or clear the filters.",
       "没有找到匹配的案例。可以更换关键词或清除筛选。",
     )));
+    finishMotion();
   }
   watchSearch(search, render);
   for (const field of [kind, engine, tag]) field.control.onchange = render;

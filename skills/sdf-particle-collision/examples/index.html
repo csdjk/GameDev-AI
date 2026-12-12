@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GameDev-AI · SDF Particle Collision</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #101319;
+        color: #e1eced;
+        font:
+          16px system-ui,
+          sans-serif;
+      }
+      main {
+        min-height: 100svh;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
+      }
+      #scene {
+        position: relative;
+        min-height: 60svh;
+        overflow: hidden;
+      }
+      #scene canvas {
+        display: block;
+        height: 100%;
+        width: 100%;
+        position: absolute;
+        inset: 0;
+        touch-action: none;
+      }
+      aside {
+        align-self: center;
+        padding: clamp(18px, 4vw, 48px);
+        display: grid;
+        gap: 14px;
+      }
+      h1,
+      p {
+        margin: 0;
+      }
+      p {
+        color: #b1c5ca;
+        line-height: 1.5;
+      }
+      label {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 5px;
+        align-items: center;
+      }
+      input[type="range"],
+      select {
+        grid-column: 1/-1;
+        width: 100%;
+      }
+      select,
+      button {
+        border: 1px solid #597376;
+        background: #20363b;
+        color: inherit;
+        padding: 8px;
+        border-radius: 6px;
+      }
+      input {
+        accent-color: #65dbbf;
+      }
+      output {
+        font: 12px monospace;
+      }
+      .preview-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      #error {
+        padding: 20px;
+      }
+      @media (max-width: 680px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        aside {
+          padding: 16px 20px 24px;
+        }
+        #scene {
+          min-height: 48svh;
+        }
+      }
+      .preview-icon {
+        display: inline-grid;
+        place-items: center;
+        vertical-align: middle;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+      }
+      .preview-icon svg { width: 18px; height: 18px; pointer-events: none; }
+      .preview-icon:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+      @media (pointer: coarse) { .preview-icon { width: 44px; height: 44px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="scene"><p id="error" hidden></p></section>
+      <aside>
+        <h1></h1>
+        <p id="description"></p>
+        <form id="controls" style="display: grid; gap: 12px"></form>
+        <div class="preview-actions">
+          <button type="button" id="focus-subject" class="preview-icon" title="Focus subject" aria-label="Focus subject"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+          <button type="button" id="reset" class="preview-icon" title="Reset preview" aria-label="Reset preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5v6h6"/><path d="M4 10a8 8 0 1 1 1 7"/></svg></button>
+        </div>
+      </aside>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+{
+  "slug": "lens-flare",
+  "category": "post-process",
+  "title": {
+    "zh": "镜头眩光",
+    "en": "Lens Flare"
+  },
+  "summary": {
+    "zh": "移动高亮光源并用挡光板遮挡，观察光轴两侧的彩色鬼影。",
+    "en": "Move an HDR emitter and occlude it with a flag to study colored ghosts along the optical axis."
+  },
+  "aliases": {
+    "zh": [
+      "镜头光斑",
+      "镜头炫光",
+      "光学鬼影",
+      "眩光"
+    ],
+    "en": [
+      "lens ghosting",
+      "optical flare",
+      "camera ghosts"
+    ]
+  },
+  "terms": [
+    "lens-flare"
+  ],
+  "controls": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": {
+        "zh": "启用效果",
+        "en": "Enable effect"
+      },
+      "default": true
+    },
+    {
+      "key": "amount",
+      "type": "range",
+      "label": {
+        "zh": "眩光强度",
+        "en": "Flare intensity"
+      },
+      "default": 0.88,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "key": "position",
+      "type": "range",
+      "label": {
+        "zh": "光源水平位置",
+        "en": "Lamp position"
+      },
+      "default": -0.76,
+      "min": -1,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "key": "occluder",
+      "type": "toggle",
+      "label": {
+        "zh": "前景挡板",
+        "en": "Foreground flag"
+      },
+      "default": false
+    }
+  ]
+}

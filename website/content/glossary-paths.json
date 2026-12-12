@@ -1,0 +1,117 @@
+[
+  {
+    "id": "responsive-controls",
+    "title": {
+      "en": "Responsive controls",
+      "zh": "让操作更跟手"
+    },
+    "summary": {
+      "en": "Trace an input from the player's action to movement and impact feedback.",
+      "zh": "从输入到动作，再到镜头与命中反馈。"
+    },
+    "terms": [
+      "input-latency",
+      "jump-input-buffer",
+      "coyote-time",
+      "variable-jump-height",
+      "attack-telegraph",
+      "hit-stop"
+    ]
+  },
+  {
+    "id": "readable-ui",
+    "title": {
+      "en": "Readable interfaces",
+      "zh": "让界面更清楚"
+    },
+    "summary": {
+      "en": "Build a readable hierarchy, then check feedback, focus and accessibility.",
+      "zh": "先建立信息层级，再检查反馈、焦点和可访问性。"
+    },
+    "terms": [
+      "visual-hierarchy",
+      "affordance",
+      "ui-feedback-states",
+      "focus-navigation",
+      "color-contrast",
+      "responsive-ui"
+    ]
+  },
+  {
+    "id": "stable-images",
+    "title": {
+      "en": "Stable image quality",
+      "zh": "让画面更稳定"
+    },
+    "summary": {
+      "en": "Follow color, material response, tone mapping and temporal sampling.",
+      "zh": "理解色彩、材质响应、色调映射与时域采样。"
+    },
+    "terms": [
+      "linear-color-space",
+      "physically-based-rendering",
+      "roughness",
+      "metalness",
+      "tone-mapping",
+      "temporal-anti-aliasing"
+    ]
+  },
+  {
+    "id": "gameplay-loops",
+    "title": {
+      "en": "Gameplay loops",
+      "zh": "完善玩法循环"
+    },
+    "summary": {
+      "en": "Connect player actions, resources, tradeoffs and progression.",
+      "zh": "把玩家行动、资源、取舍与成长连接起来。"
+    },
+    "terms": [
+      "core-loop",
+      "resource-sources-sinks",
+      "risk-reward",
+      "difficulty-curve",
+      "reward-schedule",
+      "metagame-progression"
+    ]
+  },
+  {
+    "id": "frame-rate",
+    "title": {
+      "en": "Frame-rate diagnosis",
+      "zh": "定位卡顿原因"
+    },
+    "summary": {
+      "en": "Read timings, identify a bottleneck and test one optimization at a time.",
+      "zh": "先看耗时与瓶颈，再逐项验证优化效果。"
+    },
+    "terms": [
+      "frame-time",
+      "frame-budget",
+      "profiling",
+      "cpu-gpu-bottleneck",
+      "overdraw",
+      "object-pooling",
+      "level-of-detail"
+    ]
+  },
+  {
+    "id": "npc-behavior",
+    "title": {
+      "en": "NPC decision making",
+      "zh": "设计角色行为"
+    },
+    "summary": {
+      "en": "Start with state transitions, then add perception, shared knowledge and navigation.",
+      "zh": "从状态切换开始，逐步加入感知、共享信息和导航。"
+    },
+    "terms": [
+      "finite-state-machine",
+      "behavior-tree",
+      "blackboard",
+      "ai-perception",
+      "navigation-mesh",
+      "steering-behaviors"
+    ]
+  }
+]

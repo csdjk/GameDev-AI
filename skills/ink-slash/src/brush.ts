@@ -1,96 +1,79 @@
 import * as T from "three";
-// Draw individual bristles once. The red channel stores ink density.
+
+// Bake paper grain and uneven pools of pigment once. Different horizontal
+// and vertical scales give a few dry patches a direction without ruled lines.
 export function brush() {
-  const c = document.createElement("canvas");
-  c.width = 1536;
-  c.height = 384;
-  const g = c.getContext("2d")!;
+  const width = 1024,
+    height = 384;
   let seed = 73;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  g.fillStyle = "black";
-  g.fillRect(0, 0, c.width, c.height);
-  g.lineCap = "round";
-  for (let i = 0; i < 2100; i++) {
-    const offset = (rand() + rand() - 1) * 0.51,
-      start = rand() ** 3 * 0.44,
-      end = 1 - rand() ** 4 * 0.42,
-      phase = rand() * 6.28;
-    g.strokeStyle = "rgba(255,255,255," + (0.12 + rand() * 0.65) + ")";
-    g.lineWidth = 0.45 + rand() ** 4 * 4;
-    g.beginPath();
-    for (let j = 0; j <= 85; j++) {
-      const u = start + ((end - start) * j) / 85;
-      const width = Math.pow(Math.sin(Math.PI * u), 0.65) * (0.55 + 0.78 * u);
-      const y =
-        0.49 +
-        width *
-          (offset +
-            0.026 * Math.sin(19 * u + offset * 10) +
-            0.011 * Math.sin(31 * u + phase)) +
-        0.04 * Math.sin(7 * u);
-      const x = u * 1536,
-        v = y * 384 + rand() * 1.7;
-      if (!j || rand() < 0.045) g.moveTo(x, v);
-      else g.lineTo(x, v);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
+  function noise(scales: number[][]) {
+    g.clearRect(0, 0, width, height);
+    let total = 0;
+    for (const [w, h, weight] of scales) {
+      const tile = document.createElement("canvas");
+      tile.width = w;
+      tile.height = h;
+      const ctx = tile.getContext("2d")!,
+        pixels = ctx.createImageData(w, h);
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        pixels.data[i] = rand() * 255;
+        pixels.data[i + 3] = 255;
+      }
+      ctx.putImageData(pixels, 0, 0);
+      total += weight;
+      g.globalAlpha = weight / total;
+      g.drawImage(tile, 0, 0, width, height);
     }
-    g.stroke();
+    g.globalAlpha = 1;
+    return g.getImageData(0, 0, width, height).data;
   }
-  for (let i = 0; i < 300; i++) {
-    const offset = rand() - 0.5,
-      start = rand() * 0.88,
-      length = 0.03 + rand() ** 2 * 0.48;
-    g.strokeStyle = "rgba(0,0,0," + (0.3 + rand() * 0.7) + ")";
-    g.lineWidth = 0.6 + rand() ** 5 * 6;
-    g.beginPath();
-    for (let j = 0; j <= 40; j++) {
-      const u = Math.min(1, start + (length * j) / 40),
-        width = Math.sin(Math.PI * u) ** 0.65 * (0.55 + 0.78 * u);
-      g.lineTo(
-        u * 1536,
-        384 *
-          (0.49 +
-            width * (offset + 0.026 * Math.sin(19 * u + offset * 10)) +
-            0.04 * Math.sin(7 * u)) +
-          rand(),
-      );
-    }
-    g.stroke();
+  const clouds = noise([
+    [9, 5, 4],
+    [22, 10, 3],
+    [55, 26, 2],
+    [133, 62, 1.5],
+    [361, 144, 1],
+    [1024, 384, 0.8],
+  ]);
+  const paper = noise([
+    [18, 11, 2],
+    [47, 23, 2],
+    [110, 60, 1.5],
+    [323, 170, 1.4],
+    [1024, 384, 1],
+  ]);
+  const dry = noise([
+    [16, 25, 2],
+    [33, 74, 2],
+    [83, 175, 1.4],
+    [390, 384, 1],
+  ]);
+  const pixels = g.createImageData(width, height);
+  for (let k = 0; k < pixels.data.length; k += 4) {
+    pixels.data[k] = clouds[k];
+    pixels.data[k + 1] = paper[k];
+    pixels.data[k + 2] = dry[k];
+    pixels.data[k + 3] = 255;
   }
-  for (let i = 0; i < 3200; i++) {
-    const u = rand(),
-      v = 0.5 + (rand() - 0.5) * Math.sin(Math.PI * u);
-    g.fillStyle = rand() < 0.62 ? "#0006" : "#fff9";
-    g.beginPath();
-    g.ellipse(
-      u * 1536,
-      v * 384,
-      1 + rand() ** 4 * 19,
-      0.25 + rand() ** 5 * 2,
-      0,
-      0,
-      7,
-    );
-    g.fill();
-  }
-  return new T.CanvasTexture(c);
+  g.putImageData(pixels, 0, 0);
+  return new T.CanvasTexture(canvas);
 }
-export const vertexShader = `
-varying vec2 p;
-void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
-`;
-export const fragmentShader = `
-uniform sampler2D ink;
-uniform vec3 tint;
-uniform float head,fade,dry;
-varying vec2 p;
-float hash(vec2 v){return fract(sin(dot(v,vec2(43.3,91.7)))*43758.54);}
-void main(){
- float grain=hash(floor(p*vec2(960.,280.)));
- float density=texture2D(ink,p).r;
- float streak=texture2D(ink,vec2(.12+p.x*.64,fract(p.y*1.83+.21))).r;
- float edge=1.-smoothstep(head-.055,head,p.x+.025*grain);
- float erosion=fade*(1.4-p.x*.42)+dry*(.86-streak)*.91;
- float a=edge*smoothstep(.13,.68,density-erosion-grain*(.09+fade*.45))*(1.-fade);
- gl_FragColor=vec4(tint*(.7+grain*.5),a);
- #include <colorspace_fragment>
-}`;
+
+export function loadInk(url: URL) {
+  let texture!: T.Texture;
+  const ready = new Promise<void>((resolve, reject) => {
+    texture = new T.TextureLoader().load(
+      url.href,
+      () => resolve(),
+      undefined,
+      () => reject(new Error("Could not load ink texture " + url.href)),
+    );
+  });
+  texture.colorSpace = T.NoColorSpace;
+  return { texture, ready };
+}

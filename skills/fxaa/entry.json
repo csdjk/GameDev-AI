@@ -1,0 +1,49 @@
+{
+  "slug": "fxaa",
+  "category": "post-process",
+  "title": {
+    "zh": "快速近似抗锯齿",
+    "en": "Fast Approximate Anti-Aliasing (FXAA)"
+  },
+  "summary": {
+    "zh": "在高对比度扇叶和交叉细杆上比较边缘平滑度与纹理细节。",
+    "en": "Inspect smoothing along high-contrast fan blades and crossing wires at native resolution."
+  },
+  "aliases": {
+    "zh": [
+      "边缘平滑",
+      "锯齿",
+      "快速抗锯齿"
+    ],
+    "en": [
+      "fast AA",
+      "edge smoothing"
+    ]
+  },
+  "terms": [
+    "fxaa"
+  ],
+  "controls": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": {
+        "zh": "启用效果",
+        "en": "Enable effect"
+      },
+      "default": true
+    },
+    {
+      "key": "speed",
+      "type": "range",
+      "label": {
+        "zh": "转速 (°/秒)",
+        "en": "Rotation (°/s)"
+      },
+      "default": 16,
+      "min": 0,
+      "max": 65,
+      "step": 1
+    }
+  ]
+}

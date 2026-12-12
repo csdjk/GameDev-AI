@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "defaults": {
+    "unity:c0a98ebe50e106b4b80c9f737e91af2d": [
+      [
+        "camera",
+        "13.04060633,8.880303373,9.984336387,1.534762413,-3.089655599,-1.404877211,1,-0.2888512707,0.3656908625,0.1205089711,0.876534497"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Contact foam strength\",0.47]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Contact foam width\",0.09]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam color.b\",0.8879231178794776]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam color.g\",0.8879231178794776]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam color.r\",0.8879231178794776]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam distortion scale\",1.2]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam distortion strength\",0.855]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam edge falloff\",0.93]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam edge hardness\",0.85]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam flow speed\",-0.4]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam noise cutoff\",1]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam recovery time\",0.31]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam scroll X\",0.083]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam scroll Y\",0.087]"
+      ],
+      [
+        "edit",
+        "[\"Water appearance\",\"Foam wave influence\",1.62]"
+      ],
+      [
+        "edit",
+        "[\"Water_InteractionParticle · c5dd94\",\"_WaveXSpeed\",0.1]"
+      ],
+      [
+        "edit",
+        "[\"Water_InteractionParticle · c5dd94\",\"_WaveYSpeed\",0.022]"
+      ],
+      [
+        "studio.environment",
+        "studio-soft"
+      ],
+      [
+        "studio.environmentIntensity",
+        "0.65"
+      ],
+      [
+        "studio.grid",
+        "23"
+      ]
+    ]
+  }
+}

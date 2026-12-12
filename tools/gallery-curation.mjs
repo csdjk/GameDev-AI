@@ -14,6 +14,7 @@ import { categories, effectTagLabels } from "../website/catalog/effect-tags.ts";
 import { validCardImage } from "../website/catalog/card-image.ts";
 
 export const curationPath = "website/content/gallery-curation.json";
+export const removalsPath = "website/content/gallery-removals.json";
 const load = (file) =>
   JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
 
@@ -24,15 +25,27 @@ export function knownGalleryKeys(root) {
   const skills = readdirSync(dir).filter((slug) =>
     existsSync(join(dir, slug, "entry.json")),
   );
+  const removed = new Set(readRemovals(root));
   return new Set([
     "skills:ink-slash",
     ...skills.map((slug) => "skills:" + slug),
     ...[...unity.scenes, ...unity.programs].map((item) => "unity:" + item.id),
     ...urp.items.map((item) => "urp:" + item.id),
-  ]);
+  ].filter(key => !removed.has(key)));
 }
 
 const keyPattern = /^(?:skills:[a-z0-9-]+|(?:unity|urp):[a-f0-9]{32})$/;
+
+export function readRemovals(root) {
+  const file = join(root, removalsPath);
+  if (!existsSync(file)) return [];
+  const data = load(file);
+  if (!data || !Array.isArray(data.removed) ||
+      !data.removed.every(key => typeof key === "string" && keyPattern.test(key)) ||
+      new Set(data.removed).size !== data.removed.length)
+    throw new Error("Invalid gallery removal registry");
+  return data.removed;
+}
 const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
 
 function normalizeText(value, max) {
@@ -163,7 +176,7 @@ function revision(state) {
     .digest("hex");
 }
 
-function localRequest(req) {
+export function localRequest(req) {
   const remote = req.socket.remoteAddress;
   const loopback =
     remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1";

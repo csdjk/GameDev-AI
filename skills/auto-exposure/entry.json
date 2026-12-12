@@ -1,0 +1,85 @@
+{
+  "slug": "auto-exposure",
+  "category": "post-process",
+  "title": {
+    "zh": "自动曝光与明暗适应",
+    "en": "Auto Exposure (Eye Adaptation)"
+  },
+  "summary": {
+    "zh": "切换测光台的明暗环境，观察中灰亮度随时间收敛。",
+    "en": "Switch a metering booth between dark and bright illumination and watch middle gray recover over time."
+  },
+  "aliases": {
+    "zh": [
+      "眼适应",
+      "曝光适应",
+      "自动测光",
+      "明适应",
+      "暗适应"
+    ],
+    "en": [
+      "eye adaptation",
+      "automatic exposure",
+      "temporal exposure",
+      "auto exposure"
+    ]
+  },
+  "terms": [
+    "auto-exposure"
+  ],
+  "controls": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": {
+        "zh": "启用效果",
+        "en": "Enable effect"
+      },
+      "default": true
+    },
+    {
+      "key": "lighting",
+      "type": "select",
+      "label": {
+        "zh": "照明条件",
+        "en": "Booth lighting"
+      },
+      "default": "cycle",
+      "options": [
+        {
+          "value": "cycle",
+          "label": {
+            "zh": "自动明暗循环",
+            "en": "Cycle bright / dim"
+          }
+        },
+        {
+          "value": "bright",
+          "label": {
+            "zh": "固定强光",
+            "en": "Hold bright"
+          }
+        },
+        {
+          "value": "dark",
+          "label": {
+            "zh": "固定暗光",
+            "en": "Hold dim"
+          }
+        }
+      ]
+    },
+    {
+      "key": "speed",
+      "type": "range",
+      "label": {
+        "zh": "适应速度 (s⁻¹)",
+        "en": "Adaptation speed (s⁻¹)"
+      },
+      "default": 1.5,
+      "min": 0.25,
+      "max": 8,
+      "step": 0.05
+    }
+  ]
+}

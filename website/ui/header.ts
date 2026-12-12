@@ -1,4 +1,4 @@
-import type { Language } from "../language";
+import { translate, localeOptions, type Locale } from "../language.ts";
 
 export type Section = "effects" | "terms" | "community" | "contribute" | "admin";
 
@@ -15,6 +15,9 @@ const symbols = {
     '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.3" fill="currentColor"/><circle cx="15" cy="17" r="2.3" fill="currentColor"/>',
   language:
     '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.5 9h17M3.5 15h17"/>',
+  x: '<path fill="currentColor" stroke="none" d="M18.9 2h3.4l-7.4 8.5L23.6 22h-6.8l-5.3-7-6.1 7H2l7.9-9L1.5 2h7l4.8 6.4L18.9 2ZM17.9 20h1.9L7.5 4H5.4l12.5 16Z"/>',
+  zhihu: '<path d="m5.8 3-2.9 5M4.7 5.2h7.4M8 5.4c0 7.4-.6 12.2-5.8 15M2.7 11.1h9.7M7.5 14.5l4.9 5.1M14.6 5.5h6.8v12.7h-3.7l-3.1 2.1z" stroke-width="1.85"/>',
+  sponsor: '<path d="M20.2 4.9a5.1 5.1 0 0 0-7.2 0l-1 1-1-1a5.1 5.1 0 0 0-7.2 7.2L12 20.4l8.2-8.3a5.1 5.1 0 0 0 0-7.2Z"/>',
   github:
     '<path fill="currentColor" stroke="none" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.75-.24.75-.53v-2.07c-3.06.66-3.7-1.3-3.7-1.3-.5-1.28-1.22-1.62-1.22-1.62-1-.68.08-.67.08-.67 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.57 1.19 3.2.91.1-.71.38-1.2.69-1.48-2.45-.28-5.02-1.22-5.02-5.45 0-1.2.43-2.19 1.14-2.96-.11-.28-.5-1.4.11-2.92 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.11-1.44 3.04-1.14 3.04-1.14.61 1.53.23 2.65.12 2.92.7.77 1.14 1.76 1.14 2.96 0 4.24-2.58 5.16-5.04 5.44.4.35.75 1.02.75 2.05V22c0 .3.2.64.76.53A11.1 11.1 0 0 0 12 .9Z"/>',
 };
@@ -23,7 +26,7 @@ function icon(name: keyof typeof symbols) {
   return `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${symbols[name]}</svg>`;
 }
 
-export function managerLink(base: string, lang: Language, focus?: string) {
+export function managerLink(base: string, lang: Locale, focus?: string) {
   const query = new URLSearchParams({lang});
   if (focus) query.set("focus", focus);
   return base + "admin/?" + query;
@@ -41,32 +44,37 @@ interface HeaderOptions {
 
 export function renderHeader(
   section: Section,
-  lang: Language,
-  { base, location: here, admin, languageID = "language", languageHref, motionHtml, brandSrc = base + "brand.svg" }: HeaderOptions,
+  lang: Locale,
+  { base, location: here, admin, languageID = "language", languageHref, motionHtml, brandSrc = base + "brand/logo.webp?v=13ee1654065a" }: HeaderOptions,
 ) {
-  const zh = lang === "zh";
+  const escape = (value: string) => value.replace(/[&<>\"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));
+  const t = (en: string, zh: string) => escape(translate(en, zh, lang));
   const route = here?.pathname.slice(base.length).replace(/(?:^|\/)index\.html$/, "").replace(/\/$/, "");
   const query = `?lang=${lang}`;
   const destinations: [Section, string, string][] = [
-    ["effects", base + query + "#catalog", zh ? "效果馆" : "Effects"],
-    ["terms", base + "terms/" + query, zh ? "术语图鉴" : "Glossary"],
-    ["community", base + "community/" + query, zh ? "社区案例" : "Community"],
-    ["contribute", base + "contribute/" + query, zh ? "投稿" : "Contribute"],
+    ["effects", base + query + "#catalog", t("Effects", "效果馆")],
+    ["terms", base + "terms/" + query, t("Glossary", "术语图鉴")],
+    ["community", base + "community/" + query, t("Community", "社区案例")],
+    ["contribute", base + "contribute/" + query, t("Contribute", "投稿")],
   ];
   if (admin) {
     const id = here?.searchParams.get("case");
     let focus: string | undefined;
     if (section === "effects" && id) focus = (here?.searchParams.get("collection") === "urp" ? "urp:" : "unity:") + id;
     else if (section === "effects" && route && !route.includes("/") && !["effects","unity"].includes(route)) focus = "skills:" + route;
-    destinations.push(["admin", managerLink(base, lang, focus), zh ? "管理" : "Manage"]);
+    destinations.push(["admin", managerLink(base, lang, focus), t("Manage", "管理")]);
   }
-  const languageLabel = zh ? "Switch to English" : "切换到中文";
-  const languageContent = icon("language") + "<span>" + (zh ? "EN" : "中文") + "</span>";
-  const languageAttrs = `class="gd-lang" title="${languageLabel}" aria-label="${languageLabel}"`;
-  const languageControl = languageHref
-    ? `<a ${languageAttrs} href="${languageHref}">${languageContent}</a>`
-    : `<button ${languageAttrs} id="${languageID}" type="button">${languageContent}</button>`;
-  const repoLabel = zh ? "在 GitHub 查看项目" : "View project on GitHub";
+  const currentLocale = localeOptions.find(option => option.id === lang)!;
+  const languageLabel = t("Language", "语言");
+  const languageControl = `<label class="gd-lang gd-language-control" title="${languageLabel}">
+    ${icon("language")}<span aria-hidden="true">${currentLocale.shortName}</span>
+    <select id="${languageID}" data-site-language aria-label="${languageLabel}">
+      ${localeOptions.map(option => `<option value="${option.id}" data-short="${option.shortName}" lang="${option.htmlLang}"${option.id === lang ? " selected" : ""}>${escape(option.nativeName)}</option>`).join("")}
+    </select></label>`;
+  const repoLabel = t("View project on GitHub", "在 GitHub 查看项目");
+  const xLabel = t("Author on X", "作者的 X 主页");
+  const zhihuLabel = t("Author on Zhihu", "作者的知乎主页");
+  const sponsorLabel = t("Support via WeChat Pay", "微信赞助");
   const links = destinations
     .map(([id, href, label]) => {
       const current = section === id;
@@ -77,14 +85,17 @@ export function renderHeader(
     })
     .join("");
   return `<header class="gd-header">
-    <a class="gd-skip" href="#main-content">${zh ? "跳到主要内容" : "Skip to content"}</a>
+    <a class="gd-skip" href="#main-content">${t("Skip to content", "跳到主要内容")}</a>
     <div class="gd-bar">
-      <a class="gd-brand" href="${base + query}" aria-label="GameDev-AI"><img class="gd-mark" src="${brandSrc}" width="32" height="32" alt=""><span>GameDev<span class="gd-brand-end">-AI</span></span></a>
-      <nav class="gd-links" aria-label="${zh ? "主导航" : "Main navigation"}">${links}</nav>
+      <a class="gd-brand" href="${base + query}" aria-label="GameDev-AI"><img class="gd-mark" src="${brandSrc}" width="40" height="40" alt=""><span>GameDev<span class="gd-brand-end">-AI</span></span></a>
+      <nav class="gd-links" aria-label="${t("Main navigation", "主导航")}">${links}</nav>
       <div class="gd-actions">
         ${motionHtml}
         ${languageControl}
         <a class="gd-github" href="https://github.com/csdjk/GameDev-AI" title="${repoLabel}" aria-label="${repoLabel}">${icon("github")}</a>
+        <a class="gd-x" href="https://x.com/lichanglong6" target="_blank" rel="noopener noreferrer" title="${xLabel}" aria-label="${xLabel}">${icon("x")}</a>
+        <a class="gd-zhihu" href="https://www.zhihu.com/people/zhihulzzz" target="_blank" rel="noopener noreferrer" title="${zhihuLabel}" aria-label="${zhihuLabel}">${icon("zhihu")}</a>
+        <a class="gd-sponsor" href="${base}sponsor/wechat-pay.jpg" data-lang="${lang}" target="_blank" rel="noopener" title="${sponsorLabel}" aria-label="${sponsorLabel}" aria-haspopup="dialog">${icon("sponsor")}</a>
       </div>
     </div>
   </header>`;

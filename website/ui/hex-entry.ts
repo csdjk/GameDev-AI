@@ -1,34 +1,49 @@
-/** Keep a CSS hex field in sync without interrupting an unfinished edit. */
-export function bindHexEntry(hex: HTMLInputElement, current: () => string, apply: (value: string) => void) {
+/** Preview complete colors live and retain a reversible edit until Enter or blur. */
+export function bindHexEntry(
+  hex: HTMLInputElement, current: () => string, apply: (value: string) => void, captureUndo?: () => () => void,
+) {
   hex.type = "text";
   hex.maxLength = 7;
   hex.spellcheck = false;
   hex.autocomplete = "off";
   let draft = false;
+  let undo: (() => void) | undefined;
   function refresh() {
     if (!draft || document.activeElement !== hex) hex.value = current().toUpperCase();
   }
-  function read(commit: boolean) {
-    let value = hex.value.trim().replace(/^#/, "");
-    if (commit && /^[a-f\d]{3}$/i.test(value)) value = [...value].map(c => c + c).join("");
-    if (/^[a-f\d]{6}$/i.test(value) && "#" + value.toLowerCase() !== current().toLowerCase())
-      apply("#" + value.toLowerCase());
+  function parsed(allowShort: boolean) {
+    let digits = hex.value.trim().replace(/^#/, "");
+    if (allowShort && /^[a-f\d]{3}$/i.test(digits)) digits = [...digits].map(c => c + c).join("");
+    return /^[a-f\d]{6}$/i.test(digits) ? "#" + digits.toLowerCase() : null;
   }
-  hex.oninput = () => { draft = true; read(false); };
-  hex.onblur = () => {
-    if (draft) read(true);
+  function preview(value: string) {
+    const before = current();
+    if (value === before.toLowerCase()) return;
+    undo ??= captureUndo?.() ?? (() => apply(before));
+    apply(value);
+  }
+  function finish(cancel = false) {
+    if (!draft) return;
+    const value = cancel ? null : parsed(true);
+    if (value) preview(value);
+    else undo?.();
+    undo = undefined;
     draft = false;
     refresh();
+  }
+  hex.onfocus = () => hex.select();
+  hex.oninput = () => {
+    draft = true;
+    const value = parsed(false);
+    if (value) preview(value);
   };
+  hex.onblur = () => finish();
   hex.onkeydown = event => {
-    if (event.key === "Escape") {
-      draft = false;
-      refresh();
-    }
-    if (event.key === "Enter" || event.key === "Escape") {
-      event.preventDefault();
-      hex.blur();
-    }
+    if (event.key !== "Enter" && !(event.key === "Escape" && draft)) return;
+    event.preventDefault();
+    if (event.key === "Escape") event.stopPropagation();
+    finish(event.key === "Escape");
+    hex.select();
   };
   refresh();
   return refresh;

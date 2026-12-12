@@ -1,5 +1,5 @@
 import { effectHeat, loadEffectHeat, onEffectHeatChange, type EffectHeat } from "./heat";
-import { esc, lang, t } from "./data";
+import { esc, lang, t, message } from "./data";
 
 const compact = new Intl.NumberFormat(lang, { notation: "compact", maximumFractionDigits: 1 });
 const exact = new Intl.NumberFormat(lang);
@@ -8,8 +8,8 @@ const flame = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24
 function heatLabel(heat?: EffectHeat) {
   if (!heat) return t("7-day copy count unavailable", "近 7 天复制次数暂无数据");
   const week = exact.format(heat.week), total = exact.format(heat.total);
-  return t(`${week} copies in the last 7 UTC days · ${total} all time`,
-    `近 7 天复制 ${week} 次 · 累计 ${total} 次（按 UTC 日期统计）`);
+  return message("{week} copies in the last 7 UTC days · {total} all time", { week, total },
+    "近 7 天复制 {week} 次 · 累计 {total} 次（按 UTC 日期统计）", lang);
 }
 
 export function cardHeatBadge(key: string) {

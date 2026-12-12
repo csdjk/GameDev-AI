@@ -1,0 +1,139 @@
+{
+  "schema": 2,
+  "generatedAt": "2026-12-09T18:17:32.200859+00:00",
+  "sourceManifestSha256": "35adfd8344216f6225bf45d48cb382e0b7e4db932a5b1787bea61640085a846a",
+  "requiredSources": 7448,
+  "glossaryTerms": 243,
+  "galleryCards": 318,
+  "uniqueGalleryTitles": 270,
+  "checks": [
+    "Every required source and captured gallery title has a local value",
+    "All glossary titles have reviewed overrides in every added locale",
+    "Protected content is unchanged unless explicitly reviewed",
+    "Single-line text stays single-line without batch or protection markers",
+    "Long ordinary prose cannot silently remain in English",
+    "Mathematical symbols and formulas survive translation"
+  ],
+  "locales": {
+    "ja": {
+      "dictionaryEntries": 7691,
+      "singleLineSources": 7558,
+      "galleryTitles": 270,
+      "reviewedGlossaryTitles": 243,
+      "missingSources": [],
+      "missingGalleryTitles": [],
+      "unreviewedGlossaryTitles": [],
+      "invalidProtectedContent": [],
+      "qualityIssues": [],
+      "sha256": "60a92be5873a51664027844268edab371b56d5158c1fb206bace0a2a10781a92"
+    },
+    "ko": {
+      "dictionaryEntries": 7691,
+      "singleLineSources": 7558,
+      "galleryTitles": 270,
+      "reviewedGlossaryTitles": 243,
+      "missingSources": [],
+      "missingGalleryTitles": [],
+      "unreviewedGlossaryTitles": [],
+      "invalidProtectedContent": [],
+      "qualityIssues": [],
+      "sha256": "e56315dcb26fcdd2db74b3c2158263280992a91801d594417c5b9e68e4ac0fa1"
+    },
+    "fr": {
+      "dictionaryEntries": 7691,
+      "singleLineSources": 7558,
+      "galleryTitles": 270,
+      "reviewedGlossaryTitles": 243,
+      "missingSources": [],
+      "missingGalleryTitles": [],
+      "unreviewedGlossaryTitles": [],
+      "invalidProtectedContent": [],
+      "qualityIssues": [],
+      "sha256": "f70550532e80c2e162e0152c438b0385ef4703a76ec9e2496af1bb06caab318d"
+    },
+    "de": {
+      "dictionaryEntries": 7691,
+      "singleLineSources": 7558,
+      "galleryTitles": 270,
+      "reviewedGlossaryTitles": 243,
+      "missingSources": [],
+      "missingGalleryTitles": [],
+      "unreviewedGlossaryTitles": [],
+      "invalidProtectedContent": [],
+      "qualityIssues": [],
+      "sha256": "6cb96954781a5907e7fb5e78f16d51edcaf4d64ad81006593eeef2a54bf7115e"
+    },
+    "es": {
+      "dictionaryEntries": 7691,
+      "singleLineSources": 7558,
+      "galleryTitles": 270,
+      "reviewedGlossaryTitles": 243,
+      "missingSources": [],
+      "missingGalleryTitles": [],
+      "unreviewedGlossaryTitles": [],
+      "invalidProtectedContent": [],
+      "qualityIssues": [],
+      "sha256": "678ed23af1b51c6cd954a9246063f2a0e393645d0d332cf3fc658a0dfe52530f"
+    },
+    "pt-BR": {
+      "dictionaryEntries": 7691,
+      "singleLineSources": 7558,
+      "galleryTitles": 270,
+      "reviewedGlossaryTitles": 243,
+      "missingSources": [],
+      "missingGalleryTitles": [],
+      "unreviewedGlossaryTitles": [],
+      "invalidProtectedContent": [],
+      "qualityIssues": [],
+      "sha256": "8b501fc6dbf977a54c68c31147f01c4d1e3a994f0993f2946fa56bf554aba78c"
+    },
+    "pl": {
+      "dictionaryEntries": 7691,
+      "singleLineSources": 7558,
+      "galleryTitles": 270,
+      "reviewedGlossaryTitles": 243,
+      "missingSources": [],
+      "missingGalleryTitles": [],
+      "unreviewedGlossaryTitles": [],
+      "invalidProtectedContent": [],
+      "qualityIssues": [],
+      "sha256": "1f8bd0ec40d2c36e45765c4206c594af70204b5448a02ca7d0ecfa78bf0c72c3"
+    },
+    "ru": {
+      "dictionaryEntries": 7691,
+      "singleLineSources": 7558,
+      "galleryTitles": 270,
+      "reviewedGlossaryTitles": 243,
+      "missingSources": [],
+      "missingGalleryTitles": [],
+      "unreviewedGlossaryTitles": [],
+      "invalidProtectedContent": [],
+      "qualityIssues": [],
+      "sha256": "7d33abc4cc27dd0ed516a395a565a8ddac62248d6ab6a83c3b6411b32ecae64f"
+    },
+    "sv": {
+      "dictionaryEntries": 7691,
+      "singleLineSources": 7558,
+      "galleryTitles": 270,
+      "reviewedGlossaryTitles": 243,
+      "missingSources": [],
+      "missingGalleryTitles": [],
+      "unreviewedGlossaryTitles": [],
+      "invalidProtectedContent": [],
+      "qualityIssues": [],
+      "sha256": "8acfcd4b2dc27d99373d3180230c17d020e1e8d5f07807f18504a9f7bc3f9e9b"
+    },
+    "fi": {
+      "dictionaryEntries": 7691,
+      "singleLineSources": 7558,
+      "galleryTitles": 270,
+      "reviewedGlossaryTitles": 243,
+      "missingSources": [],
+      "missingGalleryTitles": [],
+      "unreviewedGlossaryTitles": [],
+      "invalidProtectedContent": [],
+      "qualityIssues": [],
+      "sha256": "42ad006fb3ffcff7f61ac9ead8cc3d7f41339ccec82fd29d7cad515a8a4df8ec"
+    }
+  }
+}

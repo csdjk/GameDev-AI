@@ -146,6 +146,7 @@ function outline(
   if (!selected.size) return null;
   const p = new CameraPasses(ctx, shield, true),
     ratio = shield ? 1 : 2 ** numberValue(entry, "downSample", 1);
+  p.enableStudioMSAA();
   const maskRT = p.buffer(ratio, true),
     a = p.buffer(ratio),
     b = p.buffer(ratio);
@@ -186,7 +187,9 @@ function outline(
     true,
   );
   return {
+    drawOriginal: p.drawOriginal,
     implemented: [entry.script],
+    timeDependent: false,
     resize() {
       p.resize();
     },
@@ -267,19 +270,20 @@ export function installCommand(
     if (!blur || !subject.size) return null;
     const background = installScreen(ctx, "GaussBlur", blur);
     if (!background?.render) return null;
+    function drawForeground() {
+      const dest = ctx.renderer.getRenderTarget();
+      if (manual) manual.visible = true;
+      try {
+        sideRender(ctx, subject, meshes, null, dest, null, false);
+      } finally {
+        if (manual) manual.visible = false;
+      }
+    }
     return {
       ...background,
       implemented: [data.script, ...background.implemented],
-      render() {
-        const dest = ctx.renderer.getRenderTarget();
-        background.render!();
-        if (manual) manual.visible = true;
-        try {
-          sideRender(ctx, subject, meshes, null, dest, null, false);
-        } finally {
-          if (manual) manual.visible = false;
-        }
-      },
+      render() { background.render!(); drawForeground(); },
+      drawOriginal() { background.drawOriginal!(); drawForeground(); },
       dispose() {
         manual?.removeFromParent();
         background.dispose();
@@ -294,6 +298,7 @@ export function installCommand(
     red.stencilFunc = THREE.EqualStencilFunc;
     red.stencilRef = 1;
     return {
+      drawOriginal() { ctx.renderer.render(ctx.scene, ctx.camera); },
       implemented: [data.script],
       resize() {
         p.resize();

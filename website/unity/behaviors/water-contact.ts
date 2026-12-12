@@ -1,7 +1,9 @@
 import * as T from "three";
 import { bindCanvasTap } from "../../ui/canvas-tap";
-import { waterContactField, waterImpulses } from "../../water-impulses";
+import { createWaterContactField, waterImpulses } from "../../water-impulses";
+import { createWaterStroke, waterStrokeCapacity } from "../../ui/water-stroke";
 import { meshFor } from "./source-runtime";
+import { createPoolWaterAppearance } from "../pool-water";
 import type { UnityBehavior, UnityBehaviorContext } from "./types";
 
 // These two particle shaders receive a varying lifetime from Unity's emitter.
@@ -15,6 +17,9 @@ function standaloneRing(ctx: UnityBehaviorContext, surface: T.Mesh, material: T.
     _RingWidth.value = .025;
     _RingSmoothness.value = .025;
   }
+  // Reflections alone nearly match the empty studio floor; retain the
+  // transmitted water tint near normal incidence on the isolated color pass.
+  if (material.uniforms._FresnelPower?.value === 0) material.uniforms._FresnelPower.value = 3;
   const center = { value: new T.Vector2(.5, .5) };
   const phase = { value: .32 };
   material.uniforms.contactCenter = center;
@@ -24,6 +29,17 @@ function standaloneRing(ctx: UnityBehaviorContext, surface: T.Mesh, material: T.
   const uvName = surface.name === "WaterRing" ? "vs_TEXCOORD0" : "vs_TEXCOORD1";
   const coordinates = new RegExp("\\b" + uvName + "\\b(?!\\.)", "g");
   const normalOnly = surface.name === "WaterRing";
+  // The native particle is an alpha-blended overlay. Give the standalone
+  // color study a water surface to refract instead of the studio checker.
+  const substrate = normalOnly ? undefined : new T.Mesh(surface.geometry, new T.MeshStandardMaterial({
+    color: 0x407f91, roughness: .26, metalness: .16, side: T.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
+  }));
+  if (substrate) {
+    substrate.name = "Water beneath ripple";
+    substrate.layers.mask = surface.layers.mask;
+    surface.add(substrate);
+  }
   const body = original.slice(start)
     // The emitted particle supplies only XY here; keep the other two radius
     // coordinates neutral where the original shader takes a four-vector length.
@@ -69,6 +85,8 @@ function standaloneRing(ctx: UnityBehaviorContext, surface: T.Mesh, material: T.
     },
     dispose() {
       release();
+      substrate?.removeFromParent();
+      substrate?.material.dispose();
       material.fragmentShader = original;
       delete material.uniforms.contactCenter;
       delete material.uniforms.contactPhase;
@@ -91,26 +109,43 @@ export function installWaterContact(ctx: UnityBehaviorContext): UnityBehavior | 
   // The original water samples two scrolling normals before its GrabPass refraction
   // and reflection calculations. Apply the contact gradient at the unscrolled UV so
   // the waves stay attached to the surface as the user orbits.
-  const impulses = waterImpulses();
+  const appearance = ctx.scene.userData.waterShowcase ? createPoolWaterAppearance(material, ctx.scene, surface, ctx.textures) : undefined;
+  const previousSurface = { renderOrder: surface.renderOrder, castShadow: surface.castShadow,
+    transparent: material.transparent, blending: material.blending, depthWrite: material.depthWrite };
+  const hadComposite = Object.prototype.hasOwnProperty.call(material.userData, "poolRefractionComposite");
+  const previousComposite = material.userData.poolRefractionComposite;
+  if (appearance) {
+    // It is a late opaque composite, not an alpha-blended transparent mesh.
+    // All basin/prop opaque draws must precede its paired color/depth capture.
+    surface.renderOrder = Math.max(surface.renderOrder, 10000);
+    surface.castShadow = false; // Transmitted light must not hit an opaque water shadow.
+    material.transparent = false;
+    material.blending = T.NoBlending;
+    material.depthWrite = true;
+    material.userData.poolRefractionComposite = true;
+  }
+  const impulses = waterImpulses(waterStrokeCapacity);
   const clock = { value: 0 };
   const originalVertex = material.vertexShader;
   const originalFragment = material.fragmentShader;
   material.uniforms.contactPoints = impulses.uniform;
+  material.uniforms.contactStarts = impulses.starts;
+  material.uniforms.contactBends = impulses.bends;
   material.uniforms.contactTime = clock;
   material.vertexShader = originalVertex.replace(/void main\(\)\s*\{/, `out highp vec2 contactUV;
     void main() { contactUV = uv;`);
-  material.fragmentShader = originalFragment
+  material.fragmentShader = (appearance?.fragment() ?? originalFragment)
     .replaceAll("texture(_NormalTex,", "sampleContactNormal(_NormalTex,")
     .replace(/void main\(\)\s*\{/, `
 in highp vec2 contactUV;
 uniform highp float contactTime;
-${waterContactField}
+${createWaterContactField(waterStrokeCapacity, true)}
 vec3 contact;
 vec4 sampleContactNormal(sampler2D normalMap, vec2 uv) {
   vec4 base = texture(normalMap, uv);
-  if (dot(contact.xy, contact.xy) < 1.e-10) return base;
+  ${appearance ? "" : "if (dot(contact.xy, contact.xy) < 1.e-10) return base;"}
   // Tilt the existing tangent-space normal so the pool tiles refract through the wave.
-  vec2 xy = vec2(base.r * base.a, base.g) * 2. - 1.;
+  vec2 xy = (vec2(base.r * base.a, base.g) * 2. - 1.) * ${appearance ? "poolNormalStrength" : "1."};
   float z = sqrt(max(.0001, 1. - dot(xy, xy)));
   vec3 normal = normalize(vec3(xy + .34 * contact.xy * z, z));
   return vec4(normal.xy * .5 + .5, base.b, 1.);
@@ -129,7 +164,7 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
   const props = new Map<T.Object3D, { rest: number; radius: number; hit: number }>();
   const targets: T.Mesh[] = [];
   ctx.scene.traverseVisible(object => {
-    if (!(object instanceof T.Mesh) || (object !== surface && !object.userData.unity?.mesh)) return;
+    if (!(object instanceof T.Mesh) || (object !== surface && !object.userData.unity?.mesh && !object.userData.waterPoolOccluder && !object.userData.waterPoolBankOccluder)) return;
     targets.push(object);
     if (object.name !== "Sphere" && object.name !== "Cube") return;
     const height = new T.Box3().setFromObject(object).getSize(new T.Vector3()).y;
@@ -137,31 +172,141 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
   });
   const ray = new T.Raycaster(), pointer = new T.Vector2(), center = new T.Vector3();
   const down = new T.Vector3(0, -1, 0);
-  const release = bindCanvasTap(ctx.element, point => {
+  let strokeSlot = -1;
+  const stroke = createWaterStroke((segment, replace) => {
+    const { start, bend, end, amplitude } = segment;
+    if (!replace || strokeSlot < 0) {
+      strokeSlot = impulses.add(end.x, end.y, end.time, amplitude);
+      impulses.starts.value[strokeSlot].set(start.x, start.y, start.time, 0);
+    } else {
+      impulses.uniform.value[strokeSlot].set(end.x, end.y, end.time, amplitude);
+    }
+    if (bend) impulses.bends.value[strokeSlot].set(bend.x, bend.y, bend.time, 1);
+    // Pointer capture can consume the input before bubble listeners. Request a draw
+    // through the same event path as numeric controls, including while paused.
+    ctx.element.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  function hit(x: number, y: number) {
     ctx.scene.updateMatrixWorld();
     ctx.camera.updateMatrixWorld();
     ray.layers.mask = ctx.camera.layers.mask;
-    ray.setFromCamera(pointer.set(point.x * 2 - 1, point.y * 2 - 1), ctx.camera);
-    const closest = ray.intersectObjects(targets, false)[0];
+    ray.setFromCamera(pointer.set(x * 2 - 1, y * 2 - 1), ctx.camera);
+    return ray.intersectObjects(targets, false)[0];
+  }
+  function waterPoint(event: PointerEvent) {
+    const bounds = ctx.element.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const x = (event.clientX - bounds.left) / bounds.width;
+    const y = (bounds.bottom - event.clientY) / bounds.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    const closest = hit(x, y);
+    return closest?.object === surface ? closest.uv : undefined;
+  }
+  const listeners = new AbortController();
+  const capture = { capture: true, passive: false, signal: listeners.signal };
+  let drawing: number | undefined;
+  const blockedPointers = new Set<number>();
+  function finish() {
+    const id = drawing;
+    drawing = undefined;
+    stroke.break();
+    strokeSlot = -1;
+    if (id !== undefined && ctx.element.hasPointerCapture?.(id)) ctx.element.releasePointerCapture(id);
+  }
+  function stop(event: PointerEvent) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  function downPointer(event: PointerEvent) {
+    if (blockedPointers.size) {
+      blockedPointers.add(event.pointerId);
+      stop(event);
+      return;
+    }
+    if (drawing !== undefined) {
+      // OrbitControls never received the first press. A second contact cancels this
+      // gesture, and all its remaining pointers wait for release before a fresh one.
+      if (event.pointerId !== drawing || event.button !== 0) {
+        blockedPointers.add(drawing);
+        blockedPointers.add(event.pointerId);
+        finish();
+        stop(event);
+      }
+      return;
+    }
+    if (!event.isPrimary || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const point = waterPoint(event);
+    // A gesture starting on empty space or a prop belongs to the camera/tap handler.
+    if (!point) return;
+    drawing = event.pointerId;
+    stroke.begin(point, clock.value, event.timeStamp);
+    try { ctx.element.setPointerCapture(event.pointerId); } catch { /* Window release still cancels an uncaptured drag. */ }
+    stop(event);
+  }
+  function movePointer(event: PointerEvent) {
+    if (blockedPointers.has(event.pointerId)) {
+      if (!event.buttons) blockedPointers.delete(event.pointerId);
+      stop(event);
+      return;
+    }
+    if (event.pointerId !== drawing) return;
+    if (event.buttons !== 1) {
+      if (event.buttons) blockedPointers.add(event.pointerId);
+      finish();
+      stop(event);
+      return;
+    }
+    const point = waterPoint(event);
+    if (point) stroke.move(point, clock.value, event.timeStamp);
+    else { stroke.break(); strokeSlot = -1; }
+    // Even outside the water, this drag must not suddenly become an orbit gesture.
+    stop(event);
+  }
+  function upPointer(event: PointerEvent) {
+    if (blockedPointers.delete(event.pointerId)) { stop(event); return; }
+    if (event.pointerId !== drawing) return;
+    finish();
+    stop(event);
+  }
+  function cancelAll() { blockedPointers.clear(); finish(); }
+  ctx.element.addEventListener("pointerdown", downPointer, capture);
+  ctx.element.addEventListener("pointermove", movePointer, capture);
+  window.addEventListener("pointerup", upPointer, capture);
+  window.addEventListener("pointercancel", upPointer, capture);
+  ctx.element.addEventListener("lostpointercapture", event => {
+    if ((event as PointerEvent).pointerId === drawing) finish();
+  }, { signal: listeners.signal });
+  window.addEventListener("blur", cancelAll, { signal: listeners.signal });
+  const releaseTap = bindCanvasTap(ctx.element, point => {
+    const closest = hit(point.x, point.y);
     if (!closest) return;
     const prop = props.get(closest.object);
-    let uv = closest.uv;
-    if (prop) {
-      closest.object.getWorldPosition(center);
-      center.y = surface.getWorldPosition(new T.Vector3()).y + 2 * prop.radius + 1;
-      ray.set(center, down);
-      uv = ray.intersectObject(surface, false)[0]?.uv;
-      prop.hit = clock.value;
-    } else if (closest.object !== surface) return;
-    if (uv) impulses.add(uv.x, uv.y, clock.value, prop ? 1.2 : 1);
+    if (!prop) return;
+    closest.object.getWorldPosition(center);
+    center.y = surface.getWorldPosition(new T.Vector3()).y + 2 * prop.radius + 1;
+    ray.set(center, down);
+    const uv = ray.intersectObject(surface, false)[0]?.uv;
+    prop.hit = clock.value;
+    if (uv) impulses.add(uv.x, uv.y, clock.value, 1.2);
   });
+  function release() { cancelAll(); listeners.abort(); releaseTap(); }
   return {
     implemented: ["Water contact ripples"],
+    controls: appearance?.controls,
+    controlsLabel: appearance ? { zh: "水体质感", en: "Water appearance" } : undefined,
     interactionHint: props.size ? {
-      zh: "点按水面激起涟漪，点按球体或方块让它上下浮动",
-      en: "Tap the water to make ripples, or tap a ball or block to make it bob",
-    } : { zh: "点按水面激起涟漪", en: "Tap the water to make ripples" },
+      zh: "按住水面滑动可连续拨动水波，点按球体或方块让它上下浮动",
+      en: "Press and drag the water to draw ripples; tap a ball or block to make it bob",
+    } : { zh: "点按或按住水面滑动，沿轨迹拨动水波", en: "Tap or drag on the water to draw ripples along your path" },
+    prepareRender(time, dirty, paused) { appearance?.prepareRender(ctx.renderer, ctx.camera, time, dirty, paused); },
     update(time) {
+      if (time < clock.value) {
+        // Reset/seek must not resurrect contacts when the clock reaches their old time.
+        impulses.clear();
+        stroke.break();
+        strokeSlot = -1;
+        for (const prop of props.values()) prop.hit = -10;
+      }
       clock.value = time;
       for (const [object, prop] of props) {
         const age = time - prop.hit;
@@ -169,6 +314,7 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
         const parentScale = object.parent?.scale.y ?? 1;
         object.position.y = prop.rest + prop.radius * .75 * bob / (Math.abs(parentScale) || 1);
       }
+      appearance?.update();
     },
     dispose() {
       release();
@@ -178,7 +324,19 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
       material.fragmentShader = originalFragment;
       delete material.uniforms.contactTime;
       delete material.uniforms.contactPoints;
+      delete material.uniforms.contactStarts;
+      delete material.uniforms.contactBends;
       delete material.userData.waterContacts;
+      if (appearance) {
+        surface.renderOrder = previousSurface.renderOrder;
+        surface.castShadow = previousSurface.castShadow;
+        material.transparent = previousSurface.transparent;
+        material.blending = previousSurface.blending;
+        material.depthWrite = previousSurface.depthWrite;
+        if (hadComposite) material.userData.poolRefractionComposite = previousComposite;
+        else delete material.userData.poolRefractionComposite;
+        appearance.dispose();
+      }
       material.needsUpdate = true;
     },
   };

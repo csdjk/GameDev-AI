@@ -1,9 +1,12 @@
 import * as T from "three";
+import { createUnityDisplayTarget } from "./behaviors/renderer";
 import type { SceneResources } from "./viewer";
 import type { UnityBehaviour } from "../unity-assets/types";
 type Behavior = {
   name: string;
+  geometryTarget?: T.WebGLRenderTarget;
   render?(): void;
+  drawOriginal?(): void;
   update?(): void;
   resize?(w: number, h: number): void;
   dispose(): void;
@@ -30,6 +33,7 @@ function sss(
     cam = new T.Camera();
   const settings = {
     src: { value: src.texture },
+    originalOnly: { value: false },
     blur: { value: a.texture },
     mask: { value: mask.texture },
     stepUV: { value: new T.Vector2() },
@@ -52,7 +56,7 @@ function sss(
     uniforms: settings,
     vertexShader: quadVertex,
     fragmentShader:
-      "varying vec2 v;uniform sampler2D src,blur,mask;uniform vec3 color;uniform float amount;void main(){vec3 s=texture2D(src,v).rgb;float fac=1.-sqrt(clamp(max(s.r,max(s.g,s.b)),0.,1.));gl_FragColor=vec4(s+texture2D(blur,v).rgb*texture2D(mask,v).rgb*color*amount*fac,1.);}",
+      "varying vec2 v;uniform sampler2D src,blur,mask;uniform vec3 color;uniform float amount;uniform bool originalOnly;void main(){vec3 s=texture2D(src,v).rgb;if(originalOnly){gl_FragColor=vec4(s,1.);return;}float fac=1.-sqrt(clamp(max(s.r,max(s.g,s.b)),0.,1.));gl_FragColor=vec4(s+texture2D(blur,v).rgb*texture2D(mask,v).rgb*color*amount*fac,1.);}",
     depthTest: false,
     depthWrite: false,
   });
@@ -81,7 +85,17 @@ function sss(
   }
   return {
     name: b.type,
+    geometryTarget: src,
+    drawOriginal() {
+      settings.originalOnly.value = true;
+      try { r.render(fs, cam); }
+      finally { settings.originalOnly.value = false; }
+    },
     render() {
+      if (mask.samples !== src.samples) {
+        mask.dispose();
+        mask.samples = src.samples;
+      }
       const prev = r.getRenderTarget();
       r.setRenderTarget(src);
       r.render(data.scene, c);
@@ -161,18 +175,51 @@ export function installCameraEffects(
           stencilRef: 2,
         });
         const overlay = new T.Scene();
-        overlay.add(new T.Mesh(quad, mat));
+        const image = new T.Mesh(quad, mat);
+        overlay.add(image);
+        const color = createUnityDisplayTarget(r);
+        const copy = new T.ShaderMaterial({
+          uniforms: { source: { value: color.texture } }, vertexShader: quadVertex,
+          fragmentShader: "varying vec2 v; uniform sampler2D source; void main(){gl_FragColor=texture2D(source,v);}",
+          depthTest: false, depthWrite: false, toneMapped: false,
+        });
         const cam = new T.Camera();
         all.push({
           name: b.type,
           render() {
+            const previous = r.getRenderTarget();
+            if (color.samples > 0) r.setRenderTarget(color);
             r.render(data.scene, c);
             const clear = r.autoClear;
             r.autoClear = false;
             r.render(overlay, cam);
             r.autoClear = clear;
+            if (color.samples > 0) {
+              r.setRenderTarget(previous);
+              image.material = copy;
+              r.render(overlay, cam);
+              image.material = mat;
+            }
+          },
+          geometryTarget: color,
+          drawOriginal() {
+            const previous = r.getRenderTarget();
+            if (color.samples > 0) r.setRenderTarget(color);
+            r.render(data.scene, c);
+            if (color.samples > 0) {
+              r.setRenderTarget(previous);
+              image.material = copy;
+              try { r.render(overlay, cam); }
+              finally { image.material = mat; }
+            }
+          },
+          resize(w, h) {
+            const ratio = r.getPixelRatio();
+            color.setSize(Math.max(1, Math.floor(w * ratio)), Math.max(1, Math.floor(h * ratio)));
           },
           dispose() {
+            color.dispose();
+            copy.dispose();
             quad.dispose();
             mat.dispose();
           },
@@ -245,6 +292,8 @@ export function installCameraEffects(
   return {
     implemented: all.map((x) => x.name),
     render: pass?.render,
+    drawOriginal: pass?.drawOriginal,
+    geometryTarget: pass?.geometryTarget,
     update() {
       all.forEach((a) => a.update?.());
     },

@@ -1,3 +1,4 @@
+import { message } from "../language";
 import { showCopyFeedback } from "../ui/feedback";
 import { copyText } from "../clipboard";
 import { kinds, lang, pageMarkup, repo, t } from "./view";
@@ -5,7 +6,7 @@ import "./page.css";
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const input = (id: string) => el<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(id);
-document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
 document.title = t("Contribute a case", "贡献案例") + " · GameDev-AI";
 el("app").innerHTML = pageMarkup();
 
@@ -79,7 +80,8 @@ function repositoryName(raw: string) {
 }
 
 function updateSuggestedTitle() {
-  if (suggestTitle) input("case-title").value = value("source-mode") === "url" ? repositoryName(value("source")) : "";
+  if (suggestTitle && value("source-mode") === "url")
+    input("case-title").value = repositoryName(value("source"));
 }
 
 function directoryName(title: string) {
@@ -121,7 +123,7 @@ function refresh() {
     field.setCustomValidity(field.required && !field.disabled && !field.value.trim() ? required : "");
     if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
       if (!field.disabled && field.maxLength > 0 && field.value.length > field.maxLength) {
-        field.setCustomValidity(t("Shorten this field to " + field.maxLength + " characters.", "此项最多可填写 " + field.maxLength + " 个字符。"));
+        field.setCustomValidity(message("Shorten this field to {count} characters.", { count: field.maxLength }, "此项最多可填写 {count} 个字符。", lang));
       }
     }
     if (!field.disabled && /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(field.value))
@@ -379,12 +381,7 @@ form.addEventListener("submit", async event => {
     ? t("Copied. Paste the JSON into the GitHub file editor.", "清单已复制，可粘贴到 GitHub 文件编辑器。")
     : t("JSON selected. Copy it with your browser’s copy command.", "已选中清单，请使用浏览器的复制功能。");
 });
-el("language").onclick = () => {
-  saveDraft();
-  const url = new URL(location.href);
-  url.searchParams.set("lang", lang === "zh" ? "en" : "zh");
-  location.assign(url.href);
-};
+document.addEventListener("beforelanguagechange", saveDraft);
 readDraft();
 positionAuthorField();
 updateSuggestedTitle();

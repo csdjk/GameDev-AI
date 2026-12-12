@@ -72,7 +72,17 @@ export function installSnow(
     black = new T.Color(0);
   let drawing: number | undefined, debug = false, clear = true;
   const stamps: T.Vector2[] = [];
+  const touches = new Set<number>();
+  let pendingTap: T.Vector2 | undefined;
   function point(e: PointerEvent) {
+    if (e.type === "pointerdown" && e.pointerType === "touch") {
+      touches.add(e.pointerId);
+      if (touches.size > 1) {
+        drawing = undefined;
+        pendingTap = undefined;
+        return;
+      }
+    }
     if (e.type === "pointerdown" ? !e.isPrimary || e.button !== 0 : drawing !== e.pointerId) return;
     const r = ctx.element.getBoundingClientRect();
     pick.set(2 * (e.clientX - r.left) / r.width - 1, 1 - 2 * (e.clientY - r.top) / r.height);
@@ -83,15 +93,24 @@ export function installSnow(
     if (!uv && drawing === undefined) return;
     if (e.type === "pointerdown") {
       drawing = e.pointerId;
+      if (e.pointerType === "touch") {
+        pendingTap = uv;
+        return;
+      }
       ctx.element.setPointerCapture(e.pointerId);
     }
+    pendingTap = undefined;
     e.stopImmediatePropagation();
     if (uv) stamps.push(uv);
   }
   function up(event: PointerEvent) {
+    if (event.type !== "lostpointercapture") touches.delete(event.pointerId);
     if (event.pointerId !== drawing) return;
+    if (pendingTap && event.type === "pointerup") stamps.push(pendingTap);
+    pendingTap = undefined;
     drawing = undefined;
-    if (ctx.element.hasPointerCapture(event.pointerId)) ctx.element.releasePointerCapture(event.pointerId);
+    if (event.pointerType !== "touch" && ctx.element.hasPointerCapture(event.pointerId))
+      ctx.element.releasePointerCapture(event.pointerId);
   }
   const ball = !brush && cam && ctx.galleryPreview ? ctx.nodes?.find(node =>
     node.name === "Sphere" && node.visible && node.children.some(child => child instanceof T.Mesh && child.layers.test(cam.layers))) : undefined;

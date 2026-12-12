@@ -9,13 +9,34 @@ from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
 
 
+def check_gallery_surfaces(page):
+    # Test the visible surfaces only. Icons and keyboard focus indicators still need strokes.
+    frames = page.locator(
+        ".gd-header, .gd-nav-marker, .feature, .finder, #filters, #filters button, "
+        ".library-facets select, .effect-card, .thumb, .card-tag, .foot"
+    ).evaluate_all("""elements => elements.filter(el => {
+        const style = getComputedStyle(el);
+        return el.getClientRects().length && ['Top', 'Right', 'Bottom', 'Left'].some(side =>
+            parseFloat(style['border' + side + 'Width']) &&
+            style['border' + side + 'Color'] !== 'rgba(0, 0, 0, 0)');
+    }).map(el => el.id || el.className || el.tagName)""")
+    assert not frames, frames[:5]
+    page.keyboard.press("/")
+    assert page.locator("#search").evaluate("el => el === document.activeElement")
+    assert page.locator(".finder").evaluate("el => getComputedStyle(el).outlineStyle !== 'none'")
+    page.keyboard.press("Tab")
+
+
 def gallery(browser, base, width, scheme):
     context = browser.new_context(viewport={"width": width, "height": 844},
                                   color_scheme=scheme, locale="zh-CN")
     page = context.new_page()
     page.goto(urljoin(base, "?lang=zh#catalog"))
     cards = page.locator("#results > .effect-card")
+    # The initial Skill-only batch is replaced as the full catalog arrives.
+    page.locator("#results[aria-busy=false]").wait_for()
     cards.first.wait_for()
+    check_gallery_surfaces(page)
     initial = cards.count()
     first = cards.first.element_handle()
     page.locator("#more-cases").click()
@@ -39,6 +60,22 @@ def gallery(browser, base, width, scheme):
     assert page.locator("#selected-tags button").count() == 1
     page.locator("#selected-tags button").click()
     assert page.locator("#selected-tags button").count() == 0
+    assert page.locator("#collection, #kind-filter, #format-field").count() == 0
+    skill = page.get_by_role("checkbox", name="有 Skill")
+    skill.focus()
+    skill.press("Space")
+    assert skill.is_checked() and cards.count() > 0
+    assert page.evaluate("new URLSearchParams(location.search).get('skill')") == "1"
+    # Skill availability also includes packages attached to a canonical effect.
+    assert cards.locator("xpath=self::*[@data-collection!='skills']").count() > 0
+    skill_tag = cards.first.locator(".card-tag").first
+    skill_tag.click()
+    assert skill.is_checked() and page.locator("#selected-tags button").count() == 1
+    page.reload()
+    page.wait_for_selector("#results[aria-busy=false]")
+    assert skill.is_checked() and cards.count() > 0
+    page.locator("#clear-browse").click()
+    assert not skill.is_checked() and page.locator("#selected-tags button").count() == 0
     material = page.locator('#filters button[data-tag="material"]')
     material.click()
     assert material.get_attribute("aria-pressed") == "true"
@@ -60,6 +97,15 @@ def gallery(browser, base, width, scheme):
     page.go_back()
     page.wait_for_selector("#results[aria-busy=false]")
     assert field.input_value() == "水"
+
+    page.goto(urljoin(base, "?lang=zh&collection=urp&kind=scene&group=HBAO#catalog"))
+    page.wait_for_selector("#results[aria-busy=false] .effect-card")
+    assert page.locator('#selected-tags [data-tag="urp"]').count() == 1
+    assert cards.count() == cards.locator("xpath=self::*[@data-kind='scene' and @data-collection='urp']").count()
+    page.locator('#selected-tags [data-group="HBAO"]').click()
+    page.locator('#selected-tags [data-kind="scene"]').click()
+    assert page.locator("#selected-tags button").count() == 1
+    assert page.evaluate("new URLSearchParams(location.search).getAll('tag')") == ["urp"]
     context.close()
 
 
@@ -121,14 +167,35 @@ def measure(browser, base):
     print(metrics)
 
 
+def public_manager_access(browser, base):
+    """A guest following a saved management link cannot enumerate unlisted cards."""
+    with browser.new_context(locale="zh-CN") as context:
+        page = context.new_page()
+        admin_requests = []
+        page.on("request", lambda request: admin_requests.append(request.url)
+                if "/__admin/" in request.url else None)
+        page.goto(urljoin(base, "?lang=zh"), wait_until="domcontentloaded")
+        page.locator("#results[aria-busy=false]").wait_for()
+        assert page.locator('a[href*="/admin/"]').count() == 0
+        page.goto(urljoin(base, "admin/?lang=zh&focus=skills:noise-dissolve"),
+                  wait_until="domcontentloaded")
+        page.get_by_role("status").filter(has_text="本地开发服务").wait_for()
+        assert page.locator("#rows, #visibility, [data-edit], #save-local").count() == 0
+        assert not admin_requests, admin_requests
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url")
     parser.add_argument("--measure", action="store_true", help="Also measure the populated gallery over 3 fresh runs")
+    parser.add_argument("--public", action="store_true", help="Also verify visitor access on a production build")
     args = parser.parse_args()
     base_url = args.url.rstrip("/") + "/"
     with sync_playwright() as playwright:
         chromium = playwright.chromium.launch()
+        if args.public:
+            public_manager_access(chromium, base_url)
+            print("Guest navigation and direct management links passed")
         for viewport, scheme in [(390, "light"), (1440, "dark")]:
             gallery(chromium, base_url, viewport, scheme)
             slow_entry(chromium, base_url, scheme)

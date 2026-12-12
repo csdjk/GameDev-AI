@@ -1,8 +1,11 @@
 import * as T from "three";
+import { mountEditingTools } from "./workspace-ui";
 import type { SceneResources } from "./viewer";
 import type { UnityBehaviour } from "../unity-assets/types";
 import { bindCanvasTap } from "../ui/canvas-tap";
-import { localLanguage } from "../language";
+import { parameterText } from "../ui/parameter-language";
+import type { ParameterHistory } from "../ui/parameter-history-core";
+import { bindNumberEntry } from "../ui/number-entry";
 const values = (b: UnityBehaviour, key: string) =>
   b.properties.find((p) => p.name === key)?.value;
 type Ref = { node: number };
@@ -10,6 +13,7 @@ export function installGeometryLesson(
   data: SceneResources,
   host: HTMLElement,
   camera: T.Camera,
+  edits?: ParameterHistory,
 ) {
   for (let i = 0; i < data.nodes.length; i++) {
     const n = data.manifest.nodes[i],
@@ -41,13 +45,17 @@ export function installGeometryLesson(
         const choose = document.createElement("select"),
           height = document.createElement("input"),
           steps = document.createElement("input");
-        const zh = localLanguage() === "zh";
-        choose.ariaLabel = zh ? "控制点" : "Control point";
+        choose.id = "bezier-point";
+        const pointCaption = document.createElement("label");
+        pointCaption.htmlFor = choose.id;
+        parameterText(pointCaption, "Control point", "控制点");
         height.type = steps.type = "range";
         steps.min = "2";
         steps.max = "100";
         steps.value = String(values(b, "smoothness") ?? 20);
-        steps.ariaLabel = zh ? "细分段数" : "Segments";
+        steps.step = "1";
+        height.id = "bezier-height";
+        steps.id = "bezier-segments";
         const all = groups.flat(),
           starts = all.map((p) => p.position.y),
           points = groups.map((group) =>
@@ -60,8 +68,17 @@ export function installGeometryLesson(
           const i = +choose.value;
           height.min = String(starts[i] - extent);
           height.max = String(starts[i] + extent);
-          height.step = String(extent / 100);
+          height.step = "any";
           height.value = String(all[i].position.y);
+          const fresh = document.createElement("input");
+          fresh.setAttribute("aria-labelledby", height.id + "-label");
+          heightNumber.replaceWith(fresh);
+          heightNumber = fresh;
+          refreshHeight = bindNumberEntry(fresh, height, { min: +height.min, max: +height.max, step: extent / 100 },
+            () => all[+choose.value].position.y, next => {
+              height.value = String(next);
+              applyHeight();
+            }, false);
         }
         const weight = (i: number, t: number) =>
           i === 0
@@ -107,26 +124,44 @@ export function installGeometryLesson(
           mesh.geometry.dispose();
           mesh.geometry = next;
         }
-        const h = document.createElement("label"),
-          s = document.createElement("label");
-        h.textContent = zh ? "控制点高度" : "Point height";
-        s.textContent = zh ? "细分段数" : "Segments";
-        h.append(height);
-        s.append(steps);
-        wrap.append(choose, h, s);
-        (host.closest(".viewport") ?? host).after(wrap);
+        function controlRow(slider: HTMLInputElement, number: HTMLInputElement, en: string, cn: string) {
+          const row = document.createElement("div"), label = document.createElement("label");
+          row.className = "brush-setting parameter-slider-row";
+          label.htmlFor = slider.id;
+          label.id = slider.id + "-label";
+          parameterText(label, en, cn);
+          number.setAttribute("aria-labelledby", label.id);
+          row.append(label, slider, number);
+          return row;
+        }
+        let heightNumber = document.createElement("input"), refreshHeight = () => {};
+        const stepNumber = document.createElement("input");
+        wrap.append(pointCaption, choose, controlRow(height, heightNumber, "Point height", "控制点高度"),
+          controlRow(steps, stepNumber, "Segments", "细分段数"));
+        const tools = mountEditingTools(host, wrap, { en: "Bézier surface", zh: "贝塞尔曲面" }, edits);
+        const changes = all.map((point, index) => {
+          function write(value: number) {
+            point.position.y = value;
+            if (+choose.value === index) { height.value = String(value); refreshHeight(); }
+            build();
+          }
+          return edits?.toolValue(point, () => point.position.y, write) ?? write;
+        });
+        function applyHeight() { changes[+choose.value](+height.value); }
+        let segments = +steps.value;
+        function writeSteps(value: number) { segments = value; steps.value = String(value); refreshSteps(); build(); }
+        const changeSteps = edits?.toolValue(steps, () => segments, writeSteps) ?? writeSteps;
+        const refreshSteps = bindNumberEntry(stepNumber, steps, { min: 2, max: 100, step: 1 },
+          () => segments, changeSteps, true);
         choose.onchange = resetHeight;
-        height.oninput = () => {
-          all[+choose.value].position.y = +height.value;
-          build();
-        };
-        steps.oninput = build;
+        height.oninput = applyHeight;
+        steps.oninput = () => changeSteps(+steps.value);
         resetHeight();
         build();
         return {
           name: b.type,
           dispose() {
-            wrap.remove();
+            tools.remove();
             mesh.removeFromParent();
             mesh.geometry.dispose();
             if (![...data.materials.values()].includes(material))

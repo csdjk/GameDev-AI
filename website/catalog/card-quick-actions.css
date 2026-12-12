@@ -1,0 +1,44 @@
+/* Action buttons are siblings of the navigation link, not nested controls. */
+.effect-card.has-quick-actions { container-type: inline-size; --card-action-size: 30px; }
+.effect-card.has-quick-actions .card-copy { padding-inline-end: calc(var(--card-inset) + 2 * var(--card-action-size) + 10px); }
+.effect-card.has-quick-actions .card-copy::after { content: none; }
+.card-quick-actions {
+  position: absolute; z-index: 3; top: calc(56.25cqw + var(--card-inset) - 3px); right: var(--card-inset);
+  display: flex; align-items: center; gap: 4px;
+}
+.page .card-quick-actions button {
+  --gd-action-size: var(--card-action-size);
+  width: var(--card-action-size); height: var(--card-action-size);
+  min-width: var(--card-action-size); min-height: var(--card-action-size);
+  display: grid; place-items: center; padding: 0; margin: 0; border: 0;
+  border-radius: var(--gd-radius-compact,6px); background: var(--gd-control); color: var(--gd-muted);
+  cursor: pointer;
+}
+.card-quick-actions button > svg.u-icon { width: 16px; height: 16px; }
+.page .card-quick-actions button:hover { background: var(--gd-hover); color: var(--gd-text); }
+.page .card-quick-actions .card-favorite[aria-pressed=true] { color: #d9a647; }
+.card-favorite[aria-pressed=true] > svg { fill: currentColor; }
+.card-prompt-copy[data-copy-pending=true] { opacity: .55; cursor: progress; }
+.page .card-prompt-copy[data-copy-error=true] { color: #e49a90; outline: 1px solid currentColor; }
+.page .favorites-filter {
+  display: inline-flex; gap: 6px; align-items: center; min-height: 40px; padding: 7px 11px;
+  font: inherit; font-size: 13px; color: var(--gd-muted); background: var(--gd-surface); border: 0; border-radius: var(--gd-radius-control);
+  cursor: pointer;
+}
+.favorites-filter svg { width: 16px; height: 16px; }
+.page .favorites-filter:hover { color: var(--gd-text); background: var(--gd-hover); }
+.page .favorites-filter[aria-pressed=true] { background: var(--gd-tint); color: var(--gd-accent); }
+.favorites-filter[aria-pressed=true] svg { fill: currentColor; }
+.card-prompt-manual { max-width: min(640px,calc(100vw - 32px)); width: 100%; padding: 18px; background: var(--gd-surface); color: var(--gd-text); border: 1px solid var(--gd-control); border-radius: 12px; }
+.card-prompt-manual::backdrop { background: #0009; }
+.card-prompt-manual h2 { font-size: 17px; margin: 0 0 12px; }
+.card-prompt-manual textarea { display: block; width: 100%; min-height: min(40vh,320px); padding: 10px; resize: vertical; }
+.card-prompt-manual button { margin-top: 12px; }
+@media (pointer: coarse), (max-width:700px) {
+  .effect-card.has-quick-actions { --card-action-size: 36px; }
+  .page .favorites-filter { min-height: 44px; }
+}
+@container (max-width: 245px) {
+  .effect-card.has-quick-actions .card-copy { padding-inline-end: var(--card-inset); padding-top: calc(var(--card-inset) + 36px); }
+  .card-quick-actions { right: var(--card-inset); }
+}

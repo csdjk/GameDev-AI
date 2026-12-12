@@ -1,16 +1,17 @@
 ---
 name: ink-slash
-description: Add or customize a directional ink brush slash in a Three.js game. Use for 水墨挥斩, dry-brush arcs, vermilion streaks, impact splashes, and character animation timing.
+description: Integrate or customize a Three.js ink slash, single brush arc or three-hit combo with dry brush ribbons, hit stops, splashes, and optional HDR bloom. Use for 水墨挥斩、三连击、玄墨、月白、幻彩 and related character effects.
 ---
 
 # Ink Slash
 
-Inspect the host's Three.js version, render loop, world scale, up axis, animation events and hit detection. Use the host renderer. Copy the complete `src/` folder into its effects directory. They require Three.js and a browser canvas. See [integration](references/integration.md) and the [minimal example](examples/main.ts).
+Inspect the game's Three.js version, world scale, up axis, animation markers, hit detection and output pipeline. Copy `src/` and both `assets/wash-*.webp` maps together, preserving the relative paths. Await `fx.ready` before the first frame. Use the host renderer and clock. See [timing and coordinates](references/integration.md) and the [standalone example](examples/main.ts).
 
-1. Create one effect per concurrent stroke under a stable Y-up parent. Reuse it for successive attacks. Trigger at the planted foot position with a horizontal forward direction in parent space.
-2. Align the animation contact frame with `contact`. Call `impact` once on a confirmed hit, passing the point in slash-local space. Keep misses clean.
-3. Advance with elapsed seconds, applying playback speed once. Dispose on scene teardown.
-4. Choose a preset and tune reach, ink and dry streaks against the actual camera. Preserve the taper at both ends. For a different brush silhouette edit the seeded bristle distribution in `brush.ts`.
-5. Verify a hit, a miss, reversed direction, rapid retrigger and teardown. Inspect peak overlapping effects and frame times on the target device. Report tested versions and gaps.
+1. Create one effect per independently active actor under a stable Y-up parent. Convert positions and horizontal directions into that parent's coordinates. Scale the parent uniformly for a different world scale.
+2. Choose a single strike or the full combo. Align movement and sound to the exported beats. Feed confirmed contact positions in stroke space. Use empty contacts for misses. For the aerial combo, drive the actor with `travel` and `airTurn` on the motion clock and leave the trail parent stationary.
+3. Apply a style with `preset`, then tune reach, width, dry patches and splatter count. Keep a connected pool of pigment with a few broken paper gaps. Inspect both sides of the arc against the game's background.
+4. Update in seconds or seek to an absolute time. Use the shared motion clock for hit holds. Dispose on teardown.
+5. If the game already handles HDR and bloom, render the effect in that linear scene. For a standalone preview use the optional pipeline in `render.ts`.
+6. Verify hits, misses, reversal, interrupted playback and scrubbing. Profile overlapping strokes and resource release on the target device.
 
-For a standalone preview serve this directory with Vite and open `/examples/`. Tap to replay.
+Serve the skill directory with Vite and open `/examples/` to compare all three styles.

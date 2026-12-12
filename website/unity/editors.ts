@@ -1,8 +1,9 @@
 import * as T from "three";
-import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { mountEditingTools } from "./workspace-ui";
 import type { SceneResources } from "./viewer";
-import { localLanguage } from "../language";
-const zh = localLanguage() === "zh";
+import type { ParameterHistory } from "../ui/parameter-history-core";
+import { bindNumberEntry } from "../ui/number-entry";
+import { parameterText } from "../ui/parameter-language";
 type BrushOptions = {
   radius: number;
   strength: number;
@@ -94,6 +95,7 @@ function textureBrush(
   renderer: T.WebGLRenderer,
   settings: BrushOptions,
   world: boolean,
+  showCursor: boolean,
 ): Tool | null {
   const index = data.manifest.nodes.findIndex((n) =>
     n.behaviours.some((b) => /^TexturePainterBase/.test(b.type)),
@@ -119,6 +121,20 @@ function textureBrush(
     if (p.name === "brushHardness") settings.softness = Number(p.value);
     if (p.name === "brushColor" && Array.isArray(p.value))
       settings.color.fromArray(p.value);
+  }
+  const cursorMaterial = showCursor ? [...data.materials.values()].find(material =>
+    material.userData.unity?.shaderPath?.endsWith("/BrushShader.shader")) : undefined;
+  const cursor = cursorMaterial && new T.Mesh(new T.SphereGeometry(1, 32, 16), cursorMaterial);
+  if (cursor) {
+    // The source hides the stamp templates. Show a single stamp where the
+    // user is painting, alongside the actual model receiving the texture.
+    const template = data.nodes.find(node => !node.visible && node.children.some(child =>
+      child instanceof T.Mesh && child.material === cursorMaterial));
+    if (template) template.getWorldPosition(cursor.position);
+    else mesh.getWorldPosition(cursor.position);
+    cursor.scale.setScalar(settings.radius);
+    cursor.renderOrder = 2;
+    data.scene.add(cursor);
   }
   const size = 1024,
     make = () =>
@@ -180,6 +196,29 @@ function textureBrush(
       target.needsUpdate = true;
     }
   }
+  let base = source;
+  let painted = false;
+  function composite() {
+    copy.uniforms.prev.value = from.texture;
+    copy.uniforms.combine.value = 1;
+    renderer.setRenderTarget(mixed);
+    renderer.render(screen, camera);
+    setMap(mixed.texture);
+  }
+  // The displayed map switches to a render target after a brush stroke.
+  // The inspector edits the independent source sampler behind that composite.
+  if (source) target.userData.paintLayer = {
+    key: slot ? "_MainTex" : "map",
+    read: () => base,
+    write(texture: T.Texture) {
+      base = texture;
+      copy.uniforms.src.value = texture;
+      if (!painted) { setMap(base); return; }
+      const prior = renderer.getRenderTarget();
+      try { composite(); }
+      finally { renderer.setRenderTarget(prior); }
+    },
+  };
   function reset() {
     const prior = renderer.getRenderTarget(),
       clear = renderer.getClearColor(new T.Color()),
@@ -191,13 +230,18 @@ function textureBrush(
     }
     renderer.setClearColor(clear, alpha);
     renderer.setRenderTarget(prior);
-    setMap(source);
+    painted = false;
+    setMap(base);
   }
   reset();
   return {
     hit(_e, ray, erase) {
       const hit = ray.intersectObject(mesh)[0];
       if (!hit?.uv) return;
+      if (cursor) {
+        cursor.position.copy(hit.point);
+        cursor.scale.setScalar(settings.radius);
+      }
       const rt = renderer.getRenderTarget(),
         auto = renderer.autoClear;
       renderer.autoClear = false;
@@ -216,11 +260,8 @@ function textureBrush(
         u.erase.value = erase ? 1 : 0;
         renderer.render(draw, camera);
         [from, to] = [to, from];
-        copy.uniforms.prev.value = from.texture;
-        copy.uniforms.combine.value = 1;
-        renderer.setRenderTarget(mixed);
-        renderer.render(screen, camera);
-        setMap(mixed.texture);
+        painted = true;
+        composite();
       } finally {
         renderer.autoClear = auto;
         renderer.setRenderTarget(rt);
@@ -228,7 +269,10 @@ function textureBrush(
     },
     reset,
     dispose() {
+      delete target.userData.paintLayer;
       setMap(source);
+      cursor?.removeFromParent();
+      cursor?.geometry.dispose();
       for (const t of [from, to, mixed]) t.dispose();
       brush.dispose();
       copy.dispose();
@@ -241,9 +285,10 @@ export function installEditor(
   data: SceneResources,
   renderer: T.WebGLRenderer,
   camera: T.Camera,
-  orbit: OrbitControls,
   host: HTMLElement,
   startPainting: boolean,
+  showCursor = false,
+  edits?: ParameterHistory,
 ) {
   const path = data.manifest.source,
     prefab = path.includes("/PrefabPainter/");
@@ -257,14 +302,14 @@ export function installEditor(
   };
   const tool = prefab
     ? prefabBrush(data, settings)
-    : textureBrush(data, renderer, settings, path.includes("WorldPos"));
+    : textureBrush(data, renderer, settings, path.includes("WorldPos"), showCursor);
   if (!tool) return null;
   const bar = document.createElement("div");
   bar.className = "edit-bar";
   const b = (cn: string, en: string) => {
     const x = document.createElement("button");
     x.type = "button";
-    x.textContent = zh ? cn : en;
+    parameterText(x, en, cn);
     bar.append(x);
     return x;
   };
@@ -276,7 +321,6 @@ export function installEditor(
     active: number | null = null;
   const choose = (m: number) => {
     mode = m;
-    orbit.enabled = !m;
     [orbitB, paint, erase].forEach((e, i) =>
       e.setAttribute("aria-pressed", String(i === m)),
     );
@@ -294,19 +338,28 @@ export function installEditor(
     max: number,
     step: number,
   ) {
-    const label = document.createElement("label"),
-      input = document.createElement("input");
-    label.textContent = zh ? cn : en;
-    input.type = "range";
-    input.min = String(min);
-    input.max = String(max);
-    input.step = String(step);
-    input.value = String(settings[key]);
-    input.oninput = () => {
-      settings[key] = Number(input.value);
-    };
-    label.append(input);
-    bar.append(label);
+    const row = document.createElement("div");
+    row.className = "parameter-slider-row brush-setting";
+    const label = document.createElement("label");
+    parameterText(label, en, cn);
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.id = "brush-" + key;
+    label.htmlFor = slider.id;
+    label.id = slider.id + "-label";
+    Object.assign(slider, { min, max, step, value: settings[key] });
+    const number = document.createElement("input");
+    number.setAttribute("aria-labelledby", label.id);
+    function apply(value: number) {
+      settings[key] = value;
+      slider.value = String(value);
+      refresh();
+    }
+    const change = edits?.toolValue(slider, () => settings[key], apply) ?? apply;
+    const refresh = bindNumberEntry(number, slider, { min, max, step }, () => settings[key], change, true);
+    slider.oninput = () => change(slider.valueAsNumber);
+    row.append(label, slider, number);
+    bar.append(row);
   }
   range(
     "笔刷大小",
@@ -321,10 +374,15 @@ export function installEditor(
     range("强度", "Strength", "strength", 0, 1, 0.01);
     const color = document.createElement("input");
     color.type = "color";
-    color.ariaLabel = zh ? "笔刷颜色" : "Brush color";
+    const label = document.createElement("label");
+    const caption = document.createElement("span");
+    parameterText(caption, "Brush color", "笔刷颜色");
     color.value = "#" + settings.color.getHexString();
-    color.oninput = () => settings.color.set(color.value);
-    bar.append(color);
+    function write(value: string) { settings.color.set(value); color.value = value; }
+    const change = edits?.toolValue(color, () => "#" + settings.color.getHexString(), write) ?? write;
+    color.oninput = () => change(color.value);
+    label.append(caption, color);
+    bar.append(label);
   }
   const ray = new T.Raycaster(),
     canvas = renderer.domElement;
@@ -340,23 +398,40 @@ export function installEditor(
     ray.layers.mask = camera.layers.mask;
     tool.hit(e, ray, mode === 2 || e.shiftKey);
   };
+  const touches = new Set<number>();
+  let pendingTap = false;
   const down = (e: PointerEvent) => {
-    if (!mode || !e.isPrimary || e.button !== 0) return;
+    if (!mode || e.button !== 0) return;
+    if (e.pointerType === "touch") {
+      touches.add(e.pointerId);
+      active = touches.size === 1 && e.isPrimary ? e.pointerId : null;
+      pendingTap = active !== null;
+      return;
+    }
+    if (!e.isPrimary) return;
+    e.stopImmediatePropagation();
     active = e.pointerId;
     canvas.setPointerCapture(active);
     draw(e);
   };
   const move = (e: PointerEvent) => {
-    if (e.pointerId === active) draw(e);
+    if (e.pointerId !== active) return;
+    if (e.pointerType === "touch") e.stopImmediatePropagation();
+    pendingTap = false;
+    draw(e);
   };
   const up = (e: PointerEvent) => {
-    if (active === e.pointerId) active = null;
+    touches.delete(e.pointerId);
+    if (active !== e.pointerId) return;
+    if (pendingTap && e.type === "pointerup") draw(e);
+    active = null;
+    pendingTap = false;
   };
-  canvas.addEventListener("pointerdown", down);
-  canvas.addEventListener("pointermove", move);
+  canvas.addEventListener("pointerdown", down, true);
+  canvas.addEventListener("pointermove", move, true);
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
-  (host.closest(".viewport") ?? host).after(bar);
+  const tools = mountEditingTools(host, bar, { en: "Brush tools", zh: "笔刷工具" }, edits);
   return {
     interactionHint: prefab
       ? { en: "In Place mode, tap the ground to place objects. Use Orbit to rotate", zh: "布置模式下点按地面放置物体，切到「观察」可环绕" }
@@ -367,11 +442,11 @@ export function installEditor(
         ? "TexturePainterBaseWorldPos"
         : "TexturePainterBaseUV",
     dispose() {
-      canvas.removeEventListener("pointerdown", down);
-      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerdown", down, true);
+      canvas.removeEventListener("pointermove", move, true);
       canvas.removeEventListener("pointerup", up);
       canvas.removeEventListener("pointercancel", up);
-      bar.remove();
+      tools.remove();
       tool.dispose();
     },
   };

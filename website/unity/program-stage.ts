@@ -35,7 +35,7 @@ export function filmSampleManifest(archive: UnitySceneManifest, program: Program
 export function needsScene(program: Program, resources: SceneResources) {
   if (isUvProgram(program.name)) return false;
   // Shore depth and intersecting props drive the foam and transparency in this shader.
-  if (program.name === "CartoonWater") return true;
+  if (program.name === "CartoonWater" || program.name === "PerlinNoiseMirror") return true;
   if (program.name === "PointLight" && resources.manifest.nodes.some(node => node.active && node.light?.type === "Point")) return true;
   if (/^(SeparableBlur|GlassWithoutGrab)$/.test(program.name)) return false;
   // A skinned/multi-material renderer or a set of comparison presets cannot be
@@ -150,6 +150,13 @@ export async function programSubject(
   }
   mat.userData.unity = descriptor;
   finishFilmPreview(program, mat);
+  // The isolated sample is 1.7 units across. Let the probe cover most of
+  // its surface and leave a narrow border for the mask falloff control.
+  if (program.name === "ReflectionLocalCubemap" || program.name === "ReflectionUnity") {
+    const bounds = mat.uniforms._BBoxSize ?? mat.uniforms._MaskSize;
+    bounds.value.fill(1.5, 0, 3);
+    mat.uniforms._MaskSmoothness.value = .3;
+  }
   imageDefaults(program.name, mat);
   const image = isImagePass(program);
   const brushProgram = program.name === "DrawTexture" || program.name === "PaintShader";
@@ -189,6 +196,16 @@ export async function programSubject(
     );
     geometry.setIndex([0, 1, 2]);
     geometry.computeVertexNormals();
+  }
+  if (program.name === "wave") {
+    geometry?.dispose();
+    geometry = new T.PlaneGeometry(1.9, 1.45);
+  }
+  if (program.name === "vertexAnim") {
+    geometry?.dispose();
+    // This vertex shader replaces Y with sin(length(position) * 2 + time);
+    // its input has to span XZ for the deformed sheet to have visible area.
+    geometry = new T.PlaneGeometry(1.9, 1.45, 72, 54).rotateX(-Math.PI / 2);
   }
   if (program.name === "MaskCard") geometry = new T.CircleGeometry(0.72, 6);
   geometry ??=
@@ -230,6 +247,20 @@ export async function programSubject(
     geometry.setAttribute("color", new T.BufferAttribute(color, 4));
   }
   let subject: T.Mesh = new T.Mesh(geometry, mat);
+  if (program.name === "SkyCubemapBlur") {
+    // The exported EXR is already linear. Unity's HDR decoding multiplier is
+    // one and its mip selector needs a complete chain for textureLod.
+    mat.uniforms._Tex_HDR.value = new Float32Array([1, 1, 0, 0]);
+    const environment = mat.uniforms._Tex.value as T.Texture;
+    const panorama = environment.clone();
+    panorama.generateMipmaps = true;
+    panorama.minFilter = T.LinearMipmapLinearFilter;
+    panorama.needsUpdate = true;
+    mat.uniforms._Tex.value = panorama;
+    owned.push(panorama);
+  }
+  if (program.name === "SkyCubemapBlur" || program.name === "wave")
+    subject.renderOrder = 1; // These opaque preview passes deliberately disable depth writes.
   if (program.name === "GpuInstanceExample3") {
     // The exported non-instanced variant returns _Color. Supply the transforms and per-instance
     // color attributes read by UNITY_ACCESS_INSTANCED_PROP in its instancing variant.
@@ -334,6 +365,20 @@ export async function programSubject(
     subject.add(reader);
     mat.userData.stencilLesson = true;
   }
+  let writer: T.Mesh<T.CircleGeometry, T.MeshBasicMaterial> | undefined;
+  if (program.name === "MaskObject") {
+    // Its authored Equal test needs a preceding writer. Leave part of the
+    // sphere outside the card so its stencil boundary is visible on entry.
+    const face = new T.MeshBasicMaterial({
+      colorWrite: false, depthWrite: false, depthTest: false, side: T.DoubleSide,
+      stencilWrite: true, stencilRef: 1, stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp,
+    });
+    writer = new T.Mesh(new T.CircleGeometry(.78, 6), face);
+    writer.position.x = -.2;
+    writer.renderOrder = -1;
+    subject.add(writer);
+    mat.userData.stencilLesson = true;
+  }
   let obstacle: T.Mesh<T.BoxGeometry, T.MeshStandardMaterial> | undefined;
   if (/^FastVolumeLight(?:-(ObjectSpace|WorldSpace))?$/.test(program.name)) {
     if (program.name === "FastVolumeLight" && mat.uniforms._TYPE) {
@@ -364,6 +409,8 @@ export async function programSubject(
       passMaterial?.dispose();
       reader?.material.dispose();
       reader?.geometry.dispose();
+      writer?.material.dispose();
+      writer?.geometry.dispose();
       obstacle?.geometry.dispose();
       obstacle?.material.dispose();
       mat.dispose();

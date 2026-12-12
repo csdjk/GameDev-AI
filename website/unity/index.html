@@ -4,10 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
-    <link rel="icon" type="image/svg+xml" href="%BASE_URL%brand.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico?v=13ee1654065a" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=13ee1654065a" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=13ee1654065a" />
     <meta
       name="description"
-      content="Explore the original LearnUnityShader studies in Three.js, with scene assets, shader parameters and Unity reference renders."
+      content="Explore the original LearnUnityShader studies in Three.js, with interactive scenes, materials and shader parameters."
     />
     <title>Unity Studies · GameDev-AI</title>
   </head>
@@ -50,92 +52,86 @@
         <div id="results"></div>
       </section>
       <section id="detail" hidden aria-labelledby="case-title">
-        <div class="detail-heading">
-          <div class="case-crumb">
-            <a id="back" data-icon="chevron-left"></a
-            ><span aria-hidden="true">/</span><span id="group-name"></span>
+        <header class="detail-heading effect-heading effect-heading-compact">
+          <a id="back" class="effect-back" data-icon="chevron-left"></a>
+          <span id="group-name" hidden></span>
+          <div class="effect-heading-main">
+            <div class="effect-heading-names">
+              <h1 id="case-title"></h1>
+              <span id="case-english-name" class="effect-english-name" lang="en"></span>
+            </div>
+            <nav id="case-tags" class="detail-tags"></nav>
           </div>
-          <h1 id="case-title"></h1>
-          <p id="case-english-name" class="effect-english-name" lang="en"></p>
-          <nav id="case-tags" class="detail-tags"></nav>
-          <p id="case-summary" hidden></p>
-        </div>
+          <div id="case-methods" class="effect-heading-methods"></div>
+        </header>
         <div class="workspace">
           <section
             class="viewer glass-panel gd-rim"
             id="viewer"
             aria-labelledby="viewport-title"
           >
-            <div class="viewer-bar">
-              <h2 class="panel-title" data-icon="viewport">
-                <span id="viewport-title"></span>
-              </h2>
-              <div id="tools">
-                <button type="button" id="pause" aria-pressed="false">
-                  <span></span>
-                </button>
-                <button type="button" id="reset"><span></span></button>
-                <button type="button" id="compare" aria-pressed="false" hidden>
-                  <span></span>
-                </button>
-                <button type="button" id="expand" class="icon-only" hidden>
-                  <span></span>
-                </button>
-              </div>
-            </div>
             <div class="frames">
               <figure id="live-frame">
                 <div class="viewport" id="stage"></div>
-                <figcaption><span id="live-label">Three.js</span></figcaption>
-              </figure>
-              <figure id="ref-frame" hidden>
-                <div class="viewport"><img id="reference" alt="" /></div>
-                <figcaption>
-                  <span id="ref-label">Unity</span
-                  ><select id="ref-mode" hidden></select>
-                  <button id="match-frame" type="button"></button>
-                </figcaption>
+                <div class="viewer-bar">
+                  <h2 class="sr-label">
+                    <span id="viewport-title"></span>
+                  </h2>
+                  <div id="tools">
+                    <button type="button" id="pause" aria-pressed="false">
+                      <span></span>
+                    </button>
+                    <button type="button" id="focus-subject" disabled><span></span></button>
+                    <button type="button" id="reset"><span></span></button>
+                    <button type="button" id="expand" class="icon-only" hidden>
+                      <span></span>
+                    </button>
+                  </div>
+                  <span id="navigation-hint" hidden></span>
+                </div>
+                <figcaption hidden><span id="live-label">Three.js</span></figcaption>
               </figure>
             </div>
             <p id="state" role="status"></p>
           </section>
           <aside
-            class="inspector glass-panel gd-rim"
+            class="inspector glass-panel gd-rim preview-inspector"
             aria-labelledby="inspector-title"
           >
-            <h2 class="panel-title" data-icon="sliders">
-              <span id="inspector-title"></span>
-            </h2>
-            <div
-              class="tab-strip"
-              role="tablist"
-              aria-labelledby="inspector-title"
-            >
-              <button
-                role="tab"
-                id="tab-parameters"
-                type="button"
-                aria-controls="pane-parameters"
-                aria-selected="true"
-              ></button>
-              <button
-                role="tab"
-                id="tab-prompt"
-                type="button"
-                aria-controls="pane-prompt"
-                aria-selected="false"
-                tabindex="-1"
-              ></button>
-              <button
-                role="tab"
-                id="tab-source"
-                type="button"
-                aria-controls="pane-source"
-                aria-selected="false"
-                tabindex="-1"
-              ></button>
+            <h2 id="inspector-title" class="sr-label"></h2>
+            <div class="inspector-heading-row">
+              <div
+                class="tab-strip"
+                role="tablist"
+                aria-labelledby="inspector-title"
+              >
+                <button
+                  role="tab"
+                  id="tab-parameters"
+                  type="button"
+                  aria-controls="pane-parameters"
+                  aria-selected="true"
+                ></button>
+                <button
+                  role="tab"
+                  id="tab-prompt"
+                  type="button"
+                  aria-controls="pane-prompt"
+                  aria-selected="false"
+                  tabindex="-1"
+                ></button>
+                <button
+                  role="tab"
+                  id="tab-source"
+                  type="button"
+                  aria-controls="pane-source"
+                  aria-selected="false"
+                  tabindex="-1"
+                ></button>
+              </div>
+              <span id="case-explanation" class="learning-note-host"></span>
             </div>
-            <div class="inspector-body">
+            <div class="inspector-body inspector-scroll">
               <section
                 id="pane-parameters"
                 role="tabpanel"
@@ -145,7 +141,7 @@
                 <div id="parameter-categories" hidden></div>
                 <div id="effect-parameters" hidden><div id="properties"></div></div>
                 <div id="preview-scene-parameters" hidden>
-                  <div id="context-picker"></div>
+                  <div id="scene-textures"></div>
                   <div id="render-settings"></div>
                   <div id="scene-properties"></div>
                   <div id="scene-settings"></div>
@@ -178,7 +174,6 @@
                   target="_blank"
                   rel="noreferrer"
                 ></a>
-                <span id="merged-packages"></span>
                 <a id="manage-entry" class="source-action" hidden></a>
                 <details id="diagnostics" hidden>
                   <summary id="diagnostics-label"></summary>
@@ -192,11 +187,16 @@
               </section>
             </div>
             <div class="inspector-footer">
-              <button type="button" id="copy"><span></span></button
-              ><span id="copy-status" role="status" class="sr-label"></span>
+              <div class="effect-toolbar">
+                <div id="delivery-actions" class="effect-actions"><button type="button" id="copy"></button></div>
+                <button type="button" class="preview-share" id="share" disabled></button>
+              </div>
+              <input type="text" id="manual-url" readonly hidden />
+              <span id="copy-status" role="status" class="sr-label"></span>
             </div>
           </aside>
         </div>
+        <div id="case-related-terms"></div>
       </section>
       <p id="error" role="alert"></p>
       <footer class="credits">

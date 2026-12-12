@@ -1,12 +1,20 @@
 import * as T from "three";
 import type { UrpEntry, UrpKernel } from "./catalog";
 import { waterContactField } from "../water-impulses";
+import { bindStudioEnvironment, studioEnvironmentGLSL } from "../catalog/environment-sampling";
 
 export type Controls = {
   amount: { value: number };
   clock: { value: number };
   dataMap: { value: T.Texture | null };
   detailNormal?: { value: T.Texture };
+  iceTint?: { value: T.Color };
+  reflectionStrength?: { value: number };
+  fresnelPower?: { value: number };
+  crackIntensity?: { value: number };
+  detailScale?: { value: number };
+  normalStrength?: { value: number };
+  refractionRatio?: { value: number };
   contactPoints?: { value: T.Vector4[] };
   tileCenter?: { value: T.Vector2 };
   lastDrop?: { value: number };
@@ -62,30 +70,32 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     col *= abs(dot(n,directLight)) * amount;
   }`,
   hex: `vec2 a=uv*vec2(10.,7.);vec2 tile=vec2(1.,1.73205);vec2 q=mod(a,tile)-tile*.5,r=mod(a-tile*.5,tile)-tile*.5;vec2 g=dot(q,q)<dot(r,r)?q:r;float d=max(abs(g.x),dot(abs(g),normalize(vec2(1.,1.73205))));float line=smoothstep(.46-.10*amount-fwidth(d),.46-.10*amount+fwidth(d),d);col=mix(vec3(.05,.15,.22)+hash(floor((a-g)*2.+.1))*.13,vec3(.24,.91,1.1),line)*lit;`,
-  ice: `float fres=pow(1.-abs(dot(n,v)),3.);
+  ice: `float fres=pow(clamp(1.-abs(dot(n,v)),0.,1.),fresnelPower);
  vec3 tangent=normalize(dFdx(w)+vec3(.00001)),bitangent=normalize(cross(n,tangent)+vec3(.00001));
  vec3 viewTS=vec3(dot(v,tangent),dot(v,bitangent),dot(v,n));
  float layers=0.;
  if(VARIANT==0){
    for(int i=0;i<5;i++){float z=float(i)/4.;vec2 offset=viewTS.xy/(.35+abs(viewTS.z))*.2*z*amount;
-     float crack=vor(uv*vec2(5.,3.)+offset+z*.23);layers+=exp(-57.*crack)*(1.-z*.6)*.32;}
+     float crack=vor(uv*vec2(5.,3.)*detailScale+offset+z*.23);layers+=exp(-57.*crack)*(1.-z*.6)*.32;}
  }else{
    vec2 gu=dFdx(uv), gv=dFdy(uv); vec3 dp=dFdx(w),dq=dFdy(w);
    float winding=sign(gu.x*gv.y-gu.y*gv.x);
    vec3 t=normalize((dp*gv.y-dq*gu.y)*winding+vec3(.000001));
    vec3 b=normalize((dq*gu.x-dp*gv.x)*winding+vec3(.000001));
    vec3 vt=vec3(dot(v,t),dot(v,b),dot(v,n));
-   vec3 nf=normalize(texture2D(detailNormal,uv).rgb*2.-1.);
+   vec3 nf=texture2D(detailNormal,uv*detailScale).rgb*2.-1.;
+   nf=normalize(vec3(nf.xy*normalStrength,nf.z));
    vec3 r=reflect(-vt,normalize(mix(nf,vec3(0.,0.,1.),.951)));
    vec2 dir=r.xy/max(.025,abs(r.z));
-   float inner=texture2D(dataMap,uv+dir*(500./1024.)*amount).r;
-   float outer=texture2D(dataMap,uv*5.+dir*(.647/1024.)).r;
+   float inner=texture2D(dataMap,uv*detailScale+dir*(500./1024.)*amount).r;
+   float outer=texture2D(dataMap,uv*5.*detailScale+dir*(.647/1024.)).r;
    vec3 nn=normalize(t*nf.x+b*nf.y+n*nf.z);
-   vec3 refracted=sky(refract(-v,nn,.75)) * vec3(.257,1.203,1.265);
-   vec3 color=mix(refracted,vec3(1.143,6.120,12.844),clamp(inner+outer,0.,1.));
-   col=color*(.16+.84*max(dot(nn,l),0.))+sky(reflect(-v,nn))*fres*.4;
+   vec3 refracted=sky(refract(-v,nn,refractionRatio)) * vec3(.257,1.203,1.265);
+   vec3 color=mix(refracted,vec3(1.143,6.120,12.844),clamp((inner+outer)*crackIntensity,0.,1.));
+   col=color*(.16+.84*max(dot(nn,l),0.))+sky(reflect(-v,nn))*fres*.4*reflectionStrength;
  }
- if(VARIANT==0)col=mix(vec3(.028,.13,.23),vec3(.36,.84,.98),min(1.,layers))*lit+vec3(.47,.75,1.)*fres+sky(reflect(-v,n))*.12;`,
+ if(VARIANT==0)col=mix(vec3(.028,.13,.23),vec3(.36,.84,.98),min(1.,layers*crackIntensity))*lit+vec3(.47,.75,1.)*fres+sky(reflect(-v,n))*.12*reflectionStrength;
+ col*=iceTint;`,
 
   polar: `vec2 a=uv-polarCenter;vec2 polar=vec2(atan(a.y,a.x)/6.283185+.5,length(a)*2.);float band=.5+.5*cos(6.283*(polar.x*(3.+floor(amount*12.))+polar.y*(VARIANT==0?2.:5.)));col=mix(vec3(.035,.06,.14),vec3(.20,.80,.76),smoothstep(.3,.72,band))* (.66+.34*cos(12.*polar.y));`,
   bands: `float levels=2.+floor(amount*7.),diffuse=clamp(dot(n,l)*.5+.5,0.,.999);
@@ -98,14 +108,6 @@ const bodies: Partial<Record<UrpKernel, string>> = {
    col=mix(diffuseColor*mix(.65,1.,innerLine),vec3(1.15,.95,.73),spec);
  }else{col=mix(vec3(.06,.07,.19),VARIANT==1?vec3(1.,.74,.36):vec3(.68,.55,.88),clamp(band,0.,1.));}`,
   parallax: `vec3 t=normalize(cross(vec3(0,1,0),n)+vec3(.001,0.,0.)),b=normalize(cross(n,t));vec2 offset=vec2(dot(v,t),dot(v,b))/max(.24,dot(v,n))*.11*amount;vec2 tUV=uv;float z=0.;if(VARIANT==1){tUV-=offset*(1.-bricks(tUV));}else{float steps=VARIANT==2?10.:24.;for(int i=0;i<24;i++){if(z>=1.-bricks(tUV)||float(i)>=steps)break;tUV-=offset/steps;z+=1./steps;}tUV+=offset*(z-(1.-bricks(tUV)))*.32;}float a=bricks(tUV);vec3 base=mix(vec3(.035,.028,.03),vec3(.54,.21,.12)*(.78+.22*noise(tUV*75.)),a);col=base*(.65+.35*a)*lit;`,
-  wet: `vec2 a=uv*5.; float eps=.01;
-    vec2 grad=vec2(ring(a+vec2(eps,0),clock)-ring(a-vec2(eps,0),clock),
-                   ring(a+vec2(0,eps),clock)-ring(a-vec2(0,eps),clock));
-    vec3 contact = contactField(p.xz*.5+.5,clock);
-    grad += contact.xy;
-    vec3 normal=normalize(n+amount*vec3(grad.x,0.,grad.y)*1.8);
-    col=VARIANT==1?normal*.5+.5:vec3(.028,.065,.088)+sky(reflect(-v,normal))*(.44+.6*pow(1.-abs(dot(v,normal)),3.));
-    if (VARIANT==0) col += vec3(.22,.42,.49)*max(0.,contact.z)*amount;`,
   flow: `float warp=noise(uv*5.+vec2(0,-clock*.22));float f=noise(uv*vec2(10,2)+vec2(warp*2.,-clock*.8));float m=VARIANT==1?smoothstep(.23,.25,f):1.;if(m<.1)discard;float rim=1.-smoothstep(.24,.38,f);col=mix(vec3(.09,.021,.09),vec3(1.5,.27,.025),f*amount)+rim*vec3(1.6,.34,.02)*amount;`,
   face: `float azimuth = (amount - .31) * 3.769911 + clock * .36;
   float lightForward = cos(azimuth);
@@ -166,17 +168,30 @@ const bodies: Partial<Record<UrpKernel, string>> = {
 };
 export function surfaceMaterial(item: UrpEntry, controls: Controls) {
   const body = bodies[item.kernel];
-  const contact = item.kernel === "wet" || item.kernel === "ripple"
+  const contact = item.kernel === "ripple"
     ? waterContactField + "\nuniform vec2 tileCenter; uniform float lastDrop;" : "";
   if (!body) throw Error("No URP surface program: " + item.kernel);
-  return new T.ShaderMaterial({
+  const reflective = ["diamond", "ice"].includes(item.kernel);
+  const library = reflective
+    ? shaderLibrary.replace("vec3 sky(", "vec3 authoredSky(") + studioEnvironmentGLSL + /* glsl */ `
+      vec3 sky(vec3 direction) {
+        vec3 world = studioEnvironmentRotation * direction;
+        vec3 radiance = studioEnvironmentEnabled
+          ? texture2D(studioEnvironmentMap, studioEnvironmentUV(world)).rgb
+          : authoredSky(world);
+        return radiance * studioEnvironmentIntensity;
+      }`
+    : shaderLibrary;
+  const material = new T.ShaderMaterial({
     uniforms: controls,
     defines: { VARIANT: item.variant },
     side: T.DoubleSide,
     vertexShader: `varying vec2 iUV; varying vec3 iW,iN,iP; void main(){iUV=uv;iP=position;iW=(modelMatrix*vec4(position,1.)).xyz;iN=transpose(inverse(mat3(modelMatrix)))*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform float amount,clock;uniform vec2 polarCenter;uniform sampler2D dataMap,detailNormal;varying vec2 iUV;varying vec3 iW,iN,iP;${shaderLibrary}${contact}
+    fragmentShader: `uniform float amount,clock;uniform vec3 iceTint;uniform float reflectionStrength,fresnelPower,crackIntensity,detailScale,normalStrength,refractionRatio;uniform vec2 polarCenter;uniform sampler2D dataMap,detailNormal;varying vec2 iUV;varying vec3 iW,iN,iP;${library}${contact}
  void main(){vec2 uv=iUV;vec3 p=iP,w=iW,n=normalize(iN),v=normalize(cameraPosition-w),l=normalize(vec3(-.58,.78,.5)),h=normalize(l+v);float lit=.32+.78*max(0.,dot(n,l));float opacity=1.;vec3 col=vec3(0.);${body}gl_FragColor=vec4(max(col,0.),opacity);}`,
   });
+  if (reflective) bindStudioEnvironment(material);
+  return material;
 }
 
 /** Jump-flood nearest silhouette seeds on a small, deterministic binary mask. */

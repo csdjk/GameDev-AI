@@ -1,0 +1,9 @@
+[data-hud-visible="false"] .preview-hud-layer { opacity: 0; }
+/* Hidden buttons stay in the keyboard tab order. Pointer hits reach the canvas below. */
+[data-hud-visible="false"] .preview-hud-layer,
+[data-hud-visible="false"] .preview-hud-layer * { pointer-events: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ui-motion="on"] .preview-hud-layer {
+    transition: opacity 150ms ease-out;
+  }
+}

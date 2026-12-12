@@ -89,6 +89,7 @@ const topics = {
   tessellation: label("曲面细分", "Tessellation"),
   "gpu-instancing": label("实例化", "Instancing"),
   geometry: label("几何", "Geometry"),
+  "geometry-shader": label("几何着色器", "Geometry shader"),
   mapping: label("纹理映射", "Texture mapping"),
   parallax: label("视差", "Parallax"),
   sampling: label("纹理采样", "Texture sampling"),
@@ -118,8 +119,9 @@ const topics = {
   "shader-graph": label("节点材质", "Shader Graph"),
   shader: label("着色器", "Shader"),
   "compute-shader": label("计算着色器", "Compute Shader"),
-  "built-in": label("内置渲染管线", "Built-in Render Pipeline"),
-  urp: label("通用渲染管线（URP）", "Universal Render Pipeline (URP)"),
+  "built-in": label("来源：Unity 内置", "Source: Unity Built-in"),
+  threejs: label("Three.js", "Three.js"),
+  urp: label("来源：Unity URP", "Source: Unity URP"),
   interaction: label("交互", "Interaction"),
   fundamentals: label("着色基础", "Shading fundamentals"),
   sprites: label("精灵图", "Sprites"),
@@ -235,7 +237,7 @@ const unityGroups: TagsBySource = {
   ddxddy: ["screen-space"],
   Depth: ["depth"],
   FilmInterference: ["iridescence"],
-  GeometryShader: ["geometry"],
+  GeometryShader: ["geometry", "geometry-shader"],
   GPUInstance: ["gpu-instancing"],
   Graphics: ["geometry"],
   IntertorMapping: ["parallax", "mapping"],
@@ -359,6 +361,12 @@ const skills: TagsBySource = {
   "instanced-grass": ["vegetation", "gpu-instancing"],
   "matcap-lookdev": ["matcap", "look-dev"],
   "mesh-painter": ["painting", "mapping"],
+  "vfx-portal": ["particle-system", "distortion", "dissolve"],
+  "mesh-particles": ["particle-system", "animation", "deformation"],
+  "sdf-particle-collision": ["particle-system", "distance-field", "simulation"],
+  "software-rasterizer": ["fundamentals", "depth", "debugging"],
+  "fog-of-war": ["masking", "terrain", "interaction"],
+  "shader-variant-stripping": ["shader", "performance", "debugging", "interaction"],
   "noise-dissolve": ["dissolve", "masking", "noise"],
   "thin-film": ["thin-film", "iridescence"],
   "triplanar-mapping": ["mapping"],
@@ -400,6 +408,7 @@ export function effectTagIds(item: EffectTagSource): string[] {
   if (item.kind === "graph") tags.push("shader-graph");
   if (item.kind === "shader") tags.push("shader");
   if (item.kind === "compute") tags.push("compute-shader", "compute");
+  tags.push("threejs");
   if (item.collection === "unity") tags.push("built-in");
   if (item.collection === "urp") tags.push("urp");
   return [...new Set([item.category, ...tags])];

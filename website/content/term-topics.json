@@ -26,5 +26,113 @@
   "audio": {
     "zh": "游戏音频",
     "en": "Game audio"
+  },
+  "combat-feel": {
+    "en": "Combat Feel",
+    "zh": "战斗手感"
+  },
+  "input-feel": {
+    "en": "Input Feel",
+    "zh": "输入手感"
+  },
+  "camera-feel": {
+    "en": "Camera Feel",
+    "zh": "镜头手感"
+  },
+  "ui-structure": {
+    "en": "Interface Structure",
+    "zh": "界面结构"
+  },
+  "ui-navigation": {
+    "en": "Interface Navigation",
+    "zh": "界面导航"
+  },
+  "ui-layout": {
+    "en": "Interface Layout",
+    "zh": "界面布局"
+  },
+  "ui-accessibility": {
+    "en": "Interface Accessibility",
+    "zh": "界面无障碍"
+  },
+  "design-systems": {
+    "en": "Design Systems",
+    "zh": "玩法系统"
+  },
+  "game-economy": {
+    "en": "Game Economy",
+    "zh": "游戏经济"
+  },
+  "combat-design": {
+    "en": "Combat Design",
+    "zh": "战斗设计"
+  },
+  "level-layout": {
+    "en": "Level Layout",
+    "zh": "关卡布局"
+  },
+  "level-pacing": {
+    "en": "Level Pacing and Learning",
+    "zh": "关卡节奏与学习"
+  },
+  "audio-mixing": {
+    "en": "Audio Mixing",
+    "zh": "音频混音"
+  },
+  "audio-content": {
+    "en": "Interactive Audio",
+    "zh": "交互音频"
+  },
+  "visual-assets": {
+    "en": "Visual assets & compositing",
+    "zh": "视觉素材与合成"
+  },
+  "render-pipeline": {
+    "en": "Rendering pipeline & sampling",
+    "zh": "渲染管线与采样"
+  },
+  "lighting": {
+    "en": "Lighting & reflections",
+    "zh": "光照与反射"
+  },
+  "color-pipeline": {
+    "en": "Color & dynamic range",
+    "zh": "色彩与动态范围"
+  },
+  "animation-control": {
+    "en": "Animation control & rigging",
+    "zh": "动画控制与绑定"
+  },
+  "ai-decisions": {
+    "en": "AI decisions & knowledge",
+    "zh": "AI 决策与知识"
+  },
+  "ai-navigation": {
+    "en": "Navigation & group movement",
+    "zh": "寻路与群体运动"
+  },
+  "physics-simulation": {
+    "en": "Physics simulation & contacts",
+    "zh": "物理模拟与接触"
+  },
+  "performance-analysis": {
+    "en": "Performance analysis & budgets",
+    "zh": "性能分析与预算"
+  },
+  "performance-optimization": {
+    "en": "Rendering & runtime optimization",
+    "zh": "渲染与运行优化"
+  },
+  "engineering-architecture": {
+    "en": "Architecture & data",
+    "zh": "架构与数据"
+  },
+  "networking": {
+    "en": "Networking & synchronization",
+    "zh": "联网与同步"
+  },
+  "asset-pipeline": {
+    "en": "Assets & build pipeline",
+    "zh": "资源与构建流程"
   }
 }

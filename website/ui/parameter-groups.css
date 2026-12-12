@@ -1,41 +1,50 @@
 .parameter-scopes {
-  margin: 0 0 .85rem;
+  container: parameter-scopes / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 0 .5rem;
 }
 .parameter-scopes[hidden], .parameter-scopes [hidden] { display: none !important; }
 .parameter-scope-tabs {
   display: flex;
   align-items: stretch;
-  gap: 1rem;
-  border-bottom: 1px solid var(--gd-border);
+  gap: .8rem;
 }
 .parameter-scopes .parameter-scope-tabs button {
   position: relative;
   flex: 0 1 auto;
-  min-height: 38px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  min-height: 36px;
   margin: 0;
-  padding: 5px 2px 8px;
+  padding: 6px 1px;
   border: 0;
   border-radius: 0;
   box-shadow: none;
   background: transparent;
   color: var(--gd-muted, #b3b3b5);
   font: inherit;
-  font-size: .84rem;
+  font-size: .8rem;
+  line-height: 1.25;
   font-weight: 560;
   cursor: pointer;
 }
 .parameter-scopes .parameter-scope-tabs button[aria-selected="true"] {
   color: var(--gd-text, #f3f3f4);
 }
-.parameter-scope-tabs button[aria-selected="true"]::after {
+.parameter-scope-tabs button::after {
   content: "";
+  transform: scaleX(0);
   position: absolute;
   height: 2px;
   border-radius: 2px;
-  inset-inline: 2px;
+  inset-inline: 0;
   bottom: -1px;
   background: currentColor;
 }
+.parameter-scope-tabs button[aria-selected="true"]::after { transform: scaleX(1); }
 .parameter-scopes .parameter-scope-tabs button:focus-visible {
   outline: 2px solid var(--gd-focus, #e0e0e0);
   outline-offset: -2px;
@@ -43,14 +52,36 @@
 }
 .parameter-scopes .parameter-scope-title {
   margin: 0;
+  padding-block: 8px;
   font-size: .84rem;
   font-weight: 600;
 }
-.inspector-body .parameter-scopes {
+.preview-inspector {
+  display: flex;
+  flex-direction: column;
+  /* The preview and its toolbar set the grid row height; longer tabs scroll inside. */
+  align-self: stretch;
+  contain: size;
+  --stacked-inspector-height: clamp(15rem, 60svh, 34rem);
+  overflow: hidden;
+}
+.preview-inspector > .inspector-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gd-muted) transparent;
+  scroll-padding-block: 3rem .5rem;
+}
+@media (max-height: 450px) {
+  .preview-inspector { --stacked-inspector-height: clamp(15rem, 80svh, 22rem); }
+}
+.inspector-scroll .parameter-scopes {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--gd-surface);
+  background: var(--inspector-surface, var(--gd-panel));
 }
 @media (pointer: coarse) {
   .parameter-scopes .parameter-scope-tabs button { min-height: 44px; }
@@ -60,4 +91,124 @@
     background: transparent;
     color: var(--gd-text, #f3f3f4);
   }
+}
+
+/* A narrow drawer wraps its language/reset tools without clipping translated tabs. */
+@container parameter-scopes (max-width: 286px) {
+  .parameter-scopes > .parameter-scope-tabs,
+  .parameter-scopes > .parameter-scope-title,
+  .parameter-scopes > .parameter-scope-tools {
+    grid-column: 1 / -1;
+  }
+  .parameter-scopes > .parameter-scope-tools {
+    justify-self: end;
+    padding-bottom: .25rem;
+  }
+}
+
+/* Every function is a visible, independently collapsible module. */
+.parameter-module {
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  overflow: clip;
+  border: 0;
+  border-radius: var(--gd-radius-group);
+  background: var(--preview-module-surface, var(--gd-control));
+}
+:root .preview-floating-inspector .parameter-module > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  color: var(--gd-text);
+  font: 600 .81rem/1.4 var(--gd-font);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+.parameter-module > summary::-webkit-details-marker { display: none; }
+.parameter-module > summary::marker { content: ""; }
+.parameter-module > summary::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border: solid var(--gd-muted);
+  border-width: 0 1.3px 1.3px 0;
+  transform: rotate(-45deg);
+}
+.parameter-module[open] > summary::after { transform: translateY(-2px) rotate(45deg); }
+.parameter-module-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.parameter-module-count { flex: none; color: var(--gd-muted); font: 500 .65rem/1.4 ui-monospace, Consolas, monospace; opacity: .8; }
+.parameter-module[open] > summary .parameter-module-title { color: var(--gd-text); }
+:root .preview-floating-inspector .parameter-module-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  padding: 0 12px 12px;
+}
+.parameter-module[open] > summary { margin-bottom: 2px; }
+.parameter-module .parameter-module { margin: 0; background: transparent; border-radius: 0; }
+.parameter-module-body > .studio-group { gap: 6px; }
+:root .preview-floating-inspector button.parameter-modules-toggle {
+  --gd-action-size: 30px;
+  align-self: center;
+  width: var(--gd-action-size);
+  height: var(--gd-action-size);
+  min-height: var(--gd-action-size);
+  min-width: var(--gd-action-size);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gd-radius-compact);
+  box-shadow: none;
+  color: var(--gd-muted);
+  background: transparent;
+  cursor: pointer;
+}
+:root .parameter-modules-toggle svg.u-icon { width: 16px; height: 16px; }
+:root .preview-floating-inspector .parameter-module > summary:hover,
+:root .preview-floating-inspector button.parameter-modules-toggle:hover { background: var(--gd-hover); color: var(--gd-text); }
+:root .preview-floating-inspector .parameter-module > summary:focus-visible { outline-offset: -2px; border-radius: var(--gd-radius-control); }
+:root .preview-floating-inspector .studio-adjustment[data-inactive="true"] { opacity: .65; }
+:root .preview-floating-inspector .studio-field-hint {
+  grid-column: 1 / -1;
+  display: block;
+  margin: -1px 0 3px;
+  color: var(--gd-muted);
+  font-size: .65rem;
+  line-height: 1.5;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  :root .preview-floating-inspector .parameter-module > summary { min-height: 44px; }
+  :root .preview-floating-inspector button.parameter-modules-toggle { --gd-action-size: 38px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ui-motion="on"] .preview-floating-inspector .parameter-reset svg {
+    transition: transform var(--gd-normal) var(--gd-ease);
+  }
+  html[data-ui-motion="on"] .preview-floating-inspector .parameter-reset:enabled:hover svg { transform: rotate(-32deg); }
+  html[data-ui-motion="on"] .parameter-module > summary::after,
+  html[data-ui-motion="on"] .parameter-scope-tabs button::after {
+    transition: transform var(--gd-normal) var(--gd-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    html[data-ui-motion="on"] .preview-floating-inspector .parameter-slider-row:is(:hover, :focus-within) > label {
+      color: var(--gd-text);
+    }
+    /* Keep value changes immediate. Only ease the thumb's emphasis, never its position. */
+    html[data-ui-motion="on"] .parameter-slider-row input[type="range"]::-webkit-slider-thumb { transition: scale var(--gd-fast) var(--gd-ease); }
+    html[data-ui-motion="on"] .parameter-slider-row input[type="range"]::-moz-range-thumb { transition: scale var(--gd-fast) var(--gd-ease); }
+    html[data-ui-motion="on"] .parameter-slider-row input[type="range"]:enabled:is(:hover, :active)::-webkit-slider-thumb { scale: 1.22; }
+    html[data-ui-motion="on"] .parameter-slider-row input[type="range"]:enabled:is(:hover, :active)::-moz-range-thumb { scale: 1.22; }
+  }
+}
+@media (forced-colors: active) {
+  .parameter-module { border: 1px solid CanvasText; }
+  .parameter-module > summary::after { border-color: CanvasText; }
 }

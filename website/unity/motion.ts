@@ -2,7 +2,7 @@ import * as T from "three";
 import type { SceneResources } from "./viewer";
 import type { UnityBehaviour } from "../unity-assets/types";
 import { bindCanvasTap } from "../ui/canvas-tap";
-import { localLanguage } from "../language";
+import { translate } from "../language";
 type Motion = {
   update(time: number, dt: number): void;
   pick?(ray: T.Raycaster): { distance: number; activate(): void } | undefined;
@@ -342,7 +342,7 @@ export function installMotion(data: SceneResources, host: HTMLElement, camera: T
   if (moves.length) {
     button = document.createElement("button");
     button.type = "button";
-    button.textContent = localLanguage() === "zh" ? "移动模型" : "Move model";
+    button.textContent = translate("Move model", "移动模型");
     button.onclick = () => moves.forEach((m) => m());
     (host.closest(".viewport") ?? host).after(button);
   }

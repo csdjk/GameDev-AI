@@ -1,0 +1,314 @@
+{
+  "Character/Character": {
+    "zh": {
+      "what": "同一个角色的不同区域可以有不同的材质响应，皮肤显得柔和，金属配件则能出现集中反光。",
+      "use": "适合调角色统一光照，尤其是多种材质共用一套贴图和灯光时。",
+      "principle": "场景使用带材质遮罩的角色着色器。遮罩分配粗糙度、金属感、皮肤与自发光，皮肤区域用查找表调节明暗过渡，其他部分保留各自的反射响应。"
+    },
+    "en": {
+      "what": "Different regions of one character can respond differently to the same light. Skin transitions softly while metallic accessories carry a more concentrated reflection.",
+      "use": "Use it to tune a character under one light rig when several material types share an atlas.",
+      "principle": "The character shader reads masks for roughness, metalness, skin and emission. A lookup table shapes the lighting transition on skin while other materials retain their own reflectance."
+    }
+  },
+  "Character/SimpleCharacter": {
+    "zh": {
+      "what": "一套角色材质同时处理皮肤和普通表面，既能显示皮肤交界处的色泽，也能显示服装与配件的高光。",
+      "use": "适合共享贴图的角色。调整皮肤渐变时，可以检查金属和布料区域是否仍保持各自的质感。",
+      "principle": "法线贴图先改变明暗和高光的方向。遮罩的蓝通道标记皮肤区域，着色器再按受光量和曲线参数采样皮肤查找表；其余通道控制粗糙度、金属度和自发光。"
+    },
+    "en": {
+      "what": "One character material handles skin and ordinary surfaces, combining a colored skin terminator with separate clothing and accessory highlights.",
+      "use": "Use it on characters with a shared texture set. When changing the skin ramp, check that cloth and metallic parts retain their intended finish.",
+      "principle": "A normal map perturbs the light response. The blue mask channel identifies skin, where the shader samples a lighting lookup by diffuse response and curve coordinate. The other mask channels encode roughness, metalness and emission."
+    }
+  },
+  "Character/SimpleCharacterHair": {
+    "zh": {
+      "what": "发丝各向异性高光会沿发束方向形成长条。同一束头发可以有宽窄、颜色和位置都不同的两条高光。",
+      "use": "适合有明确梳理方向的发片或马尾。分开调主高光和次高光，可避免整片头发看起来像光滑塑料。",
+      "principle": "着色器沿发束方向计算两个错开的高光波瓣，利用噪声扰动偏移。主、次波瓣各自的指数决定宽窄，颜色与强度共同决定最终亮带。"
+    },
+    "en": {
+      "what": "Anisotropic hair highlights form elongated bands along a lock. Two bands on the same lock can have different positions, widths and colors.",
+      "use": "Use it on combed hair cards or ponytails. Tuning primary and secondary highlights separately avoids a uniformly plastic finish.",
+      "principle": "The shader evaluates two shifted specular lobes relative to the strand direction. Noise varies their shift. Each lobe has its own exponent, color and strength, which determine the two visible bands."
+    }
+  },
+  "PBR/PBR_SSS": {
+    "zh": {
+      "what": "常规 PBR 的镜面反射上加入更柔和、带颜色的漫反射过渡，让材质有蜡、皮肤等散射表面的质感。",
+      "use": "适合检查半透材质的明暗交界，同时保留表面高光。调各颜色通道的散射量，可观察交界处的偏色。",
+      "principle": "场景材质启用 SSS 分支。直接漫反射用按 RGB 分别设定宽度的球面高斯核近似扩散，再乘光照衰减与底色；镜面项仍由材质的反射模型计算。"
+    },
+    "en": {
+      "what": "A colored, softened diffuse transition is combined with a conventional PBR specular response, suggesting materials such as wax or skin.",
+      "use": "Use it to examine the light–shadow boundary of a scattering material while preserving surface highlights. Per-channel scattering controls the tint of that transition.",
+      "principle": "The scene enables the material's SSS branch. Direct diffuse lighting uses spherical Gaussian kernels with separate widths for RGB, then applies attenuation and albedo. Specular response remains part of the surface reflection model."
+    }
+  },
+  "scene:Assets/Scenes/SubsurfaceScattering/FastSSS/FastSubfaceScattering.unity": {
+    "zh": {
+      "what": "同一场景并列展示快速散射材质，可以比较主光下的双向透光与加入局部点光后的表现。",
+      "use": "适合从相同镜头判断散射来自表面着色还是附近灯光，也能观察亮部触发泛光后的外观。",
+      "principle": "示例用第二和第三版材质分别组织前向与背向散射。第三版还计算局部点光贡献；相机的泛光随后处理高亮，属于独立的成像阶段。"
+    },
+    "en": {
+      "what": "This scene displays fast scattering materials together so their two-sided light response and additional local illumination can be compared.",
+      "use": "Use a single viewpoint to distinguish material scattering from nearby lamps and to see how bright parts interact with bloom.",
+      "principle": "The second and third material variants combine front and back scattering lobes. The third also evaluates local point lights. Bloom processes the resulting highlights later in the camera pipeline."
+    }
+  },
+  "scene:Assets/Scenes/SubsurfaceScattering/FastSubfaceScattering.unity": {
+    "zh": {
+      "what": "这一场景用厚度贴图控制模型各处的透光强弱，让背光照到不同部位时呈现不同的内部颜色。",
+      "use": "适合在完整灯光和泛光下评估绘制的厚度遮罩，避免把单纯的高光泛白误认成透射。",
+      "principle": "场景使用 FastSSSTutorial 材质。先以逐像素厚度值调制背光散射，和表面照明合成后，才由相机泛光扩散高亮区域。"
+    },
+    "en": {
+      "what": "This scene uses a thickness map to vary transmission over the model, revealing its interior tint unevenly under backlighting.",
+      "use": "Use the complete light rig and bloom to evaluate a painted thickness mask and distinguish transmission from bright highlight spill.",
+      "principle": "The assigned FastSSSTutorial material weights backlighting by per-pixel thickness and combines it with surface illumination. Camera bloom subsequently spreads bright image regions."
+    }
+  },
+  "SubsurfaceScattering/FastSSSTutorial": {
+    "zh": {
+      "what": "厚度贴图可以让一件模型的薄处明显透亮、厚处保持扎实，而无须把网格切成不同材质。",
+      "use": "适合耳缘、叶片纹理或材质厚薄不一的道具。比较相同光向下不同厚度取值的区域，就能判断是否需要重画遮罩。",
+      "principle": "采样厚度贴图红通道作为逐像素权重，用它调制背光散射的颜色和强度。再与表面光照叠加，因此透光分布能比顶点颜色更细。"
+    },
+    "en": {
+      "what": "A thickness texture lets thin parts of one mesh glow more strongly while thicker regions retain a dense appearance.",
+      "use": "Use it for ear rims, leaf detail or props of uneven thickness. Comparing regions under the same light makes mask problems easier to identify.",
+      "principle": "The shader samples the red channel of a thickness map per pixel and uses it to weight the tinted backlighting term. The result is combined with surface lighting, allowing finer variation than a vertex mask."
+    }
+  },
+  "SubsurfaceScattering/FastSubfaceScattering": {
+    "zh": {
+      "what": "顶点颜色可以给散射着色器指定区域强弱。同一件物体上，边缘和主体便能显示不同的透光程度。",
+      "use": "适合用已有网格的顶点数据为蜡、玉石或薄壳绘制厚薄变化。网格过稀时，局部变化也会变粗。",
+      "principle": "把顶点颜色插值到表面，用它调制正、背向两个波瓣得到的散射项。内部色、主光的漫反射与高光、局部点光随后共同形成结果。"
+    },
+    "en": {
+      "what": "Vertex colors vary the scattering strength over a surface, allowing the rim and body of one object to transmit different amounts of light.",
+      "use": "Use it to paint apparent thickness into a mesh for wax, jade or shells. Sparse geometry limits the spatial detail of that variation.",
+      "principle": "An interpolated vertex color modulates the combined front and back scattering lobes. The tinted scattering term is then combined with key-light diffuse and specular contributions and local point lights."
+    }
+  },
+  "SubsurfaceScattering/FastSubfaceScattering1": {
+    "zh": {
+      "what": "单波瓣透光近似会在光源位于物体后方时，让朝向观察者的区域显出内部颜色。",
+      "use": "适合低成本观察蜡片、薄叶等背光时的色泽。弯折量决定亮区方向，指数与强度决定集中程度。",
+      "principle": "把光向用法线轻微弯折，再测量它的反向与视线有多接近。将此值取幂、缩放并染上内部颜色，最后与漫反射相加。"
+    },
+    "en": {
+      "what": "A single transmission lobe reveals an interior tint on the viewer's side when the light is behind an object.",
+      "use": "Use it to study inexpensive backlighting on wax or a thin leaf. Distortion shifts the bright region, while power and scale set its concentration and strength.",
+      "principle": "The light vector is bent toward the normal, then its opposite is compared with the view direction. The powered, scaled response receives an interior tint and is added to the diffuse surface."
+    }
+  },
+  "SubsurfaceScattering/FastSubfaceScattering2": {
+    "zh": {
+      "what": "双向散射近似分别塑造正向和背向的透光响应。逆光的亮边与迎光的柔和区域能独立调整。",
+      "use": "适合在一盏主光下试调玉石或蜡的内透感，比较正、反两侧各自对外形的贡献。",
+      "principle": "分别以光向和反光向计算两个角度波瓣，每个都有独立的偏移、指数和强度。两者合成后在内部色与光色之间混合，再叠加表面漫反射和镜面反射。"
+    },
+    "en": {
+      "what": "Two scattering lobes shape the front- and back-light response independently. A backlit edge can be tuned separately from the softer lit region.",
+      "use": "Use it to shape the transmitted appearance of jade or wax under a key light and compare the contributions from opposite sides.",
+      "principle": "Two angular lobes use opposite light directions and separate distortion, power and scale values. Their combination mixes interior and light colors before diffuse and specular surface terms are added."
+    }
+  },
+  "SubsurfaceScattering/FastSubfaceScattering3": {
+    "zh": {
+      "what": "这个版本在双向散射的主体上加入附近点光源的局部照明，因此额外灯光只提亮其影响范围内的表面。",
+      "use": "适合查看主光下的通透材质在场景小灯、局部补光旁是否仍保持层次。",
+      "principle": "主光部分组合正、背向散射、漫反射与高光。附加部分根据点光源位置、光色和距离衰减计算局部贡献，再加回表面。"
+    },
+    "en": {
+      "what": "This variant combines its two-lobe scattering response with localized point lights, so nearby lights affect only the region within their reach.",
+      "use": "Use it to see how a translucent-looking surface responds to small lamps or local fill lights under a primary light.",
+      "principle": "The main light combines front and back scattering with diffuse and specular terms. Additional point lights contribute using their positions, colors and distance attenuation."
+    }
+  },
+  "SubsurfaceScattering/HeadStand": {
+    "zh": {
+      "what": "这是头部展示用的基础表面材质，先给模型建立底色、粗糙或光滑的反射外观。",
+      "use": "用作比较屏幕空间皮肤散射前后的基准，可以区分表面高光与后续滤镜带来的柔化。",
+      "principle": "该表面阶段将主贴图乘染色写入反照率，并设置金属度与光滑度，交给标准光照模型。场景的屏幕空间扩散由另外的相机通道完成。"
+    },
+    "en": {
+      "what": "This base material establishes the head model's color and smooth or rough reflective appearance.",
+      "use": "Use it as a baseline when comparing skin before and after screen-space scattering. Surface highlights and post-process softness can then be judged independently.",
+      "principle": "The surface stage multiplies the main texture by a tint for albedo and supplies metallic and smoothness values to standard lighting. A separate camera pass performs the scene's screen-space diffusion."
+    }
+  },
+  "SubsurfaceScattering/ScreenSpaceSSS": {
+    "zh": {
+      "what": "屏幕空间次表面散射把邻近像素的光色扩散到指定区域，能让面部等表面的明暗过渡显得柔和。",
+      "use": "适合在镜头画面中统一处理多处皮肤散射。重点看人物与背景交界处以及暗部，判断遮罩和扩散范围是否合适。",
+      "principle": "先为参与散射的物体生成遮罩，对相机颜色作横向和纵向模糊。按遮罩、散射颜色、强度和原像素亮度把模糊分量加回，较暗区域得到更明显的补光。"
+    },
+    "en": {
+      "what": "Screen-space subsurface scattering spreads nearby image color into selected regions, softening transitions across a face or similar surface.",
+      "use": "Use it to treat several skin surfaces together in camera space. Inspect silhouettes and dark areas to judge the mask and spread.",
+      "principle": "A mask identifies participating objects. Horizontal and vertical passes blur camera color. The filtered component is tinted and added back according to the mask, strength and original pixel brightness, with a stronger contribution in darker regions."
+    }
+  },
+  "ToonShading/ColorGradation": {
+    "zh": {
+      "what": "卡通分级着色可以用少量明暗色块交代立体感。这个场景把几种色阶混合方法放在同一套光照下。",
+      "use": "用来选择角色暗部与固有色的关系，比如蓝色衣服的暗部是否也该被蓝色整体染色。",
+      "principle": "各材质将受光量按阈值分段，再混合预设颜色。不同写法让主色参与整体乘色或只参与亮面混合，因此调同一种主色时，暗部也会出现不同变化。"
+    },
+    "en": {
+      "what": "A few bands of tone can convey shape in a toon material. This scene compares several ways of combining those bands under the same light.",
+      "use": "Use it to decide how a character's local color should affect the shadows, for example whether a blue garment should also tint its dark band blue.",
+      "principle": "The materials divide the lighting response at thresholds and mix band colors. Some multiply the overall result by the main tint, while others mix that tint into the lit band, giving different shadow behavior."
+    }
+  },
+  "ToonShading/NPR": {
+    "zh": {
+      "what": "风格化光照让材质同时具有可设计的明暗面、反光和轮廓光，光源方向变化时这些线索仍随形体移动。",
+      "use": "适合在角色或展示模型上兼顾形体可读性和手绘配色，分别检查粗糙度、受光面和边缘提亮。",
+      "principle": "原着色器结合漫反射、受粗糙度控制的镜面反射和间接光，再用可调颜色与角度响应塑造散射、补光及轮廓项。各项响应的依据不同，移动镜头时变化也不同。"
+    },
+    "en": {
+      "what": "Stylized lighting combines designed light and shadow colors with reflections and rim light that still respond to the shape.",
+      "use": "Use it to balance readable form and a painted palette on a character or display model. Inspect roughness, lit areas and rim response independently.",
+      "principle": "The shader combines diffuse response, roughness-dependent specular and indirect light with tunable scattering, fill and rim terms. Their different angular responses make them change differently as the camera moves."
+    }
+  },
+  "ToonShading/SimpleColorGradation": {
+    "zh": {
+      "what": "三阶明暗把连续受光分成亮、中、暗三个色区，仍可在交界处保留柔和过渡。",
+      "use": "适合平涂角色或道具。移动两道阈值可单独改变中间色块占据的面积。",
+      "principle": "计算法线对光源的响应，在两个阈值附近分别做平滑过渡。用得到的权重混合三档漫反射颜色，并与底纹合成。"
+    },
+    "en": {
+      "what": "Three-band shading splits a continuous light response into bright, middle and dark regions with adjustable transitions.",
+      "use": "Use it for flat-colored characters or props. Moving the two thresholds changes the size of the middle band.",
+      "principle": "The shader measures the surface response to the light and smooths it around two thresholds. The resulting weights mix three diffuse colors with the base texture."
+    }
+  },
+  "ToonShading/SimpleToon": {
+    "zh": {
+      "what": "多层色带把一段连续的漫反射光照变成可单独染色的亮部、中间调和暗部。",
+      "use": "适合绘制明暗交界有明显色彩倾向的材质，例如亮部偏暖、暗部偏冷的卡通皮肤。",
+      "principle": "从法线与光向计算基础受光量，再用不同偏移对色带的红、绿、蓝通道分别采样。三层染色依次乘到底色上，本例最终显示这部分直接漫反射。"
+    },
+    "en": {
+      "what": "A layered ramp turns a continuous diffuse response into separately tinted highlights, midtones and shadows.",
+      "use": "Use it for painted materials with deliberate color shifts, such as warm light and cool shadow on stylized skin.",
+      "principle": "The normal and light direction give a diffuse coordinate. Three offset samples read separate ramp channels and weight three tints. The sample multiplies them into the base color and displays the resulting direct diffuse term."
+    }
+  },
+  "ToonShading/ToonBody": {
+    "zh": {
+      "what": "衣服、皮肤和金属饰件可以共用卡通色带，但各区域的阴影色和高光形状不同。",
+      "use": "用于多种表面共存的角色躯干。布料适合宽色块，金属扣件则需要边界明确的反光。",
+      "principle": "按半兰伯特受光量和材质遮罩查询阴影色带。遮罩还控制分区和高光强度，金属区域会用观察空间法线采样金属贴图，再与底色及高光合成。"
+    },
+    "en": {
+      "what": "Clothing, skin and metal accessories share a toon ramp while retaining different shadow colors and highlight shapes.",
+      "use": "Use it on a character body that mixes broad fabric tones with sharply defined metallic accents.",
+      "principle": "A half-Lambert lighting term and material masks address the shadow ramp. Masks also control highlight strength and material regions. Metallic parts sample a map with view-space normals before the highlights and base color are combined."
+    }
+  },
+  "ToonShading/ToonFace": {
+    "zh": {
+      "what": "脸部阴影贴图给鼻侧、脸颊等位置预设进暗部的先后次序。侧光转动时，阴影沿设计好的形状扫过脸部。",
+      "use": "适合二次元角色近景，让脸部明暗随光向移动，同时保留五官设计。头部朝向和阴影图左右方向必须配套。",
+      "principle": "将灯光投影到水平面，与头部前向、侧向比较得到方向阈值。再用脸部阴影图的蓝通道逐像素比较，选择亮面或暗面颜色，并通过偏移调整切换时机。"
+    },
+    "en": {
+      "what": "A face shadow map specifies the order in which the cheeks and nose enter shadow. Side lighting moves the shadow along a designed facial shape.",
+      "use": "Use it for close-ups of an anime-style face. The head basis and the left–right orientation of the texture need to agree.",
+      "principle": "The shader projects the light onto the horizontal plane and compares it with the head's forward and side axes. This gives a threshold for a per-pixel test against the blue channel of the face map; an offset adjusts when regions change sides."
+    }
+  },
+  "ToonShading/ToonHair": {
+    "zh": {
+      "what": "卡通头发把整块发束分成清楚的亮、暗面，再在指定区域留下高光。",
+      "use": "适合有大块造型的动画头发。遮住不需要高光的发梢和阴影区，可以保住发型轮廓。",
+      "principle": "以法线与光线的夹角生成明暗分段，再从光照遮罩读出高光分布。红、蓝通道分别参与控制高光指数和贡献量，最终把亮带叠回发色。"
+    },
+    "en": {
+      "what": "Toon hair separates a lock into readable lit and shaded shapes, with highlights confined to painted regions.",
+      "use": "Use it for large sculpted locks in an animated hairstyle. Masking the tips and shaded portions keeps the shape readable.",
+      "principle": "A thresholded normal–light response defines the lit and shaded bands. The red and blue channels of the light map help set the specular exponent and contribution. The result is added to the hair color."
+    }
+  },
+  "ToonShading/ToonOutline": {
+    "zh": {
+      "what": "同一角色的脸、头发和身体可以使用不同阴影模型，同时由一致的外轮廓线统一造型。",
+      "use": "适合核对复杂角色在近景和全身镜头中是否仍能读清五官、发束和衣饰。",
+      "principle": "按子网格分别应用脸部阴影图、躯干材质色带和发束高光。各自的轮廓通道扩张网格并剔除正面，让背面的外缘露出成线。"
+    },
+    "en": {
+      "what": "Face, hair and body can use different shadow models while sharing a coherent drawn outline.",
+      "use": "Use the combined character to check whether facial features, hair and clothing remain readable both in close-ups and full-body shots.",
+      "principle": "Submeshes receive face-map shadows, body material ramps or hair highlights. Their outline passes expand the mesh and cull front faces, leaving a visible strip of the back shell around the silhouette."
+    }
+  },
+  "ToonShading/ToonShader": {
+    "zh": {
+      "what": "这一版卡通色带让整体染色影响阴影，修改主色时明暗两侧都会随之变色。",
+      "use": "适合需要整套换色的服装或道具。比较同一纹理的两种主色，可以检查暗部饱和度是否过高。",
+      "principle": "将受光量分段，在亮、中、暗色间求混合权重，再把组合后的漫反射颜色乘以主色和底图。这样主色也会继续调制暗部。"
+    },
+    "en": {
+      "what": "This ramp shader tints the combined shading, so changing the main color also changes the shadows.",
+      "use": "Use it for costumes or props that need an overall palette swap. Compare two tints on the same texture to check shadow saturation.",
+      "principle": "The light response is divided into bands and the shaded diffuse colors are combined. Multiplication by the main tint and base texture happens afterward, so the tint influences dark bands too."
+    }
+  },
+  "ToonShading/ToonShader2": {
+    "zh": {
+      "what": "第二版将主色和阴影色当成各自独立的色阶，调亮面主色时能更好地保留设计好的暗部色相。",
+      "use": "适合手绘阴影色有明确要求的角色。将主色设得很鲜艳，与第一版对照最容易看出区别。",
+      "principle": "混合亮暗色阶时直接使用主色作亮面颜色，随后乘底图。阴影色已经在分段插值中确定，混合后不会再整体乘一次主色。"
+    },
+    "en": {
+      "what": "The second ramp shader treats the main tint and the shadow tint as separate band colors. Changing the lit color leaves the chosen shadow hue more independent.",
+      "use": "Use it for characters with art-directed shadow palettes. A saturated main tint makes the difference from the first version easy to see.",
+      "principle": "The main tint enters the band interpolation as the lit color. The resulting bands multiply the base texture without another overall multiplication by the main tint."
+    }
+  },
+  "ToonShading/YuanShen_Body": {
+    "zh": {
+      "what": "角色身体的色阶跟随灯光，饰物上的高光和贴图中的自发光区域则有各自的分布。",
+      "use": "适合在同一角色上区分布料、亮面装饰和发光纹样，同时保持一致的卡通阴影。",
+      "principle": "半兰伯特受光量经过阈值和色带采样产生阴影。光照贴图的通道控制高光指数与强度，底图的 Alpha 通道另作自发光信号，再把各项合成。"
+    },
+    "en": {
+      "what": "The body uses light-dependent bands, with separate patterns for glossy accents and emissive details.",
+      "use": "Use it to separate cloth, shiny trim and luminous markings on one character while keeping a unified toon shadow style.",
+      "principle": "A thresholded half-Lambert term samples the shadow ramp. Light-map channels modulate the specular exponent and strength, while base-texture alpha supplies an emission signal for the composite."
+    }
+  },
+  "ToonShading/YuanShen_Face": {
+    "zh": {
+      "what": "这一脸部材质用预绘光照图决定脸颊何时进入阴影，让光从左侧转到右侧时仍能保持干净的脸部形状。",
+      "use": "适合动画风格脸部，也便于通过偏移把脸的明暗切换时机与头发、身体对齐。",
+      "principle": "根据光源相对于脸部的朝向选择明暗边界，与光照图红通道中的阈值及偏移进行比较。该材质最终主要输出受阴影控制的底色。"
+    },
+    "en": {
+      "what": "A painted light map determines when the cheeks enter shadow, preserving clean facial shapes as light moves from side to side.",
+      "use": "Use it for an anime-style face. A threshold offset can align facial lighting transitions with those on the hair and body.",
+      "principle": "Light direction relative to the face determines the shadow boundary. It is compared with a value from the red channel of the light map plus an offset, producing the shaded base color."
+    }
+  },
+  "ToonShading/YuanShen_Hair": {
+    "zh": {
+      "what": "这一发材质用阴影色带概括发块，通过绘制在光照图里的权重选择哪些地方能出现高光。",
+      "use": "适合卡通发束，尤其是希望高光顺着发型设计分布、阴影仍然能随灯光变化时。",
+      "principle": "半兰伯特光照经过软阈值后采样阴影色带，决定底色的明暗混合。法线与半程向量的点积形成镜面响应，光照图设定其指数与强度，最后限制高光幅度再叠加。"
+    },
+    "en": {
+      "what": "This hair material uses a shadow ramp for the main locks and painted light-map weights for the placement of highlights.",
+      "use": "Use it on stylized locks when shadows should react to the light but specular accents should follow the hairstyle.",
+      "principle": "A soft threshold on half-Lambert lighting addresses the shadow ramp and mixes the base and shaded colors. A normal–half-vector term produces a specular response; light-map channels control its exponent and strength before clamping and compositing."
+    }
+  }
+}

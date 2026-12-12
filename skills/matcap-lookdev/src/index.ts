@@ -63,6 +63,7 @@ function makeCapture(finish: Finish) {
       );
     }
   const texture = new THREE.DataTexture(pixels, size, size);
+  texture.name = "MatCap · " + finish;
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.generateMipmaps = texture.needsUpdate = true;

@@ -52,16 +52,6 @@ https://csdjk.github.io/GameDev-AI/triplanar-mapping/
 
 [互动预览](https://csdjk.github.io/GameDev-AI/triplanar-mapping/) · [短片](../website/public/media/triplanar-mapping.mp4) · [封面](../website/public/media/triplanar-mapping.jpg)
 
-## 薄膜干涉
-
-Why does a thin film change color when you tilt it? Change thickness at a fixed angle, then orbit at a fixed thickness.
-
-https://csdjk.github.io/GameDev-AI/thin-film/
-
-为什么变个角度，薄膜就换了颜色？固定视角调膜厚，再固定膜厚转动镜头。
-
-[互动预览](https://csdjk.github.io/GameDev-AI/thin-film/) · [短片](../website/public/media/thin-film.mp4) · [封面](../website/public/media/thin-film.jpg)
-
 ## 土狼时间
 
 Walk off the ledge and press jump a little late. Try zero grace and a short coyote window on the same platform.

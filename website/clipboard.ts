@@ -21,3 +21,19 @@ export async function copyText(value: string) {
   field.remove();
   return ok;
 }
+
+export function offerManualCopy(field: HTMLInputElement | HTMLTextAreaElement, value: string, copied: boolean) {
+  field.hidden = copied;
+  if (copied) return;
+  field.value = value;
+  field.focus();
+  field.select();
+}
+
+export function selectForCopy(node: HTMLElement) {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+}

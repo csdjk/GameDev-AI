@@ -1,36 +1,53 @@
-import { listed, redirectUnlisted } from "../catalog/visibility";
-import { effectSkillPackages } from "../catalog/effect-delivery";
-import { cardCoverURL, savedCard } from "../catalog/card-overrides";
-import { recordEffectCopy } from "../catalog/heat";
+import { localSource } from "../catalog/local-sources";
+import { createTextureReplacements, type TextureReplacements } from "../ui/texture-replacements";
+import { mountReproduction, replayPrompt, restoreTextures, restoreLocalModel } from "../ui/reproduction";
+import { posterURL } from "../catalog/preview-load";
+import { cardMediaURL } from "../catalog/card-media";
+import { mountPreviewShell } from "../ui/preview-shell";
+import { registerPreviewAdapter, type PreviewAdapter } from "../ui/preview-adapter";
+import { markPreviewReady } from "../ui/preview-ready";
 import { observeMoreCards } from "../ui/more-cards";
-import { makeStudyPrompt } from "./effect-brief";
+import { listed, redirectUnlisted, compositionChildren, effectURL } from "../catalog/visibility";
+import { mountSurfacePresets } from "../catalog/surface-presets";
+import { showEffectActions } from "../ui/effect-actions";
+import { makeUnityDelivery } from "./prompt-delivery";
+import { mountLearningReader } from "../ui/learning-note";
 import { materialLabel as materialName, outputLabel } from "./inspector-labels";
-import { galleryReturnURL } from "../catalog/study-route";
+import { clearLegacyUnityView, galleryReturnURL } from "../catalog/study-route";
 import { showFilmNavigation } from "../catalog/film-navigation";
 import { showDetailTags } from "../catalog/detail-tags";
 import { unityCategory } from "../catalog/effect-tags";
 import { studyName, studyEnglishName } from "../catalog/study-names";
+import { relatedTermStrip, relatedEffectTerms } from "../catalog/related-terms";
 import { bindBrowseBack } from "../catalog/navigation";
 import { siteHeader, galleryManagerURL, localGalleryEditor } from "../ui/navigation";
+import { cardCoverURL, savedCard } from "../catalog/card-overrides";
+import { preparePreviewDefaults, savedPreviewQuery, mountPreviewDefaultsAdmin } from "../catalog/preview-defaults";
+import { createParameterHistory, mountParameterActions } from "../ui/parameter-history";
 import { mountParameterGroups } from "../ui/parameter-groups";
+import { groupParameterRows } from "../ui/parameter-modules";
 import "./style.css";
 import {
   activateTab,
   addIcons,
   bindTabs,
   buttonLabel,
-  renderFields,
+  renderMaterialFields,
 } from "./workspace-ui";
 import { mountStudioPanel, studioPromptSuffix } from "../catalog/studio-panel";
-import { localLanguage } from "../language";
-import { copyText } from "../clipboard";
+import { mountPreviewAnimationControls, restorePreviewAnimationSnapshot } from "../catalog/preview-animation-controls";
+import { localLanguage, localized, translate, message, htmlLanguage, type Locale } from "../language";
+import { parameterLanguage, parameterText } from "../ui/parameter-language";
+import { createTextureParameterGroup, renderTextureSlots } from "../ui/texture-slots";
+import { copyText, offerManualCopy, selectForCopy } from "../clipboard";
+import { recordEffectCopy } from "../catalog/heat";
 import { clearCopyFeedback, showCopyFeedback } from "../ui/feedback";
+import { clearPreviewSettings, previewLink, restoreChoice } from "./preview-link";
 import type { Archive, Item, Program, Study } from "./index-types";
 import type { Edit, View } from "./viewer";
 
-const lang = localLanguage(),
-  zh = lang === "zh";
-const t = (en: string, cn: string) => (zh ? cn : en);
+const lang = localLanguage();
+const t = (en: string, cn: string) => translate(en, cn, lang);
 const el = <E extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as E;
 const link = (text: string, href: string) =>
@@ -38,7 +55,7 @@ const link = (text: string, href: string) =>
 const option = (label: string, value: string) => new Option(label, value);
 const base = import.meta.env.BASE_URL,
   assets = base + "unity-assets/";
-document.documentElement.lang = zh ? "zh-CN" : "en";
+document.documentElement.lang = htmlLanguage(lang);
 el("site-header").outerHTML = siteHeader("effects", lang);
 const labels: Record<string, string> = {
   "asset-credits": t("Model & texture credits", "模型与贴图署名"),
@@ -48,54 +65,76 @@ const labels: Record<string, string> = {
   "tab-parameters": t("Parameters", "参数"),
   "tab-prompt": t("Prompt", "提示词"),
   "tab-source": t("Source", "资料"),
-  "source-label": t("Unity asset path", "Unity 资源路径"),
+  "source-label": t("Source path", "资源路径"),
   "group-filter-label": t("Topic", "专题"),
   "kind-filter-label": t("Type", "类型"),
   "results-label": t("Study index", "实验目录"),
   "clear-filters": t("Clear filters", "清除筛选"),
   "gallery-title": t("Unity shader studies", "Unity 着色器实验"),
   intro: t(
-    "Open a study to explore its original scene and compare it with a frame rendered by Unity.",
-    "打开实验，可环绕观察原场景，并与 Unity 渲染的参考帧并排对照。",
+    "Open a study to explore the effect and adjust its parameters.",
+    "打开实验可观察效果并调节参数。",
   ),
   back: t("Effect library", "效果馆"),
+  "focus-subject": t("Focus subject", "聚焦主体"),
   reset: t("Reset camera", "复位镜头"),
   pause: t("Pause", "暂停"),
-  compare: t("Compare", "对照 Unity"),
-  copy: t("Copy implementation prompt", "复制复现提示词"),
+  copy: t("Copy prompt", "复制提示词"),
   "prompt-label": t("Implementation prompt", "复现提示词"),
-  "assets-label": t("Source files and dependencies", "源文件与依赖"),
+  "assets-label": t("Dependencies", "依赖文件"),
   "manage-entry": t("Manage this effect", "管理此效果"),
-  "source-link": t("Open original source", "查看原始源码"),
+  "source-link": t("View bundled source", "查看随附源码"),
 };
 for (const [id, value] of Object.entries(labels)) el(id).textContent = value;
 addIcons();
 bindTabs();
+buttonLabel("focus-subject", labels["focus-subject"], "focus");
 buttonLabel("reset", labels.reset, "reset");
+const shareButton = el<HTMLButtonElement>("share");
+const manualURL = el<HTMLInputElement>("manual-url");
+const shareLabel = t("Copy preview link", "复制预览链接");
+shareButton.title = shareLabel;
+shareButton.setAttribute("aria-label", shareLabel);
+manualURL.setAttribute("aria-label", t("Preview link", "预览链接"));
+let disposeParameterHistory = () => {};
+let releaseUnityRuntime = () => {};
+let shared: ReturnType<typeof previewLink> | undefined;
+function currentURL() {
+  const url = new URL(location.href);
+  return shared?.write(url) ?? url;
+}
+shareButton.onclick = async () => {
+  const seq = ticket;
+  const url = currentURL().href;
+  const ok = await copyText(url);
+  if (seq !== ticket) return;
+  showCopyFeedback(shareButton, ok, el("copy-status"));
+  offerManualCopy(manualURL, url, ok);
+};
+const parameterOption = (en: string, cn: string, value: string) => {
+  const node = option("", value);
+  parameterText(node, en, cn);
+  return node;
+};
+const parameterCaption = (en: string, cn: string) => {
+  const node = document.createElement("span");
+  parameterText(node, en, cn);
+  return node;
+};
+let localizeMaterials: Array<() => void> = [];
 const parameterGroups = mountParameterGroups(
   el("parameter-categories"), el("effect-parameters"), el("preview-scene-parameters"), lang,
+  () => { for (const refresh of localizeMaterials) refresh(); },
 );
 let parameterCase: string | undefined;
-const narrowWorkspace = matchMedia("(max-width: 840px)");
-function arrangeInspector() {
-  const body = document.querySelector<HTMLElement>(".inspector-body")!;
-  const actions = document.querySelector<HTMLElement>(".inspector-footer")!;
-  const focus = document.activeElement;
-  if (narrowWorkspace.matches) body.before(actions);
-  else body.after(actions);
-  if (focus instanceof HTMLElement && actions.contains(focus))
-    focus.focus({ preventScroll: true });
-  buttonLabel(
-    "compare",
-    narrowWorkspace.matches ? t("Compare", "对照") : labels.compare,
-    "compare",
-  );
-  el("compare").title = t("Compare with Unity", "对照 Unity");
-  el("compare").setAttribute("aria-label", el("compare").title);
-}
-arrangeInspector();
-narrowWorkspace.addEventListener("change", arrangeInspector);
 const stagePanel = el("viewer");
+const liveFrame = el("live-frame");
+const deliveryLayer = document.querySelector<HTMLElement>(".inspector-footer")!;
+const previewWorkspace = mountPreviewShell(liveFrame, {
+  lang, inspector: document.querySelector<HTMLElement>(".preview-inspector")!,
+  delivery: deliveryLayer, guide: el("case-explanation"),
+  hud: [liveFrame.querySelector<HTMLElement>(".viewer-bar")!, liveFrame.querySelector("figcaption")!, deliveryLayer],
+});
 const expand = el<HTMLButtonElement>("expand");
 function updateExpand() {
   const active = document.fullscreenElement === stagePanel;
@@ -125,12 +164,10 @@ if (
   };
   document.addEventListener("fullscreenchange", updateExpand);
 }
-el("language").onclick = () => {
-  const url = new URL(location.href);
-  url.searchParams.set("lang", zh ? "en" : "zh");
-  history.replaceState(history.state, "", url);
-  location.reload();
-};
+document.addEventListener("beforelanguagechange", event => {
+  // The shared header applies the new locale after preserving this live preview.
+  shared?.write(event.detail.url);
+});
 const search = el<HTMLInputElement>("search"),
   group = el<HTMLSelectElement>("group"),
   kind = el<HTMLSelectElement>("kind");
@@ -141,11 +178,13 @@ search.placeholder = t(
 search.ariaLabel = search.placeholder;
 group.ariaLabel = t("Topic", "专题");
 kind.ariaLabel = t("Entry type", "类型");
-const title = (x: Item) => savedCard("unity:" + x.id)?.title?.[lang] ??
-  (zh ? studyName(x.name, x.group, x.path) : studyEnglishName(x.name, x.path));
+const title = (x: Item) => {
+  const saved = savedCard("unity:" + x.id)?.title;
+  return saved ? localized(saved, lang) : t(studyEnglishName(x.name, x.path), studyName(x.name, x.group, x.path));
+};
 function cover(id: string) {
   const image = savedCard("unity:" + id)?.image;
-  return (image && cardCoverURL(image)) || (base + "effect-covers/unity/" + id + ".webp");
+  return (image && cardCoverURL(image)) || cardMediaURL("unity:" + id);
 }
 const kindLabel = (type: string) =>
   type === "scene"
@@ -155,47 +194,37 @@ const kindLabel = (type: string) =>
       : "Compute";
 const browseURL = () => {
   const url = new URL(location.href);
+  clearPreviewSettings(url.searchParams);
   for (const name of ["case", "scene", "ref", "t"])
     url.searchParams.delete(name);
   return url;
 };
-function detailURL(id: string, scene?: string) {
+function detailURL(id: string) {
   const url = browseURL();
   url.pathname = base + "effects/";
   url.searchParams.set("collection", "unity");
   url.searchParams.set("case", id);
-  if (scene) url.searchParams.set("scene", scene);
   return url.href;
 }
-function detailLink(text: string, id: string, scene?: string) {
-  return link(text, detailURL(id, scene));
+function detailLink(text: string, id: string) {
+  return link(text, detailURL(id));
 }
 const studyBatchSize = 36;
 let archive: Archive,
   rows: Item[],
   byId: Map<string, Item>,
-  programs: Map<string, Program>,
-  references = new Map<string, string>();
-let playFrames = new Map<string, { id: string; notes: string[] }>();
+  sourceStudies: Map<string, Study>,
+  programs: Map<string, Program>;
 let view: View | undefined,
   ticket = 0,
   paused = false,
-  compare = false,
   current: Item | undefined,
   limit = studyBatchSize;
 function source(path: string) {
-  const sub = archive.modules?.find((s) => path.startsWith(s.path + "/"));
-  const file = sub ? path.slice(sub.path.length + 1) : path;
-  return (
-    (sub?.url ?? archive.source) +
-    "/blob/" +
-    (sub?.revision ?? archive.revision) +
-    "/" +
-    file.split("/").map(encodeURIComponent).join("/")
-  );
+  return localSource("unity", path);
 }
 function groupName(g: string) {
-  return zh ? (archive.groups[g] ?? g) : g.replace(/([a-z])([A-Z])/g, "$1 $2");
+  return t(g.replace(/([a-z])([A-Z])/g, "$1 $2"), archive.groups[g] ?? g);
 }
 function words(s: string) {
   return s
@@ -222,8 +251,9 @@ function list() {
       (!query ||
         words(
           [
-            title(r),
             r.name,
+            title(r),
+            groupName(r.group),
             r.path,
             r.group,
             archive.groups[r.group],
@@ -233,7 +263,7 @@ function list() {
           ].join(" "),
         ).includes(query)),
   );
-  el("count").textContent = t(matches.length + " matches", matches.length + " 项");
+  el("count").textContent = message("{count} matches", { count: matches.length }, "{count} 项", lang);
   el("clear-filters").hidden =
     !search.value && !group.value && kind.value === "scene";
   results.replaceChildren(moreButton);
@@ -275,7 +305,7 @@ function appendResults(start: number) {
   moreButton.before(cards);
   const batch = Math.min(studyBatchSize, matches.length - limit);
   moreButton.hidden = batch <= 0;
-  if (batch > 0) moreButton.textContent = t(`Show ${batch} more`, `再显示 ${batch} 项`);
+  if (batch > 0) moreButton.textContent = message("Show {count} more", { count: batch }, "再显示 {count} 项", lang);
   moreCards.refresh();
 }
 function expandResults(keyboard = false) {
@@ -310,7 +340,7 @@ el("clear-filters").onclick = () => {
 search.oninput = filters;
 group.onchange = filters;
 kind.onchange = filters;
-function related(label: string, items: Item[], sceneContext?: string) {
+function related(label: string, items: Item[]) {
   items = items.filter(item => listed("unity",item.id));
   if (!items.length) return;
   const h = document.createElement("h2");
@@ -318,90 +348,111 @@ function related(label: string, items: Item[], sceneContext?: string) {
   const wrap = document.createElement("div");
   wrap.className = "links";
   for (const other of items)
-    wrap.append(detailLink(title(other), other.id, sceneContext));
+    wrap.append(detailLink(title(other), other.id));
   el("relations").append(h, wrap);
 }
 function content(item: Item, study?: Study) {
   const src = el<HTMLAnchorElement>("source-link");
-  src.href = source(item.path);
-  const downloads = effectSkillPackages("unity", item.id).map((slug) => {
-    const filename = slug + ".zip";
-    const name = t("Download Skill", "下载 Skill");
-    const anchor = link(name + " · " + slug + " ↓", base + filename);
-    anchor.download = filename;
-    anchor.className = "source-action";
-    return anchor;
-  });
-  el("merged-packages").replaceChildren(...downloads);
+  const sourceURL = source(item.path);
+  src.hidden = !sourceURL;
+  if (sourceURL) {
+    src.href = sourceURL;
+    buttonLabel("source-link", item.kind === "scene" ? t("View scene file", "查看场景文件") : labels["source-link"], "external");
+  } else src.removeAttribute("href");
+  el("source-path").hidden = el("source-label").hidden = !sourceURL;
   const manage = el<HTMLAnchorElement>("manage-entry");
-  manage.hidden = !localGalleryEditor;
-  if (localGalleryEditor) manage.href = galleryManagerURL(lang, "unity:" + item.id);
+  if (localGalleryEditor) {
+    manage.href = galleryManagerURL(lang, "unity:" + item.id);
+    manage.hidden = false;
+  }
   const files = el("files");
   files.replaceChildren();
   const deps = study
     ? [...study.models, ...study.textures, ...study.materials, ...study.scripts]
     : [];
   const ul = document.createElement("ul");
-  for (const path of [
-    ...new Set([
-      item.path,
-      ...(view?.manifest?.dependencies ?? deps.map((d) => d.path)),
-    ]),
-  ]) {
+  for (const path of new Set(view?.manifest?.dependencies ?? deps.map(d => d.path))) {
+    const href = source(path);
+    if (!href || path === item.path) continue;
     const li = document.createElement("li");
-    li.append(link(path, source(path)));
+    li.append(link(path, href));
     ul.append(li);
   }
+  el("assets").hidden = !ul.childElementCount;
   files.append(ul);
+  const sourceTab = el("tab-source");
+  const hideSource = !sourceURL && !ul.childElementCount
+    && !el("relations").childElementCount && el("diagnostics").hidden;
+  if (sourceTab.hidden !== hideSource) {
+    sourceTab.hidden = hideSource;
+    const selected = document.querySelector<HTMLButtonElement>(".tab-strip [aria-selected=true]:not([hidden])");
+    activateTab(selected?.id.slice(4) ?? "parameters");
+  }
   writePrompt(item, study);
 }
 let currentPrompt: (() => void) | undefined;
-let viewingSource = false;
+let replacements: TextureReplacements | undefined;
+let kit: ReturnType<typeof mountReproduction> | undefined;
+function delivery(item: Item, study?: Study) {
+  const output = document.querySelector<HTMLSelectElement>("#render-output")?.value ?? "";
+  return makeUnityDelivery(item, study, programs, lang, currentURL(), view, output, studioPromptSuffix(lang), replacements);
+}
 function writePrompt(item: Item, study?: Study, resetFeedback = true) {
   if (resetFeedback) {
     clearCopyFeedback(el("copy"));
     if (!el("copy").hasAttribute("aria-label")) buttonLabel("copy", labels.copy, "copy");
     el("copy-status").textContent = "";
   }
-  const output = document.querySelector<HTMLSelectElement>("#render-output")?.value ?? "";
-  el("prompt").textContent = makeStudyPrompt(item, study, programs, lang, view, output) + studioPromptSuffix(lang);
-}
-function syncCompare() {
-  stagePanel.classList.toggle("is-comparing", compare);
-  el("ref-frame").hidden = !compare;
-  el("compare").setAttribute("aria-pressed", String(compare));
+  const { body, state } = delivery(item, study);
+  el("prompt").textContent = replayPrompt(body, state, lang);
 }
 async function detail(item: Item, seq: number) {
   const preferredScope = parameterCase === item.id ? parameterGroups.active : "effect";
-  const refocusContext = el("context-picker").contains(document.activeElement);
   parameterCase = item.id;
+  localizeMaterials = [];
   parameterGroups.update(false, false);
-  const query = new URL(location.href).searchParams;
+  if (!await preparePreviewDefaults("unity:" + item.id) || seq !== ticket) return;
+  const address = new URL(location.href);
+  const query = address.searchParams;
   const filmMethod = item.kind === "shader" && item.group === "FilmInterference";
+  if (clearLegacyUnityView(query)) history.replaceState(history.state, "", address);
   let study: Study | undefined;
   if (item.kind === "scene") study = item;
-  else {
-    const preferred = query.get("scene");
-    const id =
-      preferred === "standalone" || (!preferred && (item.kind === "compute" || (filmMethod && !query.has("ref"))))
-        ? ""
-        : preferred && item.scenes.includes(preferred)
-          ? preferred
-          : item.scenes[0];
-    const match = byId.get(id);
+  else if (!filmMethod && item.kind === "shader") {
+    const match = sourceStudies.get(item.scenes[0]);
     if (match?.kind === "scene") study = match;
   }
   document.title = title(item) + " · GameDev-AI";
+  const card = savedCard("unity:" + item.id);
+  showEffectActions(el("delivery-actions"), "unity", item.id, lang);
+  el("tab-prompt").hidden = el("copy").hidden;
   el("source-path").textContent = item.path;
   el("case-title").textContent = title(item);
-  const card = savedCard("unity:" + item.id);
-  const description = el("case-summary");
-  description.textContent = card?.summary?.[lang] ?? "";
-  description.hidden = !description.textContent;
+  el("case-related-terms").innerHTML = relatedTermStrip(relatedEffectTerms("unity", item.id), lang);
+  mountLearningReader(el("case-explanation"), lang, {
+    title: title(item), summary: card?.summary ? localized(card.summary, lang) : undefined, key: item.id, kind: (card?.category ?? unityCategory(item)) === "tool" ? "tool" : "effect",
+    read: async () => (await import("./explanation")).unityExplanation(item, lang),
+  });
   const english = card?.title?.en ?? studyEnglishName(item.name, item.path);
   el("case-english-name").textContent = english;
-  el("case-english-name").hidden = !zh || english === title(item);
-  showFilmNavigation(el("case-tags"), "unity", item.id, lang);
+  el("case-english-name").hidden = lang === "en" || english === title(item);
+  showFilmNavigation(el("case-methods"), "unity", item.id, lang);
+  const parts = compositionChildren("unity:" + item.id).filter(key => listed("unity", key.split(":")[1]));
+  if (parts.length) {
+    const navigation = document.createElement("details");
+    navigation.className = "film-methods";
+    const summary = document.createElement("summary");
+    summary.textContent = t("Individual effects", "已拆分 · 独立效果");
+    const nav = document.createElement("nav");
+    nav.setAttribute("aria-label", summary.textContent);
+    for (const key of parts) {
+      const part = byId.get(key.split(":")[1]);
+      if (!part) continue;
+      const a = document.createElement("a");
+      a.href = effectURL(key, lang); a.textContent = title(part); nav.append(a);
+    }
+    navigation.append(summary, nav); el("case-methods").append(navigation);
+  }
   showDetailTags(el("case-tags"), {
     collection: "unity", kind: item.kind, slug: item.name, group: item.group,
     path: item.path, category: unityCategory(item),
@@ -411,22 +462,22 @@ async function detail(item: Item, seq: number) {
   const back = el<HTMLAnchorElement>("back");
   back.href = String(galleryReturnURL());
   bindBrowseBack(back, base, lang);
-  for (const key of ["reset", "pause"])
+  for (const key of ["focus-subject", "reset", "pause"])
     el<HTMLButtonElement>(key).disabled = true;
   currentPrompt = undefined;
   activateTab("parameters", false, true);
   buttonLabel("pause", labels.pause, "pause");
-  el("parameter-message").textContent = t(
+  parameterText(el("parameter-message"),
     "Loading parameters…",
     "正在读取参数…",
   );
   el<HTMLDetailsElement>("diagnostics").open = false;
   el<HTMLDetailsElement>("assets").open = false;
   el("pause").setAttribute("aria-pressed", "false");
-  el("context-picker").replaceChildren();
   el("diagnostics").hidden = true;
   el("issues").replaceChildren();
   el("scene-settings").replaceChildren();
+  el("scene-textures").replaceChildren();
   el("render-settings").replaceChildren();
   el("scene-properties").replaceChildren();
   el("properties").replaceChildren();
@@ -435,133 +486,66 @@ async function detail(item: Item, seq: number) {
   poster.className = "unity-stage-poster";
   poster.alt = "";
   poster.fetchPriority = "high";
-  poster.src = cover(item.id);
+  poster.decoding = "async";
+  const full = posterURL("unity:" + item.id);
+  if (full) poster.src = full;
+  else poster.hidden = true;
+  poster.onerror = () => { poster.hidden = true; };
   el("stage").replaceChildren(poster);
   for (const key of ["ready", "failed", "notes", "behaviors"])
     delete el("stage").dataset[key];
-  el("compare").hidden = true;
-  compare = false;
-  syncCompare();
   paused = false;
   currentPrompt = () => writePrompt(item, study, false);
+  kit = mountReproduction(el("pane-prompt"), el("copy"), lang, () => delivery(item, study));
+  kit.refresh();
   el("pause").hidden = false;
-  el("ref-label").textContent = "Unity";
-  el("live-label").textContent = item.kind !== "scene" && !new URL(location.href).searchParams.has("scene") ? t("Three.js · Effect gallery studio","Three.js · 效果馆展台") : study
-    ? "Three.js · " + study.name
-    : t("Three.js · Standalone preview", "Three.js · 独立预览");
+  el("live-label").textContent = item.kind === "scene" ? "Three.js · " + item.name
+    : t("Three.js · Effect gallery studio", "Three.js · 效果馆展台");
+  el("navigation-hint").textContent = "";
   el("state").textContent = t("Loading scene assets…", "正在载入场景资源…");
-  const requestedPhase = query.get("ref");
-  const sourceView = !!study && references.has(study.id) && (requestedPhase === "edit" || requestedPhase === "play");
-  viewingSource = sourceView;
-  const phase = (requestedPhase === "play" || requestedPhase === "compare-play") && study && playFrames.has(study.id) ? "play" : "edit";
-  if (sourceView && (!query.has("t") || requestedPhase !== phase)) {
-    const url = new URL(location.href);
-    url.searchParams.set("ref", phase);
-    url.searchParams.set("t", phase === "play" ? String(8 / 30) : "0");
-    history.replaceState(history.state, "", url);
-  }
-  const refSelect = el<HTMLSelectElement>("ref-mode");
-  const sync = el<HTMLButtonElement>("match-frame");
-  sync.textContent = t("Reset to reference frame", "重置为参考帧");
-  sync.onclick = () => {
-    const u = new URL(location.href);
-    if (!viewingSource) previousTime = { id: u.searchParams.get("case"), value: u.searchParams.get("t") };
-    const play = refSelect.value === "play";
-    u.searchParams.set("t", play ? String(8 / 30) : "0");
-    u.searchParams.set("ref", play ? "play" : "edit");
-    history.replaceState(history.state, "", u);
-    route();
-  };
-  refSelect.hidden = true;
-  refSelect.replaceChildren();
-  const refImage = el<HTMLImageElement>("reference");
-  refImage.removeAttribute("src");
-  refImage.alt = t("Unity reference render", "Unity 参考渲染");
-  function showReference(url: string) {
-    refImage.src = assets + url;
-    el("compare").hidden = false;
-    const runtime = study && playFrames.get(study.id);
-    if (runtime) {
-      refSelect.hidden = false;
-      refSelect.ariaLabel = t("Unity reference phase", "Unity 对照阶段");
-      refSelect.replaceChildren(
-        option(t("Scene opened", "打开场景"), "edit"),
-        option(t("Play · frame 8", "运行第 8 帧"), "play"),
-      );
-      refSelect.value = phase;
-      if (refSelect.value === "play") {
-        refImage.src = base + "unity-play/frames/" + runtime.id + ".jpg";
-        el("ref-label").textContent = t("Unity · Play, frame 8", "Unity · 运行第 8 帧");
-      }
-      refSelect.onchange = () => {
-        const play = refSelect.value === "play";
-        refImage.src = play ? base + "unity-play/frames/" + runtime.id + ".jpg" : assets + url;
-        el("ref-label").textContent = play ? t("Unity · Play, frame 8", "Unity · 运行第 8 帧") : t("Unity · Scene opened", "Unity · 打开场景");
-        if (!viewingSource) {
-          const address = new URL(location.href);
-          address.searchParams.set("ref", play ? "compare-play" : "compare");
-          history.replaceState(history.state, "", address);
-        }
-      };
-    }
-  }
-  const ref = study && references.get(study.id);
-  if (ref) {
-    showReference(ref);
-    compare = sourceView || requestedPhase === "compare" || requestedPhase === "compare-play";
-    syncCompare();
-  }
-  if (item.kind !== "scene" && item.scenes.length) {
-    const section = el("context-picker"),
-      label = document.createElement("label"),
-      picker = document.createElement("select");
-    label.textContent = t("Preview context ", "预览场景 ");
-    picker.add(option(filmMethod ? t("Single material", "独立材质") : t("Effect gallery studio", "效果馆展台"), "studio"));
-    if (!filmMethod) picker.add(option(t("Standalone program", "独立程序"), "standalone"));
-    for (const id of item.scenes) {
-      const linked = byId.get(id);
-      if (linked && (filmMethod || listed("unity",linked.id))) {
-        const choice = option(filmMethod ? t("Original Unity scene", "Unity 原始场景") : zh ? title(linked) : linked.path, id);
-        choice.title = linked.path;
-        picker.add(choice);
-      }
-    }
-    for (const choice of picker.options) if (!choice.title) choice.title = choice.text;
-    picker.value = filmMethod ? study?.id ?? "studio" : query.get("scene") ?? "studio";
-    picker.onchange = () => {
-      history.pushState({ ...history.state, nestedCase: true }, "", detailURL(item.id, picker.value === "studio" ? undefined : picker.value));
-      route();
-    };
-    label.append(picker);
-    section.append(label);
-  }
-  content(item, study);
   if (item.kind === "scene")
     related(
       t("Scene programs", "场景使用的着色器"),
       item.programs.flatMap((id) => programs.get(id) ?? []),
-      item.id,
     );
-  else
+  else if (!filmMethod)
     related(
       t("Scenes using this program", "使用此程序的场景"),
       item.scenes.flatMap((id) => byId.get(id) ?? []),
     );
+  content(item, study);
   try {
-    const { startView } = await import("./viewer");
+    const { startView, unityTexturePreviews, releaseIdlePreviewRuntime } = await import("./viewer");
+    releaseUnityRuntime = releaseIdlePreviewRuntime;
     if (seq !== ticket) return;
     const mount = document.createElement("div");
     mount.style.cssText = "width:100%;height:100%";
     el("stage").append(mount);
-    const opened = await startView(mount, item, study, programs, assets, sourceView);
+    const edits = createParameterHistory(el("pane-parameters"));
+    let removeActions = () => {};
+    let animationControls: ReturnType<typeof mountPreviewAnimationControls> | undefined;
+    const sceneEvents = new AbortController();
+    disposeParameterHistory = () => { removeActions(); animationControls?.dispose(); sceneEvents.abort(); edits.dispose(); };
+    const opened = await startView(mount, item, study, programs, assets, edits);
     if (seq !== ticket) {
       opened.dispose();
       return;
     }
     view = opened;
-    mountStudioPanel(el("scene-settings"), mount.querySelector("canvas"), { embedded: true });
+    const maps = replacements = createTextureReplacements(() => edits, () => {
+      for (const refresh of localizeMaterials) refresh();
+      el("pane-parameters").dispatchEvent(new Event("parameterreplay", { bubbles: true }));
+      el("scene-settings").dispatchEvent(new Event("studiosettingschange", { bubbles: true }));
+      kit?.refresh();
+      currentPrompt?.();
+    });
+    // Snapshot authored values before a shared URL applies its overrides.
+    const linkState = previewLink(opened, query);
+    const defaults = linkState.defaults;
+    shared = linkState;
+    shareButton.disabled = false;
     opened.onOrbitPause(() => showPaused(true));
-    el("stage").dataset.ready = "true";
+
     el("stage").dataset.notes = JSON.stringify(view.notes);
     el("stage").dataset.behaviors = JSON.stringify(view.behaviors);
     if (new URL(location.href).searchParams.has("t")) {
@@ -569,74 +553,71 @@ async function detail(item: Item, seq: number) {
       buttonLabel("pause", t("Resume", "继续"), "play");
       el("pause").setAttribute("aria-pressed", "true");
     }
-    if (view.reference?.file) {
-      showReference(view.reference.file);
-      el("ref-label").textContent =
-        view.reference.mode === "authored"
-          ? t("Unity · Authored camera, editor frame", "Unity · 原相机编辑器帧")
-          : t("Unity · Bounds-framed camera", "Unity · 自动取景参考帧");
+    const hints = view.notes;
+    function showNavigationHint() {
+      const movement = opened.referenceImage
+        ? (opened.interactionHint ? localized(opened.interactionHint, lang) : undefined) ?? t("Adjust parameters to compare the effect", "调整参数，观察画面变化")
+        : opened.flatOutput()
+        ? t("Drag to pan the image · Scroll or pinch to zoom", "拖动平移图像 · 滚轮或双指缩放")
+        : ((opened.interactionHint ? localized(opened.interactionHint, lang) : undefined) ?? t("Drag to orbit", "拖动环绕")) +
+          t(" · Middle/right drag to pan · Scroll or pinch to zoom", " · 中键或右键拖动平移 · 滚轮或双指缩放");
+      const prefix = !opened.playable && !opened.interactionHint ? t("Static study · ", "静态演示 · ") : "";
+      const note = !opened.referenceImage && !opened.modelCreditURL && opened.manifest?.withheld?.length
+        ? t(" · Some original assets are available in the local edition.", " · 部分原资源在本地完整版中显示。") : "";
+      el("navigation-hint").textContent = prefix + movement + note;
     }
-    if (sourceView) {
-      compare = true;
-      syncCompare();
-      el("live-label").textContent = t("Three.js · Unity scene", "Three.js · Unity 原场景");
-      if (phase === "play" && !refSelect.hidden)
-        el("ref-label").textContent = t("Unity · Play, frame 8", "Unity · 运行第 8 帧");
-    }
-    const hints = [
-      ...view.notes,
-      ...(view.reference?.warnings ?? []),
-      ...(study
-        ? (playFrames
-            .get(study.id)
-            ?.notes.map(
-              (n) => t("Unity Play log · ", "Unity 运行日志 · ") + n,
-            ) ?? [])
-        : []),
-    ];
-    el("state").textContent = opened.interactionHint ? opened.interactionHint[lang] : t(
-      "Drag to orbit · Scroll or pinch to zoom",
-      "拖动环绕 · 滚轮或双指缩放",
-    );
+    el("state").textContent = "";
+    el<HTMLAnchorElement>("asset-credits").href = opened.modelCreditURL ?? import.meta.env.BASE_URL + "unity-assets/CREDITS.md";
+    showNavigationHint();
     el("pause").hidden = !opened.playable;
-    if (!opened.playable && !opened.interactionHint) el("state").textContent = t("Static study · ", "静态演示 · ") + el("state").textContent;
-    if (view.manifest?.withheld?.length) {
-      el("state").textContent +=
-        " · " +
-        t(
-          "Some original assets are available in the local edition.",
-          "部分原资源在本地完整版中显示。",
-        );
-    }
+    el("focus-subject").hidden = !!opened.referenceImage;
     if (hints.length) {
       el("diagnostics").hidden = false;
       el("diagnostics-label").textContent =
         t("Render notes", "还原说明") + " (" + hints.length + ")";
       for (const h of hints) {
         const li = document.createElement("li");
-        li.textContent = h;
+        li.textContent = translate(h, undefined, lang);
         el("issues").append(li);
       }
     }
 
-    for (const key of ["reset", "pause"])
+    for (const key of ["focus-subject", "reset", "pause"])
       el<HTMLButtonElement>(key).disabled = false;
+    let canResetOutput = () => false, resetOutput = () => {};
     if (opened.outputs?.length && opened.setOutput) {
       const wrap = el("render-settings"),
         label = document.createElement("label"),
         picker = document.createElement("select");
-      label.textContent = t("Render output ", "渲染输出 ");
-      picker.add(option(t("Scene camera", "场景相机"), ""));
+      label.append(parameterCaption("Render output ", "渲染输出 "));
+      picker.add(parameterOption("Scene camera", "场景相机", ""));
       for (const name of opened.outputs) {
-        const choice = option(outputLabel(name, lang), name);
+        const choice = parameterOption(outputLabel(name, "en"), outputLabel(name, "zh"), name);
         choice.title = name;
         picker.add(choice);
       }
       picker.id = "render-output";
-      picker.onchange = () => {
-        opened.setOutput?.(picker.value || null);
+      let output = "";
+      function writeOutput(value: string) {
+        picker.value = output = value;
+        opened.setOutput?.(value || null);
+        showNavigationHint();
         writePrompt(item, study);
-      };
+      }
+      function chooseOutput(value: string) {
+        const before = output;
+        writeOutput(value);
+        edits.record(picker, before, value, writeOutput);
+      }
+      picker.onchange = () => chooseOutput(picker.value);
+      const savedOutput = savedPreviewQuery().get("output") ?? "";
+      const defaultOutput = [...picker.options].some(option => option.value === savedOutput) ? savedOutput : "";
+      canResetOutput = () => output !== defaultOutput;
+      resetOutput = () => chooseOutput(defaultOutput);
+      restoreChoice(picker, query.get("output"));
+      if (picker.value) {
+        writeOutput(picker.value);
+      }
       label.append(picker);
       wrap.append(label);
     }
@@ -645,69 +626,166 @@ async function detail(item: Item, seq: number) {
     const sceneMaterials = new Set(opened.manifest?.materials
       .filter(material => item.kind === "shader" && material.shaderGuid !== item.id)
       .map(material => material.name + " · " + material.id.slice(0, 6)));
-    const allFields = [...opened.parameters].filter(([, values]) => values.length);
-    const refreshFields: Array<(field: Edit) => void> = [];
+    const materialNames = new Set([...opened.parameters.keys(), ...opened.textureGroups.keys()]);
+    const allFields = [...materialNames].map(name => [name, opened.parameters.get(name) ?? []] as const)
+      .filter(([name, values]) => values.length || opened.textureGroups.has(name));
+    const refreshFields = new Map<Edit, () => void>();
+    const pauseKey = Symbol("animation paused by a material edit");
+    const overrideKeys = new Map<Edit, symbol>();
+    function notify(field: Edit) {
+      refreshFields.get(field)?.();
+      if (!el("pane-prompt").hidden) currentPrompt?.();
+    }
+    function commitField(field: Edit, before: number, active = field.value !== defaults.get(field)) {
+      const priorOverride = linkState.has(field);
+      const beforePause = opened.pausedTime() !== null;
+      const key = overrideKeys.get(field) ?? Symbol();
+      overrideKeys.set(field, key);
+      const applyOverride = (enabled: boolean) => {
+        linkState.edited(field, enabled);
+        if (enabled) { if (opened.manualEdit(field) && opened.playable) showPaused(true); }
+        else {
+          if (field.value === defaults.get(field)) field.restoreVariants?.();
+          if (linkState.isSaved(field)) opened.manualEdit(field);
+          else opened.clearEdit(field);
+        }
+      };
+      const write = (value: number) => {
+        field.set(value);
+        applyOverride(linkState.has(field));
+        notify(field);
+      };
+      applyOverride(active);
+      edits.batch(() => {
+        if (opened.playable) edits.record(pauseKey, beforePause, opened.pausedTime() !== null, paused => {
+          opened.pause(paused);
+          showPaused(paused);
+        });
+        edits.record(key, priorOverride, active, applyOverride);
+        edits.record(field, before, field.value, write);
+      });
+      if (!el("pane-prompt").hidden) currentPrompt?.();
+    }
+    function scopeFields(scene: boolean) {
+      return allFields.filter(([name]) => sceneMaterials.has(name) === scene).flatMap(([, fields]) => fields);
+    }
+    function resetFields(scene: boolean) {
+      for (const field of scopeFields(scene)) {
+        if (!linkState.has(field)) continue;
+        const before = field.value;
+        field.set(defaults.get(field)!);
+        commitField(field, before, false);
+        notify(field);
+      }
+    }
     for (const sceneGroup of [false, true]) {
       const fields = allFields.filter(([name]) => sceneMaterials.has(name) === sceneGroup);
       if (!fields.length) continue;
-      const wrap = el(sceneGroup ? "scene-properties" : "properties"),
-        picker = document.createElement("select"),
-        controls = document.createElement("div");
-      const caption = sceneGroup ? t("Scene material", "场景材质") : t("Material", "材质");
-      picker.ariaLabel = caption;
-      controls.className = "controls";
-      const names = fields.map(([name]) => materialName(name, lang));
-      const occurrences = new Map<string, number>();
-      fields.forEach(([raw], index) => {
-        const name = names[index];
-        const n = (occurrences.get(name) ?? 0) + 1;
-        occurrences.set(name, n);
-        const choice = option(names.indexOf(name) === names.lastIndexOf(name) ? name : name + " " + n, raw);
-        choice.title = raw;
-        picker.add(choice);
-      });
-      const materialLabel = document.createElement("label");
-      materialLabel.textContent = caption;
-      picker.id = sceneGroup ? "scene-material-select" : "material-select";
-      materialLabel.htmlFor = picker.id;
-      let refreshField: (field: Edit) => void;
-      const draw = () => {
-        picker.title = picker.value;
-        refreshField = renderFields(controls, opened.parameters.get(picker.value) ?? [], (field) => {
-          if (opened.manualEdit(field)) showPaused(true);
-          if (!el("pane-prompt").hidden) currentPrompt?.();
+      const wrap = el(sceneGroup ? "scene-properties" : "properties");
+      function namesFor(language: Locale) {
+        const names = fields.map(([raw]) => materialName(raw.replace(/ · [a-f\d]{6}$/i, ""), language));
+        const count = new Map<string, number>();
+        return names.map(name => {
+          if (names.indexOf(name) === names.lastIndexOf(name)) return name;
+          const n = (count.get(name) ?? 0) + 1;
+          count.set(name, n);
+          return name + " " + n;
         });
-      };
-      refreshFields.push(field => refreshField(field));
-      picker.onchange = draw;
-      if (fields.length > 1) wrap.append(materialLabel, picker);
-      else if (sceneGroup) {
-        const title = document.createElement("h3");
-        title.textContent = t("Scene material · ", "场景材质 · ") + names[0];
-        wrap.append(title);
       }
-      wrap.append(controls);
-      draw();
+      const english = namesFor("en"), chinese = namesFor("zh");
+      const captions = new Map(fields.map(([raw], i) => [raw, { en: english[i], zh: chinese[i] }]));
+      const editable = fields.filter(([, values]) => values.length);
+      if (editable.length) {
+        const controls = document.createElement("div");
+        controls.className = "controls";
+        controls.id = sceneGroup ? "scene-material-controls" : "material-controls";
+        renderMaterialFields(controls, editable, captions, commitField, refreshFields);
+        wrap.append(controls);
+      }
+      // Insert all previews together so material order is preserved, even before editor tools.
+      const multipleTextures = fields.filter(([raw]) => opened.textureGroups.get(raw)?.length).length > 1;
+      const previews = document.createDocumentFragment();
+      let textureCount = 0;
+      for (const [raw] of fields) {
+        const slots = opened.textureGroups.get(raw);
+        if (!slots?.length) continue;
+        textureCount += slots.length;
+        const textureHost = document.createElement("div");
+        textureHost.dataset.material = raw;
+        const refreshTextures = () => {
+          const language = parameterLanguage();
+          const name = captions.get(raw)!;
+          renderTextureSlots(textureHost, unityTexturePreviews(slots, language, maps, sceneGroup), language,
+            multipleTextures ? translate(name.en, name.zh, language) : undefined);
+        };
+        localizeMaterials.push(refreshTextures);
+        refreshTextures();
+        previews.append(textureHost);
+      }
+      const texturePanel = sceneGroup ? el("scene-textures") : wrap;
+      if (textureCount) {
+        const group = createTextureParameterGroup(sceneGroup ? "scene-material" : "effect-material", textureCount);
+        group.body.append(previews);
+        texturePanel.prepend(group.element);
+      }
     }
-    opened.onParameterChange(field => {
-      for (const refresh of refreshFields) refresh(field);
-      if (!el("pane-prompt").hidden) currentPrompt?.();
+    const surfacePreset = opened.surfacePresets && mountSurfacePresets(el("properties"), opened.surfacePresets, edits, () => {
+      el("pane-parameters").dispatchEvent(new Event("parameterreplay", { bubbles: true }));
+      kit?.refresh(); currentPrompt?.();
     });
-    const hasEffect = el("properties").childElementCount > 0;
-    const hasScene = ["scene-settings", "context-picker", "render-settings", "scene-properties"]
+    await restoreTextures("unity:" + item.id, maps);
+    await restoreLocalModel("unity:" + item.id, opened.previewModel);
+    if (seq !== ticket) return;
+    opened.onParameterChange(notify);
+    if (opened.previewModel) {
+      const changed = () => {
+        el("render-settings").dispatchEvent(new Event("studiosettingschange", { bubbles: true }));
+        currentPrompt?.();
+      };
+      animationControls = mountPreviewAnimationControls(el("render-settings"), opened.previewModel, edits, changed);
+      el("scene-settings").addEventListener("studiosettingschange", () => animationControls?.refresh(), { signal: sceneEvents.signal });
+    }
+    groupParameterRows(el("render-settings"), { prefix: "preview", kind: "scene" });
+    const sceneSettings = {
+      canReset: () => maps.canReset(true) || canResetOutput() || Boolean(animationControls?.hasChanges()) || scopeFields(true).some(field => linkState.has(field)),
+      reset() { maps.reset(true); if (canResetOutput()) resetOutput(); resetFields(true); animationControls?.reset(); },
+    };
+    mountStudioPanel(el("scene-settings"), mount.querySelector("canvas"), {
+      embedded: true, history: edits, extraSettings: sceneSettings,
+    });
+    // Model and action restoration can reframe the subject; saved camera wins last.
+    restorePreviewAnimationSnapshot(query, opened.previewModel, Number(query.get("t")) || 0);
+    opened.restoreCamera(query.get("camera"));
+    removeActions = mountParameterActions(el("parameter-categories"), edits, {
+      canReset: () => Boolean(surfacePreset?.canReset()) || maps.canReset() || edits.canResetTools() || scopeFields(false).some(field => linkState.has(field)),
+      reset() { surfacePreset?.reset(); maps.reset(); resetFields(false); edits.resetTools(); },
+      showReset: () => parameterGroups.active === "effect",
+      scene: sceneSettings,
+    });
+    const hasEffect = el("properties").childElementCount > 0 || edits.hasTools;
+    const hasScene = ["scene-textures", "render-settings", "scene-properties", "scene-settings"]
       .some(id => el(id).childElementCount > 0);
     parameterGroups.update(hasEffect, hasScene, preferredScope);
-    if (refocusContext && parameterGroups.active === "scene")
-      el("context-picker").querySelector("select")?.focus({ preventScroll: true });
-    el("parameter-message").textContent = hasEffect || hasScene ? ""
-      : t("This study has no adjustable parameters.", "这个实验没有可调参数。");
+    parameterText(el("parameter-message"), hasEffect || hasScene ? "" : "This study has no adjustable parameters.",
+      hasEffect || hasScene ? "" : "这个实验没有可调参数。");
     content(item, study);
+    kit?.refresh();
+    await opened.finishInitialFrame();
+    if (seq !== ticket) return;
+    el("stage").dataset.ready = "true";
+    markPreviewReady();
+    const removeDefaultsAdmin = mountPreviewDefaultsAdmin(document.querySelector<HTMLElement>(".preview-inspector")!,
+      "unity:" + item.id, lang, currentURL, [], () => maps.files().length > 0 || Boolean(opened.previewModel?.localModelFile) || mount.querySelector("canvas")?.dataset.previewImageId === "local");
+    const previousDispose = disposeParameterHistory;
+    disposeParameterHistory = () => { removeDefaultsAdmin(); previousDispose(); };
   } catch (err) {
     if (seq === ticket) {
-      parameterGroups.update(false, el("context-picker").childElementCount > 0);
+      parameterGroups.update(false, false);
       console.error(err);
+      shareButton.disabled = false;
       el("stage").dataset.failed = "true";
-      el("parameter-message").textContent = t(
+      el("navigation-hint").textContent = "";
+      parameterText(el("parameter-message"),
         "Parameters require the interactive preview.",
         "预览加载成功后可调节参数。",
       );
@@ -718,17 +796,30 @@ async function detail(item: Item, seq: number) {
       retry.onclick = route;
       el("state").append(retry);
       el("pause").hidden = true;
-      if (ref) {
-        compare = true;
-        syncCompare();
-      }
+      markPreviewReady();
     }
   }
 }
-function route() {
+function resetViewSession() {
+  previewWorkspace.reset();
+  delete document.documentElement.dataset.previewReady;
   const seq = ++ticket;
+  kit?.dispose();
+  kit = undefined;
+  replacements?.dispose();
+  replacements = undefined;
+  disposeParameterHistory();
+  disposeParameterHistory = () => {};
+  shared = undefined;
+  shareButton.disabled = true;
+  clearCopyFeedback(shareButton);
+  manualURL.hidden = true;
   view?.dispose();
   view = undefined;
+  return seq;
+}
+function route() {
+  const seq = resetViewSession();
   const requested = new URLSearchParams(location.search).get("case");
   if (redirectUnlisted("unity", requested)) return;
   const q = new URLSearchParams(location.search), id = q.get("case");
@@ -740,7 +831,6 @@ function route() {
   if (current) {
     moreButton.hidden = true;
     moreCards.refresh();
-    if (previousTime?.id !== id) previousTime = undefined;
     void detail(current, seq);
     return;
   }
@@ -765,31 +855,24 @@ el("pause").onclick = () => {
   view?.pause(paused);
   currentPrompt?.();
 };
-const refreshVisiblePrompt = () => { if (!el("pane-prompt").hidden) currentPrompt?.(); };
+const refreshVisiblePrompt = () => { kit?.refresh(); if (!el("pane-prompt").hidden) currentPrompt?.(); };
 el("scene-settings").addEventListener("studiosettingschange", refreshVisiblePrompt);
 document.querySelector(".tab-strip")!.addEventListener("tabchange", refreshVisiblePrompt);
-el("reset").onclick = () => view?.reset();
-let previousTime: { id: string | null; value: string | null } | undefined;
-el("compare").onclick = () => {
-  const url = new URL(location.href);
-  compare = !compare;
-  if (compare) url.searchParams.set("ref", el<HTMLSelectElement>("ref-mode").value === "play" ? "compare-play" : "compare");
-  else url.searchParams.delete("ref");
-  if (!compare && viewingSource) {
-    const saved = previousTime?.id === url.searchParams.get("case") ? previousTime?.value : null;
-    if (saved == null) url.searchParams.delete("t");
-    else url.searchParams.set("t", saved);
-    previousTime = undefined;
+el("focus-subject").onclick = () => view?.focusSubject();
+el("reset").onclick = () => {
+  view?.reset();
+  view?.restoreCamera(savedPreviewQuery().get("camera"));
+  if (view?.previewModel) {
+    const url = new URL(location.href);
+    url.searchParams.delete("preview.phase");
+    if (url.searchParams.has("t")) url.searchParams.set("t", "0");
     history.replaceState(history.state, "", url);
-    route();
-    return;
   }
-  history.replaceState(history.state, "", url);
-  syncCompare();
 };
 el("copy").onclick = async () => {
   const item = current;
   if (!item || !currentPrompt) return;
+  manualURL.hidden = true;
   currentPrompt();
   const text = el("prompt").textContent;
   if (!text?.trim()) return;
@@ -799,11 +882,7 @@ el("copy").onclick = async () => {
   showCopyFeedback(el("copy"), copied, el("copy-status"));
   if (!copied) {
     activateTab("prompt", true);
-    const range = document.createRange();
-    range.selectNodeContents(el("prompt"));
-    const selection = window.getSelection();
-    selection?.removeAllRanges();
-    selection?.addRange(range);
+    selectForCopy(el("prompt"));
   }
 };
 document.addEventListener("click", (e) => {
@@ -839,7 +918,13 @@ document.addEventListener("click", (e) => {
 window.addEventListener("popstate", () => route());
 window.addEventListener("pagehide", event => {
   if (event.persisted) return;
+  ++ticket;
   moreCards.dispose();
+  kit?.dispose();
+  kit = undefined;
+  replacements?.dispose();
+  replacements = undefined;
+  disposeParameterHistory();
   view?.dispose();
   view = undefined;
 });
@@ -849,32 +934,16 @@ window.addEventListener("pageshow", event => {
   if (canvas?.getContext("webgl2")?.isContextLost()) route();
 });
 async function init() {
-  const [i, refs, plays] = await Promise.all([
-    fetch(base + "unity-index.json").then((r) => {
-      if (!r.ok) throw Error(String(r.status));
-      return r.json();
-    }),
-    fetch(assets + "index.json")
-      .then((r) => (r.ok ? r.json() : []))
-      .catch(() => []),
-    fetch(base + "unity-play/index.json")
-      .then((r) => (r.ok ? r.json() : []))
-      .catch(() => []),
-  ]);
-  playFrames = new Map(
-    plays.map((p: { id: string; notes: string[] }) => [p.id, p]),
-  );
-  archive = i;
-  el<HTMLAnchorElement>("archive-source").href = archive.source;
-  references = new Map(
-    refs
-      .filter((x: { reference?: string }) => x.reference)
-      .map((x: { id: string; reference: string }) => [x.id, x.reference]),
-  );
+  const response = await fetch(base + "unity-index.json");
+  if (!response.ok) throw Error(String(response.status));
+  archive = await response.json();
+  const archiveSource = el<HTMLAnchorElement>("archive-source");
+  archiveSource.href = base + "unity-assets/CREDITS.md";
   rows = [...archive.scenes, ...archive.programs];
   byId = new Map(rows.map((x) => [x.id, x]));
   rows = rows.filter(item => listed("unity", item.id));
-  programs = new Map(archive.programs.map((x) => [x.id, x]));
+  sourceStudies = new Map([...archive.scenes, ...(archive.dependencies?.scenes ?? [])].map(x => [x.id, x]));
+  programs = new Map([...archive.programs, ...(archive.dependencies?.programs ?? [])].map(x => [x.id, x]));
   group.add(option(t("All topics", "全部专题"), ""));
   for (const g of [...new Set(rows.map((r) => r.group))].sort())
     group.add(option(groupName(g), g));
@@ -886,6 +955,37 @@ async function init() {
   ])
     kind.add(option(text, key));
   route();
+  // The gallery can retain this document with no live scene. The next
+  // compatible Unity route uses the same shell and renderer lease.
+  if (window.parent !== window && window.name === "gamedev-detail-preview") {
+    const adapter: PreviewAdapter = {
+      release: () => releaseUnityRuntime(),
+      park() {
+        if (!view || document.documentElement.dataset.previewReady !== "true") return false;
+        resetViewSession();
+        current = undefined;
+        currentPrompt = undefined;
+        el("stage").replaceChildren();
+        el("detail").hidden = true;
+        return true;
+      },
+      canOpen(href: string) {
+        const url = new URL(href, location.href);
+        return url.origin === location.origin && url.pathname === location.pathname &&
+          url.searchParams.get("collection") !== "urp" &&
+          !!url.searchParams.get("case") &&
+          url.searchParams.get("lang") === new URL(location.href).searchParams.get("lang");
+      },
+      open(href: string) {
+        if (!adapter.canOpen(href)) return false;
+        const url = new URL(href, location.href);
+        history.replaceState(history.state, "", url);
+        route();
+        return true;
+      },
+    };
+    registerPreviewAdapter(adapter);
+  }
 }
 void init().catch((e) => {
   console.error(e);

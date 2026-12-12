@@ -1,0 +1,48 @@
+.effect-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 6px;
+}
+.effect-toolbar:has(> .effect-actions[hidden]) { grid-template-columns: auto; justify-content: end; }
+.effect-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.4rem), 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+.effect-actions[hidden], .effect-actions > [hidden] { display: none !important; }
+.effect-actions > :is(button, a) { min-width: 0; }
+.effect-actions a.package-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 6px 8px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--gd-radius-control);
+  background: var(--gd-control);
+  color: var(--gd-text);
+  font: 600 .82rem/1.25 var(--gd-font);
+  text-decoration: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.effect-actions a.package-download:hover { background: var(--gd-hover); }
+.effect-actions a.package-download:focus-visible { outline: 2px solid var(--gd-focus); outline-offset: 2px; }
+.preview-share::before {
+  content: "";
+  display: inline-block;
+  width: 1.12rem;
+  height: 1.12rem;
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='m10 14 4-4m-5 2-2 2a3.5 3.5 0 0 0 5 5l3-3m0-4 2-2a3.5 3.5 0 0 0-5-5l-3 3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.effect-toolbar button.preview-share { width: 42px; min-width: 42px; padding: 4px; }
+.preview-share[data-copy-state="success"] .gd-copy-feedback { font-size: 0; }
+.preview-share[data-copy-state="success"] .gd-copy-feedback svg { width: 18px; height: 18px; }
+@media (pointer: coarse) {
+  .effect-actions > :is(a.package-download, button) { min-height: 44px; }
+}

@@ -1,0 +1,34 @@
+[
+  {
+    "id": "game-01",
+    "label": "wallhaven-72lej9",
+    "file": "game-01.webp",
+    "thumbnail": "game-01-thumb.webp",
+    "width": 3840,
+    "height": 2160
+  },
+  {
+    "id": "game-02",
+    "label": "wallhaven-p9op59",
+    "file": "game-02.webp",
+    "thumbnail": "game-02-thumb.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  {
+    "id": "game-03",
+    "label": "WinShun_20261211_105210",
+    "file": "game-03.webp",
+    "thumbnail": "game-03-thumb.webp",
+    "width": 2560,
+    "height": 1440
+  },
+  {
+    "id": "game-04",
+    "label": "【哲风壁纸】吊床-安逸-插画",
+    "file": "game-04.webp",
+    "thumbnail": "game-04-thumb.webp",
+    "width": 3840,
+    "height": 2159
+  }
+]

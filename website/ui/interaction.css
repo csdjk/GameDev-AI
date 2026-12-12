@@ -1,25 +1,52 @@
-/* Keep cross-document movement local to the active navigation underline. */
+/* Keep cross-document movement local to the active navigation item. */
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  :root { view-transition-name: none; }
-  :root[data-ui-motion="on"] .gd-nav-marker { view-transition-name: gd-current-section; }
-  ::view-transition { pointer-events: none; }
-  ::view-transition-group(gd-current-section) {
-    animation-duration: var(--gd-normal);
-    animation-timing-function: var(--gd-out);
+  :root[data-ui-motion="on"][data-nav-arrival] .gd-nav-marker {
+    animation: gd-marker-arrive var(--gd-normal) var(--gd-out);
   }
-  ::view-transition-old(gd-current-section) { display: none; }
-  ::view-transition-new(gd-current-section) { animation: none; }
+  @keyframes gd-marker-arrive {
+    from { transform: scale(.88); opacity: .3; }
+    to { transform: scale(1); opacity: 1; }
+  }
 
   html[data-ui-motion="on"] .gd-motion-off { transition: opacity var(--gd-fast); }
   html[data-ui-motion="on"] :where(.page, .community, .contribution, .admin, .unity-main, .ink-shell)
     :where(button, .library-button, .action, .jump, .share, .package-download, .source-action) {
-    transition: transform var(--gd-fast) var(--gd-out), background-color var(--gd-fast), border-color var(--gd-fast), color var(--gd-fast);
+    transition-property: transform, background-color, color, opacity;
+    transition-duration: var(--gd-fast);
+    transition-timing-function: var(--gd-ease);
   }
   html[data-ui-motion="on"] :where(.page, .community, .contribution, .admin, .unity-main, .ink-shell)
     :where(button:not(:disabled), .library-button, .action, .jump, .package-download, .source-action):not([aria-disabled="true"]):active {
     transform: scale(.98);
   }
+
+  html[data-ui-motion="on"] :is(.finder, .gd-language-control, .gd-sponsor-close,
+    .case-tags a, .term-reading-nav a, .detail-tags a,
+    .effect-back, .library-facets select, .preview-floating-inspector select,
+    .preview-floating-inspector .number-entry, .preview-floating-inspector .studio-adjustment,
+    .parameter-slider-row > label, .disclosure > summary, .json-view > summary,
+    .parameter-module > summary) {
+    transition-property: color, background-color, box-shadow, opacity;
+    transition-duration: var(--gd-fast);
+    transition-timing-function: var(--gd-ease);
+  }
+
+  /* Ease only the arriving content. No delayed input, focus changes or canvas snapshots. */
+  html[data-ui-motion="on"] .preview-floating-inspector [role="tabpanel"] {
+    transition: opacity var(--gd-fast) var(--gd-ease);
+  }
+  html[data-ui-motion="on"] :is(.selected-tags, .gd-sponsor-dialog, .card-editor) {
+    transition: opacity var(--gd-fast) var(--gd-ease), translate var(--gd-normal) var(--gd-ease);
+  }
+  @starting-style {
+    html[data-ui-motion="on"] .preview-floating-inspector [role="tabpanel"] { opacity: .68; }
+    html[data-ui-motion="on"] :is(.selected-tags, .gd-sponsor-dialog, .card-editor) {
+      opacity: 0;
+      translate: 0 5px;
+    }
+  }
+
+
 }
 :where(.page, .community, .contribution, .admin, .unity-main, .ink-shell) :where(output, [role="status"], .filter-count) {
   font-variant-numeric: tabular-nums;
@@ -32,4 +59,122 @@ html[data-ui-motion="off"] :is(.gd-header, .page, .community, .contribution, .ad
 @media (prefers-reduced-motion: reduce) {
   .gd-motion-off, .gd-nav-marker { transition: none; }
   .gd-header .gd-motion { display: none; }
+}
+
+
+/* Unified motion language: short feedback, longer spatial transitions.
+   Keep hover feedback and state transitions independent of live rendering. */
+:root {
+  --gd-fast: 150ms;
+  --gd-normal: 240ms;
+  --gd-layout: 340ms;
+  --gd-exit: 175ms;
+  --gd-ease: cubic-bezier(.22,.85,.24,1);
+  --gd-out: cubic-bezier(.16,1,.3,1);
+  --gd-in: cubic-bezier(.4,0,.8,.3);
+  --gd-spring: cubic-bezier(.18,.89,.32,1.12);
+}
+.gd-motion-exit-plate {
+  position: fixed;
+  z-index: 3;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--gd-radius);
+  background: var(--gd-surface);
+  color: var(--gd-muted);
+  pointer-events: none;
+  contain: strict;
+}
+.gd-motion-exit-plate img { display:block; width:100%; min-height:0; flex:1; object-fit:cover; }
+.gd-motion-exit-plate span { padding:7px 10px; font: 500 .75rem/1.3 var(--gd-font); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ui-motion="on"] :is(.gd-tab-rail[role="tablist"])::before {
+    transition: transform var(--gd-layout) var(--gd-spring), background-color var(--gd-fast);
+  }
+  html[data-ui-motion="on"] :is(.preview-utilities button,.studio-light-gizmo-tools button,.studio-light-enabled,
+    .card-favorite,.card-prompt,.parameter-reset,.parameter-modules-toggle,.preview-panel-close) {
+    transition: background-color var(--gd-fast) var(--gd-ease), color var(--gd-fast) var(--gd-ease),
+      opacity var(--gd-fast), scale var(--gd-fast) var(--gd-spring);
+  }
+  html[data-ui-motion="on"] :is(.preview-utilities button,.studio-light-gizmo-tools button,.studio-light-enabled,
+    .card-favorite,.card-prompt,.parameter-reset,.parameter-modules-toggle,.preview-panel-close):enabled:active { scale:.92; }
+  html[data-ui-motion="on"] :is(.card-favorite,.card-prompt,.preview-utilities button,.studio-light-gizmo-tools button) > svg {
+    transition: scale var(--gd-normal) var(--gd-spring), color var(--gd-fast);
+  }
+  html[data-ui-motion="on"] .card-favorite[aria-pressed="true"] > svg { animation: gd-star-confirm var(--gd-layout) var(--gd-out) both; }
+  @keyframes gd-star-confirm { 0% { scale:.78; } 48% { scale:1.12; } 100% { scale:1; } }
+  html[data-ui-motion="on"] :is(.effect-card,.term-card,.library-card) {
+    transition: transform var(--gd-normal) var(--gd-out), border-color var(--gd-fast),
+      box-shadow var(--gd-normal) var(--gd-out), background-color var(--gd-fast);
+  }
+  html[data-ui-motion="on"] :is(.effect-card,.term-card,.library-card) :is(.thumb img,.term-sample) {
+    transition: transform var(--gd-layout) var(--gd-out), opacity var(--gd-normal);
+  }
+  html[data-ui-motion="on"] :is(.preview-floating-inspector,.page,.community,.admin,.contribution,.unity-main,.ink-shell) :is(input:not([type=range]),select,textarea) {
+    transition: background-color var(--gd-fast) var(--gd-ease), color var(--gd-fast),
+      border-color var(--gd-fast), box-shadow var(--gd-fast);
+  }
+  html[data-ui-motion="on"] .preview-floating-inspector input[type="checkbox"] {
+    transition: background-color var(--gd-normal) var(--gd-ease);
+  }
+  html[data-ui-motion="on"] .preview-floating-inspector input[type="checkbox"]::before {
+    transition: transform var(--gd-normal) var(--gd-spring), background-color var(--gd-fast);
+  }
+  html[data-ui-motion="on"] :is(.preview-debug-menu,.preview-performance) {
+    transition: opacity var(--gd-normal) var(--gd-out), translate var(--gd-normal) var(--gd-out),
+      display var(--gd-normal) allow-discrete;
+    translate: 0 0;
+    opacity:1;
+  }
+  html[data-ui-motion="on"] :is(.preview-debug-menu,.preview-performance)[hidden] {
+    translate: 0 7px;
+    opacity:0;
+    pointer-events:none;
+    transition-duration: var(--gd-exit);
+    transition-timing-function: var(--gd-in);
+  }
+  @starting-style {
+    html[data-ui-motion="on"] :is(.preview-debug-menu,.preview-performance):not([hidden]) { opacity:0; translate:0 7px; }
+  }
+  html[data-ui-motion="on"] .preview-performance[data-dragging="true"] { transition:none; }
+  @supports selector(details::details-content) and (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+    html[data-ui-motion="on"] :is(.parameter-module,.glossary-paths,.disclosure,.json-view,.learning-technical,.studio-fold)::details-content {
+      interpolate-size: allow-keywords;
+      overflow:clip;
+      block-size:0;
+      opacity:0;
+      transition: block-size var(--gd-layout) var(--gd-ease), opacity var(--gd-fast) var(--gd-ease),
+        content-visibility var(--gd-layout) allow-discrete;
+    }
+    html[data-ui-motion="on"] :is(.parameter-module,.glossary-paths,.disclosure,.json-view,.learning-technical,.studio-fold)[open]::details-content {
+      block-size:auto;
+      opacity:1;
+      transition-property:block-size,opacity;
+    }
+    html[data-ui-motion="on"] :is(.parameter-module,.glossary-paths,.disclosure,.json-view,.learning-technical,.studio-fold):not([open])::details-content { pointer-events:none; }
+    html[data-ui-motion="on"] .parameter-module[open]:has(.learning-target)::details-content { transition:none; }
+  }
+  html[data-ui-motion="on"] .studio-light-list[data-motion-selection]::before {
+    transition: transform var(--gd-layout) var(--gd-spring), opacity var(--gd-fast);
+  }
+}
+.studio-light-list[data-motion-selection] { position:relative; isolation:isolate; }
+.studio-light-list[data-motion-selection]::before {
+  content:""; position:absolute; z-index:-1; pointer-events:none;
+  inset:3px 3px auto; height:var(--light-action-size,24px);
+  border-radius:6px; background:rgb(143 202 232 / 15%);
+  transform:translateY(calc(var(--light-index,0) * (var(--light-action-size,24px) + 2px)));
+  opacity:var(--light-selected,1);
+}
+:root .studio-light-list[data-motion-selection] .studio-light-row[data-selected="true"] { background:transparent; }
+html[data-ui-motion="off"] .gd-motion-exit-plate { display:none; }
+@media (prefers-reduced-motion: reduce) { .gd-motion-exit-plate { display:none; } }
+
+/* Theme changes fade only the static page surfaces, never the WebGL canvas. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ui-motion="on"], html[data-ui-motion="on"] :is(.gd-header,.gd-bar,.gd-foot,.parameter-module,.studio-light-row) {
+    transition: background-color var(--gd-normal) var(--gd-ease), color var(--gd-fast) var(--gd-ease);
+  }
 }

@@ -38,36 +38,81 @@
 dialog.learning-reader {
   box-sizing: border-box;
   position: fixed;
-  inset: 0;
-  margin: auto;
-  width: min(38rem, calc(100% - 2rem));
+  z-index: 80;
+  inset: 0 auto auto 0;
+  margin: 0;
+  width: min(44rem, calc(100% - 2rem));
   max-width: calc(100% - 2 * max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)));
   height: fit-content;
   max-height: calc(100dvh - 2 * max(1rem, env(safe-area-inset-top), env(safe-area-inset-bottom)));
-  border: var(--gd-frame-width, 2px) solid var(--gd-border);
-  border-radius: var(--gd-radius, 16px);
-  box-shadow: 0 18px 70px -12px rgb(0 0 0 / .5);
+  --reader-gutter: clamp(1rem, 2vw, 1.5rem);
+  border: 0;
+  border-radius: var(--gd-radius-large);
+  box-shadow: var(--gd-shadow-pop);
   color: var(--gd-text);
   background: var(--gd-panel);
-  font: 450 .92rem/1.65 var(--gd-font);
+  font: 450 .96rem/1.72 var(--gd-font);
   padding: 0;
   overflow: hidden;
   overscroll-behavior: contain;
 }
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    dialog.learning-reader {
+      background: color-mix(in srgb, var(--gd-panel) 91%, transparent);
+      -webkit-backdrop-filter: blur(24px) saturate(1.12);
+      backdrop-filter: blur(24px) saturate(1.12);
+    }
+  }
+}
 dialog.learning-reader[open] { display: flex; flex-direction: column; }
-html:has(.learning-reader:modal) { overflow: hidden; }
-html:has(.learning-reader.preserve-page-gutter:modal) { scrollbar-gutter: stable; }
-.learning-reader::backdrop { background: rgb(0 0 0 / .48); }
+dialog.learning-reader:not([open]) { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ui-motion="on"] dialog.learning-reader {
+    opacity: 0;
+    translate: 0 8px;
+    transition: opacity var(--gd-fast) ease, translate var(--gd-normal) var(--gd-out),
+      display var(--gd-normal) allow-discrete;
+  }
+  html[data-ui-motion="on"] dialog.learning-reader[open] { opacity: 1; translate: 0; }
+  @starting-style {
+    html[data-ui-motion="on"] dialog.learning-reader[open] { opacity: 0; translate: 0 8px; }
+  }
+  html[data-ui-motion="on"] .learning-reader .learning-reader-head,
+  html[data-ui-motion="on"] .learning-reader .learning-technical summary::before,
+  html[data-ui-motion="on"] .learning-reader .learning-reader-head::before {
+    transition: background-color var(--gd-fast), color var(--gd-fast), transform var(--gd-normal) var(--gd-ease);
+  }
+  html[data-ui-motion="on"] .learning-reader button {
+    transition: background-color var(--gd-fast), color var(--gd-fast), text-decoration-color var(--gd-fast);
+  }
+}
 .learning-reader .learning-reader-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex: none;
   gap: .7rem;
-  padding: .65rem .75rem .65rem 1.15rem;
-  border-bottom: var(--gd-frame-width, 2px) solid var(--gd-border);
+  padding: .85rem .95rem .85rem var(--reader-gutter);
+  background: color-mix(in srgb, var(--gd-text) 3%, transparent);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
+.learning-reader-head::before {
+  content: "";
+  width: 10px;
+  height: 15px;
+  flex: none;
+  color: var(--gd-muted);
+  background: radial-gradient(circle, currentColor 1.1px, transparent 1.3px) 0 0 / 5px 5px;
+}
+.learning-reader .learning-reader-head.dragging { cursor: grabbing; background: var(--gd-tint); }
+.learning-reader .learning-reader-head:is(:hover,.dragging)::before { color: var(--gd-accent); }
+.learning-reader .learning-reader-head:focus-visible { outline: 2px solid var(--gd-focus); outline-offset: -3px; }
 .learning-reader .learning-reader-head h2 {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   color: inherit;
   font: 660 1.08rem/1.35 var(--gd-font);
@@ -83,7 +128,7 @@ html:has(.learning-reader.preserve-page-gutter:modal) { scrollbar-gutter: stable
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--gd-radius-control);
   color: var(--gd-muted);
   background: transparent;
   cursor: pointer;
@@ -95,36 +140,70 @@ html:has(.learning-reader.preserve-page-gutter:modal) { scrollbar-gutter: stable
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-gutter: stable;
-  padding: 1rem 1.15rem 1.2rem;
+  padding: 1.15rem var(--reader-gutter) 1.4rem;
+  color: color-mix(in srgb, var(--gd-text) 84%, var(--gd-muted));
   overflow-wrap: anywhere;
 }
 .preview-inspector .learning-target:focus { outline: 2px solid var(--gd-focus, currentColor); outline-offset: 2px; }
 .learning-reader .learning-reader-body p { margin: 0; font: inherit; color: inherit; }
-.learning-reader .learning-section { margin: .9rem 0 0; padding: 0; }
+.learning-reader .learning-section { margin: 1.1rem 0 0; padding: 0; }
 .learning-reader .learning-section:first-child { margin-top: 0; }
 .learning-reader .learning-section h3, .learning-reader .learning-technical summary {
-  margin: 0 0 .2rem;
+  margin: 0 0 .3rem;
   color: var(--gd-text);
-  font: 650 .83rem/1.5 var(--gd-font);
+  font: 650 .86rem/1.5 var(--gd-font);
 }
-.learning-reader .learning-technical { margin: 1rem 0 0; border: 0; border-top: 1px solid var(--gd-border); padding: 0; }
-.learning-reader .learning-technical summary { padding: .5rem 0; min-height: 0; cursor: pointer; }
+.learning-reader .learning-technical {
+  margin: 1.1rem 0 0;
+  padding: .7rem .95rem;
+  border: 0;
+  border-radius: var(--gd-radius-group);
+  background: color-mix(in srgb, var(--gd-text) 5%, transparent);
+}
+.learning-reader .learning-technical summary {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  list-style: none;
+  margin: 0;
+  padding: .15rem 0;
+  cursor: pointer;
+}
+.learning-reader .learning-technical summary::-webkit-details-marker { display: none; }
+.learning-reader .learning-technical summary::before {
+  content: "";
+  width: .4rem;
+  height: .4rem;
+  border: solid var(--gd-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.learning-reader .learning-technical[open] summary::before { transform: translateY(-2px) rotate(45deg); }
+.learning-reader .learning-technical[open] summary { margin-bottom: .35rem; }
 .learning-reader .learning-reader-body button.learning-jump {
   display: inline;
   width: auto;
   min-height: 0;
   padding: 0;
   border: 0;
-  color: var(--gd-text);
+  color: var(--gd-accent);
   background: none;
   font: inherit;
-  font-weight: 620;
-  text-decoration: underline;
-  text-decoration-color: var(--gd-muted);
-  text-underline-offset: .17em;
+  font-weight: 600;
+  text-decoration: underline transparent;
+  text-underline-offset: .2em;
   cursor: pointer;
 }
-.learning-reader .learning-links { display: flex; flex-wrap: wrap; gap: .25rem .8rem; margin-top: .55rem; }
+.learning-reader .learning-reader-body button.learning-jump:hover { text-decoration-color: currentColor; }
+.learning-reader .learning-links { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .75rem; }
+.learning-reader .learning-links button.learning-jump {
+  padding: .32rem .75rem;
+  border-radius: var(--gd-radius-control);
+  background: var(--gd-tint);
+  font-size: .82rem;
+  text-decoration: none;
+}
+.learning-reader .learning-links button.learning-jump:hover { background: var(--gd-hover); color: var(--gd-text); }
 .learning-reader :is(button, summary):focus-visible, .learning-trigger:focus-visible { outline: 2px solid var(--gd-focus, currentColor); outline-offset: 2px; }
 @media (pointer: coarse) {
   .learning-note-host button.learning-trigger, .learning-reader button.learning-close { width: 44px; height: 44px; }

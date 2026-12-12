@@ -1,0 +1,17 @@
+{
+  "name": "gamedev-ai-fog-of-war",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open /examples/",
+    "build": "vite build examples --base=./",
+    "test": "node scripts/test-visibility.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.1"
+  }
+}

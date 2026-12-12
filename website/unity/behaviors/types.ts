@@ -15,19 +15,24 @@ export interface UnityBehaviorContext {
   geometries?: Map<string, THREE.BufferGeometry>;
   nodes?: THREE.Object3D[];
   element: HTMLElement;
+  imageView: THREE.Vector3; // Screen-space center offset in UV units, followed by zoom.
 }
 
 export interface UnityBehavior {
   implemented: string[];
   controls?: Edit[];
+  controlsLabel?: { zh: string; en: string };
   playbackField?: Edit;
   resumePlayback?(): void;
   timeDependent?: boolean;
   interactionHint?: { en: string; zh: string };
+  flatOutput?(): boolean;
   outputs?: string[];
   setOutput?(name: string | null): void;
   update?(time: number, dt: number): void;
+  prepareRender?(time: number, dirty: boolean, paused: boolean): void;
   render?(): void;
+  drawOriginal?(): void;
   resize?(width: number, height: number): void;
   dispose(): void;
 }

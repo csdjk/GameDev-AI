@@ -1,3 +1,5 @@
+import { seededRandom } from "../../seeded-random";
+import type { UnityNode } from "../../unity-assets/types";
 import * as THREE from "three";
 import { bindCanvasTap } from "../../ui/canvas-tap";
 import { bindUnityBuffer } from "../shaders-buffer";
@@ -10,20 +12,9 @@ import {
 } from "./types";
 
 type Native = THREE.ShaderMaterial;
-type Node = {
-  name: string;
-  path: string;
-  camera?: unknown;
-  behaviours?: {
-    type: string;
-    enabled: boolean;
-    properties: { name: string; value: unknown }[];
-  }[];
-};
-type Manifest = { nodes: Node[] };
 const mirror = new THREE.Matrix4().makeScale(1, 1, -1);
 export const sceneNodes = (ctx: UnityBehaviorContext) =>
-  (ctx.manifest as Manifest)?.nodes || [];
+  ctx.manifest?.nodes ?? [];
 function assetKey(data: SerializedBehavior, k: string) {
   const ref = vectorValue(data, k);
   return String(ref.guid) + "_" + ref.fileID;
@@ -42,20 +33,25 @@ export function meshFor(ctx: UnityBehaviorContext, n: string) {
   });
   return found;
 }
+function scriptOwner(ctx: UnityBehaviorContext, data: SerializedBehavior) {
+  const nodes = sceneNodes(ctx);
+  return nodes.find(n => n.name === data.node && n.behaviours?.some(b =>
+    b.enabled && data.script.endsWith("/" + b.type + ".cs"))) ?? nodes.find(n => n.name === data.node);
+}
 export function nodeReference(
   ctx: UnityBehaviorContext,
   data: SerializedBehavior,
   field: string,
 ) {
   const nodes = sceneNodes(ctx),
-    src = nodes.find((n) => n.name === data.node);
+    src = scriptOwner(ctx, data);
   const ref = src?.behaviours
     ?.find((b) => data.script.endsWith("/" + b.type + ".cs"))
     ?.properties.find((p) => p.name === field)?.value as
     { node?: number } | undefined;
   return typeof ref?.node === "number" ? nodes[ref.node] : undefined;
 }
-export function cameraFor(ctx: UnityBehaviorContext, n: Node | undefined) {
+export function cameraFor(ctx: UnityBehaviorContext, n: UnityNode | undefined) {
   let result: THREE.Camera | undefined;
   ctx.scene.traverse((o) => {
     if ((o as THREE.Camera).isCamera && o.userData.unity?.path === n?.path)
@@ -68,7 +64,9 @@ function grass(
   ctx: UnityBehaviorContext,
   entry: SerializedBehavior,
 ): UnityBehavior | null {
-  const mesh = meshFor(ctx, entry.node),
+  const owner = scriptOwner(ctx, entry);
+  const group = owner && ctx.nodes?.[sceneNodes(ctx).indexOf(owner)];
+  const mesh = group?.children.find((node): node is THREE.Mesh => node instanceof THREE.Mesh) ?? meshFor(ctx, entry.node),
     m = ctx.materials?.get(assetKey(entry, "grassMaterial")) as
       Native | undefined;
   if (!mesh || !m?.uniforms?.atlasData_GrassInfoBuffer) return null;
@@ -92,11 +90,7 @@ function grass(
     spin = new THREE.Quaternion(),
     matrix = new THREE.Matrix4();
   ctx.scene.updateMatrixWorld();
-  let seed = 32719;
-  const random = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-    return (seed >>> 0) / 4294967296;
-  };
+  const random = seededRandom(32719);
   for (let i = 0; i < triangles; i++) {
     a.fromBufferAttribute(p, indices ? indices.getX(i * 3) : i * 3);
     b.fromBufferAttribute(p, indices ? indices.getX(i * 3 + 1) : i * 3 + 1);
@@ -188,11 +182,7 @@ function frustum(
     geo = new THREE.SphereGeometry(0.5, 12, 8),
     model = new THREE.InstancedMesh(geo, material, count);
   const values = new Float32Array(count * 3);
-  let seed = 1;
-  const random = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-    return (seed >>> 0) / 4294967296;
-  };
+  const random = seededRandom(1);
   for (let i = 0; i < count; i++) {
     const angle = random() * Math.PI * 2,
       h = random() * 2 - 1,
@@ -233,6 +223,7 @@ function frustum(
   update();
   return {
     implemented: [data.script],
+    timeDependent: false,
     update,
     dispose() {
       model.removeFromParent();

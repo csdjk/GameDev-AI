@@ -1,0 +1,50 @@
+{
+  "slug": "film-grain",
+  "category": "post-process",
+  "title": {
+    "zh": "胶片颗粒",
+    "en": "Film Grain"
+  },
+  "summary": {
+    "zh": "对比中灰、暗部和高光上的细颗粒，暂停可检查单帧。",
+    "en": "Inspect fine grain in the midtones, shadows and highlights. Pause for a still-frame comparison."
+  },
+  "aliases": {
+    "zh": [
+      "胶片噪点",
+      "胶卷颗粒",
+      "电影颗粒"
+    ],
+    "en": [
+      "photographic grain",
+      "film noise",
+      "analog texture"
+    ]
+  },
+  "terms": [
+    "film-grain"
+  ],
+  "controls": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": {
+        "zh": "启用效果",
+        "en": "Enable effect"
+      },
+      "default": true
+    },
+    {
+      "key": "amount",
+      "type": "range",
+      "label": {
+        "zh": "强度",
+        "en": "Intensity"
+      },
+      "default": 0.56,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    }
+  ]
+}

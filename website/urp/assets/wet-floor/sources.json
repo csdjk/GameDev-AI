@@ -1,0 +1,108 @@
+{
+  "sourceRevision": "c4a591afa69d6395467589fd426abe318a99129b",
+  "scene": "Assets/Scenes/RainRipple/Rain.unity",
+  "shader": "Assets/Scenes/RainRipple/Shader/FloorWater.shader",
+  "core": "Assets/Scenes/RainRipple/Shader/WeaterCore.hlsl",
+  "assets": [
+    {
+      "file": "blocks-albedo.png",
+      "source": "Assets/CommonRaw/Textures/Floor/MedievalBlocks/MedievalBlocks_Albedo.png",
+      "sourceSha256": "4e4d37ad97595ce4da19c79c514748ce59a3f2bcd4b3e4907ad59afda13d14fb",
+      "sha256": "4e4d37ad97595ce4da19c79c514748ce59a3f2bcd4b3e4907ad59afda13d14fb",
+      "size": [
+        1024,
+        1024
+      ],
+      "conversion": "Original PNG bytes"
+    },
+    {
+      "file": "blocks-normal.png",
+      "source": "Assets/CommonRaw/Textures/Floor/MedievalBlocks/MedievalBlocks_Normal.png",
+      "sourceSha256": "d8b2454e2e0e6ce586c0355f56d472308bf4522939c0cb658684dff45e5b8f7b",
+      "sha256": "c3b49c8cd73e9f9c07460e7519dc6e85affe229a430ebd8e3e9799cb2e76a27e",
+      "size": [
+        512,
+        512
+      ],
+      "conversion": "Original RGB tangent normals; discarded unused alpha"
+    },
+    {
+      "file": "blocks-height.png",
+      "source": "Assets/CommonRaw/Textures/Floor/MedievalBlocks/MedievalBlocks_Wetness_Full.png",
+      "sourceSha256": "0383e6281087bd8718abbb17892ffa6fbe7ca43398361b1c346760bc4f1591dd",
+      "sha256": "b3fa54771b2d5cf951f4b59df39cb710d00dd55be2503b0b42d83fec3082de3f",
+      "size": [
+        1024,
+        1024
+      ],
+      "conversion": "Linear red channel quantized to 8-bit for web GPU sampling"
+    },
+    {
+      "file": "blocks-ao.png",
+      "source": "Assets/CommonRaw/Textures/Floor/MedievalBlocks/MedievalBlocks_AO.png",
+      "sourceSha256": "0eff1e4cc19b5173d8f20265a3868d432c3a537a5cf61e833981089de51723e9",
+      "sha256": "0eff1e4cc19b5173d8f20265a3868d432c3a537a5cf61e833981089de51723e9",
+      "size": [
+        1024,
+        1024
+      ],
+      "conversion": "Original PNG bytes"
+    },
+    {
+      "file": "floor-albedo.png",
+      "source": "Assets/CommonRaw/Textures/Floor/Floor/Floor_Albedo.png",
+      "sourceSha256": "9ffd4d5c6af24805df0a4a37647337401c231d2d3683d5a184b947f2d6ed5c4c",
+      "sha256": "9ffd4d5c6af24805df0a4a37647337401c231d2d3683d5a184b947f2d6ed5c4c",
+      "size": [
+        512,
+        512
+      ],
+      "conversion": "Original PNG bytes"
+    },
+    {
+      "file": "floor-normal.png",
+      "source": "Assets/CommonRaw/Textures/Floor/Floor/Floor_Normal.png",
+      "sourceSha256": "984ca5505e945bfba0f29c6cf0552e79c21752863877b023ad1a463e2a67f58e",
+      "sha256": "0cb866309268dd3ac857ee5e3da7600bbfb1e8030b181a1177cc038fd92fae31",
+      "size": [
+        512,
+        512
+      ],
+      "conversion": "Original RGB tangent normals; discarded unused alpha"
+    },
+    {
+      "file": "floor-height.png",
+      "source": "Assets/CommonRaw/Textures/Floor/Floor/Floor_Displacement.png",
+      "sourceSha256": "789e62a74c2d78c1fb2f4f180db87ce66cc19708e4cbe784ee575f46a9ab725f",
+      "sha256": "48b55d8bcb36a9d2e3e8350a35fbff13e4ac6f3bbb7ed4025dfcba6d6ebcef74",
+      "size": [
+        512,
+        512
+      ],
+      "conversion": "Original red channel"
+    },
+    {
+      "file": "water-normal.tga",
+      "source": "Assets/Scenes/RainRipple/Texture/water_normal.tga",
+      "sourceSha256": "09fb697a935cf34f333a05ba93b9fc1eac724008b0c826843980418de78d7eb0",
+      "sha256": "09fb697a935cf34f333a05ba93b9fc1eac724008b0c826843980418de78d7eb0",
+      "size": [
+        1024,
+        1024
+      ],
+      "conversion": "Original RGBA TGA bytes (all four packed data channels preserved)"
+    },
+    {
+      "file": "water-ripple.tga",
+      "source": "Assets/Scenes/RainRipple/Texture/WaterRipple.tga",
+      "sourceSha256": "8fcc353a85872df90fe44e116f3a431bdbadc3d4608655ac9065272ac01f4720",
+      "sha256": "8fcc353a85872df90fe44e116f3a431bdbadc3d4608655ac9065272ac01f4720",
+      "size": [
+        256,
+        256
+      ],
+      "conversion": "Original RGBA TGA bytes (all four packed data channels preserved)"
+    }
+  ],
+  "missingSource": "FloorWater2/Advanced AO GUID f19ce2ad10f7efb47bcfaf6c10cb7860 missing in local source; use white"
+}

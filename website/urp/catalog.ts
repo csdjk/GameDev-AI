@@ -29,6 +29,8 @@ const animated = new Set<UrpKernel>([
   "lightning",
   "rain",
   "wet",
+  "sspr",
+  "ssr",
   "flow",
   "ripple",
   "vat",
@@ -54,7 +56,7 @@ const primary: Partial<Record<UrpKernel, [string, string]>> = {
   coords: ["Coordinate output blend", "坐标显示混合"],
   outline: ["Outline width", "描边宽度"],
   rim: ["Rim intensity", "边缘光强度"],
-  hbao: ["Occlusion", "遮蔽强度"],
+  hbao: ["Occlusion strength", "遮蔽强度"],
   taa: ["History weight", "历史权重"],
   pbr: ["Metalness", "金属度"],
   cubeblur: ["Roughness", "粗糙度"],
@@ -65,10 +67,15 @@ const primary: Partial<Record<UrpKernel, [string, string]>> = {
   oit: ["Layer opacity", "片层透明度"],
   decal: ["Decal opacity", "贴花透明度"],
   rain: ["Rain density", "雨线密度"],
+  wet: ["Ripple strength", "雨滴波纹强度"],
+  sspr: ["Reflection strength", "反射强度"],
+  ssr: ["Reflection strength", "反射强度"],
   blur: ["Filter radius", "滤波半径"],
   chromatic: ["Channel separation", "通道分离"],
 };
 function defaultStrength(kernel: UrpKernel, variant: number) {
+  if (kernel === "sspr" || (kernel === "ssr" && variant !== 1)) return .98;
+  if (kernel === "wet") return 1;
   if (kernel === "volume" && variant === 1) return .5;
   if (kernel === "dither") return 2.2;
   if (kernel === "depth") return .02;
@@ -91,10 +98,80 @@ export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
       label: { en, zh },
       default: defaultStrength(kernel, row.variant),
       min: 0,
-      max: kernel === "dither" ? 5 : kernel === "depth" ? 0.1 : 1,
+      max: kernel === "wet" ? 2 : kernel === "dither" ? 5 : kernel === "depth" ? 0.1 : 1,
       step: kernel === "depth" ? 0.001 : 0.01,
     },
   ];
+  if (kernel === "ssr" && row.variant !== 1) controls.push(
+    {key:"ssrDistance",type:"range",label:{en:"Ray distance",zh:"追踪距离"},default:8,min:2,max:12,step:.1},
+    {key:"ssrThickness",type:"range",label:{en:"Depth thickness",zh:"深度厚度"},default:.13,min:.04,max:.4,step:.01},
+    {key:"ssrSteps",type:"range",label:{en:"Maximum steps",zh:"最大步数"},default:96,min:24,max:128,step:8},
+    {key:"ssrRoughness",type:"range",label:{en:"Reflection roughness",zh:"反射粗糙度"},default:.18,min:0,max:1,step:.01},
+    {key:"ssrEdgeFade",type:"range",label:{en:"Screen edge fade",zh:"屏幕边缘衰减"},default:.08,min:.02,max:.25,step:.01},
+    {key:"ssrQuality",type:"select",label:{en:"Reflection resolution",zh:"反射分辨率"},default:"high",options:[
+      {value:"low",label:{en:"Performance · 50%",zh:"性能 · 50%"}},
+      {value:"balanced",label:{en:"Balanced · 75%",zh:"均衡 · 75%"}},
+      {value:"high",label:{en:"High · 100%",zh:"高清 · 100%"}},
+      {value:"ultra",label:{en:"Ultra · 150%",zh:"超高清 · 150%"}},
+    ]},
+    {key:"ssrFill",type:"toggle",label:{en:"Fill small holes",zh:"孔洞修复"},default:true},
+    {key:"ssrView",type:"select",label:{en:"Reflection output",zh:"反射输出"},default:"composite",options:[
+      {value:"composite",label:{en:"Composite",zh:"合成画面"}},
+      {value:"buffer",label:{en:"Reflection buffer",zh:"反射缓冲"}},
+      {value:"coverage",label:{en:"Resolved confidence",zh:"修复后置信度"}},
+      {value:"rawCoverage",label:{en:"Raw confidence",zh:"原始置信度"}},
+    ]},
+  );
+  if (kernel === "sspr") controls.push(
+    {key:"ssprRoughness",type:"range",label:{en:"Reflection roughness",zh:"反射粗糙度"},default:.18,min:0,max:1,step:.01},
+    {key:"ssprFresnel",type:"range",label:{en:"Fresnel exponent",zh:"菲涅耳指数"},default:2.5,min:.5,max:6,step:.05},
+    {key:"ssprDistanceFade",type:"range",label:{en:"Distance fade",zh:"距离衰减"},default:.15,min:0,max:1,step:.01},
+    {key:"ssprEdgeFade",type:"range",label:{en:"Screen edge fade",zh:"屏幕边缘衰减"},default:.09,min:.02,max:.25,step:.01},
+    {key:"ssprFill",type:"toggle",label:{en:"Fill small holes",zh:"小孔洞修复"},default:true},
+    {key:"ssprQuality",type:"select",label:{en:"Reflection resolution",zh:"反射分辨率"},default:"high",options:[
+      {value:"low",label:{en:"Performance · 50%",zh:"性能 · 50%"}},
+      {value:"balanced",label:{en:"Balanced · 75%",zh:"均衡 · 75%"}},
+      {value:"high",label:{en:"High · 100%",zh:"高清 · 100%"}},
+      {value:"ultra",label:{en:"Ultra · 150%",zh:"超高清 · 150%"}},
+    ]},
+    {key:"ssprView",type:"select",label:{en:"Reflection output",zh:"反射输出"},default:"composite",options:[
+      {value:"composite",label:{en:"Composite",zh:"合成画面"}},
+      {value:"buffer",label:{en:"Reflection buffer",zh:"反射缓冲"}},
+      {value:"coverage",label:{en:"Resolved coverage",zh:"修复后遮罩"}},
+      {value:"rawCoverage",label:{en:"Raw coverage",zh:"原始遮罩"}},
+    ]},
+  );
+  if (kernel === "sspr" || (kernel === "ssr" && row.variant !== 1)) controls.push(
+    {key:kernel+"FillRadius",type:"range",label:{en:"Hole search radius (px)",zh:"补洞范围 (px)"},default:6,min:1,max:12,step:1},
+    {key:kernel+"Temporal",type:"toggle",label:{en:"Temporal stabilization",zh:"时序稳定"},default:true},
+    {key:kernel+"Blur",type:"toggle",label:{en:"Gaussian blur",zh:"高斯模糊"},default:true},
+    {key:kernel+"BlurRadius",type:"range",label:{en:"Blur radius (px)",zh:"模糊半径 (px)"},default:.85,min:0,max:4,step:.05},
+  );
+  if (kernel === "wet") controls.push(
+    {key:"wetLevel",type:"range",label:{en:"Water level offset",zh:"积水高度偏移"},default:0,min:-1,max:1,step:.01},
+    {key:"wetSmoothness",type:"range",label:{en:"Water smoothness",zh:"水面光滑度"},default:1,min:0,max:1,step:.01},
+    {key:"wetFlow",type:"range",label:{en:"Flow intensity",zh:"水面流动强度"},default:1,min:0,max:2,step:.01},
+    {key:"wetNormal",type:"range",label:{en:"Ground normal strength",zh:"地面法线强度"},default:1,min:0,max:2,step:.01},
+  );
+  if (kernel === "ice") {
+    controls.push(
+      { key: "iceTint", type: "color", label: { en: "Color tint", zh: "色调" }, default: "#ffffff" },
+      { key: "reflectionStrength", type: "range", label: { en: "Reflection strength", zh: "反射强度" },
+        default: 1, min: 0, max: 2, step: .01 },
+      { key: "fresnelPower", type: "range", label: { en: "Fresnel exponent", zh: "菲涅耳指数" },
+        default: 3, min: .5, max: 8, step: .05 },
+      { key: "crackIntensity", type: "range", label: { en: "Crack intensity", zh: "裂纹强度" },
+        default: 1, min: 0, max: 2, step: .01 },
+      { key: "detailScale", type: "range", label: { en: "Detail scale", zh: "细节缩放" },
+        default: 1, min: .25, max: 4, step: .05 },
+    );
+    if (row.variant > 0) controls.push(
+      { key: "normalStrength", type: "range", label: { en: "Normal strength", zh: "法线强度" },
+        default: 1, min: 0, max: 2, step: .01 },
+      { key: "refractionRatio", type: "range", label: { en: "Refraction ratio", zh: "折射比" },
+        default: .75, min: .5, max: 1, step: .01 },
+    );
+  }
   const isStaticVariant = (kernel === "volume" && row.variant > 0) || (kernel === "ripple" && row.variant === 1);
   if (animated.has(kernel) && !isStaticVariant)
     controls.push({
@@ -106,6 +183,25 @@ export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
       max: 2,
       step: 0.05,
     });
+  if (kernel === "hbao") {
+    controls.push(
+      { key: "radius", type: "range", label: { en: "Radius (world units)", zh: "半径（世界单位）" },
+        default: .48, min: .08, max: 1.2, step: .01 },
+      { key: "bias", type: "range", label: { en: "Angle bias (°)", zh: "角度偏置（°）" },
+        default: 7, min: 0, max: 25, step: .5 },
+      { key: "quality", type: "select", label: { en: "Sampling quality", zh: "采样质量" }, default: "high",
+        options: [
+          { value: "performance", label: { en: "Performance", zh: "性能优先" } },
+          { value: "balanced", label: { en: "Balanced", zh: "均衡" } },
+          { value: "high", label: { en: "High", zh: "高质量" } },
+        ] },
+      { key: "view", type: "select", label: { en: "Output", zh: "显示模式" }, default: "composite",
+        options: [
+          { value: "composite", label: { en: "Composite", zh: "合成画面" } },
+          { value: "occlusion", label: { en: "Occlusion only", zh: "仅遮蔽（AO）" } },
+        ] },
+    );
+  }
   if (kernel === "tint")
     controls.push({
       key: "tint",

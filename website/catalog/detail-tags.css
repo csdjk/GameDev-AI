@@ -17,14 +17,128 @@ html:lang(en) .effect-english-name { display: none; }
   align-items: center;
   min-height: 26px;
   padding: 2px 9px;
-  border: 1px solid var(--gd-border);
-  border-radius: 999px;
+  border: 0;
+  background: var(--gd-control);
+  border-radius: var(--gd-radius-control);
   color: var(--gd-muted);
   font: 540 12px/1.4 var(--gd-font);
   text-decoration: none;
 }
 .detail-tags a:hover, .detail-tags a:focus-visible {
-  color: var(--gd-text);
-  border-color: currentColor;
+  color: var(--gd-accent);
+  background: var(--gd-tint);
 }
 .ink-heading > :is(.effect-english-name, .detail-tags) { grid-column: 1 / -1; }
+
+.effect-heading {
+  display: grid;
+  gap: 6px;
+}
+.effect-heading-context, .effect-heading-main, .effect-heading-names {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  min-width: 0;
+}
+.effect-heading-context { flex-wrap: nowrap; justify-content: space-between; gap: 8px; }
+.effect-heading-methods { flex: none; }
+.effect-heading-methods:empty, .effect-heading .detail-tags:empty { display: none; }
+.effect-heading-main { justify-content: space-between; }
+.effect-heading-names { align-items: baseline; gap: 2px 12px; }
+.effect-heading .effect-heading-names h1 {
+  margin: 0;
+  font-size: clamp(21px, 1.85vw, 30px);
+  line-height: 1.16;
+  letter-spacing: -.035em;
+}
+.effect-heading-names .effect-english-name {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.effect-heading .detail-tags { margin: 0; gap: 4px 5px; }
+.effect-heading .detail-tags a { min-height: 24px; padding: 2px 8px; }
+@media (pointer: coarse) {
+  .effect-heading .detail-tags a { min-height: 32px; }
+}
+@media (max-width: 640px) {
+  .effect-heading { gap: 5px; }
+  .effect-heading-main { gap: 6px 12px; }
+}
+
+/* A single title bar keeps navigation next to the subject it belongs to. */
+:root .effect-heading.effect-heading-compact {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 42px;
+  margin-bottom: 12px;
+}
+:root .effect-heading-compact .effect-back {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  grid-column: 1;
+  grid-row: 1;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--gd-radius-control);
+  background: var(--gd-control);
+  color: var(--gd-muted);
+  font-size: 0;
+  text-decoration: none;
+}
+:root .effect-heading-compact .effect-back::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: block;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 0 1.5px 1.5px;
+  transform: translate(-35%, -50%) rotate(45deg);
+}
+:root .effect-heading-compact .effect-back > svg { display: none; }
+:root .effect-heading-compact .effect-back:hover { color: var(--gd-text); background: var(--gd-hover); text-decoration: none; }
+:root .effect-heading-compact .effect-back:focus-visible { outline: 2px solid var(--gd-focus); outline-offset: 2px; }
+:root .effect-heading-compact .effect-heading-main {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  gap: 5px 16px;
+}
+:root .effect-heading-compact .effect-heading-names { flex: 1 1 auto; min-width: 0; gap: 2px 12px; }
+:root .effect-heading-compact .effect-heading-names h1 { margin: 0; font-size: clamp(21px, 1.85vw, 30px); line-height: 1.2; }
+:root .effect-heading-compact .effect-heading-names .effect-english-name { font-size: 12px; line-height: 1.4; }
+:root .effect-heading-compact .effect-heading-methods { grid-column: 3; grid-row: 1; justify-self: end; }
+:root .effect-heading-compact .detail-tags { flex: 0 1 auto; gap: 4px; }
+:root .effect-heading-compact .detail-tags a { min-height: 24px; padding-inline: 9px; font-size: 11px; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  html[data-ui-motion="on"] .effect-heading-compact .effect-back::before {
+    transition: translate var(--gd-normal) var(--gd-ease);
+  }
+  html[data-ui-motion="on"] .effect-heading-compact .effect-back:hover::before { translate: -2px; }
+}
+@media (pointer: coarse), (max-width: 700px) {
+  :root .effect-heading.effect-heading-compact { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 5px 8px; }
+  :root .effect-heading-compact .effect-back { width: 44px; height: 44px; min-height: 44px; }
+  :root .effect-heading-compact .detail-tags a { min-height: 32px; }
+}
+@media (max-width: 640px) {
+  :root .effect-heading-compact .effect-back,
+  :root .effect-heading-compact .effect-heading-methods { align-self: start; }
+  :root .effect-heading-compact .effect-heading-names { align-items: flex-start; flex-direction: column; gap: 2px; }
+  :root .effect-heading-compact .effect-heading-main { gap: 5px; }
+  :root .effect-heading-compact .effect-heading-names h1 { font-size: 21px; }
+  :root .effect-heading-compact .effect-heading-names .effect-english-name { font-size: 11px; }
+  :root .effect-heading-compact .detail-tags { flex-basis: 100%; }
+}

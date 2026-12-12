@@ -35,7 +35,7 @@
     if (framebuffer) attachments.set(texture, framebuffer);
   });
   observe("shaderSource", (gl, shader, text) => {
-    if (text.includes("vec3 highlight(vec2 p)")) bloomShaders.add(shader);
+    if (text.includes("uniform bool extractBright, displayInput;")) bloomShaders.add(shader);
   });
   observe("attachShader", (gl, program, shader) => {
     if (bloomShaders.has(shader)) bloomPrograms.add(program);
@@ -43,9 +43,13 @@
   function findColorAttachment(gl) {
     const program = gl.getParameter(gl.CURRENT_PROGRAM);
     if (!bloomPrograms.has(program)) return;
-    if (!sources.has(program)) sources.set(program, gl.getUniformLocation(program, "source"));
-    const source = sources.get(program);
-    if (!source) return;
+    if (!sources.has(program)) sources.set(program, {
+      source: gl.getUniformLocation(program, "source"),
+      extract: gl.getUniformLocation(program, "extractBright"),
+    });
+    const { source, extract } = sources.get(program);
+    // The same shader downsamples every level. Capture only its full-resolution HDR input.
+    if (!source || !extract || !gl.getUniform(program, extract)) return;
     const active = gl.getParameter(gl.ACTIVE_TEXTURE);
     gl.activeTexture(gl.TEXTURE0 + gl.getUniform(program, source));
     sceneColor = gl.getParameter(gl.TEXTURE_BINDING_2D);

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { bindUnityBuffer } from "../shaders-buffer";
+import { distanceToSite } from "./distance-field";
 import { CameraPasses } from "./renderer";
 import type { UnityBehavior, UnityBehaviorContext } from "./types";
 
@@ -89,42 +90,34 @@ function jumpSites(mask: Uint8Array, n: number, inside: number) {
   return previous;
 }
 
-function distanceField(mask: Uint8Array, n: number, range?: number) {
-  const edges: number[][] = [[], []];
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const i = y * n + x,
-        s = mask[i];
-      if (
-        (x > 0 && mask[i - 1] !== s) ||
-        (x < n - 1 && mask[i + 1] !== s) ||
-        (y > 0 && mask[i - n] !== s) ||
-        (y < n - 1 && mask[i + n] !== s)
-      )
-        edges[s].push(i);
-    }
-  const out = new Float32Array(n * n);
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const i = y * n + x,
-        s = mask[i];
-      let min = range ? 2 * range * range : Infinity;
-      for (const k of edges[1 - s]) {
-        const dx = x - (k % n),
-          dy = y - Math.floor(k / n);
-        if (range && (Math.abs(dx) > range || Math.abs(dy) > range)) continue;
-        min = Math.min(min, dx * dx + dy * dy);
-      }
-      out[i] = Math.sqrt(min) * (s ? 1 : -1);
-    }
-  return out;
+function distanceField(mask: Uint8Array, size: number) {
+  const toInside = distanceToSite(mask, size, size, 1);
+  const toOutside = distanceToSite(mask, size, size, 0);
+  for (let i = 0; i < mask.length; i++)
+    toOutside[i] = mask[i] ? toOutside[i] : -toInside[i];
+  return toOutside;
 }
 
-function kernelTexture(mode: Mode) {
-  if (mode === "First" || mode === "Bitwise") return bitwise();
-  const n = 128,
-    bytes = new Uint8Array(n * n * 4),
-    mask = exampleMask(n);
+// Count the 255 accepted interpolation samples. The threshold changes sides at most once.
+function thresholdCount(a: number, b: number) {
+  const accepted = (j: number) => (a + ((b - a) * j) / 255) * 255 <= 127;
+  const start = accepted(0);
+  if (start === accepted(254)) return start ? 255 : 0;
+  let lo = 1, hi = 254;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (accepted(mid) === start) lo = mid + 1;
+    else hi = mid;
+  }
+  return start ? lo : 255 - lo;
+}
+
+type SampleMode = Exclude<Mode, "First" | "Bitwise" | "Particle">;
+// The four fixed 128×128 examples can be revisited through related effects or browser history.
+const samplePixels = new Map<SampleMode, Uint8Array<ArrayBuffer>>();
+
+function generateSample(mode: SampleMode, n: number) {
+  const bytes = new Uint8Array(n * n * 4), mask = exampleMask(n);
   const set = (i: number, r: number, g = r, b = r) => {
     bytes[i * 4] = Math.round(255 * THREE.MathUtils.clamp(r, 0, 1));
     bytes[i * 4 + 1] = Math.round(255 * THREE.MathUtils.clamp(g, 0, 1));
@@ -170,103 +163,116 @@ function kernelTexture(mode: Mode) {
       // Editor kernel classifies black as inside. Accumulate 255 thresholded interpolants between two SDFs.
       const a = 0.5 - 0.004 * shape[i],
         b = 0.5 - 0.004 * circle[i];
-      let total = 0;
-      for (let j = 0; j < 255; j++)
-        if ((a + ((b - a) * j) / 255) * 255 <= 127) total++;
-      set(i, total / 255);
+      set(i, thresholdCount(a, b) / 255);
     }
   } else {
     const halfRange = 16,
-      distance = distanceField(mask, n, halfRange);
+      // Any site beyond the original search square already saturates this 8-bit encoding.
+      distance = distanceField(mask, n);
     for (let i = 0; i < n * n; i++)
       set(i, 0.5 + distance[i] / (halfRange * Math.SQRT2));
   }
-  const texture = new THREE.DataTexture(bytes, n, n);
+  return bytes;
+}
+
+function kernelTexture(mode: Exclude<Mode, "Particle">) {
+  if (mode === "First" || mode === "Bitwise") return bitwise();
+  const size = 128;
+  let pixels = samplePixels.get(mode);
+  if (!pixels) {
+    pixels = generateSample(mode, size);
+    samplePixels.set(mode, pixels);
+  }
+  const texture = new THREE.DataTexture(pixels, size, size);
   texture.magFilter = texture.minFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
   return texture;
 }
 
 function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
-  const count = 10000,
-    coordinates = new Float32Array(count * 3),
-    colors = new Float32Array(count * 3),
-    updated = new Float32Array(count * 3),
-    valid: number[] = [];
-  for (let i = 0; i < count; i++) {
-    const j = i % 1000,
-      x = Math.sin(j),
-      y = Math.sin(j * 1.2),
-      z = 1 - x * x - y * y,
-      o = i * 3;
-    if (z < 0) continue; // An invalid HLSL square root emits no visible point.
-    valid.push(i);
-    coordinates.set([x, y, Math.sqrt(z)], o);
-    colors.set([Math.max(0, x), Math.max(0, y), Math.cos(j) * 0.5 + 0.5], o);
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.BufferAttribute(updated, 3).setUsage(THREE.DynamicDrawUsage),
-  );
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  geometry.setIndex(valid);
+  const shells = 10, perShell = 1000, count = shells * perShell;
+  const scaleAt = (time: number, shell: number) => .3 * (ctx.galleryPreview
+    ? THREE.MathUtils.euclideanModulo(time + 1.6 - shell, shells)
+    : Math.max(0, time - shell));
+  const scales = { value: new Float32Array(shells) };
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const valid: number[] = [];
   const sourceMaterial = Array.from(ctx.materials?.values() || []).find(
     (m) => (m as THREE.ShaderMaterial).uniforms?.atlasData_particleDataBuffer,
   ) as THREE.ShaderMaterial | undefined;
-  // The source uses single-pixel point primitives. GLES leaves the rasterized size
-  // undefined unless the vertex program writes gl_PointSize explicitly.
-  if (sourceMaterial && !sourceMaterial.vertexShader.includes("gl_PointSize")) {
-    sourceMaterial.vertexShader = sourceMaterial.vertexShader.replace(
-      /void main\(\)\s*\{/,
-      "$&\n    gl_PointSize = 1.0;",
-    );
-    sourceMaterial.needsUpdate = true;
-  }
-  const fallback = sourceMaterial
-    ? null
-    : new THREE.PointsMaterial({
-        size: 1,
-        sizeAttenuation: false,
-        vertexColors: true,
-      });
-  const records = sourceMaterial ? new Float32Array(count * 7) : null;
-  if (records)
-    for (let i = 0; i < count; i++) {
-      const c = i * 3,
-        k = i * 7;
-      records[k + 3] = colors[c];
-      records[k + 4] = colors[c + 1];
-      records[k + 5] = colors[c + 2];
-      records[k + 6] = 1;
+  const records = sourceMaterial ? new Float32Array(count * 7) : undefined;
+  const directions = sourceMaterial ? undefined : new Float32Array(count * 3);
+  for (let shell = 0; shell < shells; shell++) {
+    const initial = scaleAt(0, shell);
+    scales.value[shell] = initial;
+    for (let j = 0; j < perShell; j++) {
+      const i = shell * perShell + j, o = i * 3;
+      const x = Math.sin(j), y = Math.sin(j * 1.2), z2 = 1 - x * x - y * y;
+      if (records) records[i * 7 + 6] = 1;
+      if (z2 < 0) continue; // An invalid HLSL square root emits no visible point.
+      valid.push(i);
+      const dx = Math.fround(x), dy = Math.fround(y), dz = Math.fround(Math.sqrt(z2));
+      // The studio frames the CPU-side geometry at the opening pose.
+      positions.set([dx * initial, dy * initial, dz * initial], o);
+      colors.set([Math.max(0, x), Math.max(0, y), Math.cos(j) * 0.5 + 0.5], o);
+      directions?.set([dx, dy, dz], o);
+      records?.set([dx, dy, -dz, colors[o], colors[o + 1], colors[o + 2], 1], i * 7);
     }
-  const points = new THREE.Points(geometry, sourceMaterial || fallback!);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geometry.setIndex(valid);
+  const pointSize = ctx.galleryPreview ? 2 : 1;
+  const originalVertex = sourceMaterial?.vertexShader;
+  let fallback: THREE.PointsMaterial | undefined;
+  if (sourceMaterial && records) {
+    // Keep the archived shader's color and transforms. Scale only the three
+    // position words as the shader reads its immutable particle records.
+    bindUnityBuffer(sourceMaterial, "_particleDataBuffer", records, 7);
+    sourceMaterial.uniforms.particleShellScale = scales;
+    sourceMaterial.vertexShader = sourceMaterial.vertexShader.replace(/void main\(\)\s*\{/, `
+      uniform float particleShellScale[${shells}];
+      uint movingParticleWord(int row, int field) {
+        uint word = atlasRead_particleDataBuffer(row, field);
+        if (field >= 3 || row >= ${count}) return word;
+        return floatBitsToUint(uintBitsToFloat(word) * particleShellScale[row / ${perShell}]);
+      }
+      #define atlasRead_particleDataBuffer movingParticleWord
+      void main() {
+        ${sourceMaterial.vertexShader.includes("gl_PointSize") ? "" : "gl_PointSize = " + pointSize + ".0;"}
+    `);
+    sourceMaterial.needsUpdate = true;
+  } else {
+    geometry.setAttribute("particleDirection", new THREE.BufferAttribute(directions!, 3));
+    fallback = new THREE.PointsMaterial({ size: pointSize, sizeAttenuation: false, vertexColors: true });
+    fallback.onBeforeCompile = shader => {
+      shader.uniforms.particleShellScale = scales;
+      shader.vertexShader = `uniform float particleShellScale[${shells}];\nattribute vec3 particleDirection;\n` +
+        shader.vertexShader.replace("#include <begin_vertex>",
+          `vec3 transformed = particleDirection * particleShellScale[gl_VertexID / ${perShell}];`);
+    };
+  }
+  const points = new THREE.Points(geometry, sourceMaterial ?? fallback!);
   points.frustumCulled = false;
   points.name = "Unity UpdateParticle";
   ctx.scene.add(points);
-  // One original dispatch advances a particle by .005. Integrate in nominal 60 Hz steps.
   return {
     implemented: [path],
     update(time) {
-      for (let i = 0; i < count; i++) {
-        const o = i * 3,
-          step = Math.max(0, time - Math.floor(i / 1000)) * 0.3;
-        for (let j = 0; j < 3; j++) updated[o + j] = coordinates[o + j] * step;
-        if (records) {
-          const k = i * 7;
-          records[k] = updated[o];
-          records[k + 1] = updated[o + 1];
-          records[k + 2] = -updated[o + 2];
-        }
-      }
-      geometry.attributes.position.needsUpdate = true;
-      if (records && sourceMaterial)
-        bindUnityBuffer(sourceMaterial, "_particleDataBuffer", records, 7);
+      for (let shell = 0; shell < shells; shell++)
+        scales.value[shell] = scaleAt(time, shell);
     },
     dispose() {
       points.removeFromParent();
       geometry.dispose();
       fallback?.dispose();
+      if (sourceMaterial && originalVertex !== undefined) {
+        sourceMaterial.vertexShader = originalVertex;
+        delete sourceMaterial.uniforms.particleShellScale;
+        sourceMaterial.needsUpdate = true;
+      }
     },
   };
 }
@@ -305,8 +311,8 @@ export function installCompute(
   }
   const program = new CameraPasses(ctx);
   const pass = program.pass(
-    "vec2 p=(uv-.5)*viewport/min(viewport.x,viewport.y)+.5; return (any(lessThan(p,vec2(0.)))||any(greaterThan(p,vec2(1.))))?vec3(.025):texture2D(resultTexture,p).rgb;",
-    { resultTexture: { value: texture } },
+    "vec2 p=(uv-vec2(.5)-imageView.xy)/imageView.z*viewport/min(viewport.x,viewport.y)+.5; return (any(lessThan(p,vec2(0.)))||any(greaterThan(p,vec2(1.))))?vec3(.025):texture2D(resultTexture,p).rgb;",
+    { resultTexture: { value: texture }, imageView: { value: ctx.imageView } },
     true,
   );
   const outputs =
@@ -314,13 +320,14 @@ export function installCompute(
       ? ["Dispatch texture", "Thread group IDs", "Local thread IDs"]
       : [];
   const diagnostic = program.pass(
-    "vec2 p=(uv-.5)*viewport/min(viewport.x,viewport.y)+.5; if(any(lessThan(p,vec2(0.)))||any(greaterThanEqual(p,vec2(1.))))return vec3(.025); ivec2 xy=ivec2(p*vec2(128.,8.));int group=xy.x/8,localIndex=xy.y*8+xy.x%8,index=group*64+localIndex;if(index>=1000)return vec3(0.);return viewMode<1.5?vec3(float(group)/15.,0.,float(localIndex)/63.):vec3(float(xy.x%8)/7.,float(xy.y)/7.,float(index)/999.);",
-    { viewMode: { value: 1 } },
+    "vec2 p=(uv-vec2(.5)-imageView.xy)/imageView.z*viewport/min(viewport.x,viewport.y)+.5; if(any(lessThan(p,vec2(0.)))||any(greaterThanEqual(p,vec2(1.))))return vec3(.025); ivec2 xy=ivec2(p*vec2(128.,8.));int group=xy.x/8,localIndex=xy.y*8+xy.x%8,index=group*64+localIndex;if(index>=1000)return vec3(0.);return viewMode<1.5?vec3(float(group)/15.,0.,float(localIndex)/63.):vec3(float(xy.x%8)/7.,float(xy.y)/7.,float(index)/999.);",
+    { viewMode: { value: 1 }, imageView: { value: ctx.imageView } },
   );
   let selected = -1;
   return {
     implemented,
     outputs,
+    flatOutput: () => !restoreScene || selected >= 0,
     setOutput(name) {
       selected = outputs.indexOf(name || "");
     },

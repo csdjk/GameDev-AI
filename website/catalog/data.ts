@@ -1,6 +1,10 @@
-import { effectEnglishName, techniqueScore } from "./effect-names";
+import { skillEnglishName, techniqueScore } from "./search-names";
+import removals from "../content/gallery-removals.json";
 import { categories } from "./effect-tags";
-import { localLanguage, type Language } from "../language";
+import { localSource } from "./local-sources";
+import { localLanguage, localized, translate, type Language, type Locale } from "../language";
+export { localized, translate, message } from "../language";
+export type { Locale } from "../language";
 export type { Language } from "../language";
 export type Text = Record<Language, string>;
 type Aliases = Record<Language, string[]>;
@@ -23,7 +27,11 @@ export type Entry = {
   aliases: Aliases;
   terms: string[];
   controls: Control[];
-  sourcePaths: string[];
+  sourcePaths?: string[];
+  sourceRepo?: string;
+  sourceRevision?: string;
+  sourceNote?: Text;
+  interaction?: Text;
   method?: Text;
   checks?: Text;
 };
@@ -35,15 +43,21 @@ export type Term = {
   tryIt: Text;
   demos: string[];
   topic: string;
+  category?: string;
+  areas?: string[];
+  level?: "foundation" | "intermediate" | "advanced";
+  prerequisites?: string[];
+  definitionOnly?: boolean;
   examples?: string[];
   related?: string[];
   exampleNotes?: Record<string, Text>;
-  lab?: "audio" | "jump" | "comparison" | "surface-normal" | "view-direction" | "alpha-clip";
+  lab?: "audio" | "jump" | "comparison" | "surface-normal" | "view-direction" | "alpha-clip" | "concept";
 };
 export const base = import.meta.env.BASE_URL;
 export const repo = "https://github.com/csdjk/GameDev-AI";
-export const sourceRepo =
-  "https://github.com/csdjk/LearnUnityShader/blob/ee6f596035a68b5bb50ee94b53856f7a160e6100/";
+export function referenceURL(entry: Entry, path: string): string {
+  return localSource("skills", entry.slug + "/" + path) || localSource("unity", path);
+}
 export const ink: Entry = {
   slug: "ink-slash",
   category: "vfx",
@@ -79,27 +93,24 @@ const order = [
 ];
 const pos = (slug: string) =>
   order.includes(slug) ? order.indexOf(slug) : order.length;
-export const entries: Entry[] = [
+// Merged Skill packages remain available to their surviving effect without a separate card.
+export const packageEntries: Entry[] = [
   ...Object.values(files).filter((e) => e.slug !== ink.slug).map((entry) => ({
     ...entry,
-    title: { ...entry.title, en: effectEnglishName("skills", entry.title.en) },
+    title: { ...entry.title, en: skillEnglishName(entry.title.en) },
     aliases: { ...entry.aliases, en: [...entry.aliases.en, entry.title.en] },
   })),
   ink,
 ].sort((a, b) => pos(a.slug) - pos(b.slug) || a.slug.localeCompare(b.slug));
+const removed = new Set<string>(removals.removed);
+export const entries = packageEntries.filter(entry => !removed.has("skills:" + entry.slug));
 export const terms = Object.values(glossary).flat() || [];
 export { categories };
-export const categoryName = (category: string, language: Language) =>
-  categories[category]?.[language] || category;
-export const imageURL = (slug: string) => base + "effect-covers/skills/" + slug + ".webp";
-const previewClips = new Set(Object.keys(import.meta.glob("../public/effect-covers/{skills,urp}/*.mp4", { query: "?url" })));
-export function cardClipURL(slug: string, collection: "skills" | "urp" = "skills") {
-  const path = `effect-covers/${collection}/${slug}.mp4`;
-  return previewClips.has("../public/" + path) ? base + path : "";
-}
+export const categoryName = (category: string, language: Locale) =>
+  categories[category] ? localized(categories[category], language) : category;
 export { localLanguage } from "../language";
 export const lang = localLanguage();
-export const t = (en: string, zh: string) => (lang === "zh" ? zh : en);
+export const t = (en: string, zh: string) => translate(en, zh, lang);
 export const esc = (s: unknown): string =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -129,19 +140,37 @@ const queryStopwords = new Set(
 );
 type SearchItem = Pick<Term, "slug" | "title" | "aliases" | "summary">;
 const searchIndex = new WeakMap<SearchItem, ReturnType<typeof indexItem>>();
+// Most cards share bilingual tag labels and source aliases. Normalize each distinct label once.
+const normalizedNames = new Map<string, string>();
+function nameForIndex(name: string) {
+  const cached = normalizedNames.get(name);
+  if (cached !== undefined) return cached;
+  const value = normalized(name);
+  normalizedNames.set(name, value);
+  return value;
+}
 function indexItem(item: SearchItem) {
-  const names = [item.slug, item.title.zh, item.title.en, ...item.aliases.zh, ...item.aliases.en].map(normalized);
-  const body = normalized([names.join(" "), item.summary.en, item.summary.zh].join(" "));
-  return { names, body, words: new Set(body.match(/[a-z0-9]+/g)) };
+  const names = [item.slug, item.title.zh, item.title.en, localized(item.title, lang),
+    ...item.aliases.zh, ...item.aliases.en, ...localized(item.aliases, lang)].map(nameForIndex);
+  const body = normalized([names.join(" "), item.summary.en, item.summary.zh, localized(item.summary, lang)].join(" "));
+  const exactNames = new Set(names);
+  const chineseNames: string[] = [], otherNames: string[] = [];
+  for (const name of exactNames) {
+    if (/[\u3400-\u9fff]/.test(name)) {
+      if (name.length >= 2) chineseNames.push(name);
+    } else if (name.length >= 3) otherNames.push(" " + name + " ");
+  }
+  return { exactNames, chineseNames, otherNames, body, words: new Set(body.match(/[\p{L}\p{N}]+/gu)) };
 }
 function parseQuery(query: string) {
   const needle = normalized(query);
-  const words = [...new Set((needle.match(/[a-z0-9]+/g) || []).filter(word => !queryStopwords.has(word)))];
+  const words = [...new Set((needle.match(/[\p{L}\p{N}]+/gu) || []).filter(word => !queryStopwords.has(word)))];
   const chinese = needle.replace(/我想要?|想让|希望|身上|身边|逐渐|怎么|如何|能不能|帮我|一个|出现|一圈|以后|之后|还想|一下/g, " ").replace(/[让的了]/g, " ");
   const pairs = new Set<string>();
   for (const part of chinese.match(/[\u3400-\u9fff]{2,}/g) || [])
     for (let i = 1; i < part.length; i++) pairs.add(part.slice(i - 1, i + 1));
-  return { needle, words, pairs, padded: " " + needle + " " };
+  return { needle, words, pairs, padded: " " + needle + " ",
+    hasChinese: /[\u3400-\u9fff]/.test(needle), hasOther: /[^\u3400-\u9fff ]/.test(needle) };
 }
 // A keystroke scores hundreds of entries with the same query.
 let lastQuery = "", parsed = parseQuery("");
@@ -157,13 +186,12 @@ export function score(item: SearchItem, query: string) {
     index = indexItem(item);
     searchIndex.set(item, index);
   }
-  const { names, body } = index;
-  if (names.includes(needle)) return 100;
+  const { body } = index;
+  if (index.exactNames.has(needle)) return 100;
   if (body.includes(needle)) return 90;
   // Whole Latin words prevent "ink" from matching "blinking".
-  if (names.some(name => /[\u3400-\u9fff]/.test(name)
-    ? name.length >= 2 && needle.includes(name)
-    : name.length >= 3 && padded.includes(" " + name + " "))) return 78;
+  if ((parsed.hasChinese && index.chineseNames.some(name => needle.includes(name))) ||
+      (parsed.hasOther && index.otherNames.some(name => padded.includes(name)))) return 78;
   if (words.length > 1) {
     const matched = words.filter(word => index.words.has(word)).length;
     if (matched >= 2 && matched / words.length >= 0.5)
@@ -182,17 +210,19 @@ export function termScore(term: Term, query: string) {
   const aliases = [...term.aliases.en, ...term.aliases.zh];
   return aliases.some(alias => techniqueScore(alias, query) === 100) ? 100 : 0;
 }
+const linkedTerms = new WeakMap<Entry, Term[]>();
 export function entryScore(entry: Entry, query: string) {
   const own = score(entry, query);
-  if (!query.trim()) return own;
-  const linked = terms.filter(
-    (term) =>
-      entry.terms.includes(term.slug) || term.demos.includes(entry.slug) || term.examples?.includes("skills:" + entry.slug),
-  );
-  return Math.max(
-    own,
-    ...linked.map((term) => Math.max(0, score(term, query) - 5)),
-  );
+  if (own === 100 || !query.trim()) return own;
+  let linked = linkedTerms.get(entry);
+  if (!linked) {
+    linked = terms.filter(term => entry.terms.includes(term.slug) || term.demos.includes(entry.slug) ||
+      term.examples?.includes("skills:" + entry.slug));
+    linkedTerms.set(entry, linked);
+  }
+  let weight = own;
+  for (const term of linked) weight = Math.max(weight, score(term, query) - 5);
+  return weight;
 }
 export function ranked<T>(items: T[], rate: (item: T) => number) {
   return items
@@ -201,8 +231,7 @@ export function ranked<T>(items: T[], rate: (item: T) => number) {
     .sort((a, b) => b.weight - a.weight)
     .map((x) => x.item);
 }
-export function readValues(entry: Entry): Values {
-  const url = new URLSearchParams(location.search);
+export function readValues(entry: Entry, url = new URLSearchParams(location.search)): Values {
   return Object.fromEntries(
     entry.controls.map((c) => {
       const raw = url.get(c.key);

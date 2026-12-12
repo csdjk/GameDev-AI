@@ -1,5 +1,5 @@
 import type { Control, Text, Values } from "./data";
-import type { Language } from "../language";
+import { localized, translate, type Locale } from "../language";
 
 type Lines = string | readonly string[];
 export interface EffectBrief {
@@ -30,14 +30,14 @@ export const standardDelivery = {
   zh: "交付可直接运行的 TypeScript、Three.js 和 Vite 示例，包含完整源文件、依赖与启动命令。用程序生成所需素材或附带可分发素材。将效果封装为可复用函数，适配窗口变化，并在退出时释放监听器和 GPU 资源。",
 };
 
-export function formatEffectBrief(lang: Language, brief: EffectBrief) {
+export function formatEffectBrief(lang: Locale, brief: EffectBrief) {
   const sections: Lines[] = [
     brief.goal,
-    brief.stage ?? standardStage[lang],
+    brief.stage ?? localized(standardStage, lang),
     brief.method,
     brief.parameters,
     brief.checks,
-    standardDelivery[lang],
+    localized(standardDelivery, lang),
   ];
   return sections
     .map((section, i) => {
@@ -45,7 +45,7 @@ export function formatEffectBrief(lang: Language, brief: EffectBrief) {
         typeof section === "string"
           ? section
           : section.map((line) => "- " + line).join("\n");
-      return "## " + briefHeadings[lang][i] + "\n" + body;
+      return "## " + localized(briefHeadings, lang)[i] + "\n" + body;
     })
     .join("\n\n");
 }
@@ -70,7 +70,7 @@ export interface EffectRecipe {
 export function makeRecipePrompt(
   entry: EffectRecipe,
   values: Values,
-  lang: Language,
+  lang: Locale,
 ) {
   const params = entry.controls.map((control) => {
     const value = values[control.key] ?? control.default;
@@ -80,23 +80,21 @@ export function makeRecipePrompt(
         : "";
     const option = control.options?.find((item) => item.value === value);
     return (
-      control.label[lang] +
+      localized(control.label, lang) +
       " (" +
       control.key +
       ") = " +
       value +
       bounds +
-      (option ? " · " + option.label[lang] : "")
+      (option ? " · " + localized(option.label, lang) : "")
     );
   });
   return formatEffectBrief(lang, {
-    goal: entry.title[lang] + " — " + entry.summary[lang],
-    method: entry.method[lang],
+    goal: localized(entry.title, lang) + " — " + localized(entry.summary, lang),
+    method: localized(entry.method, lang),
     parameters: params.length
       ? params
-      : lang === "zh"
-        ? "固定示例，保留上述输入和输出。"
-        : "Use the fixed inputs and output described above.",
-    checks: entry.checks[lang],
+      : translate("Use the fixed inputs and output described above.", "固定示例，保留上述输入和输出。", lang),
+    checks: localized(entry.checks, lang),
   });
 }

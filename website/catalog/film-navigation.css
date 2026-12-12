@@ -1,24 +1,68 @@
-.film-methods { margin-top: 6px; }
-.film-methods > summary {
-  width: fit-content;
-  padding: 6px 0;
-  color: var(--gd-text);
-  cursor: pointer;
-  font: 560 13px/1.5 var(--gd-font);
-}
-.film-methods nav { display: flex; flex-wrap: wrap; gap: 5px 8px; padding: 4px 0; }
-.film-methods nav > * {
+.film-methods { position: relative; }
+.effect-heading .film-methods > summary {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: 9px;
   min-height: 30px;
-  padding: 2px 10px;
-  border: 1px solid var(--gd-border);
-  border-radius: 6px;
-  color: var(--gd-muted);
+  padding: 4px 10px;
+  border-radius: var(--gd-radius-control);
+  background: var(--gd-control);
+  color: var(--gd-text);
+  cursor: pointer;
+  white-space: nowrap;
+  list-style: none;
+  font: 560 12px/1.4 var(--gd-font);
+}
+.film-methods > summary::-webkit-details-marker { display: none; }
+.film-methods > summary::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  clip-path:polygon(8% 35%,16% 27%,50% 61%,84% 27%,92% 35%,50% 77%);
+}
+.film-methods[open] > summary::after { transform: rotate(180deg); }
+.film-methods[open] > summary { color:var(--gd-accent); background:var(--gd-tint); }
+.film-methods nav {
+  position: absolute;
+  z-index: 12;
+  inset: calc(100% + 5px) 0 auto auto;
+  width: max-content;
+  max-width: min(290px, calc(100vw - 48px));
+  max-height: min(60vh, 320px);
+  overflow-y: auto;
+  display: grid;
+  padding: 6px;
+  border-radius: var(--gd-radius-group);
+  background: var(--gd-surface);
+  box-shadow: var(--gd-shadow-pop);
+}
+.film-methods nav > * {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: var(--gd-radius-control);
+  color: var(--gd-text);
   text-decoration: none;
   font: 500 13px/1.4 var(--gd-font);
 }
-.film-methods nav a:is(:hover, :focus-visible), .film-methods [aria-current="page"] {
-  color: var(--gd-text);
-  border-color: currentColor;
+.film-methods nav a:is(:hover, :focus-visible), .film-methods:not([open]) > summary:hover {
+  background: var(--gd-hover);
+}
+.film-methods [aria-current="page"] { background:var(--gd-tint); color:var(--gd-accent); }
+@media (prefers-reduced-motion:no-preference) {
+  html[data-ui-motion="on"] .film-methods :is(summary, a),
+  html[data-ui-motion="on"] .film-methods summary::after {
+    transition: background-color var(--gd-fast) var(--gd-ease), color var(--gd-fast) var(--gd-ease), transform var(--gd-normal) var(--gd-ease);
+  }
+  html[data-ui-motion="on"] .film-methods[open] nav { animation: film-nav-enter var(--gd-normal) var(--gd-out); }
+  @keyframes film-nav-enter { from { opacity:0; translate:0 -5px; } }
+}
+.film-methods [aria-current="page"]::after { content: "✓"; }
+@media (pointer: coarse) {
+  .effect-heading .film-methods > summary, .film-methods nav > * { min-height: 44px; }
 }

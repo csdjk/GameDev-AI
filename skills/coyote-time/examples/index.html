@@ -79,6 +79,22 @@
         display: block;
         min-height: 1.5em;
       }
+      .preview-icon {
+        display: inline-grid;
+        place-items: center;
+        vertical-align: middle;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+      }
+      .preview-icon svg { width: 18px; height: 18px; pointer-events: none; }
+      .preview-icon:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+      .example-reset { margin-inline-start: 6px; }
+      @media (pointer: coarse) {
+        button { min-width: 44px; min-height: 44px; }
+        #stage button { height: 44px; }
+        .preview-icon { width: 44px; height: 44px; }
+      }
     </style>
   </head>
   <body>
@@ -89,6 +105,7 @@
       </header>
       <p id="description"></p>
       <section id="stage" aria-label="Interactive preview"></section>
+      <button type="button" id="focus-subject" class="preview-icon" title="Focus subject" aria-label="Focus subject"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
       <output id="readout" aria-live="off"></output>
       <div id="settings"></div>
     </main>

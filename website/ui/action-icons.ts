@@ -1,8 +1,24 @@
 import "./action-icons.css";
 
 const glyphs = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  hemisphere: '<path d="M3 12a9 9 0 0 1 18 0H3Zm0 0a9 9 0 0 0 18 0M12 3v18M4 8h16M4 16h16"/>',
+  bulb: '<path d="M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0l-1 2H9z"/>',
+  spotlight: '<path d="m4 4 5-2 5 7-5 4zM10 13l3 3 8 5-3-11-4-1M14 14l5 5"/>',
+  move: '<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3"/>',
+  rotate: '<path d="M20 8a9 9 0 1 0 1 7M20 3v6h-6"/><ellipse cx="12" cy="12" rx="4" ry="8" transform="rotate(40 12 12)"/>',
+  crosshair: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  trash: '<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  "eye-off": '<path d="m3 3 18 18M10 5c6-1 11 7 11 7a16 16 0 0 1-4 4M7 7a19 19 0 0 0-5 5s4 7 10 7c2 0 3-.4 4-1"/>',
+  save: '<path d="M4 3h13l4 4v14H3V3h1zm3 0v7h10V3M7 21v-7h10v7"/>',
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  performance: '<path d="M3 18V6m0 12h18M6 15l4-5 4 3 5-7"/><circle cx="19" cy="6" r="1.4"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.2"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  settings: '<path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   "chevron-left": '<path d="m14 6-6 6 6 6"/>',
   viewport:
@@ -24,6 +40,11 @@ const glyphs = {
   sound: '<path d="m12 4-6 5H3v6h3l6 5z"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>',
   muted: '<path d="m12 4-6 5H3v6h3l6 5zM16 9l6 6m0-6-6 6"/>',
   copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  "collapse-groups": '<path d="M7 3l5 5 5-5M3 12h18M7 21l5-5 5 5"/>',
+  "expand-groups": '<path d="M7 8l5-5 5 5M3 12h18M7 16l5 5 5-5"/>',
+  language: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.5 9h17M3.5 15h17"/>',
+  upload: '<path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   external:
     '<path d="M14 3h7v7m0-7L10 14"/><path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/>',
   scene: '<path d="m12 2 9 5v10l-9 5-9-5V7zm-9 5 9 5 9-5m-9 5v10"/>',

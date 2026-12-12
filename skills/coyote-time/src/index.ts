@@ -8,6 +8,7 @@ type Host = {
   canvas: HTMLCanvasElement;
   container: HTMLElement;
   cameraManagedByHost?: boolean;
+  localize?: (en: string, zh: string) => string;
 };
 
 const edge = -0.48,
@@ -24,7 +25,9 @@ export function createDemo({
   canvas,
   container,
   cameraManagedByHost = false,
+  localize,
 }: Host) {
+  const choose = (en: string, zh: string) => localize?.(en, zh) ?? (document.documentElement.lang.startsWith("zh") ? zh : en);
   const oldPos = camera.position.clone(),
     oldQuat = camera.quaternion.clone();
   const root = new T.Group();
@@ -141,7 +144,7 @@ export function createDemo({
   });
   const panel = document.createElement("div");
   panel.style.cssText =
-    "position:absolute;bottom:9px;left:9px;right:9px;z-index:3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none;font:600 11px system-ui;color:white";
+    "position:absolute;inset-block:var(--demo-hud-inset,auto 9px);left:9px;right:9px;z-index:3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none;font:600 11px system-ui;color:white";
   function button(action: string) {
     const b = document.createElement("button");
     b.type = "button";
@@ -337,12 +340,11 @@ export function createDemo({
       camera.position.set(0.04, 0.12 + distance * 0.17, distance);
       camera.lookAt(0, -0.02, 0);
     }
-    const zh = document.documentElement.lang.startsWith("zh");
     const line =
-      labels[outcome][zh ? 1 : 0] +
+      choose(...labels[outcome]) +
       (measured === null ? "" : " · " + measured + " ms");
     if (badge.textContent !== line) badge.textContent = line;
-    const texts = zh ? ["跳跃", "重放晚跳"] : ["Jump", "Replay late press"];
+    const texts = [choose("Jump", "跳跃"), choose("Replay late press", "重放晚跳")];
     if (jumpButton.textContent !== texts[0]) {
       jumpButton.textContent = texts[0];
       replayButton.textContent = texts[1];
@@ -378,9 +380,7 @@ export function createDemo({
     },
     metrics() {
       if (!inputEnabled) return "";
-      return document.documentElement.lang.startsWith("zh")
-        ? "触摸或空格跳跃 · R 重放"
-        : "Tap or Space to jump · R to replay";
+      return choose("Tap or Space to jump · R to replay", "触摸或空格跳跃 · R 重放");
     },
     dispose() {
       scene.remove(root);

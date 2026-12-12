@@ -73,7 +73,12 @@ try {
   time += 86_400_000;
   assert.deepEqual((await restarted.stats())[key], { week: 0, total: 3 });
   assert.deepEqual(await (await restarted.copy(payload)).json(), { counted: true, week: 1, total: 4 });
-  console.log("Effect heat: shared writes, concurrent retries, UTC rollover, 7-day window, restart, visibility and origin checks passed.");
+  // Permanent removals invalidate a running service immediately, even when
+  // curation and the on-disk source package inventory have not changed.
+  json("website/content/gallery-removals.json", { removed: [key] });
+  assert.deepEqual(await restarted.stats(), {});
+  assert.equal((await restarted.copy({ key, visitorId: randomUUID() })).status, 404);
+  console.log("Effect heat: shared writes, concurrent retries, UTC rollover, 7-day window, restart, visibility, permanent removal and origin checks passed.");
 } finally {
   await Promise.all(services.map(stop => stop()));
   rmSync(root, { recursive: true, force: true });

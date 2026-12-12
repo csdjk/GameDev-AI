@@ -19,15 +19,17 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+REMOVED = set(json.loads((ROOT / "website/content/gallery-removals.json").read_text(encoding="utf-8"))["removed"])
 ENTRIES = {}
 for entry_file in sorted((ROOT / "skills").glob("*/entry.json")):
     entry = json.loads(entry_file.read_text(encoding="utf-8-sig"))
-    ENTRIES[entry["slug"]] = entry
+    if "skills:" + entry["slug"] not in REMOVED:
+        ENTRIES[entry["slug"]] = entry
 
 CAPTION_TITLES = {
     "noise-dissolve": "Noise dissolve", "fresnel-rim": "Fresnel rim lighting",
     "matcap-lookdev": "MatCap look development", "flow-map": "Flow mapping",
-    "triplanar-mapping": "Triplanar mapping", "thin-film": "Thin-film interference",
+    "triplanar-mapping": "Triplanar mapping",
     "coyote-time": "Coyote time", "instanced-grass": "GPU instancing",
     "mesh-painter": "Mesh texture painting",
 }
@@ -54,9 +56,6 @@ def settings(slug, t):
     if slug == "triplanar-mapping":
         mode = ["uv", "weights", "triplanar"][min(2, int(t // 2))]
         return {"mode": mode}, {"uv": "UV projection", "weights": "Axis weights", "triplanar": "Three-axis projection"}[mode]
-    if slug == "thin-film":
-        thickness = round((240 + 650 * wave) / 5) * 5
-        return {"thickness": thickness}, f"Film thickness   {thickness} nm"
     if slug == "coyote-time":
         window = 0 if t < 3 else 120
         return {"graceMs": window, "delayMs": 80}, f"Grace   {window} ms  /  Press delay   80 ms"

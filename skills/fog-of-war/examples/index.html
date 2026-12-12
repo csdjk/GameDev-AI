@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GameDev-AI · Fog of War</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b111b;color:#e7f0f2;font:14px/1.6 system-ui,sans-serif}main{max-width:1120px;padding:24px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:16px}h1{font-size:clamp(24px,4vw,38px);margin:0}p{color:#a3b5c3}#stage{height:clamp(350px,65vh,700px);position:relative;overflow:hidden;border:1px solid #293847;border-radius:14px}#stage>canvas{display:block;width:100%;height:100%;touch-action:none}.toolbar{display:flex;gap:8px;margin:12px 0}button,select{font:inherit;color:inherit;background:#192a37;border:1px solid #476472;border-radius:7px;padding:7px 11px;cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #6fffd0;outline-offset:3px}#settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px;margin-top:16px}label{display:flex;flex-direction:column;gap:7px;color:#c4d3d9}input{accent-color:#6fffd0}input[type=checkbox]{align-self:flex-start;width:20px;height:20px}output{display:block;color:#81c9b4;font-variant-numeric:tabular-nums}@media(max-width:600px){main{padding:14px}button{min-height:44px}}
+</style>
+</head>
+<body><main><header><h1></h1><button id="language" type="button">中文</button></header><p id="description"></p><section id="stage" aria-label="Interactive fog-of-war map"></section><div class="toolbar"><button id="mode" type="button"></button><button id="focus" type="button"></button></div><output id="readout"></output><div id="settings"></div></main><script type="module" src="./main.js"></script></body></html>

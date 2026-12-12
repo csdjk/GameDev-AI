@@ -11,7 +11,6 @@ import { terrainMaterial } from "./terrain";
 import { readUnityMesh } from "./mesh";
 import type {
   UnityMaterial,
-  UnityNode,
   UnitySceneManifest,
   UnityTexture,
 } from "./types";
@@ -71,12 +70,17 @@ function decodeGammaCube(tex: T.Texture) {
 async function textureFrom(def: UnityTexture, base: string, gamma: boolean, keepGamma?: (tex: T.Texture) => void) {
   const url = new URL(def.file, base).href;
   let tex: T.Texture;
-  if (def.file.endsWith(".exr")) {
-    const { EXRLoader } = await import("three/addons/loaders/EXRLoader.js");
-    tex = await new EXRLoader().loadAsync(url);
-  } else if (def.file.endsWith(".hdr")) {
-    const { HDRLoader } = await import("three/addons/loaders/HDRLoader.js");
-    tex = await new HDRLoader().loadAsync(url);
+  if (/\.(?:exr|hdr)$/.test(def.file)) {
+    // Fetch the image concurrently with its lazy decoder. createDataTexture
+    // applies the same loader metadata as loadAsync (including flipY and type).
+    const [decoder, bytes] = await Promise.all([
+      def.file.endsWith(".exr")
+        ? import("three/addons/loaders/EXRLoader.js").then(m => new m.EXRLoader())
+        : import("three/addons/loaders/HDRLoader.js").then(m => new m.HDRLoader()),
+      new T.FileLoader().setResponseType("arraybuffer").loadAsync(url),
+    ]);
+    if (!(bytes instanceof ArrayBuffer)) throw Error("Expected binary texture " + def.file);
+    tex = decoder.createDataTexture(bytes);
   } else tex = await new T.TextureLoader().loadAsync(url);
   tex.name = def.name;
   if (def.shape === "cube") {
@@ -133,6 +137,7 @@ function standardMaterial(
     if (!s) return null;
     const src = textures.get(s.id)!;
     const map = src.clone();
+    map.userData.unitySlot = s.name;
     map.needsUpdate = true;
     owned.add(map);
     map.repeat.fromArray(s.scale);
@@ -290,6 +295,16 @@ export async function loadUnityScene(
     scene.clear();
   }
   try {
+    // Queue particle streams while textures and meshes are being decoded.
+    // The bind step still owns runtime initialization and per-stream warnings.
+    const read = async (file: string) => (await response(file)).arrayBuffer();
+    const streams = new Map<string, Promise<ArrayBuffer>>();
+    if (!editScripts) for (const { particles } of manifest.nodes) {
+      if (!particles?.stream || !particles.settings.playOnAwake || streams.has(particles.stream)) continue;
+      const data = read(particles.stream);
+      void data.catch(() => {}); // bindUnityParticles handles the same rejected promise.
+      streams.set(particles.stream, data);
+    }
     const meshIds = [
       ...new Set(
         [
@@ -314,7 +329,8 @@ export async function loadUnityScene(
               } : undefined),
             );
           } catch (err) {
-            warnings.push("Texture " + t.source + ": " + String(err));
+            const reason = err instanceof Event ? "Could not load or decode " + t.file : String(err);
+            warnings.push("Texture " + t.source + ": " + reason);
           }
         },
       ),
@@ -539,7 +555,6 @@ export async function loadUnityScene(
       );
     }
     scene.updateMatrixWorld(true);
-    const read = async (file: string) => (await response(file)).arrayBuffer();
     const animations = editScripts ? undefined : await bindUnityAnimations(
       manifest,
       nodes,
@@ -552,10 +567,11 @@ export async function loadUnityScene(
       manifest,
       nodes,
       materials,
-      read,
+      file => streams.get(file) ?? read(file),
       warnings,
       options.replayOneShots,
     );
+    streams.clear();
     if (animations) runtimeCleanup.push(animations.dispose);
     if (particles) runtimeCleanup.push(particles.dispose);
     const update = (time: number, renderer?: T.WebGLRenderer) => {

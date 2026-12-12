@@ -1,4 +1,4 @@
-import type { Language } from "../language";
+import { translate, type Locale } from "../language";
 import "./jump-lab.css";
 
 const durationMs = 1350;
@@ -22,8 +22,8 @@ function jumpHeight(elapsedMs: number, heldMs = Infinity) {
   return Math.max(0, atRelease + cutSpeed * remaining - 0.5 * gravity * remaining * remaining);
 }
 
-export function mountJumpLab(host: HTMLElement, slug: string, language: Language): () => void {
-  const t = (en: string, zh: string) => language === "zh" ? zh : en;
+export function mountJumpLab(host: HTMLElement, slug: string, language: Locale): () => void {
+  const t = (en: string, zh: string) => translate(en, zh, language);
   const buffer = slug === "jump-input-buffer";
   const title = buffer ? t("Jump just before landing", "落地前按跳") : t("Tap and hold to jump", "轻点和长按起跳");
   const description = buffer

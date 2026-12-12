@@ -34,6 +34,7 @@ export function addOrthographicSky(
   });
   const mesh = new T.Mesh(geo, mat);
   mesh.name = "Unity orthographic sky";
+  mesh.userData.displayOnlySky = true;
   mesh.raycast = () => {};
   mesh.renderOrder = -Infinity;
   mesh.frustumCulled = false;

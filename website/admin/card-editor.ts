@@ -2,7 +2,7 @@ import { categories, esc, lang, t, type Text } from "../catalog/data";
 import { effectTagLabels } from "../catalog/effect-tags";
 import { applyCardOverride, cardCoverURL, cardTags, type CardOverride } from "../catalog/card-overrides";
 import type { GalleryItem } from "../catalog/gallery-items";
-import type { Language } from "../language";
+import { localized, sourceLanguage, type Language } from "../language";
 
 const langs = ["zh", "en"] as const;
 const sameText = (a?: Text, b?: Text) => a?.zh === b?.zh && a?.en === b?.en;
@@ -23,7 +23,7 @@ export function editCard(
   restoreFocus: () => void,
 ) {
   let baseline = current();
-  let language = lang;
+  let language: Language = sourceLanguage(lang);
   let busy = false;
   let selectedTags: string[] = [];
   let previewTimer: ReturnType<typeof setTimeout> | undefined;
@@ -41,7 +41,7 @@ export function editCard(
         ${langs.map(l => `<div class="edit-copy" data-copy="${l}">
           <label class="admin-field">${titleLabel}<input id="card-title-${l}" lang="${l}" maxlength="120" required></label>
           <label class="admin-field">${summaryLabel}<textarea id="card-summary-${l}" lang="${l}" maxlength="600" rows="3" required></textarea></label></div>`).join("")}
-        <label class="admin-field">${t("Category", "主分类")}<select id="card-category">${Object.keys(categories).map(id => `<option value="${esc(id)}">${esc(categories[id][lang])}</option>`).join("")}</select></label>
+        <label class="admin-field">${t("Category", "主分类")}<select id="card-category">${Object.keys(categories).map(id => `<option value="${esc(id)}">${esc(localized(categories[id], lang))}</option>`).join("")}</select></label>
         <div class="edit-tags"><label class="admin-field">${t("Tags", "标签")}<select id="card-add-tag" aria-label="${t("Add a tag", "添加标签")}"></select></label><div class="edit-chips"></div></div>
         <label class="admin-field">${t("Cover image", "封面图")}<input id="card-image" type="text" maxlength="2048" spellcheck="false" autocapitalize="off" placeholder="${t("Site image path or HTTPS URL", "站内图片路径或 HTTPS 地址")}"></label>
       </div>
@@ -65,7 +65,7 @@ export function editCard(
   const message = get(".edit-feedback");
   const saveButton = get<HTMLButtonElement>("#card-save");
   const resets = get<HTMLButtonElement>("#card-defaults");
-  const tagLabel = (id: string) => effectTagLabels[id]?.[lang] ?? id;
+  const tagLabel = (id: string) => effectTagLabels[id] ? localized(effectTagLabels[id], lang) : id;
   const readText = (name: string): Text => ({ zh: input(name + "-zh").value.trim(), en: input(name + "-en").value.trim() });
   function draft(): CardOverride | null {
     const title = readText("title"), summary = readText("summary"), card: CardOverride = {};

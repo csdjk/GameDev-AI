@@ -1,7 +1,8 @@
 import * as T from "three";
 import { sampleTexture } from "./sample-texture";
 import { createStudioCamera } from "../catalog/studio";
-import { bindCharacterAtlas, characterAtlas, studyCharacterMesh } from "./study-character";
+import { cartoonWaterFraming, cartoonWaterFramingPoints } from "./cartoon-water-framing";
+import { installSceneCharacters } from "./study-character";
 import type { Item } from "./index-types";
 import type { SceneResources } from "./viewer";
 import type { UnityMaterial } from "../unity-assets/types";
@@ -37,14 +38,14 @@ export function sampleGeometry(source: string) {
 
 // Keep source geometry, physics and shader coordinates in their original units.
 // Replace only unavailable model inputs and plain set dressing.
-export function prepareSubjects(
+export async function prepareSubjects(
   data: SceneResources,
   item: Item,
   notes: string[],
 ) {
   const generated: (T.BufferGeometry | T.Texture)[] = [];
   const replacedFloors: T.Mesh[] = [];
-  let avatarAtlas: T.Texture | undefined, avatarColor: T.Texture | undefined;
+
   const withheld = new Set(
     data.manifest.withheld?.map((asset) => asset.source),
   );
@@ -84,37 +85,19 @@ export function prepareSubjects(
   });
   data.scene.background = null;
   data.scene.fog = null;
+  const characters = await installSceneCharacters(data, item);
+  if (characters.count) notes.push("Humanoid inputs use the bundled Quinn model (Three.js), fitted to the source scene transforms.");
   for (const [index, group] of data.nodes.entries()) {
     const node = data.manifest.nodes[index];
     if (
       node.enabled &&
+      !characters.handled.has(index) &&
       !node.mesh &&
       node.meshSource &&
       withheld.has(node.meshSource)
     ) {
       const materials = node.materials.map(id => data.materials.get(id)).filter((material): material is T.Material => !!material);
       if (!materials.length) continue;
-      const jan = /^Jan_000_(Body|Face|Hair)$/.test(node.name);
-      const posed = /\/TS_ATTACK03\.FBX$/i.test(node.meshSource) && /^OBJ_(BODY|Sword_0[12])$/.test(node.name);
-      const character = jan || posed ? studyCharacterMesh(group, materials) : undefined;
-      if (character) {
-        if (jan && !avatarAtlas) {
-          avatarAtlas = characterAtlas();
-          avatarColor = avatarAtlas.clone();
-          avatarColor.colorSpace = T.SRGBColorSpace;
-          avatarColor.needsUpdate = true;
-          generated.push(avatarAtlas, avatarColor);
-        }
-        if (avatarAtlas && avatarColor && jan) {
-          for (const material of materials) bindCharacterAtlas(material, data.textures, avatarAtlas, avatarColor);
-        }
-        character.name = node.name;
-        character.layers.set(node.layer);
-        character.userData.unity = node;
-        group.add(character);
-        generated.push(character.geometry);
-        continue;
-      }
       const geometry = sampleGeometry(node.meshSource);
       if (geometry instanceof T.PlaneGeometry) geometry.rotateX(-Math.PI / 2);
       const model = new T.Mesh(geometry, materials[0]);
@@ -168,7 +151,7 @@ export function prepareSubjects(
     notes.push(
       "Studio sample geometry displays the material where original model data is unavailable.",
     );
-  if (item.kind === "shader") {
+  if (item.kind === "shader" && item.name !== "BrushShader") {
     const matches: T.Mesh[] = [];
     data.scene.traverse((n) => {
       if (n instanceof T.Mesh && materialMatches(n, item)) matches.push(n);
@@ -185,9 +168,60 @@ export function prepareSubjects(
   }
   data.scene.userData.unityReplacedFloors = replacedFloors;
   return () => {
+    characters.dispose();
     delete data.scene.userData.unityReplacedFloors;
     generated.forEach((g) => g.dispose());
   };
+}
+
+// Use just the selected renderers: their parent nodes can also contain set dressing.
+function surfaceBounds(object: Surface, bounds: T.Box3) {
+  if (object instanceof T.InstancedMesh) {
+    object.computeBoundingBox();
+    if (object.boundingBox) bounds.copy(object.boundingBox);
+  } else {
+    if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+    if (object.geometry.boundingBox) bounds.copy(object.geometry.boundingBox);
+  }
+  if (!bounds.isEmpty()) bounds.applyMatrix4(object.matrixWorld);
+  return !bounds.isEmpty() && [...bounds.min.toArray(), ...bounds.max.toArray()].every(Number.isFinite);
+}
+
+export function studySubjectCenter(subjects: Surface[], fallback: T.Box3) {
+  const total = new T.Box3(), box = new T.Box3();
+  for (const subject of subjects) {
+    if (!subject.parent) continue;
+    subject.updateWorldMatrix(true, false);
+    if (surfaceBounds(subject, box.makeEmpty())) total.union(box);
+  }
+  return (total.isEmpty() ? fallback : total).getCenter(new T.Vector3());
+}
+
+// The animated comparison keeps an entire clip safe without letting a wide
+// previous layout dictate its next camera. The same metric also preserves a
+// user's relative zoom when the viewport or selected motion changes.
+export function animatedStudyDistance(
+  bounds: T.Box3, bearing: T.Vector3, aspect: number, fov: number,
+) {
+  const direction = bearing.clone().normalize();
+  const right = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), direction);
+  if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
+  right.normalize();
+  const up = new T.Vector3().crossVectors(direction, right);
+  const target = bounds.getCenter(new T.Vector3()), corner = new T.Vector3();
+  const tan = Math.max(.001, Math.tan(T.MathUtils.degToRad(fov / 2)));
+  let distance = .18;
+  for (const x of [bounds.min.x, bounds.max.x])
+    for (const y of [bounds.min.y, bounds.max.y])
+      for (const z of [bounds.min.z, bounds.max.z]) {
+        corner.set(x, y, z).sub(target);
+        const reach = Math.max(
+          Math.abs(corner.dot(up)) / (tan * .86),
+          Math.abs(corner.dot(right)) / (tan * Math.max(.05, aspect) * .9),
+        );
+        distance = Math.max(distance, corner.dot(direction) + reach);
+      }
+  return distance;
 }
 
 export function studyFrame(
@@ -195,8 +229,15 @@ export function studyFrame(
   item: Item,
   authored?: T.Camera | null,
   aspect = 16 / 9,
+  bearing?: T.Vector3,
 ) {
   scene.updateMatrixWorld(true);
+  const animatedCharacter = !!(scene.userData.previewModel || scene.userData.geometryAnimation);
+  const focusBounds = item.name === "CartoonWater" ? cartoonWaterFraming(scene) : undefined;
+  const focusPoints = focusBounds ? cartoonWaterFramingPoints(scene) : undefined;
+  const poolShowcase = !!scene.userData.waterShowcase || !!focusBounds;
+  const completeLayout = /^(FlowMap|ToneMapping|PainterBaseWorldPos|BrushShader|PrefabPainter|WaterBottle|GuiPaiQiGong|OutlineObject)$/.test(item.name);
+  const studioBackdrop = new Set<T.Object3D>(scene.userData.studioBackdrop ?? []);
   const all: { object: Surface; bounds: T.Box3; specific: boolean }[] = [];
   const candidates = new Set<T.Object3D>();
   scene.traverseVisible((n) => candidates.add(n));
@@ -209,24 +250,13 @@ export function studyFrame(
       return;
     if (
       n.name === "Unity orthographic sky" ||
+      studioBackdrop.has(n) ||
       !n.geometry?.getAttribute("position")?.count
     )
       return;
     if (authored && !(n.layers.mask & authored.layers.mask)) return;
     const bounds = new T.Box3();
-    if (n instanceof T.InstancedMesh) {
-      n.computeBoundingBox();
-      if (n.boundingBox) bounds.copy(n.boundingBox).applyMatrix4(n.matrixWorld);
-    } else {
-      if (!n.geometry.boundingBox) n.geometry.computeBoundingBox();
-      if (n.geometry.boundingBox)
-        bounds.copy(n.geometry.boundingBox).applyMatrix4(n.matrixWorld);
-    }
-    if (
-      bounds.isEmpty() ||
-      ![...bounds.min.toArray(), ...bounds.max.toArray()].every(Number.isFinite)
-    )
-      return;
+    if (!surfaceBounds(n, bounds)) return;
     all.push({
       object: n,
       bounds,
@@ -234,7 +264,7 @@ export function studyFrame(
     });
   });
   let visible = all;
-  const sourceView = authored instanceof T.PerspectiveCamera || authored instanceof T.OrthographicCamera
+  const sourceView = !poolShowcase && (authored instanceof T.PerspectiveCamera || authored instanceof T.OrthographicCamera)
     ? authored : undefined;
   if (sourceView) {
     sourceView.updateWorldMatrix(true, false);
@@ -248,17 +278,24 @@ export function studyFrame(
     if (inView.length) visible = inView;
   }
   const selected = all.filter((s) => s.specific);
-  const subjects = selected.length ? selected : visible;
-  const bounds = new T.Box3();
-  subjects.forEach((s) => bounds.union(s.bounds));
+  // A multi-effect board needs all of its examples, while the stencil lesson
+  // also needs the occluder/control mesh whose material is intentionally different.
+  const subjects = item.name === "GuiPaiQiGong" ? all : item.name === "OutlineObject" ? visible
+    : selected.length ? selected : visible;
+  const bounds = focusBounds?.clone() ?? new T.Box3();
+  if (!focusBounds) subjects.forEach((s) => bounds.union(s.bounds));
   if (bounds.isEmpty())
     bounds.set(new T.Vector3(-1, -0.9, -1), new T.Vector3(1, 0.9, 1));
   const target = bounds.getCenter(new T.Vector3()),
     size = bounds.getSize(new T.Vector3());
   const extent = Math.max(0.035, size.x, size.y, size.z);
   const filmSample = !authored && item.kind === "shader" && item.group === "FilmInterference";
-  const direction = (filmSample ? new T.Vector3(.25, .13, 1) : new T.Vector3(2.6, 1.7, 3.4)).normalize();
+  const direction = (animatedCharacter ? new T.Vector3(.14, .14, 1) :
+    scene.userData.waterShowcase ? new T.Vector3(2.6, 2.4, 3.7) :
+    poolShowcase ? new T.Vector3(2.6, 3.1, 3.7) : filmSample ? new T.Vector3(.25, .13, 1) : new T.Vector3(2.6, 1.7, 3.4)).normalize();
+  if (animatedCharacter && bearing && bearing.lengthSq() > 1e-8) direction.copy(bearing).normalize();
   const camera = createStudioCamera();
+  if (sourceView instanceof T.PerspectiveCamera) camera.fov = sourceView.getEffectiveFOV();
   camera.aspect = aspect;
   camera.layers.mask = authored?.layers.mask ?? 1;
   camera.layers.enable(0);
@@ -272,11 +309,26 @@ export function studyFrame(
     sourceView.getWorldDirection(direction).negate();
     const eye = sourceView.getWorldPosition(new T.Vector3());
     const depth = eye.clone().sub(target).dot(direction);
-    const screen = new T.Box2();
+    // Judge the authored composition in this viewport, not the source's 16:9
+    // canvas. Preserve deliberate cropped backdrops, but do not introduce new
+    // clipping on otherwise complete models when the inspector becomes narrow.
+    const viewport = sourceView.clone();
+    if (viewport instanceof T.PerspectiveCamera) viewport.aspect = aspect;
+    else {
+      const centerX = (viewport.left + viewport.right) / 2;
+      const halfWidth = (viewport.top - viewport.bottom) * aspect / 2;
+      viewport.left = centerX - halfWidth;
+      viewport.right = centerX + halfWidth;
+    }
+    viewport.updateProjectionMatrix();
+    const screen = new T.Box2(), sourceScreen = new T.Box2();
     const point = new T.Vector3(), xy = new T.Vector2();
     const corners = Array.from({ length: 8 }, () => new T.Vector3());
     const project = (v: T.Vector3) => {
-      point.copy(v).applyMatrix4(sourceView.projectionMatrix);
+      const x = v.x, y = v.y, z = v.z;
+      point.set(x, y, z).applyMatrix4(sourceView.projectionMatrix);
+      sourceScreen.expandByPoint(xy.set(point.x, point.y));
+      point.set(x, y, z).applyMatrix4(viewport.projectionMatrix);
       screen.expandByPoint(xy.set(point.x, point.y));
     };
     for (const { bounds } of subjects) {
@@ -297,11 +349,17 @@ export function studyFrame(
         }
       }
     }
+    const contains = (box: T.Box2) => !box.isEmpty() &&
+      box.min.x >= -1.02 && box.min.y >= -1.02 && box.max.x <= 1.02 && box.max.y <= 1.02;
+    const newlyClipped = contains(sourceScreen) && !contains(screen);
     screen.intersect(new T.Box2(new T.Vector2(-1, -1), new T.Vector2(1, 1)));
     const span = screen.getSize(xy);
     // The default Unity camera may see only the culled underside of a horizontal lesson plane.
     const underneath = size.y < extent * .035 && eye.y <= bounds.min.y;
-    if (!underneath && !screen.isEmpty() && Math.max(span.x, span.y) >= .76 && depth > sourceView.near && direction.y >= -.12) {
+    const edgeOn = size.y < extent * .035 && span.y < .12 && Math.abs(direction.y) < .12;
+    // These finite comparisons and interactive props were cropped in the source
+    // scene. Keep their authored viewing direction, but frame the whole subject.
+    if (!underneath && !edgeOn && !completeLayout && !newlyClipped && !screen.isEmpty() && Math.max(span.x, span.y) >= 1.1 && depth > sourceView.near && direction.y >= -.12) {
       target.copy(eye).addScaledVector(direction, -depth);
       const orthographic = sourceView instanceof T.OrthographicCamera;
       if (!orthographic) camera.fov = sourceView.getEffectiveFOV();
@@ -314,7 +372,7 @@ export function studyFrame(
       camera.lookAt(target);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
-      return { camera, target, bounds, objects: subjects.map(s => s.object), distance };
+      return { camera, target, bounds, focusBounds, objects: subjects.map(s => s.object), distance };
     }
     // Empty or distant source framing still gets the original bearing. Avoid an edge-on
     // horizontal plane (common in empty default-camera scenes) and the underside of the floor.
@@ -324,8 +382,9 @@ export function studyFrame(
   }
   // If the reference camera is unhelpful, fit to visual height and width, irrespective
   // of the subject's longest world-space axis. A horizontal row should still fill the width.
-  let distance = sourceView ? Math.max(.018, extent * .09)
-    : filmSample || item.group === "ShaderToy" ? .18 : Math.max(.18, extent * 1.75);
+  // Start below the geometric fit. A world-space minimum based on the longest
+  // axis makes shallow water, long rows and small imported models look distant.
+  let distance = Math.max(.0001, extent * .09);
   const right = new T.Vector3().crossVectors(camera.up, direction);
   if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
   right.normalize();
@@ -338,18 +397,81 @@ export function studyFrame(
     );
     distance = Math.max(distance, v.dot(direction) + reach);
   };
-  if (item.group === "ShaderToy" || filmSample) {
+  if (poolShowcase) {
+    // A shallow basin's nearest edge projects much lower than its far edge projects
+    // upward. Fit the projected rectangle, then pan camera AND orbit target together.
+    const points: T.Vector3[] = [], corner = new T.Vector3();
+    if (focusPoints?.length) {
+      for (const point of focusPoints) {
+        corner.copy(point).sub(target);
+        points.push(new T.Vector3(corner.dot(right), corner.dot(up), corner.dot(direction)));
+      }
+    }
+    for (const box of focusPoints?.length ? [] : focusBounds ? [focusBounds] : subjects.length ? subjects.map(subject => subject.bounds) : [bounds])
+      for (const x of [box.min.x, box.max.x])
+        for (const y of [box.min.y, box.max.y])
+          for (const z of [box.min.z, box.max.z]) {
+            corner.set(x, y, z).sub(target);
+            points.push(new T.Vector3(corner.dot(right), corner.dot(up), corner.dot(direction)));
+          }
+    const axes = (["x", "y"] as const).map((axis, i) => {
+      const limit = tan * (i === 0 ? Math.max(.05, aspect) * .9 : .82);
+      let low = -Infinity, high = Infinity;
+      for (const point of points) {
+        low = Math.max(low, point[axis] + limit * point.z);
+        high = Math.min(high, point[axis] - limit * point.z);
+      }
+      // The intervals in which a camera-plane pan keeps each point on screen must
+      // overlap. Their first overlap gives the smallest safe perspective distance.
+      return { axis, limit, low, high, distance: (low - high) / (2 * limit) };
+    });
+    distance = Math.max(.18, ...axes.map(axis => axis.distance),
+      ...points.map(point => point.z + camera.near * 2));
+    for (const { axis, limit, low, high } of axes) {
+      let from = low - limit * distance, to = high + limit * distance;
+      // Center the actual projected bounds, not the world-space AABB midpoint.
+      // Fixed iterations keep framing deterministic and independent of mesh density.
+      for (let i = 0; i < 24; i++) {
+        const pan = (from + to) / 2;
+        let minimum = Infinity, maximum = -Infinity;
+        for (const point of points) {
+          const projected = (point[axis] - pan) / (distance - point.z);
+          minimum = Math.min(minimum, projected);
+          maximum = Math.max(maximum, projected);
+        }
+        if (minimum + maximum > 0) from = pan;
+        else to = pan;
+      }
+      target.addScaledVector(axis === "x" ? right : up, (from + to) / 2);
+    }
+  } else if (animatedCharacter) {
+    distance = animatedStudyDistance(bounds, direction, aspect, camera.fov);
+  } else if (item.group === "ShaderToy" || filmSample || completeLayout) {
     // A rotated display or a jacket's sloping sleeves leave large empty corners in its bounding box.
     const point = new T.Vector3();
-    for (const { object } of subjects) {
+    for (const { object, bounds } of subjects) {
+      if (object instanceof T.InstancedMesh) {
+        for (const x of [bounds.min.x, bounds.max.x])
+          for (const y of [bounds.min.y, bounds.max.y])
+            for (const z of [bounds.min.z, bounds.max.z]) fit(point.set(x, y, z).sub(target));
+        continue;
+      }
       const positions = object.geometry.getAttribute("position");
-      for (let i = 0; i < positions.count; i++)
-        fit(
-          point
-            .fromBufferAttribute(positions, i)
-            .applyMatrix4(object.matrixWorld)
-            .sub(target),
-        );
+      const normals = object.geometry.getAttribute("normal");
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      const glow = item.name === "GuiPaiQiGong" ? Math.max(0, ...materials.map(material =>
+        material instanceof T.ShaderMaterial ? Number(material.uniforms._GlowRange?.value ?? 0) : 0)
+        .filter(Number.isFinite)) : 0;
+      const normal = new T.Vector3();
+      for (let i = 0; i < positions.count; i++) {
+        fit(point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).sub(target));
+        // The energy-board's glow pass expands in object space before the MVP.
+        // Its visible edge must be part of the frame even though the CPU mesh is smaller.
+        if (glow > 0 && normals)
+          fit(point.fromBufferAttribute(positions, i)
+            .addScaledVector(normal.fromBufferAttribute(normals, i), glow)
+            .applyMatrix4(object.matrixWorld).sub(target));
+      }
     }
   } else {
     const corner = new T.Vector3();
@@ -371,6 +493,7 @@ export function studyFrame(
     camera,
     target,
     bounds,
+    focusBounds,
     objects: subjects.map((s) => s.object),
     distance,
   };

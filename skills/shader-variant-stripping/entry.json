@@ -1,0 +1,157 @@
+{
+  "slug": "shader-variant-stripping",
+  "category": "tool",
+  "title": {
+    "en": "Shader Variant Stripping",
+    "zh": "Shader 变体裁剪"
+  },
+  "summary": {
+    "en": "Inspect keyword combinations, remove unused passes and preserve shader exceptions before configuring the Unity build tool.",
+    "zh": "观察关键词组合如何产生变体，对比裁剪 Pass、剔除关键词与保留 Shader 后的结果。"
+  },
+  "aliases": {
+    "en": [
+      "shader variants",
+      "shader stripper",
+      "build size",
+      "keywords",
+      "IPreprocessShaders"
+    ],
+    "zh": [
+      "着色器变体",
+      "变体剔除",
+      "构建优化",
+      "包体优化",
+      "关键词",
+      "Shader变体裁剪"
+    ]
+  },
+  "terms": [
+    "shader-variants"
+  ],
+  "interaction": {
+    "en": "Select a tile to inspect its keywords and decision",
+    "zh": "点选方块，查看关键词与保留或裁剪原因"
+  },
+  "controls": [
+    {
+      "key": "active",
+      "type": "toggle",
+      "label": {
+        "en": "Enable stripping",
+        "zh": "启用裁剪"
+      },
+      "default": true
+    },
+    {
+      "key": "stripStereo",
+      "type": "toggle",
+      "label": {
+        "en": "Strip stereo keyword",
+        "zh": "裁剪立体渲染关键词"
+      },
+      "default": true
+    },
+    {
+      "key": "stripEditor",
+      "type": "toggle",
+      "label": {
+        "en": "Strip editor visualization",
+        "zh": "裁剪编辑器可视化"
+      },
+      "default": true
+    },
+    {
+      "key": "stripMeta",
+      "type": "toggle",
+      "label": {
+        "en": "Strip Meta pass",
+        "zh": "裁剪 Meta Pass"
+      },
+      "default": true
+    },
+    {
+      "key": "reserveCharacter",
+      "type": "toggle",
+      "label": {
+        "en": "Exempt character from keyword rules",
+        "zh": "角色 Shader 豁免关键词规则"
+      },
+      "default": true
+    },
+    {
+      "key": "excludeShader",
+      "type": "select",
+      "label": {
+        "en": "Exclude entire shader",
+        "zh": "剔除整个 Shader"
+      },
+      "default": "",
+      "options": [
+        {
+          "value": "",
+          "label": {
+            "en": "None",
+            "zh": "无"
+          }
+        },
+        {
+          "value": "Demo/Lit",
+          "label": {
+            "en": "Demo/Lit",
+            "zh": "Demo/Lit"
+          }
+        },
+        {
+          "value": "Demo/Character",
+          "label": {
+            "en": "Demo/Character",
+            "zh": "Demo/Character"
+          }
+        }
+      ]
+    },
+    {
+      "key": "view",
+      "type": "select",
+      "label": {
+        "en": "Display",
+        "zh": "显示变体"
+      },
+      "default": "all",
+      "options": [
+        {
+          "value": "all",
+          "label": {
+            "en": "All variants",
+            "zh": "全部"
+          }
+        },
+        {
+          "value": "retained",
+          "label": {
+            "en": "Retained only",
+            "zh": "仅保留"
+          }
+        },
+        {
+          "value": "removed",
+          "label": {
+            "en": "Stripped only",
+            "zh": "仅裁剪"
+          }
+        }
+      ]
+    }
+  ],
+  "sourceRepo": "https://github.com/csdjk/LcL-Tools-Unity",
+  "sourceRevision": "69839705e2c725d2aef19afe3cb5faf42ef05474",
+  "sourcePaths": [
+    "Editor/ShaderCollection/ShaderVariantStripper/ShaderStripper.cs",
+    "Editor/ShaderCollection/ShaderVariantStripper/ShaderStripperAssets.cs"
+  ],
+  "sourceNote": {
+    "en": "The browser demonstrates 48 sample combinations. Open the original Unity tool to configure real build-time stripping; the exported JSON is a decision report.",
+    "zh": "网页演示 48 组示例组合；真实构建裁剪请使用原始 Unity 工具。导出的 JSON 为规则决策报告。"
+  }
+}

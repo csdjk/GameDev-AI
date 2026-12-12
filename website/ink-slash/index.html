@@ -7,6 +7,9 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico?v=13ee1654065a" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=13ee1654065a" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=13ee1654065a" />
     <!--meta:start-->
     <title>Ink Slash · GameDev-AI</title>
     <meta
@@ -28,66 +31,95 @@
     <link rel="stylesheet" href="../style.css" />
     <link rel="stylesheet" href="./preview.css" />
   </head>
-  <body>
+  <body class="ink-page">
     <header>
       <a class="brand" href="%BASE_URL%"><b>墨</b>GameDev-AI</a>
       <nav>
-        <button id="lang"></button
-        ><a href="https://github.com/csdjk/GameDev-AI">GitHub ↗</a>
+        <button id="lang"></button><a href="https://github.com/csdjk/GameDev-AI">GitHub ↗</a>
       </nav>
     </header>
-    <main>
+    <main class="ink-shell" id="main-content" tabindex="-1">
+      <div class="ink-heading effect-heading effect-heading-compact">
+        <a id="ink-back" class="effect-back" href="%BASE_URL%#catalog" data-t="Effect library|效果馆"></a>
+        <div class="effect-heading-main">
+          <div class="effect-heading-names">
+            <h1 id="ink-title" data-t="Ink Slash|水墨挥斩"></h1>
+            <p class="effect-english-name" lang="en" hidden></p>
+          </div>
+          <nav class="detail-tags"></nav>
+        </div>
+      </div>
       <section id="stage">
-        <canvas
-          tabindex="0"
-          aria-label="Ink Slash / 水墨挥斩"
-          aria-describedby="camera-help"
-        ></canvas>
-        <div class="caption">
-          <h1 data-t="Ink Slash|水墨挥斩"></h1>
-          <span
-            id="camera-help"
-            data-t="Tap to strike · Drag to orbit · Scroll or pinch to zoom|点按挥斩 · 拖动环绕 · 滚轮或双指缩放"
-          ></span>
+        <div class="ink-preview-panel gd-glass gd-rim">
+          <div class="viewport">
+            <canvas tabindex="0" aria-label="Ink Slash / 水墨挥斩" aria-describedby="camera-help"></canvas>
+            <div class="view-actions">
+              <button type="button" id="focus-subject" data-action-icon="focus" data-t="Focus subject|聚焦主体"></button>
+              <button id="reset-view" data-action-icon="reset" data-t="Reset view|复位视角"></button>
+              <button id="clean" aria-pressed="false" data-action-icon="expand" data-t="Clean view|纯净展示"></button>
+            </div>
+            <p id="error" role="alert" hidden></p>
+            <div class="controls">
+              <div id="bar">
+                <button id="play" data-action-icon="replay" data-t="Replay|重播"></button><button id="pause" data-action-icon="pause" data-t="Pause|暂停"></button>
+                <button id="auto" data-action-icon="loop" data-t="Loop|循环"></button><button id="slow" data-action-icon="slow" data-t="Slow|慢放"></button>
+                <button id="mute" data-action-icon="sound" data-t="Mute|静音"></button>
+              </div>
+              <input
+                type="range"
+                id="timeline"
+                min="0"
+                max="3.75"
+                step="0.001"
+                aria-label="Playback / 播放进度"
+              />
+              <div class="caption" hidden>
+                <span id="camera-help" data-t="Tap for a combo · Left-drag to orbit · Middle/right-drag to pan · Scroll or pinch to zoom|点按三连击 · 左键拖动环绕 · 中键或右键拖动平移 · 滚轮或双指缩放"></span>
+                <span class="ink-compact-help" aria-hidden="true" data-t="Tap to slash · Drag to orbit|点按挥斩 · 拖动环绕"></span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="view-actions">
-          <button id="reset-view" data-t="Reset view|复位视角"></button>
-          <button id="clean" data-t="Clean view|纯净展示"></button>
+        <div class="ink-inspector gd-glass gd-rim preview-inspector">
+          <div class="inspector-heading-row">
+            <div class="ink-tabs gd-tab-rail" role="tablist" aria-labelledby="ink-title">
+              <button class="ink-tab" id="tune" role="tab" aria-controls="ink-material-controls" aria-expanded="true" aria-selected="true" data-t="Parameters|参数"></button>
+              <button class="ink-tab" id="ink-guide-tab" type="button" role="tab" aria-controls="ink-guide" aria-selected="false" tabindex="-1" data-t="Resources|资料"></button>
+            </div>
+            <span class="learning-note-host"></span>
+          </div>
+          <aside id="ink-material-controls" class="inspector-scroll" role="tabpanel" aria-labelledby="tune">
+            <div id="ink-parameter-categories" class="ink-parameter-groups"></div>
+            <div id="ink-effect-parameters" class="ink-effect-scope">
+              <h2 class="ink-section-heading" data-t="Brush presets|笔触预设"></h2>
+              <div id="presets"></div>
+              <h2 class="ink-section-heading" data-t="Brush parameters|笔触参数"></h2>
+              <div id="fields"></div>
+            </div>
+            <div id="ink-preview-parameters" class="ink-preview-scope" hidden>
+              <div id="advanced"></div>
+              <div id="scene-settings" class="ink-scene-settings"></div>
+            </div>
+          </aside>
+          <article class="ink-resources inspector-scroll" id="ink-guide" role="tabpanel" aria-labelledby="ink-guide-tab" hidden>
+            <details><summary data-t="Read the prompt|查看完整提示词"></summary><pre id="ink-prompt"></pre></details>
+            <div class="ink-links">
+              <a href="%BASE_URL%media/ink-slash.mp4" data-t="Preview clip ↗|观看演示短片 ↗"></a>
+              <a data-ink-source data-t="View source ↗|查看源码 ↗"></a>
+            </div>
+            <small data-t="Space to replay · Arrow keys to orbit · + / − to zoom · Home to reset · Escape to leave clean view|空格重播 · 方向键环绕 · + / − 缩放 · Home 复位 · Esc 退出纯净展示"></small>
+          </article>
+          <div class="ink-inspector-footer">
+            <div class="ink-actions effect-toolbar">
+              <div class="effect-actions"><button id="ink-copy" class="primary" type="button" data-action-icon="copy" data-t="Copy prompt|复制提示词"></button></div>
+              <button id="ink-share" class="preview-share" type="button" aria-label="Copy preview link" disabled></button>
+            </div>
+            <span id="ink-status" class="gd-copy-announcement" role="status"></span>
+            <textarea id="ink-manual" rows="3" readonly hidden aria-label="Copy / 复制"></textarea>
+          </div>
         </div>
-        <div id="bar">
-          <button id="play" data-t="Replay|重播"></button
-          ><button id="auto" data-t="Loop|循环"></button
-          ><button id="slow" data-t="Slow motion|慢动作"></button
-          ><button
-            id="tune"
-            aria-expanded="false"
-            data-t="Adjust|调节"
-          ></button>
-        </div>
-        <aside hidden>
-          <div id="presets"></div>
-          <div id="fields"></div>
-        </aside>
-        <p id="error" role="alert" hidden></p>
       </section>
-      <article class="ink-resources">
-        <a id="ink-back" href="%BASE_URL%#catalog" data-t="← Effect library|← 效果库"></a>
-        <h2 data-t="Build it with AI|用 AI 复现"></h2>
-        <p id="ink-brief" data-t="Apply this effect to a Three.js character using the ink-slash Skill, or implement it from these requirements.|为 Three.js 角色接入 ink-slash Skill，或按下述要求实现该效果。"></p>
-        <div class="ink-actions">
-          <button id="ink-copy" class="primary" type="button" data-t="Copy prompt|复制提示词"></button>
-          <button id="ink-share" type="button" data-t="Copy settings link|复制参数链接"></button>
-        </div>
-        <span id="ink-status" role="status"></span>
-        <textarea id="ink-manual" rows="3" readonly hidden aria-label="Copy / 复制"></textarea>
-        <details><summary data-t="Read the prompt|查看完整提示词"></summary><pre id="ink-prompt"></pre></details>
-        <div class="ink-links">
-          <a download href="%BASE_URL%ink-slash.zip" data-t="Download Skill ZIP ↓|下载 Skill ZIP ↓"></a>
-          <a href="%BASE_URL%media/ink-slash.mp4" data-t="Preview clip ↗|观看演示短片 ↗"></a>
-          <a href="https://github.com/csdjk/GameDev-AI/tree/main/skills/ink-slash" data-t="View source ↗|查看源码 ↗"></a>
-        </div>
-        <small data-t="Space to replay · Arrow keys to orbit · + / − to zoom · Home to reset · Escape to leave clean view|空格重播 · 方向键环绕 · + / − 缩放 · Home 复位 · Esc 退出纯净展示"></small>
-      </article>
+      <div id="ink-related-terms"></div>
     </main>
     <script type="module" src="../main.ts"></script>
   </body>

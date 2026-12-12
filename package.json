@@ -4,6 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node tests/properties/run.mjs",
+    "audit:invariants": "node tests/invariants/run.mjs",
+    "test:properties:unit": "node tests/properties/run.mjs unit",
+    "test:properties:browser": "node tests/properties/run.mjs browser",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "heat:serve": "node tools/serve-effect-heat.mjs"
@@ -13,8 +17,9 @@
   },
   "devDependencies": {
     "@types/three": "latest",
+    "fflate": "0.8.3",
+    "prettier": "latest",
     "typescript": "latest",
-    "vite": "latest",
-    "prettier": "latest"
+    "vite": "latest"
   }
 }

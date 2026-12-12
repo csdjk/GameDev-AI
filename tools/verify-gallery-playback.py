@@ -6,7 +6,7 @@ Run against a dev server or deployed Pages URL. Requires Playwright Chromium and
 import argparse
 import io
 from time import monotonic
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import expect, sync_playwright
@@ -88,7 +88,7 @@ def verify(page, site, route, stage, field_selector, prompt_selector):
     print(route + " autoplay, pause, input, prompt, hold, resume: OK", flush=True)
 
 
-def verify_camera_sweep(page, site, case, parameter, reference=None):
+def verify_camera_sweep(page, site, case, parameter):
     route = "effects/?collection=unity&lang=zh&case=" + case
     page.goto(urljoin(site, route), wait_until="domcontentloaded")
     canvas = page.locator('#stage[data-ready="true"] canvas').first
@@ -123,11 +123,6 @@ def verify_camera_sweep(page, site, case, parameter, reference=None):
     page.wait_for_function("""([name, prior]) => Math.abs(
       document.querySelector('input[data-parameter="'+name+'"]').value - prior) > .0002
     """, arg=[parameter, manual], timeout=10_000)
-    if reference is not None:
-        page.goto(urljoin(site, route + "&ref=edit&t=0"), wait_until="domcontentloaded")
-        canvas.wait_for(timeout=90_000)
-        if field.count():
-            assert abs(float(field.input_value()) - reference) < .001, parameter + " authored value"
     print(route + " loop, edit, freeze and resume: OK", flush=True)
 
 
@@ -141,9 +136,15 @@ def main():
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         verify(page, site, DISSOLVE_SCENE, "#stage", '#properties input[data-parameter="_Threshold"]', "#prompt")
-        verify(page, site, "noise-dissolve/?lesson=1&lang=zh", "#preview-stage", "#control-threshold", "#prompt-text")
-        verify_camera_sweep(page, site, "0d52e1bdb3162e043a9369d8d93b207c", "size", 5)
-        verify_camera_sweep(page, site, "d0d8a7a7a7f3f2349a187574cd2e8d1a", "scanValue", .976)
+        if urlsplit(site).hostname in {"127.0.0.1", "localhost", "::1"}:
+            # The retired standalone implementation is still tested by the local capture suite.
+            page.add_init_script("window.__recordOriginalGalleryItem = location.pathname.endsWith('/noise-dissolve/')")
+            verify(page, site, "noise-dissolve/?lang=zh", "#preview-stage", "#control-threshold", "#prompt-text")
+        else:
+            page.goto(urljoin(site, "noise-dissolve/?lesson=1&lang=zh"))
+            page.wait_for_url("**/effects/**case=b0c777880bfef7648945b2a35b7d7f4e*")
+        verify_camera_sweep(page, site, "0d52e1bdb3162e043a9369d8d93b207c", "size")
+        verify_camera_sweep(page, site, "d0d8a7a7a7f3f2349a187574cd2e8d1a", "scanValue")
         verify_camera_sweep(page, site, "c0e4799647bee2e488326115bac8634e", "_ScanValue")
         assert not errors, errors
         browser.close()

@@ -1,3 +1,4 @@
+import { cardMediaURL } from "./card-media";
 import filmMethods from "../content/film-methods.json";
 import { applyCardOverride, savedCard } from "./card-overrides";
 import type { urpGalleryIndex } from "../urp/catalog";
@@ -6,18 +7,20 @@ import {
   categories,
   entries,
   entryScore,
-  imageURL,
-  cardClipURL,
   lang,
+  t,
   score,
   type Entry,
   type Text,
 } from "./data";
-import type { Archive, Item } from "../unity/index-types";
+import type { Item } from "../unity/index-types";
 import { splitName, studyEnglishName, studyName } from "./study-names";
 import { caseURL } from "./study-route";
 import { effectNameAliases, techniqueScore } from "./effect-names";
 import { effectTagIds, effectTagLabels, unityCategory, urpGroup } from "./effect-tags";
+
+type UnityCardRow = Pick<Item, "id" | "kind" | "name" | "group" | "path"> & { shaderName?: string };
+type UnityCardIndex = { groups: Record<string, string>; items: UnityCardRow[] };
 
 export type Collection = "skills" | "unity" | "urp";
 export type GalleryItem = {
@@ -43,10 +46,10 @@ export type GalleryItem = {
 export const collectionNames: Record<Collection, Text> = {
   skills: { zh: "精选 Skill", en: "Packaged skills" },
   unity: {
-    zh: "LearnUnityShader · 内置管线",
-    en: "LearnUnityShader · Built-in",
+    zh: "Three.js · Unity 内置管线案例",
+    en: "Three.js · Unity Built-in studies",
   },
-  urp: { zh: "LearnURP · 通用管线", en: "LearnURP · URP" },
+  urp: { zh: "Three.js · URP 案例", en: "Three.js · URP studies" },
 };
 export const kindNames: Record<string, Text> = {
   skill: { zh: "独立 Skill", en: "Skill" },
@@ -214,7 +217,7 @@ function withDiscovery(item: Omit<GalleryItem, "tags">): GalleryItem {
   };
   return { ...item, aliases, tags };
 }
-function unityCard(item: Item, archive: Archive): GalleryItem {
+function unityCard(item: UnityCardRow, groups: Record<string, string>): GalleryItem {
   const en = studyEnglishName(item.name, item.path),
     zh = studyName(item.name, item.group, item.path);
   const category = unityCategory(item);
@@ -231,21 +234,22 @@ function unityCard(item: Item, archive: Archive): GalleryItem {
     : topic
       ? { zh: topic[1], en: topic[2] }
       : groupNotes[category];
-  const groupLabel = archive.groups[item.group] ?? splitName(item.group);
+  const groupLabel = groups[item.group] ?? splitName(item.group);
   const names = [
     ...(film ? ["薄膜干涉", "虹彩", "镭射", "Thin-film interference", "iridescence", "holographic finish"] : []),
+    ...(item.id === "c0a98ebe50e106b4b80c9f737e91af2d" ? ["粒子交互涟漪", "Particle-Driven Water Ripples", "水面波纹法线扰动", "Water Surface and Ripple Normals"] : []),
     item.name,
     splitName(item.group),
     groupLabel,
     "LearnUnityShader",
-    item.kind === "scene" ? "" : item.shaderName,
+    item.shaderName ?? "",
   ].filter(Boolean);
   return withDiscovery({
     id: item.id,
     collection: "unity",
     kind: item.kind,
     group: item.group,
-    groupLabel: lang === "zh" ? groupLabel : splitName(item.group),
+    groupLabel: t(splitName(item.group), groupLabel),
     slug: item.name,
     title: { en, zh },
     summary: film?.summary ?? note,
@@ -253,7 +257,8 @@ function unityCard(item: Item, archive: Archive): GalleryItem {
     category,
     path: item.path,
     href: caseURL("unity", item.id, lang),
-    image: base + "effect-covers/unity/" + item.id + ".webp",
+    image: cardMediaURL("unity:" + item.id),
+    clip: cardMediaURL("unity:" + item.id, "mp4"),
   });
 }
 function skillCard(entry: Entry): GalleryItem {
@@ -267,8 +272,8 @@ function skillCard(entry: Entry): GalleryItem {
     groupLabel: "",
     path: "",
     href,
-    image: imageURL(entry.slug),
-    clip: cardClipURL(entry.slug),
+    image: cardMediaURL("skills:" + entry.slug),
+    clip: cardMediaURL("skills:" + entry.slug, "mp4"),
     entry,
   });
 }
@@ -277,11 +282,12 @@ function curated(item: GalleryItem) {
 }
 export const rawSkills = entries.map(skillCard);
 export const skills = rawSkills.map(curated);
-export async function loadUnityCards(raw = false) {
-  const response = await fetch(base + "unity-index.json");
+export async function loadUnityCards(raw = false, ids?: ReadonlySet<string>) {
+  const response = await fetch(base + "unity-cards.json");
   if (!response.ok) throw new Error(String(response.status));
-  const archive: Archive = await response.json();
-  const cards = [...archive.scenes, ...archive.programs].map(item => unityCard(item, archive));
+  const { items, groups }: UnityCardIndex = await response.json();
+  const selected = ids ? items.filter(item => ids.has(item.id)) : items;
+  const cards = selected.map(item => unityCard(item, groups));
   return raw ? cards : cards.map(curated);
 }
 const urpSearch: Record<string, string[]> = {
@@ -356,21 +362,17 @@ const urpTopics: Record<string, string> = {
   shared: "通用着色器",
   bundled: "随附示例",
 };
-export async function loadUrpCards(raw = false): Promise<GalleryItem[]> {
+export async function loadUrpCards(raw = false, ids?: ReadonlySet<string>): Promise<GalleryItem[]> {
   const response = await fetch(base + "urp-index.json");
   if (!response.ok) throw new Error(String(response.status));
   const entries: ReturnType<typeof urpGalleryIndex> = await response.json();
-  const cards = entries.map((entry) => {
+  const selected = ids ? entries.filter(entry => ids.has(entry.id)) : entries;
+  const cards = selected.map((entry) => {
     const path = entry.sourcePath;
     const group = urpGroup(path);
-    const groupLabel =
-      lang === "zh"
-        ? (urpTopics[group] ?? splitName(group))
-        : group === "bundled"
-          ? "Bundled examples"
-          : group === "shared"
-            ? "Shared shaders"
-            : splitName(group);
+    const groupEnglish = group === "bundled" ? "Bundled examples"
+      : group === "shared" ? "Shared shaders" : splitName(group);
+    const groupLabel = t(groupEnglish, urpTopics[group] ?? splitName(group));
     const kind = path.endsWith(".shadergraph")
       ? "graph"
       : entry.kind.toLowerCase();
@@ -397,8 +399,8 @@ export async function loadUrpCards(raw = false): Promise<GalleryItem[]> {
       category: entry.category in categories ? entry.category : "rendering",
       path,
       href: caseURL("urp", entry.id, lang),
-      image: base + "effect-covers/urp/" + entry.id + ".webp",
-      clip: cardClipURL(entry.id, "urp"),
+      image: cardMediaURL("urp:" + entry.id),
+      clip: cardMediaURL("urp:" + entry.id, "mp4"),
     });
   });
   return raw ? cards : cards.map(curated);

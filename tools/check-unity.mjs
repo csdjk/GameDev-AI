@@ -9,9 +9,11 @@ const shaders = json("website/unity/shaders/index.json");
 const root = resolve("website/public/unity-assets");
 const records = json(resolve(root, "index.json"));
 const byId = new Map(records.map((r) => [r.id, r]));
-const sceneIds = new Set(catalog.scenes.map((s) => s.id));
+const sourceScenes = [...catalog.scenes, ...(catalog.dependencies?.scenes ?? [])];
+const sourcePrograms = [...catalog.programs, ...(catalog.dependencies?.programs ?? [])];
+const sceneIds = new Set(sourceScenes.map((s) => s.id));
 const ids = new Set(),
-  programIds = new Set(catalog.programs.map((s) => s.id));
+  programIds = new Set(sourcePrograms.map((s) => s.id));
 assert.equal(
   byId.size,
   sceneIds.size,
@@ -21,7 +23,7 @@ function file(name) {
   const path = resolve(root, name);
   assert(path.startsWith(root + sep) && existsSync(path), name);
 }
-for (const row of [...catalog.scenes, ...catalog.programs]) {
+for (const row of [...sourceScenes, ...sourcePrograms]) {
   assert(/^[a-f0-9]{32}$/.test(row.id) && !ids.has(row.id), row.path);
   ids.add(row.id);
   assert(row.path.startsWith("Assets/") && row.name, row.path);
@@ -71,6 +73,6 @@ console.log(
     " scene manifests, " +
     Object.keys(shaders).length +
     " shader descriptors and " +
-    catalog.programs.filter((p) => p.kind === "compute").length +
+    sourcePrograms.filter((p) => p.kind === "compute").length +
     " compute sources.",
 );

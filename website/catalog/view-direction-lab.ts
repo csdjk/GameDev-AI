@@ -1,8 +1,8 @@
-import type { Language } from "../language";
+import { translate, type Locale } from "../language";
 import "./graphics-lab.css";
 
-export function mountViewDirection(host: HTMLElement, lang: Language) {
-  const tr = (en: string, zh: string) => lang === "zh" ? zh : en;
+export function mountViewDirection(host: HTMLElement, lang: Locale) {
+  const tr = (en: string, zh: string) => translate(en, zh, lang);
   host.classList.add("graphics-lab");
   host.innerHTML = `<h2>${tr("View one point from different angles", "从不同角度看同一点")}</h2>
     <div class="graphics-stage"><figure class="view-plot">
@@ -38,7 +38,10 @@ export function mountViewDirection(host: HTMLElement, lang: Language) {
     const unit = Math.min(w * 0.15, (h / 2 - 20) / 3.2);
     const radius = Math.min(w * 0.185, h * 0.32);
     // Center the full orbit envelope so the sample point stays still as the camera moves.
-    const cameraReach = unit * Number(distance.max) + (lang === "en" ? 50 : 36);
+    ctx.font = '12px system-ui, sans-serif';
+    const cameraLabel = tr("Camera", "相机");
+    const cameraLabelWidth = Math.ceil(ctx.measureText(cameraLabel).width) + 14;
+    const cameraReach = unit * Number(distance.max) + cameraLabelWidth;
     const px = (w + 2 * radius - cameraReach) / 2;
     const py = h * 0.51;
     const cx = px + dx * unit * distance.valueAsNumber;
@@ -78,7 +81,7 @@ export function mountViewDirection(host: HTMLElement, lang: Language) {
     ctx.beginPath(); ctx.moveTo(-8, -6); ctx.lineTo(-1, -2); ctx.lineTo(-1, 2); ctx.lineTo(-8, 6); ctx.fill();
     ctx.restore();
     ctx.fillStyle = "#f1d8bc"; ctx.font = '12px system-ui, sans-serif';
-    ctx.fillText(tr("Camera", "相机"), Math.min(cx + 13, w - (lang === "en" ? 50 : 36)), cy + 4);
+    ctx.fillText(cameraLabel, Math.min(cx + 13, w - cameraLabelWidth), cy + 4);
   }
   angle.addEventListener("input", draw);
   distance.addEventListener("input", draw);

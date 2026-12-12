@@ -1,8 +1,8 @@
-import { localLanguage } from "../language";
+import { localLanguage, translate, message } from "../language";
 import { siteHeader } from "../ui/navigation";
 
 export const lang = localLanguage();
-export const t = (en: string, zh: string) => lang === "zh" ? zh : en;
+export const t = (en: string, zh: string) => translate(en, zh, lang);
 export const repo = "https://github.com/csdjk/GameDev-AI";
 export const kinds = {
   shader: t("Material / shader", "材质 / Shader"),
@@ -14,7 +14,7 @@ export const kinds = {
 };
 
 const library = import.meta.env.BASE_URL + "community/?lang=" + lang;
-const guide = repo + "/blob/main/" + t("CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md");
+const guide = repo + "/blob/main/" + (lang === "zh" ? "CONTRIBUTING.zh-CN.md" : "CONTRIBUTING.md");
 const external = 'target="_blank" rel="noopener noreferrer"';
 
 function field(id: string, label: string, control: string) {
@@ -30,7 +30,7 @@ function url(id: string, extra = "") {
 export function pageMarkup() {
   const primary = t("Continue to GitHub", "前往 GitHub 提交");
   return siteHeader("contribute", lang) + `
-    <main class="contribution" id="main-content">
+    <main class="contribution" id="main-content" tabindex="-1">
       <header class="intro">
         <a class="back" href="${library}">← ${t("Community library", "社区案例库")}</a>
         <h1 id="contribute-title">${t("Share a case", "分享案例")}</h1>
@@ -50,9 +50,10 @@ export function pageMarkup() {
           <div class="field" id="remote-source">
             ${url("source", `required aria-label="${t("Project link", "项目链接")}" placeholder="https://github.com/…"`)}
           </div>
-          <p id="bundled-tip" class="hint" hidden>${t(
-            `Your original code uses the <a href="${repo}/blob/main/LICENSE" ${external}>repository’s MIT license</a> by default. Keep existing licenses and credits for third-party files. On GitHub, add your source or usage guide beside case.json on the same branch.`,
-            `你提交的原创代码默认采用<a href="${repo}/blob/main/LICENSE" ${external}>本仓库的 MIT 许可</a>。第三方文件保留原许可和署名。在 GitHub 的同一分支，把源码或使用文档放到 case.json 所在目录。`,
+          <p id="bundled-tip" class="hint" hidden>${message(
+            "Your original code uses the {licenseLink} by default. Keep existing licenses and credits for third-party files. On GitHub, add your source or usage guide beside case.json on the same branch.",
+            { licenseLink: `<a href="${repo}/blob/main/LICENSE" ${external}>${t("repository’s MIT license", "本仓库的 MIT 许可")}</a>` },
+            "你提交的原创代码默认采用{licenseLink}。第三方文件保留原许可和署名。在 GitHub 的同一分支，把源码或使用文档放到 case.json 所在目录。", lang,
           )}</p>
           ${field("case-title", t("Case name", "案例名称"), text("case-title", 120, `required placeholder="${t("e.g. Water ripple shader", "例如，水面涟漪 Shader")}"`))}
           ${field("summary", t("What does it do?", "一句话介绍"), `<textarea id="summary" name="summary" rows="2" maxlength="600" required placeholder="${t("What can another developer do with it?", "例如，让角色经过水面时产生扩散的涟漪。")}"></textarea>`)}

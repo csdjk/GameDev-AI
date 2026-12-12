@@ -35,4 +35,6 @@ export interface Archive {
   groups: Record<string, string>;
   scenes: Study[];
   programs: Program[];
+  /** Source-only inputs retained for active previews; these are not gallery routes. */
+  dependencies?: { scenes: Study[]; programs: Program[] };
 }

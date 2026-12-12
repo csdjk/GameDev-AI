@@ -1,0 +1,51 @@
+{
+  "slug": "image-sharpening",
+  "category": "post-process",
+  "title": {
+    "zh": "图像锐化",
+    "en": "Image Sharpening"
+  },
+  "summary": {
+    "zh": "在分辨率测试图上调整边缘清晰度，观察细线与灰阶边缘。",
+    "en": "Adjust local edge contrast on a resolution target with line pairs and tonal steps."
+  },
+  "aliases": {
+    "zh": [
+      "锐度",
+      "反遮罩",
+      "反锐化遮罩",
+      "细节增强"
+    ],
+    "en": [
+      "unsharp masking",
+      "sharpen filter",
+      "edge contrast"
+    ]
+  },
+  "terms": [
+    "image-sharpening"
+  ],
+  "controls": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": {
+        "zh": "启用效果",
+        "en": "Enable effect"
+      },
+      "default": true
+    },
+    {
+      "key": "amount",
+      "type": "range",
+      "label": {
+        "zh": "强度",
+        "en": "Intensity"
+      },
+      "default": 0.84,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    }
+  ]
+}

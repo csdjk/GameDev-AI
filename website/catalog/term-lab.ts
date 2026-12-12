@@ -1,4 +1,4 @@
-import type { Language } from "../language";
+import { translate, type Locale } from "../language";
 import "./term-lab.css";
 
 type Pair = [string, string];
@@ -95,11 +95,11 @@ function comparePositions(slug: string, time: number, control: number): [number,
   return [held(time - inputAt - control / 1000), held(time - inputAt)];
 }
 
-export function mountTermLab(host: HTMLElement, slug: string, language: Language): () => void {
+export function mountTermLab(host: HTMLElement, slug: string, language: Locale): () => void {
   const lab = labs[slug];
   if (!lab) return () => {};
-  const label = (pair: Pair) => pair[language === "zh" ? 0 : 1];
-  const wording = (zh: string, en: string) => language === "zh" ? zh : en;
+  const label = (pair: Pair) => translate(pair[1], pair[0], language);
+  const wording = (zh: string, en: string) => translate(en, zh, language);
   const gradient = slug === "color-banding" || slug === "dithering";
   const pacing = slug === "frame-pacing";
   const controlLabel = label(lab.control);

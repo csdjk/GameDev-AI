@@ -9,8 +9,13 @@ import hashlib
 import json
 import pathlib
 import shutil
+import tempfile
 import re
 from PIL import Image
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from gallery_prune import required_scene_ids
 
 
 def write_json(file, data):
@@ -53,6 +58,25 @@ def reason(path):
     )
 
 
+def prepare_textures(full):
+    # Unity can import DDS bytes even when the source filename ends in .png.
+    for texture in full.glob("textures/*.png"):
+        with texture.open("rb") as stream:
+            if stream.read(4) == b"DDS ":
+                shutil.copy2(texture, texture.with_suffix(".source.dds"))
+    for source in full.glob("textures/*.source*"):
+        dest = source.with_name(source.name.split(".source")[0] + ".png")
+        output = tempfile.NamedTemporaryFile(dir=dest.parent, suffix=".png.tmp", delete=False)
+        temp = pathlib.Path(output.name)
+        try:
+            with output, Image.open(source) as image:
+                mode = "RGBA" if "A" in image.getbands() or image.mode == "P" else "RGB"
+                image.convert(mode).save(output, format="PNG", optimize=True)
+            temp.replace(dest)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
 def prepare(full, public, source, revision):
     audits_path = pathlib.Path(__file__).with_name("audited-references.json")
     audits = (
@@ -60,12 +84,8 @@ def prepare(full, public, source, revision):
         if audits_path.is_file()
         else {}
     )
-    for encoded in full.glob("textures/*.source*"):
-        dest = encoded.with_name(encoded.name.split(".source")[0] + ".png")
-        with Image.open(encoded) as img:
-            img.convert(
-                "RGBA" if "A" in img.getbands() or img.mode == "P" else "RGB"
-            ).save(dest, optimize=True)
+    prepare_textures(full)
+    selected_scenes = required_scene_ids()
     index = []
     pubindex = []
     inventory = {}
@@ -109,6 +129,9 @@ def prepare(full, public, source, revision):
                 meshes=sum(bool(n["mesh"]) for n in d["nodes"]),
             )
         )
+
+        if selected_scenes is not None and d["id"] not in selected_scenes:
+            continue
 
         def permit(uid, path):
             r = reason(path)
@@ -256,6 +279,11 @@ def prepare(full, public, source, revision):
         )
         write_json(public / "scenes" / file.name, d)
         covered.add("scenes/" + file.name)
+    # Retired standalone scenes are omitted; dependency scenes still travel with live shaders.
+    if selected_scenes is not None:
+        for file in public.glob("scenes/*.json"):
+            if file.stem not in selected_scenes:
+                file.unlink()
     # Eliminate orphaned pool blobs from a previous run (particularly newly withheld content).
     allowed_meshes = set()
     for f in public.glob("scenes/*.json"):

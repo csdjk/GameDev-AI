@@ -1,16 +1,24 @@
 import state from "./curation-state";
+import removals from "../content/gallery-removals.json";
 import duplicates from "../content/gallery-duplicates.json";
+import compositions from "../content/gallery-compositions.json";
 import { caseURL, clearLegacyUnityView, copyGalleryFilters } from "./study-route";
 import { localLanguage } from "../language";
 import type { Collection } from "./gallery-items";
 
-const hidden = new Set<string>(state.hidden);
+const removed = new Set<string>(removals.removed);
+const hidden = new Set<string>([...state.hidden, ...removed]);
+const composites: Record<string, string[]> = compositions;
+/** Legacy comparison pages remain replayable, but no longer occupy gallery cards. */
+export function compositionChildren(key: string): string[] { return composites[key] ?? []; }
 export function listed(collection: Collection, id: string) {
-  return !hidden.has(collection + ":" + id);
+  return !hidden.has(collection + ":" + id) && !Object.hasOwn(composites, collection + ":" + id);
 }
 const equivalents: Record<string, string> = duplicates;
 
 export function visibleKey(key: string): string | undefined {
+  const children = compositionChildren(key);
+  if (children.length) return children.find(child => !hidden.has(child));
   if (!hidden.has(key)) return key;
   const replacement = equivalents[key];
   return replacement && !hidden.has(replacement) ? replacement : undefined;
@@ -24,9 +32,10 @@ export function effectURL(key: string, lang = localLanguage()) {
 }
 
 export function redirectUnlisted(collection: Collection, id: string | null, beforeViewer = false) {
-  if (!id || listed(collection, id)) return false;
+  if (!id || !hidden.has(collection + ":" + id)) return false;
   // A local cover recording needs the original model, even when its card is unlisted.
-  if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+  if (!removed.has(collection + ":" + id) &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
       (window as Window & { __recordOriginalGalleryItem?: boolean }).__recordOriginalGalleryItem) return false;
   const replacement = visibleKey(collection + ":" + id);
   if (replacement) {
@@ -35,6 +44,11 @@ export function redirectUnlisted(collection: Collection, id: string | null, befo
     if (collection === "unity") clearLegacyUnityView(initial.searchParams);
     const target = new URL(effectURL(replacement), location.origin);
     copyGalleryFilters(initial, target);
+    // Comparison and capture are viewer-wide preferences, not effect-specific parameters.
+    for (const key of ["compare", "capture"]) {
+      const value = initial.searchParams.get(key);
+      if (value !== null) target.searchParams.set(key, value);
+    }
     for (const [key, value] of initial.searchParams) {
       if (key.startsWith("studio.")) target.searchParams.set(key, value);
     }

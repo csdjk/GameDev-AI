@@ -1,0 +1,1012 @@
+{
+  "auto-exposure": {
+    "zh": {
+      "what": "自动曝光根据画面亮度逐渐调节曝光。由暗室走到户外时，画面会先显得刺眼，然后慢慢恢复可辨认的层次。",
+      "use": "用于室内外亮度跨度很大的场景。适应速度影响切换后的过渡时长，过快会使镜头经过灯光时出现明暗跳动。",
+      "principle": "本例对线性 HDR 图像做中心加权的对数亮度测量，计算将测量值推向 18% 中灰所需的曝光差。上一帧的曝光逐步趋近该目标，再进行色调映射。",
+      "tryIt": "保持播放，把「照明条件」从固定暗光切到固定强光。盯住灰色样块，它会先变得刺眼，再慢慢暗下来。调低「适应速度 (s⁻¹)」，重复切换，比较恢复需要多久。",
+      "controls": [
+        {
+          "key": "lighting",
+          "label": "照明条件"
+        },
+        {
+          "key": "speed",
+          "label": "适应速度 (s⁻¹)"
+        }
+      ]
+    },
+    "en": {
+      "what": "Auto exposure adjusts exposure over time in response to scene brightness. Leaving a dark room can briefly wash out the view before detail returns.",
+      "use": "Use it when interior and exterior lighting differ substantially. Adaptation speed governs the transition. Too fast a response makes passing lights cause visible brightness changes.",
+      "principle": "The sample meters center-weighted log luminance in the linear HDR image and computes the exposure needed to move it toward 18% gray. The previous exposure approaches this target over time before tone mapping.",
+      "tryIt": "During playback, switch “Booth lighting” from Hold dim to Hold bright. Watch the gray patch flare and settle. Lower “Adaptation speed (s⁻¹)” and repeat to see how long adaptation takes.",
+      "controls": [
+        {
+          "key": "lighting",
+          "label": "Booth lighting"
+        },
+        {
+          "key": "speed",
+          "label": "Adaptation speed (s⁻¹)"
+        }
+      ]
+    }
+  },
+  "channel-mixer": {
+    "zh": {
+      "what": "通道混合器可以让输入图像的一种颜色影响任意输出通道。例如，让输出红色同时取决于输入的红色和绿色。",
+      "use": "适合设计双色调、模拟滤色片，或按自定义比例转黑白。观察色卡比单看一个物体更容易看出哪些颜色互相串入。",
+      "principle": "用一个 3×3 矩阵乘以线性 RGB。矩阵的每一行决定一个输出通道，每一列对应一个输入通道。对角线为 1、其余为 0 时保留原色。",
+      "tryIt": "先看色卡里的绿色块，再把「红输出 · 绿输入」从 0 提高。原先只有绿色输入的色块会多出红色分量，往黄色偏。再看纯蓝块是否也有同样变化。",
+      "controls": [
+        {
+          "key": "rg",
+          "label": "红输出 · 绿输入"
+        }
+      ]
+    },
+    "en": {
+      "what": "A channel mixer lets any input color channel contribute to any output channel. For example, red output can include both red and green input.",
+      "use": "Use it to design a two-tone look, simulate a color filter or choose a custom grayscale mix. A color chart reveals which hues change together.",
+      "principle": "A 3×3 matrix multiplies the linear RGB vector. Each row describes one output channel and each column one input channel. An identity matrix passes the original colors through.",
+      "tryIt": "Find the green patch and raise “G into R” from zero. Its green input now contributes red as well, pushing it toward yellow. Compare the blue patch to see which input feeds the adjustment.",
+      "controls": [
+        {
+          "key": "rg",
+          "label": "G into R"
+        }
+      ]
+    }
+  },
+  "color-curves": {
+    "zh": {
+      "what": "颜色曲线用一条可编辑的曲线规定输入值应该变成多亮。斜率大的区间被拉开，平缓的区间会挤在一起。",
+      "use": "适合压暗阴影、抬高中间调，或用 S 形曲线增加反差。单独调整某个颜色通道还能只在一段明暗范围内引入偏色。",
+      "principle": "横轴是输入强度，纵轴是输出强度。本例固定黑白端点，在暗部、中间调和高光控制点间平滑插值，再对总 RGB 或选中的通道查值。",
+      "tryIt": "在「作用通道」中选总 RGB，保持两端不动，只提高「中间调输出」。看灰阶中部变亮多少，再对照最黑与最白的两端。",
+      "controls": [
+        {
+          "key": "channel",
+          "label": "作用通道"
+        },
+        {
+          "key": "midtones",
+          "label": "中间调输出"
+        }
+      ]
+    },
+    "en": {
+      "what": "A color curve maps each input intensity to an output intensity. A steep section expands local contrast, while a flatter section compresses it.",
+      "use": "Use it to deepen shadows, lift midtones or add contrast with an S-curve. Editing a single channel can introduce a tint over a selected tonal range.",
+      "principle": "The horizontal axis gives the input and the vertical axis the output. This sample fixes black and white and smoothly interpolates the shadow, midtone and highlight points. It applies the mapping to RGB together or to one channel.",
+      "tryIt": "Choose the combined RGB channel under “Channel”. Raise only “Midtone output” and compare the center gray steps with the black and white endpoints.",
+      "controls": [
+        {
+          "key": "channel",
+          "label": "Channel"
+        },
+        {
+          "key": "midtones",
+          "label": "Midtone output"
+        }
+      ]
+    }
+  },
+  "color-grading-lut": {
+    "zh": {
+      "what": "三维调色查找表（LUT）给每种输入颜色指定一种输出颜色，一次就能把整幅画面换成统一的色彩风格。",
+      "use": "适合在昼夜、不同区域或过场之间复用同一套调色。用中性灰和色卡检查肤色、暗部与高光，再调强度与原图混合。",
+      "principle": "把像素的 RGB 当成三维坐标，在颜色立方体的相邻格点间插值得到新颜色。本例先压缩 HDR 输入范围以容纳亮部，在色调映射前完成查表和混合。",
+      "tryIt": "在「LUT 风格」中选冷青调，把「混合强度」从 0 推到 1，看中性灰和暖色色块怎样一起变色。切到恒等表，再用相同强度比较原色。",
+      "controls": [
+        {
+          "key": "look",
+          "label": "LUT 风格"
+        },
+        {
+          "key": "amount",
+          "label": "混合强度"
+        }
+      ]
+    },
+    "en": {
+      "what": "A 3D color-grading lookup table assigns output colors throughout an RGB volume, giving the whole image a consistent look.",
+      "use": "Use it to share a grade across times of day, locations or cutscenes. Inspect neutrals, skin tones and highlights before blending the grade with the original.",
+      "principle": "RGB acts as a 3D coordinate. Interpolation between neighboring entries in the color cube yields the graded color. This sample compresses HDR values to accommodate highlights and blends the result before tone mapping.",
+      "tryIt": "Choose Cool cyan under “LUT look” and move “Blend strength” from 0 to 1. Watch the neutral and warm patches shift together. Switch to Identity at the same strength to see the original colors.",
+      "controls": [
+        {
+          "key": "look",
+          "label": "LUT look"
+        },
+        {
+          "key": "amount",
+          "label": "Blend strength"
+        }
+      ]
+    }
+  },
+  "coyote-time": {
+    "zh": {
+      "what": "土狼时间是在角色刚刚离开平台后，仍短暂接受起跳输入的宽限期。玩家即使晚按一点，也可以从边缘起跳。",
+      "use": "用于平台跳跃，容许玩家在踏空后晚按一点。这种宽限只影响离台后的跳跃判定；落地前提前按键是另一项设计，叫跳跃缓冲。",
+      "principle": "角色记录最近一次着地的物理时刻。收到跳跃输入时，若仍在宽限期且本次跳跃尚未消耗，就施加起跳速度；真正落地后才恢复下一次机会。",
+      "tryIt": "把「回放输入延迟（毫秒）」设为 80 毫秒，对照两次回放：先把「离地宽限（毫秒）」设为 0，再设为 100 毫秒。盯住平台边缘，看同一个晚到的跳跃输入哪一次能让角色在空中起跳。",
+      "controls": [
+        {
+          "key": "delayMs",
+          "label": "回放输入延迟（毫秒）"
+        },
+        {
+          "key": "graceMs",
+          "label": "离地宽限（毫秒）"
+        }
+      ]
+    },
+    "en": {
+      "what": "Coyote time is a short grace period after a character leaves a ledge during which a jump input still succeeds.",
+      "use": "Use it in platformers to forgive a jump pressed just after leaving the ledge. Accepting an early jump before landing is a separate input rule called jump buffering.",
+      "principle": "The controller records the last grounded physics time. A jump within the grace window applies takeoff velocity if the opportunity remains unused. Landing restores it for the next jump.",
+      "tryIt": "Set “Replay input delay (ms)” to 80 ms. Compare two replays, first with “Grace window (ms)” at 0 and then at 100 ms. Watch the platform edge to see which run still accepts the late jump.",
+      "controls": [
+        {
+          "key": "delayMs",
+          "label": "Replay input delay (ms)"
+        },
+        {
+          "key": "graceMs",
+          "label": "Grace window (ms)"
+        }
+      ]
+    }
+  },
+  "film-grain": {
+    "zh": {
+      "what": "胶片颗粒在画面上叠加细小、随时间变化的亮度起伏。即使镜头不动，中灰平面也能看到细微的颗粒活动。",
+      "use": "适合营造胶片质感，或让过于光滑的渐变带一点质地。颗粒太强会掩盖远处轮廓，暂停时可检查单帧强度。",
+      "principle": "本例用两路随机值之差生成均值接近零的单色噪声，按像素亮度控制振幅。随机种子以固定节奏变化，因此颗粒会更新而整体明暗变化较小。",
+      "tryIt": "看一块平整的中灰区域，缓慢提高「强度」，留意原本均匀的表面怎样出现细小闪动。暂停播放观察单帧，再继续播放看颗粒逐帧换位。",
+      "controls": [
+        {
+          "key": "amount",
+          "label": "强度"
+        }
+      ]
+    },
+    "en": {
+      "what": "Film grain adds fine brightness fluctuations that change over time. A still mid-gray surface makes the moving texture easy to see.",
+      "use": "Use it for a film-like finish or to give smooth gradients some texture. Heavy grain can obscure distant details. Pause the image to inspect its strength on one frame.",
+      "principle": "The sample subtracts two random values to produce nearly zero-mean monochrome noise and weights its amplitude by luminance. The seed changes at a fixed cadence, keeping overall brightness relatively stable.",
+      "tryIt": "Watch a flat mid-gray area while increasing “Intensity”. Pause to inspect the fine brightness variation in one frame, then resume to see the pattern change.",
+      "controls": [
+        {
+          "key": "amount",
+          "label": "Intensity"
+        }
+      ]
+    }
+  },
+  "flow-map": {
+    "zh": {
+      "what": "流向图让纹理的不同部位朝不同方向流动，一张连续的水面上就能同时出现顺流、转弯和漩涡。",
+      "use": "适合河水绕石、熔岩转向和魔法能量流。预览中的箭头能帮助区分流向绘错和流速太快。",
+      "principle": "纹理的红、绿通道保存二维速度，解码后分别偏移 UV 的两个方向。两次采样使用错开半个周期的时间，并在彼此回卷时交叉淡化，减少拉伸和跳变。",
+      "tryIt": "在「查看」中选方向场，找一处箭头转弯的位置。再切回水面，把「流速」稍微降低，跟踪纹理经过那里时向哪边走。",
+      "controls": [
+        {
+          "key": "view",
+          "label": "查看"
+        },
+        {
+          "key": "speed",
+          "label": "流速"
+        }
+      ]
+    },
+    "en": {
+      "what": "A flow map lets different parts of a texture travel in different directions, creating a bend or whirlpool within one continuous surface.",
+      "use": "Use it for water around rocks, lava bends or energy streams. The arrow view helps distinguish an incorrect direction from excessive speed.",
+      "principle": "The red and green channels encode a two-dimensional velocity. It offsets the sampling coordinates over time. Two samples run half a cycle apart and crossfade as each wraps, limiting stretches and visible jumps.",
+      "tryIt": "Use “View” to inspect the vector field and find a bend in the arrows. Switch back to Surface, lower “Speed” and follow a texture detail through that bend.",
+      "controls": [
+        {
+          "key": "view",
+          "label": "View"
+        },
+        {
+          "key": "speed",
+          "label": "Speed"
+        }
+      ]
+    }
+  },
+  "fresnel-rim": {
+    "zh": {
+      "what": "菲涅尔边缘光让朝向镜头的区域较暗，斜对镜头的表面出现亮边。绕着模型转动时，亮边会跟随轮廓移动。",
+      "use": "适合突出瞄准中的敌人、可交互物体或能量护盾。提高指数会把光带收窄，降低指数则让侧面也被照亮。",
+      "principle": "将表面法线和指向观察者的单位向量做点积。正对镜头时点积接近 1，掠射时接近 0。对一减点积的结果取幂，再按强度加上边缘色。",
+      "tryIt": "正对样球，再逐渐提高「边缘指数」。看亮带怎样从侧面收窄到最外沿。保持同一指数调「亮度」，比较光带的宽度与亮度。",
+      "controls": [
+        {
+          "key": "power",
+          "label": "边缘指数"
+        },
+        {
+          "key": "intensity",
+          "label": "亮度"
+        }
+      ]
+    },
+    "en": {
+      "what": "Fresnel rim lighting brightens surfaces seen at a grazing angle. As the camera moves, the bright band follows the silhouette.",
+      "use": "Use it to identify an aimed-at enemy, signal an interactable prop or outline a shield. Raising the exponent narrows the band.",
+      "principle": "The shader takes the dot product of the surface normal and view direction. It approaches one for a front-facing surface and zero at grazing angles. A power of one minus this value weights the additive rim color.",
+      "tryIt": "Face the sample and increase “Rim exponent”. Watch the illuminated band retreat toward the silhouette. Keep the exponent fixed and change “Intensity” to compare band width and brightness.",
+      "controls": [
+        {
+          "key": "power",
+          "label": "Rim exponent"
+        },
+        {
+          "key": "intensity",
+          "label": "Intensity"
+        }
+      ]
+    }
+  },
+  "fxaa": {
+    "zh": {
+      "what": "快速近似抗锯齿（FXAA）在已经画好的图像上寻找锯齿边缘，把明显的阶梯过渡变柔和。",
+      "use": "适合预算较紧、只能拿到最终颜色图的渲染流程。高反差细杆能显示轮廓改善，细密纹理则能显示它可能带来的模糊。",
+      "principle": "比较当前像素与邻居的亮度变化，估计局部边缘方向，再沿边缘选择偏移采样并混合颜色。整套判断只依赖当前帧。",
+      "tryIt": "把「转速 (°/秒)」调到 0，找到一根斜杆。在原图和处理结果之间来回切换「启用效果」，比较杆边的台阶，然后看细纹有没有一起被软化。",
+      "controls": [
+        {
+          "key": "speed",
+          "label": "转速 (°/秒)"
+        },
+        {
+          "key": "enabled",
+          "label": "启用效果"
+        }
+      ]
+    },
+    "en": {
+      "what": "Fast Approximate Anti-Aliasing (FXAA) smooths visible stair steps by finding likely edges in an already rendered image.",
+      "use": "Use it with a limited rendering budget or when only final color is available. Thin rods reveal the improvement to silhouettes, while fine textures reveal possible softening.",
+      "principle": "The filter compares nearby luminance values, estimates the local edge direction and blends offset color samples along it. The decision uses only the current frame.",
+      "tryIt": "Set “Rotation (°/s)” to zero and pick a diagonal rod. Toggle “Enable effect” and compare its stepped outline, then check whether nearby fine detail also softens.",
+      "controls": [
+        {
+          "key": "speed",
+          "label": "Rotation (°/s)"
+        },
+        {
+          "key": "enabled",
+          "label": "Enable effect"
+        }
+      ]
+    }
+  },
+  "image-sharpening": {
+    "zh": {
+      "what": "图像锐化提高相邻像素之间已有的局部反差，让边界显得更清楚。低分辨率中已经消失的线条仍然无法恢复。",
+      "use": "适合在缩放或抗锯齿使图像略软时补回边缘清晰感。观察灰阶边缘两侧是否出现明暗光晕，可判断强度是否过高。",
+      "principle": "以中心像素减去上下左右邻域的平均值，得到高频细节。将它按强度加回原颜色，并限制过冲，以免黑白边界出现过亮或过暗的线。",
+      "tryIt": "看灰阶边界或细线，把「强度」从低慢慢推高。边缘会更利落；继续推高时，看亮边旁是否出现一圈比原图更亮或更暗的轮廓。",
+      "controls": [
+        {
+          "key": "amount",
+          "label": "强度"
+        }
+      ]
+    },
+    "en": {
+      "what": "Sharpening increases existing local contrast so boundaries look clearer. A line already lost at low resolution cannot be recovered this way.",
+      "use": "Use it after scaling or anti-aliasing has softened the image. Light or dark halos on either side of a step edge indicate excessive strength.",
+      "principle": "Subtract the four-neighbor average from the center pixel to extract high-frequency detail, then add a scaled amount back to the original color. Local limits curb overshoot at strong edges.",
+      "tryIt": "Increase “Intensity” gradually while watching a gray boundary or thin line. Look for the point where a crisp edge starts to acquire a light or dark halo.",
+      "controls": [
+        {
+          "key": "amount",
+          "label": "Intensity"
+        }
+      ]
+    }
+  },
+  "ink-slash": {
+    "zh": {
+      "what": "先看刀弧，再看命中点。刀弧是一段有粗细和缺口的墨迹，挥到目标时，短促飞散的墨点会把视线引到落点。",
+      "use": "适合动作游戏的近战攻击。笔迹方向让玩家读出攻击范围，命中瞬间的墨点则帮助判断刀有没有打到目标。",
+      "principle": "沿挥刀轨迹展开两端收细的带状网格，用笔刷遮罩改变覆盖率，露出断续的干刷纹理。时间控制笔迹显现和消散，独立的命中事件触发墨滴粒子。",
+      "tryIt": "用同一款笔刷将「飞白」从低调高，等刀弧再次划过，观察哪一段笔迹开始露出底色。再调宽「笔宽」，对照笔迹厚薄与飞白缺口的区别。",
+      "controls": [
+        {
+          "key": "dry",
+          "label": "飞白"
+        },
+        {
+          "key": "width",
+          "label": "笔宽"
+        }
+      ]
+    },
+    "en": {
+      "what": "Follow the arc of the blade, then the point of impact. A broken strip of ink traces the swing, and a brief spray draws the eye to the hit.",
+      "use": "Use it for melee attacks. The stroke communicates reach and direction, while the separate burst of ink helps the player read the hit.",
+      "principle": "A tapered ribbon follows the swing and a brush mask breaks its coverage into dry streaks. Timing controls its reveal and fade. A separate impact event emits the droplets.",
+      "tryIt": "Keep the preset fixed and increase “Dry brush”. On the next swing, look for gaps that let the background through. Increase “Width” separately and compare stroke thickness with those gaps.",
+      "controls": [
+        {
+          "key": "dry",
+          "label": "Dry brush"
+        },
+        {
+          "key": "width",
+          "label": "Width"
+        }
+      ]
+    }
+  },
+  "instanced-grass": {
+    "zh": {
+      "what": "实例化草地让许多草丛共享同一份网格和材质，同时保留各自的位置、朝向和随风摆动的外观。",
+      "use": "适合大量重复植被。切换逐丛绘制和批量实例化、保持草丛数相同，就能判断当前瓶颈是否来自过多绘制调用。",
+      "principle": "渲染器在一次实例化绘制中读取各草丛的变换。顶点着色器按叶片高度加权风偏移，让根部固定、叶尖摆动。实例化减少提交批次，屏幕上的草叶仍需实际绘制。",
+      "tryIt": "固定「草丛数量」，在「绘制方式」中切换实例化与逐株网格。对照两次的绘制调用数，再看地上的草是否仍分布在同一批位置。",
+      "controls": [
+        {
+          "key": "count",
+          "label": "草丛数量"
+        },
+        {
+          "key": "mode",
+          "label": "绘制方式"
+        }
+      ]
+    },
+    "en": {
+      "what": "Instanced grass shares one mesh and material across many tufts while retaining separate transforms and wind animation.",
+      "use": "Use it for dense repeated vegetation. Switch draw modes at the same tuft count to see whether submission overhead limits the scene.",
+      "principle": "An instanced draw reads a transform for each tuft. The vertex shader weights wind displacement by blade height to anchor the roots and bend the tips. Batching cuts draw submissions while the visible blades still require shading.",
+      "tryIt": "Keep “Grass clumps” fixed. Switch “Rendering mode” between Instanced and Individual meshes. Compare the draw-call readout and check that the clumps still occupy the same positions.",
+      "controls": [
+        {
+          "key": "count",
+          "label": "Grass clumps"
+        },
+        {
+          "key": "mode",
+          "label": "Rendering mode"
+        }
+      ]
+    }
+  },
+  "lens-distortion": {
+    "zh": {
+      "what": "镜头畸变使原本笔直的线在画面边缘向内或向外弯曲，分别形成枕形或桶形外观。画面中心的变化较小。",
+      "use": "适合模拟广角、窥镜或特殊摄影镜头。用规则标定网格比看自然景物更容易判断弯曲方向和裁边程度。",
+      "principle": "把屏幕坐标换算成以光心为原点的径向坐标。根据半径平方和畸变系数推算每个输出像素应到原图何处取样，系数的正负决定弯曲方向。",
+      "tryIt": "在标定网格靠边处选一条直线，把「畸变系数」调到负值、0 和正值。观察这条线怎样先朝一侧弯、拉直，再向另一侧弯。",
+      "controls": [
+        {
+          "key": "amount",
+          "label": "畸变系数"
+        }
+      ]
+    },
+    "en": {
+      "what": "Lens distortion bends straight lines near the image edge into pincushion or barrel shapes. The center changes much less.",
+      "use": "Use it to suggest a wide-angle, peephole or stylized camera lens. A straight calibration grid makes the curvature and cropping easy to judge.",
+      "principle": "The shader expresses each pixel relative to the optical center. Its squared radius and a signed distortion coefficient determine where to sample the source image. Reversing the sign reverses the curvature.",
+      "tryIt": "Pick a straight line near the grid edge. Move “Distortion” through a negative value, zero and a positive value. The line bows in one direction, straightens and then bows the other way.",
+      "controls": [
+        {
+          "key": "amount",
+          "label": "Distortion"
+        }
+      ]
+    }
+  },
+  "lens-flare": {
+    "zh": {
+      "what": "镜头眩光会在强光源与画面中心的连线上出现彩色鬼影。移动光源时，这些光斑会沿光轴改变位置，遮住光源后会减弱。",
+      "use": "适合强化太阳、车灯或科幻能量源直射镜头的感觉。用遮挡物测试能判断眩光是否错误地穿过了墙面。",
+      "principle": "将光源位置投影到屏幕，在附近的深度和 HDR 亮度上估算可见程度。沿光源到光心的轴线放置多个偏移、缩放和染色的鬼影，再将它们叠回原图。",
+      "tryIt": "移动「光源水平位置」，看鬼影在光源与画面中心连线上怎样移动。启用「前景挡板」后，让光源经过挡板，对照遮住前后光斑的亮度。",
+      "controls": [
+        {
+          "key": "position",
+          "label": "光源水平位置"
+        },
+        {
+          "key": "occluder",
+          "label": "前景挡板"
+        }
+      ]
+    },
+    "en": {
+      "what": "Lens flare creates colored ghosts along the line between a bright source and the center of the image. They shift as the source moves and weaken when it is blocked.",
+      "use": "Use it to convey sun, headlights or a bright energy source shining into the camera. Passing an occluder in front of the source reveals flares that incorrectly shine through walls.",
+      "principle": "The sample projects the emitter onto the screen and estimates visibility from nearby depth and HDR brightness. It places scaled, tinted ghosts along the source-to-center axis and adds them to the image.",
+      "tryIt": "Move “Lamp position” and follow the ghosts along the line joining the lamp to screen center. Enable “Foreground flag” and move the lamp behind the flag to compare flare brightness.",
+      "controls": [
+        {
+          "key": "position",
+          "label": "Lamp position"
+        },
+        {
+          "key": "occluder",
+          "label": "Foreground flag"
+        }
+      ]
+    }
+  },
+  "lift-gamma-gain": {
+    "zh": {
+      "what": "Lift、Gamma、Gain 是三组调色控制，分别侧重黑位、中间调和亮部。逐通道调整它们，可以让阴影和高光带不同的颜色。",
+      "use": "适合给夜景的阴影加冷色、给受光面留暖色。观察灰阶可以及时发现黑位发灰、阴影压死或高光过曝。",
+      "principle": "在线性 RGB 中按通道调整低端基线、用幂函数改变中间调的响应，再乘增益缩放亮部。这几种变换会相互影响，灰阶过渡能显示它们的重叠范围。",
+      "tryIt": "保持其他通道不变，先提高「暗部 B」，看灰阶最暗几格怎样偏蓝。复位后只提高「增益 B」，再看偏蓝主要出现在灰阶哪一端。",
+      "controls": [
+        {
+          "key": "liftB",
+          "label": "暗部 B"
+        },
+        {
+          "key": "gainB",
+          "label": "增益 B"
+        }
+      ]
+    },
+    "en": {
+      "what": "Lift, gamma and gain are grading controls that emphasize the black level, midtones and highlights. Per-channel adjustments can tint shadows and highlights differently.",
+      "use": "Use them to cool night shadows while retaining warm highlights. A grayscale ramp reveals raised blacks, crushed shadows and clipped highlights.",
+      "principle": "Each linear RGB channel gets a black-level adjustment, a power response for midtones and a multiplicative gain. Their effects overlap across the tonal range, which is visible on the ramp.",
+      "tryIt": "Raise only “Lift B” and watch the darkest gray steps gain blue. Reset, then raise only “Gain B” and check which end of the scale shifts the most.",
+      "controls": [
+        {
+          "key": "liftB",
+          "label": "Lift B"
+        },
+        {
+          "key": "gainB",
+          "label": "Gain B"
+        }
+      ]
+    }
+  },
+  "matcap-lookdev": {
+    "zh": {
+      "what": "MatCap 把一个带有现成光照和反射的小球外观投到模型上。换一张球形贴图，同一雕塑就能从陶土变成镀铬。",
+      "use": "适合雕刻看形、快速比选材质和风格化道具。高光随观察方向变化，场景里的灯移动时，贴图内的照明仍然固定。",
+      "principle": "将表面法线变换到观察空间，把法线的横、纵分量映射成二维纹理坐标。相同朝向的表面会取到球图上的同一点，再乘染色得到最终外观。",
+      "tryIt": "将「外观」从陶土切到镀铬，对比同一处凸起的明暗边界。打开「显示采样图」，在球形贴图里找出模型上那条亮带对应的区域。",
+      "controls": [
+        {
+          "key": "finish",
+          "label": "外观"
+        },
+        {
+          "key": "showMap",
+          "label": "显示采样图"
+        }
+      ]
+    },
+    "en": {
+      "what": "MatCap shades a model from a picture of a lit sphere. Swapping that picture can turn the same sculpt from clay into chrome.",
+      "use": "Use it to read the shape of a sculpt, audition finishes or shade stylized props. Moving a scene light leaves the illumination baked into the sphere unchanged.",
+      "principle": "The shader transforms the normal into view space and maps its horizontal and vertical components to texture coordinates. Surfaces with the same orientation sample the same part of the sphere, then receive the selected tint.",
+      "tryIt": "Switch “Finish” from Clay to Chrome and compare the same ridge on the model. Turn on “Show capture map” and locate the part of the capture sphere that supplies its bright streak.",
+      "controls": [
+        {
+          "key": "finish",
+          "label": "Finish"
+        },
+        {
+          "key": "showMap",
+          "label": "Show capture map"
+        }
+      ]
+    }
+  },
+  "mesh-painter": {
+    "zh": {
+      "what": "在陶罐上画一笔，屏幕同时显示罐身上的笔迹和展开贴图里的颜色。转动陶罐，笔迹仍贴在同一处。",
+      "use": "适合制作角色涂装、局部材质遮罩和关卡标记。同步看二维贴图，可以检查笔刷在 UV 接缝处是否断开。",
+      "principle": "从相机向指针位置发射射线，取命中三角形的 UV，把笔刷写入材质使用的画布纹理。横向 UV 环绕时在接缝两侧补画，指针离开模型则结束这一笔。",
+      "tryIt": "选一款醒目的「颜料」，在陶罐上拖出一笔，再用「旋转陶罐（°）」转动陶罐。检查笔迹是否跟着罐身走，并在二维贴图上找出刚写入的那段颜色。",
+      "controls": [
+        {
+          "key": "color",
+          "label": "颜料"
+        },
+        {
+          "key": "turn",
+          "label": "旋转陶罐（°）"
+        }
+      ]
+    },
+    "en": {
+      "what": "Paint a stroke on the vessel. It appears on the curved surface and in the flat texture, and stays attached to the same spot when the vessel turns.",
+      "use": "Use it for character paint, material masks or level markings. The live texture view makes seam problems easy to spot.",
+      "principle": "A camera ray finds the hit triangle and its UV coordinates. The brush draws into the canvas texture sampled by the material. Wrapped strokes are written on both sides of the horizontal seam, and leaving the mesh ends the stroke.",
+      "tryIt": "Choose a distinct “Pigment”, paint a stroke on the vessel and change “Turn vessel (°)”. Follow the stroke around the surface, then locate its colored texels in the flat texture.",
+      "controls": [
+        {
+          "key": "color",
+          "label": "Pigment"
+        },
+        {
+          "key": "turn",
+          "label": "Turn vessel (°)"
+        }
+      ]
+    }
+  },
+  "msaa": {
+    "zh": {
+      "what": "多重采样抗锯齿（MSAA）在像素内部测试多个位置是否被三角形覆盖。轮廓只盖住部分像素时，最终颜色会在物体和背景之间过渡。",
+      "use": "适合处理栏杆、模型外轮廓等几何边缘。更高采样数增加显存和带宽开销，对材质内部闪烁的细纹或高光帮助有限。",
+      "principle": "光栅化时为每个子采样位置保存覆盖和深度结果，片元着色可由多个样本共享。渲染结束后将多采样颜色解析成单张图，再交给后处理。可用档位取决于设备和目标格式。",
+      "tryIt": "让展品停住，在「请求采样数」中比较 2× 和 8×，盯住细杆与背景交界的斜边。查看实际使用的采样数，硬件可能会把请求降到较低档。",
+      "controls": [
+        {
+          "key": "samples",
+          "label": "请求采样数"
+        }
+      ]
+    },
+    "en": {
+      "what": "Multisample Anti-Aliasing (MSAA) tests triangle coverage at several positions inside a pixel. Partial coverage produces a transition between foreground and background at silhouettes.",
+      "use": "Use it on geometric edges such as railings and model outlines. Higher sample counts cost memory and bandwidth and do little for aliasing within a material or a tiny specular highlight.",
+      "principle": "Rasterization records coverage and depth per sample while samples can share a shading result. The multisampled color target is resolved to one image before post-processing. Supported counts depend on the device and attachment formats.",
+      "tryIt": "Stop the exhibit and compare 2× with 8× under “Requested samples”. Inspect a rod silhouette against the background. Read the applied sample count because hardware can cap the request.",
+      "controls": [
+        {
+          "key": "samples",
+          "label": "Requested samples"
+        }
+      ]
+    }
+  },
+  "noise-dissolve": {
+    "zh": {
+      "what": "噪声溶解让物体表面从许多小孔开始消失。孔洞会扩大、相连，边缘还可以留下一圈发光或染色的轮廓。",
+      "use": "角色退场、物品生成或护盾破碎时，可以保留清楚的消散方向和边界。噪声尺度决定碎块粗细，边宽决定轮廓有多显眼。",
+      "principle": "材质为表面每一点采样固定的灰度噪声，并把噪声值和阈值比较。低于阈值的片元被丢弃，刚高于阈值的窄带使用边缘色，因此调高阈值会让孔洞沿同一张图连续生长。",
+      "tryIt": "把「查看」设为材质，拖动「溶解进度」看最先开孔的位置。停在物体消失一半左右，再增大「边带宽度」，只观察孔洞边上的亮带变了多少。",
+      "controls": [
+        {
+          "key": "view",
+          "label": "查看"
+        },
+        {
+          "key": "threshold",
+          "label": "溶解进度"
+        },
+        {
+          "key": "edge",
+          "label": "边带宽度"
+        }
+      ]
+    },
+    "en": {
+      "what": "A dissolve opens small holes in a surface. As the holes grow and merge, a colored band can trace the surviving edge.",
+      "use": "Use it to make a character disappear, reveal a pickup or break a shield. Noise scale sets the fragment size, while edge width controls how clearly the boundary reads.",
+      "principle": "Each fragment samples a fixed grayscale noise field. Values below the threshold are discarded. Values just above it receive the edge color, so advancing the threshold moves the boundary continuously through the same field.",
+      "tryIt": "Choose Material under “View”. Drag “Threshold” and locate the first holes. Hold the object about halfway dissolved, then increase “Edge width” and watch the bright strip around each hole.",
+      "controls": [
+        {
+          "key": "view",
+          "label": "View"
+        },
+        {
+          "key": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "key": "edge",
+          "label": "Edge width"
+        }
+      ]
+    }
+  },
+  "panini-projection": {
+    "zh": {
+      "what": "Panini 投影适用于大视场画面。常规透视会把边缘的球拉宽，Panini 可以减轻这种横向拉伸，同时改变部分线条的弯曲程度和取景范围。",
+      "use": "适合大视场第一人称镜头或建筑长廊。把球体和立柱放在边缘一起观察，可以在物体形状、直线和裁切之间选择折中。",
+      "principle": "本例从相机视场计算投影关系，为每个输出像素反求柱面方向，再映射回透视画面的纹理坐标。投影距离控制校正程度，裁切补偿决定最终保留的范围。",
+      "tryIt": "把「水平视场角 (°)」调宽，在画角找一个球或一根立柱。慢慢增加「投影距离 D」，看边缘球体的横向拉伸和立柱的弯曲怎样一起变化，再用「边缘裁剪」检查可保留的画面范围。",
+      "controls": [
+        {
+          "key": "fov",
+          "label": "水平视场角 (°)"
+        },
+        {
+          "key": "distance",
+          "label": "投影距离 D"
+        },
+        {
+          "key": "crop",
+          "label": "边缘裁剪"
+        }
+      ]
+    },
+    "en": {
+      "what": "Panini projection changes how a wide field of view fits the screen. It reduces the sideways stretch of objects near the edges, at the cost of some line curvature and a different frame.",
+      "use": "Use it in wide-FOV first-person cameras or architectural corridors. Put spheres and columns near the edges to judge the trade-off between shapes, straight lines and cropping.",
+      "principle": "For each output pixel the sample uses the camera field of view to recover a cylindrical direction, then maps that direction back into the perspective image. Projection distance and cropping control the result.",
+      "tryIt": "Raise “Horizontal field of view (°)” and pick a ball or column near a corner. Increase “Projection distance D” and compare edge stretching with line curvature. Use “Crop to fit” to see how much of the frame survives the correction.",
+      "controls": [
+        {
+          "key": "fov",
+          "label": "Horizontal field of view (°)"
+        },
+        {
+          "key": "distance",
+          "label": "Projection distance D"
+        },
+        {
+          "key": "crop",
+          "label": "Crop to fit"
+        }
+      ]
+    }
+  },
+  "smaa": {
+    "zh": {
+      "what": "增强型子像素形态抗锯齿（SMAA）从当前图像识别斜线、转角和细小轮廓，再按边缘形状分配混合权重。",
+      "use": "适合要在屏幕空间处理斜边、同时尽量保留细节的场景。对照短线和交叉线，可以看出权重是否把相邻两条轮廓错误地混在一起。",
+      "principle": "先生成边缘图，再沿边搜索长度和交点，结合面积与搜索查找表估算像素覆盖。最后用这些权重混合邻域颜色。本例使用单帧流程。",
+      "tryIt": "将「转速 (°/秒)」设为 0，找到两根靠近的斜线。切换「启用效果」，比较斜边阶梯的平滑程度，再确认两线之间的细缝是否仍能辨认。",
+      "controls": [
+        {
+          "key": "speed",
+          "label": "转速 (°/秒)"
+        },
+        {
+          "key": "enabled",
+          "label": "启用效果"
+        }
+      ]
+    },
+    "en": {
+      "what": "Subpixel Morphological Anti-Aliasing (SMAA) identifies diagonals, corners and short contours in the rendered image and assigns blend weights from their shapes.",
+      "use": "Use it for image-space smoothing when preserving fine edges matters. Short and crossing lines help reveal whether two nearby contours get blended together.",
+      "principle": "An edge pass builds a map. A search then measures edge lengths and crossings and uses area and search lookup textures to estimate coverage. A final neighborhood pass blends colors using those weights. This sample uses a single frame.",
+      "tryIt": "Stop rotation using “Rotation (°/s)” and find two close diagonal lines. Toggle “Enable effect”, compare the steps along the edges and check whether the gap between the lines stays visible.",
+      "controls": [
+        {
+          "key": "speed",
+          "label": "Rotation (°/s)"
+        },
+        {
+          "key": "enabled",
+          "label": "Enable effect"
+        }
+      ]
+    }
+  },
+  "triplanar-mapping": {
+    "zh": {
+      "what": "三向投影从三个垂直方向给表面贴图，再沿转角混合。即使岩石模型没有合适的 UV，顶面、侧面和斜面也能覆盖同一套石纹。",
+      "use": "适合悬崖、洞穴和程序生成地形。提高混合锐度可以保留清楚纹理，也会让朝向切换的位置更明显。",
+      "principle": "以世界位置的 ZY、XZ、XY 分量分别采样三次纹理。用法线在三个轴上的绝对分量计算并归一化权重，再混合结果。权重视图显示每一轴的贡献。",
+      "tryIt": "在「投影方式」中选轴权重，找两种颜色交会的斜面，再切回三向投影。提高「混合锐度」，观察同一处的两组石纹怎样从平缓过渡变成较窄的分界。",
+      "controls": [
+        {
+          "key": "mode",
+          "label": "投影方式"
+        },
+        {
+          "key": "sharpness",
+          "label": "混合锐度"
+        }
+      ]
+    },
+    "en": {
+      "what": "Triplanar mapping projects a texture along three perpendicular axes and blends across changes in surface orientation. A rock can carry the same pattern across its top and sides without authored UVs.",
+      "use": "Use it on cliffs, caves and generated terrain. A sharper blend preserves texture detail but can reveal transitions between the projections.",
+      "principle": "Three samples use the ZY, XZ and XY components of world position. The absolute components of the surface normal determine normalized blend weights. The weight view shows how much each axis contributes.",
+      "tryIt": "Select Axis weights in “Mapping” and find a slope where two colors meet. Return to Triplanar and raise “Blend sharpness”. Watch the transition between those two projections narrow on the same slope.",
+      "controls": [
+        {
+          "key": "mode",
+          "label": "Mapping"
+        },
+        {
+          "key": "sharpness",
+          "label": "Blend sharpness"
+        }
+      ]
+    }
+  },
+  "vignette": {
+    "zh": {
+      "what": "暗角让画面中心保持明亮，越接近画角越暗。衰减相对于画框固定，转动镜头时仍然出现在屏幕边缘。",
+      "use": "可以用来引导视线、模拟镜头边缘失光，或弱化画面边缘的干扰。检查四角能判断暗角是否遮住了需要玩家看清的细节。",
+      "principle": "根据像素到画面中心的距离生成平滑遮罩，再用遮罩衰减边缘的 RGB。三个通道使用相同的倍率，因此主要改变亮度。",
+      "tryIt": "在画面中心和一个角各找一块亮色，把「强度」从 0 推高。比较两处的亮度变化，再移动视角，看暗角是否始终跟着画框。",
+      "controls": [
+        {
+          "key": "amount",
+          "label": "强度"
+        }
+      ]
+    },
+    "en": {
+      "what": "A vignette keeps the center bright and gradually darkens the corners. The falloff stays fixed to the image frame as the camera moves.",
+      "use": "Use it to guide attention, suggest optical falloff or quiet a busy periphery. Check the corners for information the player still needs to see.",
+      "principle": "The effect builds a smooth mask from distance to the optical center and attenuates RGB toward the edges. All three channels share the same multiplier, so the main change is brightness.",
+      "tryIt": "Pick a bright patch near the center and another near a corner. Raise “Intensity” from zero and compare their darkening. Move the view to see whether the falloff stays attached to the frame.",
+      "controls": [
+        {
+          "key": "amount",
+          "label": "Intensity"
+        }
+      ]
+    }
+  },
+  "white-balance": {
+    "zh": {
+      "what": "白平衡让中性物体在不同光色下仍显得中性。色温调整蓝黄倾向，色调偏移用来校正绿与洋红之间的偏色。",
+      "use": "适合统一不同光源下的镜头，或故意让场景偏冷偏暖。先观察灰阶再看有色物体，可以判断是否只是某件材质染了色。",
+      "principle": "本例以 D65 为中性参考，将两个调节量转换成目标白点，并在线性 RGB 上应用 Bradford 色适应变换。最后再做色调映射和显示编码。",
+      "tryIt": "先看灰色样块，将「色温偏移」向两端拖动，看灰色如何在蓝黄之间偏移。恢复中间值后只改「绿－洋红偏移」，观察这一次偏向的颜色。",
+      "controls": [
+        {
+          "key": "temperature",
+          "label": "色温偏移"
+        },
+        {
+          "key": "tint",
+          "label": "绿－洋红偏移"
+        }
+      ]
+    },
+    "en": {
+      "what": "White balance adjusts what the image treats as neutral. Temperature controls the blue–yellow axis and tint corrects green–magenta casts.",
+      "use": "Use it to match shots under different lights or deliberately give a scene a warm or cool cast. Neutral patches help distinguish an overall cast from the color of a single material.",
+      "principle": "Using D65 as its neutral reference, the sample derives a white point and applies a Bradford chromatic adaptation to linear RGB. Tone mapping and display encoding follow.",
+      "tryIt": "Watch a neutral patch and move “Temperature” to either side to see its blue–yellow shift. Restore the middle value and change only “Green–magenta tint” to inspect the other color axis.",
+      "controls": [
+        {
+          "key": "temperature",
+          "label": "Temperature"
+        },
+        {
+          "key": "tint",
+          "label": "Green–magenta tint"
+        }
+      ]
+    }
+  },
+  "vfx-portal": {
+    "zh": {
+      "what": "一个持续流动的能量入口，门沿火花随环形运动向外散开。",
+      "use": "适合传送点、召唤入口和场景切换提示。入口、边环和火花可以分层调节。",
+      "principle": "网页用极坐标扭曲与分层噪声构造入口，独立控制环形高亮和有寿命的火花。原项目使用 VFX Graph，网页重建对应的视觉行为。",
+      "tryIt": "调高旋涡强度，再拉动溶解程度；入口应逐渐消失。改变能量环颜色，检查火花与边缘的配色。",
+      "controls": [
+        {
+          "key": "twirl",
+          "label": "旋涡强度"
+        },
+        {
+          "key": "dissolve",
+          "label": "溶解程度"
+        },
+        {
+          "key": "sparks",
+          "label": "火花密度"
+        }
+      ]
+    },
+    "en": {
+      "what": "A flowing energy aperture with sparks escaping its luminous ring.",
+      "use": "Use it for teleport points, summoning and transitions, with separately controlled aperture, ring and sparks.",
+      "principle": "The browser combines polar-coordinate distortion and layered noise with a luminous ring and finite-lifetime sparks. It adapts the visual behavior of the source VFX Graph.",
+      "tryIt": "Raise twirl, then increase dissolve. The aperture should disappear progressively. Change the ring color and inspect sparks and edges.",
+      "controls": [
+        {
+          "key": "twirl",
+          "label": "Twirl"
+        },
+        {
+          "key": "dissolve",
+          "label": "Dissolve"
+        },
+        {
+          "key": "sparks",
+          "label": "Spark density"
+        }
+      ]
+    }
+  },
+  "mesh-particles": {
+    "zh": {
+      "what": "从动态形变表面不断释放粒子，旧粒子逐渐离开表面并衰减。",
+      "use": "适合角色消散、能量释放、粒子化转场与动态残影。",
+      "principle": "按出生时刻取样动态网格表面，再用粒子年龄计算扩散和拖尾。原始图使用 SkinnedMeshRenderer；网页使用程序形变样体，展示同样的出生位置与生命周期关系。",
+      "tryIt": "增大寿命和扩散，关闭源网格，观察粒子是否仍能描述运动轮廓，再比较拖尾开关。",
+      "controls": [
+        {
+          "key": "lifetime",
+          "label": "粒子寿命"
+        },
+        {
+          "key": "spread",
+          "label": "扩散强度"
+        },
+        {
+          "key": "showMesh",
+          "label": "显示源网格"
+        },
+        {
+          "key": "trails",
+          "label": "显示粒子拖尾"
+        }
+      ]
+    },
+    "en": {
+      "what": "Particles are emitted from a deforming surface and drift away as they age.",
+      "use": "Use it for disintegration, energy release, particle transitions and animated echoes.",
+      "principle": "Sample the moving surface at each birth time, then advance particles by age. The source uses a SkinnedMeshRenderer; this browser adaptation uses procedural deformation to expose the same birth-position and lifetime relationship.",
+      "tryIt": "Increase lifetime and spread, hide the source mesh, and compare the moving particle silhouette with trails enabled and disabled.",
+      "controls": [
+        {
+          "key": "lifetime",
+          "label": "Lifetime"
+        },
+        {
+          "key": "spread",
+          "label": "Spread"
+        },
+        {
+          "key": "showMesh",
+          "label": "Show source mesh"
+        },
+        {
+          "key": "trails",
+          "label": "Particle trails"
+        }
+      ]
+    }
+  },
+  "sdf-particle-collision": {
+    "zh": {
+      "what": "粒子雨落在球体、圆角方块或圆环上，沿碰撞表面弹开。",
+      "use": "用于粒子与复杂表面的接触实验，也可理解距离场碰撞在特效中的用途。",
+      "principle": "以解析有符号距离函数判断接触，并用梯度估计法线，将进入表面的粒子推回边界，再按弹性反射法向速度。网页使用固定步长模拟；原图对应体积 SDF 碰撞。",
+      "tryIt": "切换碰撞体，降低弹性，再关闭 SDF 碰撞比较自由下落。隐藏碰撞体后仍可通过粒子的运动看出形状。",
+      "controls": [
+        {
+          "key": "shape",
+          "label": "碰撞体"
+        },
+        {
+          "key": "bounce",
+          "label": "弹性"
+        },
+        {
+          "key": "collision",
+          "label": "启用 SDF 碰撞"
+        }
+      ]
+    },
+    "en": {
+      "what": "A particle shower bounces off a sphere, rounded box or torus.",
+      "use": "Study particle-surface contact and how distance-field collision supports effects.",
+      "principle": "An analytic signed distance detects penetration; its gradient estimates the normal. Project particles out of the surface and reflect their normal velocity according to restitution. The browser uses fixed-step simulation to adapt the source volume-SDF effect.",
+      "tryIt": "Switch colliders, lower restitution, then disable collision to compare free fall. Hide the collider and infer its shape from particle motion.",
+      "controls": [
+        {
+          "key": "shape",
+          "label": "Collider"
+        },
+        {
+          "key": "bounce",
+          "label": "Restitution"
+        },
+        {
+          "key": "collision",
+          "label": "SDF collision"
+        }
+      ]
+    }
+  },
+  "fog-of-war": {
+    "zh": {
+      "what": "侦察单位在沙盘中探索，墙后区域不可见，走过的地形保留暗色记忆。",
+      "use": "适合策略地图、探索玩法与潜行系统；视野信息直接影响敌方单位是否显示。",
+      "principle": "当前可见与已探索分开保存。视野范围内执行网格视线检测，独立寻路避免单位穿墙；只用当前可见遮罩显示敌方实体，柔化仅作用于视觉边缘。",
+      "tryIt": "点击墙体另一侧的空地，观察单位绕墙和迷雾变化。关闭探索记忆或切换遮罩视图，再检查已探索区域中的敌人是否仍被隐藏。",
+      "controls": [
+        {
+          "key": "radius",
+          "label": "视野半径"
+        },
+        {
+          "key": "memory",
+          "label": "保留探索记忆"
+        },
+        {
+          "key": "occlusion",
+          "label": "墙体遮挡视线"
+        },
+        {
+          "key": "view",
+          "label": "显示模式"
+        }
+      ]
+    },
+    "en": {
+      "what": "A scout explores a tactical map, with walls blocking vision and previously explored terrain remaining dim.",
+      "use": "Use it for strategy maps, exploration and stealth, where visibility controls whether hostile units are shown.",
+      "principle": "Current visibility and explored history are separate. Grid line-of-sight checks respect walls and independent pathfinding prevents movement through them. Hostiles use current logical visibility; softness affects presentation only.",
+      "tryIt": "Click open ground beyond a wall. Watch the scout route around it, then toggle memory or mask display and inspect hidden hostiles in remembered terrain.",
+      "controls": [
+        {
+          "key": "radius",
+          "label": "Vision radius"
+        },
+        {
+          "key": "memory",
+          "label": "Remember explored terrain"
+        },
+        {
+          "key": "occlusion",
+          "label": "Walls block vision"
+        },
+        {
+          "key": "view",
+          "label": "Display"
+        }
+      ]
+    }
+  },
+  "shader-variant-stripping": {
+    "zh": {
+      "what": "用 48 组示例变体展示构建裁剪规则的具体结果。每个方块对应一个 Shader、Pass 和关键词组合。",
+      "use": "帮助理解变体增长、规则优先级与关键词豁免，再将判断应用到真实 Unity 工具配置。",
+      "principle": "先判断是否启用，再判断整 Shader 和 Pass 排除，之后处理 Shader 的关键词豁免，最后精确匹配关键词。网页导出决策报告，原始插件在 Unity 构建回调中执行真实裁剪。",
+      "tryIt": "关闭启用裁剪应保留 48 个。打开角色关键词豁免，仍应裁剪其 Meta Pass。点选方块查看具体原因，并下载报告核对每一条决策。",
+      "controls": [
+        {
+          "key": "active",
+          "label": "启用裁剪"
+        },
+        {
+          "key": "stripMeta",
+          "label": "裁剪 Meta Pass"
+        },
+        {
+          "key": "reserveCharacter",
+          "label": "角色 Shader 豁免关键词规则"
+        }
+      ]
+    },
+    "en": {
+      "what": "Inspect build-stripping decisions for 48 sample variants. Each tile represents a shader, pass and keyword combination.",
+      "use": "Understand variant growth, precedence and keyword exemptions before configuring the real Unity tool.",
+      "principle": "Evaluate activation, entire shader/pass exclusions, shader-specific keyword exceptions, then exact keywords. The browser exports a decision report; the original plugin performs real stripping during Unity builds.",
+      "tryIt": "Disable stripping to retain all 48 variants. Character keyword exemptions should still allow its Meta pass to be stripped. Select tiles and export the report to inspect every decision.",
+      "controls": [
+        {
+          "key": "active",
+          "label": "Enable stripping"
+        },
+        {
+          "key": "stripMeta",
+          "label": "Strip Meta pass"
+        },
+        {
+          "key": "reserveCharacter",
+          "label": "Exempt character from keyword rules"
+        }
+      ]
+    }
+  }
+}

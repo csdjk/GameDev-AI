@@ -3,10 +3,12 @@ import index from "./shaders/index.json";
 import type { UnityMaterial } from "../unity-assets/types";
 import { attachGrab } from "./shaders-grab";
 import { sampleTexture } from "./sample-texture";
+import { prepareReflectionStudy } from "./reflection-study";
 import { applyUnityState } from "./shaders-state";
 import { initialUnityBuffers } from "./shaders-buffer";
 export { bindUnityBuffer } from "./shaders-buffer";
 import { attachUnityFrame } from "./shaders-frame";
+import { installStudioReflections } from "./studio-reflections";
 
 interface PassInfo {
   index: number;
@@ -45,6 +47,46 @@ interface Bundle {
   defaults: { name: string; type: string; value: number[]; texture: string }[];
   programs: Program[];
 }
+// The linker reports a whole vec4 as active even when every pass reads only its RGB.
+const channelMasks = new WeakMap<Bundle, Record<string, number>>();
+const displayMasks = new WeakMap<Bundle, Record<string, number>>();
+function displayedChannels(pass: Program) {
+  // For direct RGB presentation, the fourth component of a plain, unblended
+  // output is discarded. Keep complex expressions, coverage, and blends intact.
+  if (!/^(off|one (one|zero))$/i.test(pass.state.Blend ?? "off") ||
+      !/^off$/i.test(pass.state.AlphaToMask ?? "off")) return pass.fragment;
+  return pass.fragment
+    .replace(/\b(u_xlat\w*)\s*=\s*([^;{}]+);\s*SV_Target0\s*=\s*\1\s*;\s*return\s*;/g,
+      "SV_Target0 = $2; return;")
+    .replace(/\bSV_Target0\s*=\s*(\w+(?:\.[xyzwrgba]{4})?)(?:\s*\*\s*(\w+(?:\.[xyzwrgba]{4})?))?\s*;/g,
+      (_, left: string, right?: string) => {
+        const rgb = (operand: string) => operand.includes(".") ? operand.slice(0, -1) : operand + ".xyz";
+        return "SV_Target0.xyz = " + rgb(left) + (right ? " * " + rgb(right) : "") + ";";
+      });
+}
+function usedChannels(bundle: Bundle, display = false) {
+  const cache = display ? displayMasks : channelMasks;
+  const cached = cache.get(bundle);
+  if (cached) return cached;
+  const masks: Record<string, number> = Object.create(null);
+  for (const property of bundle.defaults)
+    if (/^(Color|Vector)$/i.test(property.type) && /^[_a-z]\w*$/i.test(property.name)) masks[property.name] = 0;
+  const names = Object.keys(masks);
+  if (names.length) {
+    const references = new RegExp("\\b(" + names.join("|") + ")\\b(?:\\s*\\.\\s*([xyzwrgba]{1,4})\\b)?", "g");
+    for (const pass of bundle.programs) {
+      const source = (pass.vertex + "\n" + (display ? displayedChannels(pass) : pass.fragment))
+        .replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "")
+        .replace(/\b(?:UNITY_UNIFORM|uniform)\s+(?:(?:highp|mediump|lowp)\s+)?\w+\s+\w+(?:\s*\[[^\]]*\])?\s*;/g, "");
+      for (const [, name, swizzle] of source.matchAll(references)) {
+        if (!swizzle) masks[name] = 15; // Includes vector reads, indexing, helper calls and copies.
+        else for (const channel of swizzle) masks[name] |= 1 << ("xyzwrgba".indexOf(channel) % 4);
+      }
+    }
+  }
+  cache.set(bundle, masks);
+  return masks;
+}
 type Descriptor = Partial<UnityMaterial>;
 const catalogue: Record<string, ShaderInfo> = index;
 const byName = new Map<string, string>(),
@@ -60,24 +102,20 @@ const resolve = (key: string) =>
 export function lookupUnityShader(key: string): ShaderInfo | undefined {
   return catalogue[resolve(key) ?? ""];
 }
+// A lazy raw import gives Vite one content-hashed chunk per program.
+// Eager URL imports also fetched every URL wrapper on the development server.
 const files = import.meta.glob<string>("./shaders/programs/*.unityshader", {
-  eager: true,
-  query: "?url&no-inline",
+  query: "?raw",
   import: "default",
 });
 const bundles = new Map<string, Promise<Bundle>>();
 function loadBundle(id: string) {
   let promise = bundles.get(id);
   if (!promise) {
-    promise = fetch(files["./shaders/programs/" + id + ".unityshader"]).then(
-      (response) => {
-        if (!response.ok)
-          throw Error(
-            "Could not load shader " + id + " (" + response.status + ")",
-          );
-        return response.json() as Promise<Bundle>;
-      },
-    );
+    const read = files["./shaders/programs/" + id + ".unityshader"];
+    promise = read
+      ? read().then(source => JSON.parse(source) as Bundle)
+      : Promise.reject(new Error("Could not load shader " + id));
     bundles.set(id, promise);
     promise.catch(() => bundles.delete(id));
   }
@@ -140,6 +178,7 @@ function fallback(name: string, preset: string, kind: string): T.Texture {
     texture.minFilter = T.LinearFilter;
     texture.needsUpdate = true;
   }
+  texture.userData.unityFallback = role;
   neutral.set(role, texture);
   return texture;
 }
@@ -166,15 +205,32 @@ function put(
         : new Float32Array(value.slice(0, prev?.length ?? value.length));
   } else u[name].value = value;
 }
+function shaderID(d: Descriptor) {
+  return [d.shaderGuid, d.shaderPath, d.shader]
+    .filter((v): v is string => !!v)
+    .map(resolve)
+    .find(Boolean);
+}
+
+// Start only the primary bundles the factory will use. Material construction
+// still runs in source order and consumes the same cached request.
+export function prepareShaderBundles(materials: readonly UnityMaterial[]) {
+  for (const source of materials) {
+    const id = shaderID(source);
+    if (!id || bundles.has(id)) continue;
+    const info = catalogue[id];
+    const pass = info.passes.find(p => p.index === info.primary);
+    if (pass && !pass.reason && !pass.action && pass.adapter !== "shadow-receiver")
+      void loadBundle(id);
+  }
+}
+
 export async function createUnityShaderMaterial(
   d: Descriptor,
   textures: Map<string, T.Texture> = new Map(),
   passIndex?: number,
 ): Promise<T.ShaderMaterial | null> {
-  const id = [d.shaderGuid, d.shaderPath, d.shader]
-    .filter((v): v is string => !!v)
-    .map(resolve)
-    .find(Boolean);
+  const id = shaderID(d);
   if (!id) return null;
   const info = catalogue[id];
   const step = passIndex ?? info.primary;
@@ -377,10 +433,12 @@ export async function createUnityShaderMaterial(
           // PBR values above reference white include direct specular radiance.
           // Decode the display range and carry that excess into the HDR target.
           highp vec3 raw = unityFiniteColor(${output}.rgb);
-          highp vec3 c = min(raw, vec3(${physical ? "1." : "107.1"}));
+          ${mat.userData.poolRefractionComposite
+            ? `${output}.rgb = min(raw, vec3(65504.));`
+            : `highp vec3 c = min(raw, vec3(${physical ? "1." : "107.1"}));
           ${output}.rgb = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)),
                               greaterThan(c, vec3(0.04045)));
-          ${physical ? `${output}.rgb += clamp(raw - 1., vec3(0.), vec3(65503.));` : ""}
+          ${physical ? `${output}.rgb += clamp(raw - 1., vec3(0.), vec3(65503.));` : ""}`}
           ${output}.a = ${output}.a >= 0. ? min(${output}.a, 1.) : 0.;
         }
       }`;
@@ -390,6 +448,8 @@ export async function createUnityShaderMaterial(
     id,
     passIndex: step,
     uniformNames: [...kinds.keys()],
+    channelMasks: usedChannels(bundle),
+    displayMasks: usedChannels(bundle, true),
     needs: info.needs,
     adapter: pass.adapter,
     lightmap: options.some((o) =>
@@ -411,18 +471,22 @@ export async function createUnityShaderMaterial(
       } else applyUnityState(mat, program.state, u, d.queue ?? 2000);
     };
   }
+  if (info.name === "lcl/Reflections/ReflectionLocalCubemap" || info.name === "lcl/Reflections/ReflectionUnity")
+    await prepareReflectionStudy(mat, d, textures);
   attachUnityFrame(mat, pass.mode, textures);
   if (info.grabTexture) attachGrab(mat, info.grabTexture);
   if (info.name === "lcl/TextureSamplerState" && u._MainTex) {
     const update = mat.onBeforeRender,
       map = u._MainTex.value as T.Texture;
     const old = [map.wrapS, map.wrapT, map.magFilter, map.minFilter] as const;
-    let selected = -1;
+    let selected = -1, selectedMap: T.Texture | undefined;
     mat.onBeforeRender = function (...args) {
       update.apply(this, args);
       const mode = Math.round(u._SamplerState.value);
-      if (mode === selected) return;
+      const map = u._MainTex.value as T.Texture;
+      if (mode === selected && map === selectedMap) return;
       selected = mode;
+      selectedMap = map;
       map.wrapS =
         mode === 0
           ? old[0]
@@ -443,6 +507,7 @@ export async function createUnityShaderMaterial(
       map.needsUpdate = true;
     };
   }
+  installStudioReflections(mat);
   mat.addEventListener("dispose", () => owned.forEach((t) => t.dispose()));
   return mat;
 }

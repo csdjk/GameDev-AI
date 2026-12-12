@@ -1,0 +1,17 @@
+{
+  "name": "gamedev-ai-sdf-particle-collision",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open /examples/",
+    "build": "vite build examples --base=./",
+    "test": "node scripts/test-physics.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.1"
+  }
+}

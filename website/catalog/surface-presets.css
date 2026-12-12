@@ -1,0 +1,4 @@
+.surface-preset-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); align-items:center; gap:8px; margin:0 0 8px; padding:2px 0; font-size:12px; }
+.surface-preset-row select { min-width:0; width:100%; }
+.surface-preset-row label { color:var(--text-secondary,inherit); }
+#properties [data-material][hidden], #properties .parameter-module[hidden] { display:none !important; }

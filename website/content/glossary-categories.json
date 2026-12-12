@@ -1,0 +1,134 @@
+{
+  "visuals": {
+    "title": {
+      "zh": "视觉表现",
+      "en": "Visual effects"
+    },
+    "summary": {
+      "zh": "材质、纹理与风格化，让想法形成可辨认的画面。",
+      "en": "Materials, textures and stylization that give a game its visual identity."
+    },
+    "icon": "spark"
+  },
+  "rendering": {
+    "title": {
+      "zh": "画质与渲染",
+      "en": "Rendering & image quality"
+    },
+    "summary": {
+      "zh": "理解光照、采样和后处理，在清晰度、稳定性与成本之间取舍。",
+      "en": "Understand lighting, sampling and post-processing, and balance clarity, stability and cost."
+    },
+    "icon": "sun"
+  },
+  "animation": {
+    "title": {
+      "zh": "角色与动画",
+      "en": "Characters & animation"
+    },
+    "summary": {
+      "zh": "从关键帧到动作混合，让角色与物体动得自然、传达意图。",
+      "en": "From keyframes to blending, make movement communicate weight and intent."
+    },
+    "icon": "motion"
+  },
+  "game-feel": {
+    "title": {
+      "zh": "操作手感",
+      "en": "Controls & game feel"
+    },
+    "summary": {
+      "zh": "连接输入、动作、镜头与反馈，让操作清楚、及时、有分量。",
+      "en": "Connect input, movement, cameras and feedback for responsive, readable controls."
+    },
+    "icon": "gamepad"
+  },
+  "ui-ux": {
+    "title": {
+      "zh": "UI 与体验",
+      "en": "UI & user experience"
+    },
+    "summary": {
+      "zh": "组织信息与操作路径，兼顾清晰度、不同设备和可访问性。",
+      "en": "Organize information and interaction for clear, accessible interfaces across devices."
+    },
+    "icon": "layout"
+  },
+  "game-design": {
+    "title": {
+      "zh": "玩法与策划",
+      "en": "Gameplay & systems design"
+    },
+    "summary": {
+      "zh": "设计规则、资源、成长与选择，建立能持续运转的玩法循环。",
+      "en": "Design rules, resources, progression and meaningful choices around a coherent gameplay loop."
+    },
+    "icon": "nodes"
+  },
+  "level-design": {
+    "title": {
+      "zh": "关卡与引导",
+      "en": "Levels & guidance"
+    },
+    "summary": {
+      "zh": "用空间、节奏与反馈引导探索，让挑战逐步被理解和掌握。",
+      "en": "Use space, pacing and feedback to guide exploration and introduce challenges."
+    },
+    "icon": "route"
+  },
+  "audio": {
+    "title": {
+      "zh": "游戏音频",
+      "en": "Game audio"
+    },
+    "summary": {
+      "zh": "用声音表达位置、状态与情绪，并管理混音、动态和播放资源。",
+      "en": "Communicate position, state and mood while managing mixing, dynamics and playback resources."
+    },
+    "icon": "sound"
+  },
+  "ai": {
+    "title": {
+      "zh": "AI 与行为",
+      "en": "Game AI & behavior"
+    },
+    "summary": {
+      "zh": "让角色感知环境、选择行动、规划路径，并能被调试与理解。",
+      "en": "Make agents perceive, decide and navigate with behavior you can inspect and debug."
+    },
+    "icon": "brain"
+  },
+  "physics": {
+    "title": {
+      "zh": "物理与交互",
+      "en": "Physics & interaction"
+    },
+    "summary": {
+      "zh": "理解碰撞、运动与约束，构建稳定、可控的物理交互。",
+      "en": "Build stable, controllable interactions with collision, motion and constraints."
+    },
+    "icon": "physics"
+  },
+  "performance": {
+    "title": {
+      "zh": "性能优化",
+      "en": "Performance"
+    },
+    "summary": {
+      "zh": "先测量瓶颈，再规划帧时间、内存和绘制成本。",
+      "en": "Measure bottlenecks, then manage frame time, memory and rendering cost."
+    },
+    "icon": "gauge"
+  },
+  "engineering": {
+    "title": {
+      "zh": "工程与联网",
+      "en": "Engineering & networking"
+    },
+    "summary": {
+      "zh": "组织数据、资源和构建流程，让保存、联机与迭代可靠可维护。",
+      "en": "Organize data, assets and builds for reliable saves, networking and iteration."
+    },
+    "icon": "code"
+  }
+}

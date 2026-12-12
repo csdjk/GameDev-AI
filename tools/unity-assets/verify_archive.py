@@ -46,6 +46,11 @@ def validate(root):
                     fp.seek(indices * 4, 1)
                 if fp.tell() != file.stat().st_size:
                     raise ValueError(f"Unexpected mesh length: {relative}")
+        elif relative.startswith("textures/") and file.suffix.lower() in (".png", ".jpg", ".jpeg"):
+            with Image.open(file) as image:
+                if image.format not in ("PNG", "JPEG", "WEBP"):
+                    raise ValueError(f"Unsupported browser image format {image.format}: {relative}")
+                image.verify()
         elif relative.startswith("references/"):
             with Image.open(file) as im:
                 if im.size != (640, 360):

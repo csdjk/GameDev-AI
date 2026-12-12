@@ -1,4 +1,5 @@
 import * as T from "three";
+import { applyStudyProbe } from "./reflection-study";
 
 const mirror = new T.Matrix4().makeScale(1, 1, -1);
 const eye = new T.Vector3();
@@ -36,6 +37,7 @@ export function attachUnityFrame(
   let lastScene: T.Scene | undefined;
   let frame = -1;
   let light: T.DirectionalLight | T.PointLight | T.SpotLight | undefined;
+  const direct = new T.Color();
   mat.onBeforeRender = (renderer, scene, cam, _geometry, object) => {
     const now = performance.now();
     const seconds =
@@ -120,7 +122,7 @@ export function attachUnityFrame(
             node instanceof T.SpotLight
           ))
             return;
-          const preferPoint = mode === "FORWARDADD";
+          const preferPoint = mode.toUpperCase() === "FORWARDADD";
           const preferred = preferPoint
             ? node instanceof T.PointLight
             : node instanceof T.DirectionalLight;
@@ -130,12 +132,16 @@ export function attachUnityFrame(
           if (!light || (preferred && !alreadyPreferred)) light = node;
         };
         const authored = scene.userData.unityPreviewLights as T.Light[] | undefined;
-        if (authored?.length) authored.forEach(consider);
+        const studio = scene.userData.galleryStudioLights as {edited:boolean;lights:T.Light[]}|undefined;
+        if(studio?.edited) studio.lights.forEach(consider);
+        else if (authored?.length) authored.forEach(consider);
         else scene.traverseVisible(consider);
       }
     }
-    if (light) {
-      const lamp = light as T.DirectionalLight | T.PointLight | T.SpotLight;
+    const studioEdited = scene.userData.galleryStudioLights?.edited === true;
+    const selected = object.userData.galleryAddLight ?? light;
+    if (selected) {
+      const lamp = selected as T.DirectionalLight | T.PointLight | T.SpotLight;
       lamp.getWorldPosition(lightPosition);
       if (lamp instanceof T.DirectionalLight)
         lightPosition.sub(lamp.target.getWorldPosition(target)).normalize();
@@ -146,10 +152,11 @@ export function attachUnityFrame(
         -lightPosition.z,
         lamp instanceof T.DirectionalLight ? 0 : 1,
       );
-      const source = lamp.userData.unity?.light;
-      const c = source?.color ?? lamp.color.toArray();
+      const source = studioEdited ? undefined : lamp.userData.unity?.light;
+      direct.copy(lamp.color);
+      const c = source?.color;
       const power = source?.intensity ?? lamp.intensity;
-      vector("_LightColor0", c[0] * power, c[1] * power, c[2] * power, 1);
+      vector("_LightColor0", (c?.[0]??direct.r)*power, (c?.[1]??direct.g)*power, (c?.[2]??direct.b)*power, 1);
       if (u.hlslcc_mtx4x4unity_WorldToLight) {
         worldToLight
           .copy(mirror)
@@ -168,7 +175,7 @@ export function attachUnityFrame(
       }
     } else {
       vector("_WorldSpaceLightPos0", 0.36, 0.8, -0.48, 0);
-      vector("_LightColor0", 1, 0.98, 0.93, 1);
+      vector("_LightColor0", studioEdited?0:1, studioEdited?0:0.98, studioEdited?0:0.93, 1);
     }
     const env = scene.userData.unity?.environment;
     const ambient = env?.ambientMode === "Flat" ? env.ambient : env?.sky;
@@ -234,7 +241,7 @@ export function attachUnityFrame(
       const key = "unity_SpecCube" + i,
         map = textures.get(datum?.texture);
       if (datum && map && u[key]) {
-        u[key].value = map;
+        u[key].value = i === 0 ? applyStudyProbe(mat, scene, scene.userData.unity.nodes[choice.node], map) : map;
         vector(key + "_HDR", datum.intensity ?? 1, 1, 0, 0);
         if (i === 0 && u.unity_SpecCube0_BoxMin)
           u.unity_SpecCube0_BoxMin.value[3] = choice.weight;

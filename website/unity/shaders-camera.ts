@@ -126,6 +126,10 @@ export function depthCapture(scene: T.Scene, materials: T.ShaderMaterial[]) {
     update(camera: T.Camera, renderer?: T.WebGLRenderer) {
       const mode = camera.userData.unity?.camera?.depthTextureMode ?? "None";
       if (!renderer || mode === "None" || !mode.includes("Depth")) return;
+      // Refractive gallery pools receive depth from the opaque GrabPass at the
+      // actual beauty target's resolution. Other Unity studies still need this.
+      const activeReceivers = receivers.filter(m => !m.userData.poolRefractionComposite);
+      if (!activeReceivers.length) return;
       renderer.getDrawingBufferSize(size);
       const rt = renderer.getRenderTarget();
       target.setSize(rt?.width ?? size.x, rt?.height ?? size.y);
@@ -158,7 +162,7 @@ export function depthCapture(scene: T.Scene, materials: T.ShaderMaterial[]) {
         skipped.forEach((n) => (n.visible = true));
         renderer.setRenderTarget(rt);
       }
-      for (const m of receivers) {
+      for (const m of activeReceivers) {
         if (m.uniforms._CameraDepthTexture)
           m.uniforms._CameraDepthTexture.value = target.depthTexture;
         if (drawNormals && m.uniforms._CameraDepthNormalsTexture)

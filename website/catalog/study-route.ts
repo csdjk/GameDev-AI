@@ -1,5 +1,5 @@
 const base = import.meta.env.BASE_URL;
-const filters = ["lang", "q", "category", "skill", "kind", "group", "shown", "sort"] as const;
+const filters = ["lang", "q", "category", "skill", "favorites", "kind", "group", "shown", "sort"] as const;
 
 export function clearLegacyUnityView(query: URLSearchParams) {
   if (!query.has("ref") && !query.has("scene")) return false;
@@ -45,7 +45,7 @@ export function redirectStudyIndex() {
 export function caseURL(
   collection: "unity" | "urp",
   id: string,
-  language: "zh" | "en",
+  language: import("../language").Locale,
 ) {
   const query = new URLSearchParams({ case: id, collection, lang: language });
   return base + "effects/?" + query;

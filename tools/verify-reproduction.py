@@ -1,0 +1,189 @@
+"""Exercise the real copy and download buttons on a trusted local GameDev-AI build.
+
+Run from the repository root with its npm dependencies installed. Temporary replay
+projects resolve Vite from this tree but get their own sources, data and server.
+"""
+import argparse
+import hashlib
+import json
+import subprocess
+import tempfile
+from contextlib import contextmanager
+from io import BytesIO
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import urlopen
+from zipfile import ZipFile
+
+from PIL import Image, ImageChops, ImageStat
+from playwright.sync_api import sync_playwright, expect
+
+
+POOL = "effects/?collection=unity&case=c0a98ebe50e106b4b80c9f737e91af2d&t=.42&lang=zh"
+SAMPLES = [
+    POOL,
+    "effects/?collection=urp&case=665b84ea3fd46bd4caae9d4f3b7e3024&lang=en&paused=1&time=.42",
+    "ink-slash/?lang=zh&t=2.24",
+    "film-grain/?lang=en&paused=1&time=.42",
+]
+READY = "#stage[data-ready=true] canvas,#preview-stage[data-ready=true] canvas,#ink-effect-parameters [data-texture-slot]"
+
+
+def open_page(page, url):
+    page.goto(url, wait_until="domcontentloaded")
+    page.locator(READY).first.wait_for(state="attached", timeout=45000)
+    page.mouse.move(0, 0)
+    page.wait_for_timeout(600)
+
+
+def copy(page):
+    page.evaluate("window.lastCopy=null;document.querySelector('#copy,#ink-copy,#copy-prompt').click()")
+    page.wait_for_function("!!window.lastCopy")
+    text = page.evaluate("window.lastCopy")
+    fence = chr(96) * 3
+    data = json.loads(text.rsplit(fence + "json\n", 1)[1].split("\n" + fence)[0])
+    assert "secret-test-token" not in text
+    assert data["sources"] and data["version"] == 1 and data.get("parameters") is not None, data["key"]
+    return text, data
+
+
+def frame(page):
+    page.wait_for_timeout(800)
+    canvas = page.locator(".preview-workspace canvas").first
+    return Image.open(BytesIO(canvas.screenshot())).convert("RGB")
+
+
+@contextmanager
+def running(root):
+    # Execute only the same starter and Vite config as the local checkout.
+    for name in ["vite.config.js", "tools/replay.mjs"]:
+        assert (root / name).read_bytes() == Path(name).read_bytes(), "Rebuild before testing " + name
+    child = subprocess.Popen(["node", "tools/replay.mjs"], cwd=root, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
+    lines = []
+    try:
+        for line in child.stdout:
+            if line.startswith("http://127.0.0.1:"):
+                yield line.strip()
+                return
+            lines.append(line)
+        raise RuntimeError("".join(lines[-15:]))
+    finally:
+        child.terminate()
+        child.wait(timeout=15)
+        child.stdout.close()
+
+
+def unpack(archive, root):
+    with ZipFile(archive) as z:
+        for f in z.namelist():
+            assert (root / f).resolve().is_relative_to(root) and not Path(f).name.startswith(".")
+        z.extractall(root)
+
+
+def check_files(root, recipe):
+    assert all((root / name).is_file() for name in recipe["sources"])
+    plan = json.loads((root / "replay-assets.json").read_text(encoding="utf-8"))
+    for name in plan["scenes"].get(recipe.get("scene"), []):
+        assert hashlib.sha256((root / "website/public" / name).read_bytes()).hexdigest() == plan["digests"][name]
+
+
+def replay(ctx, root, recipe, reference=None):
+    with running(root) as url:
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("response", lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
+
+        def local(route):
+            req = route.request
+            if req.method == "POST":
+                return route.fulfill(status=204)
+            if req.url.startswith("http") and urlsplit(req.url).netloc != urlsplit(url).netloc:
+                errors.append(req.url)
+                return route.abort()
+            return route.continue_()
+
+        try:
+            page.route("**/*", local)
+            open_page(page, url)
+            _, restored = copy(page)
+            for key in ["key", "scene", "textures", "studio", "parameters", "model"]:
+                assert restored.get(key) == recipe.get(key), (recipe["key"], key, str(restored.get(key))[:250])
+            check_files(root, recipe)
+            if reference:
+                after = frame(page)
+                assert after.size == reference.size
+                delta = ImageStat.Stat(ImageChops.difference(after, reference)).mean
+                print("  RGB mean absolute difference", delta, flush=True)
+                assert max(delta) < 1
+            assert not errors, errors[:4]
+        finally:
+            page.close()
+
+
+def verify(site):
+    site = site.rstrip("/") + "/"
+    assert urlsplit(site).hostname in ("127.0.0.1", "localhost"), "Use a trusted local build"
+    temp = Path("Temp").resolve()
+    temp.mkdir(exist_ok=True)
+    with sync_playwright() as pw, tempfile.TemporaryDirectory(dir=temp) as directory:
+        root = Path(directory)
+        browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
+        ctx = browser.new_context(viewport={"width": 1280, "height": 840}, accept_downloads=True)
+        ctx.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>window.lastCopy=v}})")
+        page = ctx.new_page()
+        page.route("**/api/effect-heat/copy", lambda r: r.fulfill(json={"counted": False, "week": 0, "total": 0}))
+        shared = root / "source.zip"
+        for i, route in enumerate(SAMPLES):
+            open_page(page, site + route + "&token=secret-test-token")
+            text, recipe = copy(page)
+            if not i:
+                source_url = next(line for line in text.splitlines() if line.endswith("/reproduce/source.zip"))
+                assert source_url == site + "reproduce/source.zip"
+                with urlopen(source_url, timeout=60) as response:
+                    shared.write_bytes(response.read())
+            project = root / ("text-" + str(i))
+            unpack(shared, project)
+            (project / "recipe.json").write_text(json.dumps(recipe), encoding="utf-8")
+            assert not recipe["textures"]
+            print("Prompt only", recipe["key"], flush=True)
+            replay(ctx, project, recipe, frame(page) if not i else None)
+        open_page(page, site + POOL)
+        page.locator(".preview-panel-toggle").click()
+        field = page.locator("#properties input[type=number]").first
+        field.fill("0.75")
+        field.press("Enter")
+        row = page.locator('[data-texture-slot="_NormalTex"]').first
+        image = BytesIO()
+        Image.new("RGB", (32, 32), "#6a5eef").save(image, "PNG")
+        row.locator("input[type=file]").set_input_files(
+            {"name": "local-normal.png", "mimeType": "image/png", "buffer": image.getvalue()})
+        expect(row).to_contain_text("local-normal.png")
+        page.locator(".preview-panel-toggle").click()
+        page.mouse.move(0, 0)
+        before = frame(page)
+        text, recipe = copy(page)
+        assert "edit=" in recipe["route"] and len(recipe["textures"]) == 1
+        assert "local-normal.png" not in text
+        # Reveal the auto-hiding viewport toolbar by entering the stage over the floor.
+        stage = page.locator("#stage").bounding_box()
+        page.mouse.move(stage["x"] + 35, stage["y"] + 45)
+        with page.expect_download(timeout=90000) as download:
+            page.locator(".replay-quick").first.click()
+        project = root / "custom"
+        unpack(download.value.path(), project)
+        assert (project / "prompt.md").read_text(encoding="utf-8") == text.replace("\r\n", "\n")
+        assert json.loads((project / "recipe.json").read_text(encoding="utf-8")) == recipe
+        assert (project / "website/public" / recipe["textures"][0]["path"]).read_bytes() == image.getvalue()
+        check_files(project, recipe)
+        print("Local texture and edited material", flush=True)
+        replay(ctx, project, recipe, before)
+        browser.close()
+        print("All replay checks passed", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("site")
+    verify(parser.parse_args().site)

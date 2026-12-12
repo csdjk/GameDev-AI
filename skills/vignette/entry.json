@@ -1,0 +1,50 @@
+{
+  "slug": "vignette",
+  "category": "post-process",
+  "title": {
+    "zh": "镜头暗角",
+    "en": "Lens Vignette"
+  },
+  "summary": {
+    "zh": "观察画面中心到边缘的亮度衰减，用强度对比中心主体与画角。",
+    "en": "Adjust the gradual light falloff between the central subject and the corners of the frame."
+  },
+  "aliases": {
+    "zh": [
+      "四角压暗",
+      "镜头渐晕",
+      "暗角"
+    ],
+    "en": [
+      "vignetting",
+      "corner falloff",
+      "light falloff"
+    ]
+  },
+  "terms": [
+    "vignette"
+  ],
+  "controls": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": {
+        "zh": "启用效果",
+        "en": "Enable effect"
+      },
+      "default": true
+    },
+    {
+      "key": "amount",
+      "type": "range",
+      "label": {
+        "zh": "强度",
+        "en": "Intensity"
+      },
+      "default": 0.68,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    }
+  ]
+}

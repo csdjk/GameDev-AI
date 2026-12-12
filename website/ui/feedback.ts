@@ -1,3 +1,4 @@
+import { translate } from "../language";
 import "./feedback.css";
 
 const copyTimers = new WeakMap<HTMLElement, number>();
@@ -27,14 +28,7 @@ export function showCopyFeedback(
     window.clearTimeout(copyTimers.get(button));
     delete button.dataset.copyLeaving;
   }
-  const zh = document.documentElement.lang.startsWith("zh");
-  const label = copied
-    ? zh
-      ? "已复制"
-      : "Copied"
-    : zh
-      ? "手动复制"
-      : "Copy manually";
+  const label = copied ? translate("Copied", "已复制") : translate("Copy manually", "手动复制");
   if (!feedback) {
     feedback = document.createElement("span");
     feedback.className = "gd-copy-feedback";
@@ -43,15 +37,14 @@ export function showCopyFeedback(
       feedback.innerHTML =
         '<svg viewBox="0 0 20 20" fill="none" focusable="false"><path pathLength="1" d="m3.5 10.2 4.2 4.2 8.9-9.1"/></svg>';
     }
-    feedback.append(label);
+    if (button.classList.contains("prompt-copy-action")) {
+      if (!copied) feedback.innerHTML =
+        '<svg viewBox="0 0 20 20" fill="none" focusable="false"><path d="M10 4v7m0 4v.2"/></svg>';
+    } else feedback.append(label);
     button.dataset.copyState = state;
     button.append(feedback);
   }
-  status.textContent = copied
-    ? label
-    : zh
-      ? "文本已选中，请手动复制。"
-      : "Text selected. Copy it manually.";
+  status.textContent = copied ? label : translate("Text selected. Copy it manually.", "文本已选中，请手动复制。");
   copyTimers.set(
     button,
     window.setTimeout(() => {

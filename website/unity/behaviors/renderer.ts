@@ -23,6 +23,16 @@ vec3 viewPosition(vec2 uv) {
   return view.xyz / view.w;
 }`;
 
+// Original Gamma camera effects consume already-presented RGB. Use the renderer's
+// display-target convention with RGBA8 storage so material tone mapping and
+// encoded shader output match a direct draw to the canvas.
+export function createUnityDisplayTarget(renderer: THREE.WebGLRenderer) {
+  return Object.assign(new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.UnsignedByteType, internalFormat: "RGBA8", colorSpace: THREE.SRGBColorSpace,
+    depthBuffer: true, stencilBuffer: !!renderer.getContext().getContextAttributes()?.stencil,
+  }), { isXRRenderTarget: true });
+}
+
 export class CameraPasses {
   readonly original: THREE.WebGLRenderTarget;
   readonly uniforms: PassUniforms;
@@ -36,6 +46,7 @@ export class CameraPasses {
   private readonly camera = new THREE.Camera();
   private readonly quad: THREE.Mesh;
   private displayCopy?: THREE.FramebufferTexture;
+  private displayGeometry?: THREE.WebGLRenderTarget;
 
   constructor(
     readonly context: UnityBehaviorContext,
@@ -76,6 +87,22 @@ export class CameraPasses {
     this.quad.frustumCulled = false;
     this.stage.add(this.quad);
     this.resize();
+  }
+
+  private originalCopy?: THREE.ShaderMaterial;
+  drawOriginal = () => {
+    this.originalCopy ??= this.pass("return sampleInput(uv);");
+    this.draw(this.originalCopy, this.original, this.context.renderer.getRenderTarget());
+  };
+
+  enableStudioMSAA() {
+    if (!this.context.galleryPreview || !this.gammaCapture) return;
+    const display = createUnityDisplayTarget(this.context.renderer);
+    display.texture.name = "Unity camera color before image effects";
+    this.displayGeometry = display;
+    this.targets.push({ buffer: display, ratio: 1 });
+    display.setSize(this.dimensions.x, this.dimensions.y);
+    this.context.scene.userData.studioGeometryTarget = display;
   }
 
   buffer(ratio = 1, depth = false) {
@@ -173,10 +200,20 @@ export class CameraPasses {
     if (this.displayCopy) {
       // The source project runs its image effects on gamma-encoded camera pixels.
       // Capture the normal output so native Gamma shaders and conventional Three materials agree.
-      renderer.setRenderTarget(previous);
-      renderer.clear();
-      renderer.render(scene, camera);
-      renderer.copyFramebufferToTexture(this.displayCopy);
+      const geometry = this.displayGeometry;
+      if (geometry && geometry.samples > 0) {
+        renderer.setRenderTarget(geometry);
+        renderer.clear();
+        renderer.render(scene, camera);
+        this.uniforms.tOriginal.value = geometry.texture;
+        renderer.setRenderTarget(previous);
+      } else {
+        renderer.setRenderTarget(previous);
+        renderer.clear();
+        renderer.render(scene, camera);
+        renderer.copyFramebufferToTexture(this.displayCopy);
+        this.uniforms.tOriginal.value = this.displayCopy;
+      }
     }
     return previous;
   }
@@ -188,7 +225,7 @@ export class CameraPasses {
   ) {
     this.uniforms.tInput.value =
       input === this.original && this.displayCopy
-        ? this.displayCopy
+        ? this.uniforms.tOriginal.value
         : input.texture;
     this.uniforms.texel.value.set(1 / input.width, 1 / input.height);
     this.quad.material = material;
@@ -197,6 +234,8 @@ export class CameraPasses {
   }
 
   dispose() {
+    if (this.displayGeometry && this.context.scene.userData.studioGeometryTarget === this.displayGeometry)
+      delete this.context.scene.userData.studioGeometryTarget;
     this.displayCopy?.dispose();
     this.quad.geometry.dispose();
     for (const material of this.materials) material.dispose();

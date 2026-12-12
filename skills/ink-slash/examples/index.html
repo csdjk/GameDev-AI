@@ -1,16 +1,79 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>Ink Slash</title
-  ><style>
-    body {
-      margin: 0;
-    }
-    canvas {
-      display: block;
-    }
-  </style>
-  <script type="module" src="./main.ts"></script>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ink Slash</title>
+    <style>
+      body {
+        margin: 0;
+        background: #17181a;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+      nav {
+        position: absolute;
+        top: max(12px, env(safe-area-inset-top));
+        left: max(12px, env(safe-area-inset-left));
+        right: max(12px, env(safe-area-inset-right));
+        width: fit-content;
+        max-width: calc(100% - 24px);
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      nav button {
+        box-sizing: border-box;
+        padding: 7px 12px;
+        border: 1px solid #65666a;
+        border-radius: 6px;
+        background: #202124;
+        color: #eee;
+        font: 600 14px system-ui, sans-serif;
+        cursor: pointer;
+      }
+      nav button:disabled {
+        border-color: #46474a;
+        color: #888;
+        cursor: default;
+      }
+      #presets button[aria-pressed="true"] {
+        background: #ecebe8;
+        border-color: #ecebe8;
+        color: #151618;
+      }
+      @media (max-width: 480px) {
+        #presets { flex-basis: 100%; }
+      }
+      .preview-icon {
+        display: inline-grid;
+        place-items: center;
+        vertical-align: middle;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+      }
+      .preview-icon svg { width: 18px; height: 18px; pointer-events: none; }
+      .preview-icon:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+      @media (pointer: coarse) {
+        nav button { min-width: 44px; min-height: 44px; }
+        .preview-icon { width: 44px; height: 44px; }
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Preview controls">
+      <span id="presets"></span>
+      <button id="focus-subject" type="button" class="preview-icon" title="Focus subject" aria-label="Focus subject"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+    </nav>
+    <script type="module" src="./main.ts"></script>
+  </body>
 </html>

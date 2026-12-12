@@ -3,28 +3,28 @@ import type { UnityMaterial } from "../unity-assets/types";
 import type { Program } from "./index-types";
 import type { Edit } from "./material-inputs";
 
-// The archived materials and the Unity comparison keep the original presets.
+// The archived materials retain their original presets.
 // These values are applied to a single material on the interactive studio stage.
 const settings: Record<string, Record<string, number>> = {
-  SimpleFilmInterference: { _Distortion: 1.5, _Hue: .03, _Saturation: .29, _Brightness: .61, _Contrast: .38 },
-  LaserMatcap: { _Blend: .78, _Distortion: 1.65, _Hue: .02, _Saturation: .49, _Brightness: .57, _Contrast: .47, _FresnelPower: 2.8 },
-  LaserPBR: { _Metallic: .28, _Roughness: .39, _Distortion: 1.25, _Hue: .045, _Saturation: .46, _Brightness: .57, _FresnelPower: .30, _LaserBlend: .89, _FresnelAlpha: .96 },
-  LaserPBRFilm: { _Metallic: .26, _Roughness: .39, _Tile: 5.4 },
-  LaserPBR_Reflect: { _Metallic: .18, _Roughness: .32, _Distortion: 1.50, _LaserPower: .55, _Hue: .19, _Saturation: .46, _Brightness: .62 },
+  SimpleFilmInterference: { _Distortion: 1.5, _Hue: .03, _Saturation: .51, _Brightness: .58, _Contrast: .48 },
+  LaserMatcap: { _Blend: .78, _Distortion: 1.65, _Hue: .02, _Saturation: .56, _Brightness: .54, _Contrast: .47, _FresnelPower: 2.8 },
+  LaserPBR: { _Metallic: .28, _Roughness: .39, _Distortion: 1.25, _Hue: .055, _Saturation: .62, _Brightness: .57, _FresnelPower: .30, _LaserBlend: .89, _FresnelAlpha: .96 },
+  LaserPBRFilm: { _Metallic: .26, _Roughness: .39, _Tile: 5.9 },
+  LaserPBR_Reflect: { _Metallic: .18, _Roughness: .32, _Distortion: 1.50, _LaserPower: .55, _Hue: .19, _Saturation: .55, _Brightness: .57 },
 };
 const tints: Record<string, Record<string, number[]>> = {
   LaserMatcap: { _MainColor: [.46, .49, .54, 1], _Specular: [.72, .81, .89, 1] },
-  LaserPBR: { _DiffuseColor: [.45, .54, .59, 1] },
-  LaserPBRFilm: { _DiffuseColor: [.63, .65, .72, 1], _ContrastMask1: [.78, .38, .64, 1], _MaskRgb: [.82, .96, 1, 1], _MainColor: [.37, .14, .40, 1] },
-  LaserPBR_Reflect: { _DiffuseColor: [.58, .46, .42, 1] },
+  LaserPBR: { _DiffuseColor: [.28, .47, .53, 1] },
+  LaserPBRFilm: { _DiffuseColor: [.33, .41, .57, 1], _ContrastMask1: [.87, .29, .70, 1], _MaskRgb: [.64, .84, 1, 1], _MainColor: [.34, .10, .46, 1] },
+  LaserPBR_Reflect: { _DiffuseColor: [.48, .34, .29, 1] },
 };
 
 function satinRamp() {
   // A seamless artist-authored LUT. Luminance varies with hue so folds remain
   // readable in this deliberately unlit, view-angle-only comparison.
   const stops = [
-    [56, 43, 88], [93, 88, 164], [63, 176, 189], [153, 213, 198],
-    [236, 182, 170], [180, 119, 166], [56, 43, 88],
+    [52, 33, 97], [83, 75, 177], [43, 172, 194], [126, 215, 190],
+    [240, 167, 137], [182, 89, 154], [52, 33, 97],
   ];
   const width = 256, bytes = new Uint8Array(width * 4);
   for (let i = 0; i < width; i++) {

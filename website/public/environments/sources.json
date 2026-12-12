@@ -1,0 +1,525 @@
+{
+  "schema": 1,
+  "title": "GameDev-AI built-in environment maps",
+  "preparedAt": "2026-12-10T00:37:59.004645+00:00",
+  "assets": [
+    {
+      "id": "default",
+      "label": {
+        "zh": "默认摄影棚",
+        "en": "Default studio"
+      },
+      "file": null,
+      "thumbnail": "default.webp",
+      "source": "website/catalog/studio.ts:createSoftboxEnvironment",
+      "license": "Project license",
+      "thumbnailSize": [
+        256,
+        128
+      ],
+      "thumbnailBytes": 840,
+      "thumbnailSha256": "d40d0d1c23990b20bff959b47018e78153867fe9e023c08fb536c428b52a891f",
+      "thumbnailTransform": "Rendered from the existing four-plane softbox room via a 128px floating-point cube camera, equirectangular projection, ACES filmic and sRGB; no new art.",
+      "roomFunctionSha256": "d7328ada3e8eb1babcf0a88cd7cba44f08a7fb002be11a3f1c471e501755a396"
+    },
+    {
+      "id": "studio-soft",
+      "label": {
+        "zh": "柔光摄影棚",
+        "en": "Softbox studio"
+      },
+      "file": "studio-soft.hdr",
+      "thumbnail": "studio-soft.webp",
+      "sourceAsset": "studio_small_08",
+      "source": "https://polyhaven.com/a/studio_small_08",
+      "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_08_1k.hdr",
+      "author": {
+        "Sergej Majboroda": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "projection": "equirectangular",
+      "format": "Radiance RGBE",
+      "width": 1024,
+      "height": 512,
+      "bytes": 1508872,
+      "md5": "de3ba64222895aca876b1d1c2e0cf81a",
+      "sha256": "f6a989f89432eb4eee3191364a9c1ceed195c4ec3544173a3c04fd96cb91d0ba",
+      "linearRange": [
+        0,
+        105.5
+      ],
+      "solidAngleWeightedMeanLuminance": 0.8310523465579591,
+      "thumbnailBytes": 2396,
+      "thumbnailSha256": "6fcb4f635ebdfee2368af2f3e647186aac2ef428509d7a1414387355392d5e12",
+      "thumbnailSize": [
+        256,
+        128
+      ],
+      "thumbnailExposure": 0.9364428743048787,
+      "thumbnailTransform": "Area resize in linear light, exposure, ACES approximation, linear-to-sRGB; no transform to original HDR",
+      "lighting": {
+        "file": "studio-soft-lighting.hdr",
+        "width": 512,
+        "height": 256,
+        "bytes": 388682,
+        "sha256": "67a161319bf79f36a945116ab6e4bf7fa7e6e0bcf2242bb3212328e6deffbc58",
+        "source": "studio-soft.hdr",
+        "transform": "2x2 area downsample in linear radiance; PMREM cube face 128"
+      },
+      "skybox": {
+        "2k": {
+          "file": "studio-soft-sky-2k.hdr.gz",
+          "width": 2048,
+          "height": 1024,
+          "bytes": 3805293,
+          "sha256": "9124cd42761f5bd4ac762123a66a6b31972068b0eee75bb21f3fe95551299bbd",
+          "decodedBytes": 5930381,
+          "decodedSha256": "6e677b7421f4a14f0844dece04243c4ab3f4bf1a05bf4bb79e29368b3ecc7746",
+          "encoding": "gzip+Radiance RGBE",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/studio_small_08_4k.hdr",
+          "sourceMd5": "03675606a83014ee631e140a876523b1",
+          "transform": "2x2 area downsample in linear radiance from verified 4K HDR; RGBE encoding"
+        },
+        "4k": {
+          "file": "studio-soft-sky-4k.hdr.gz",
+          "width": 4096,
+          "height": 2048,
+          "bytes": 14836725,
+          "sha256": "27b96351d6353496f67b0defd8b7af33a726a8e5f612aa83f9491f16610e4833",
+          "decodedBytes": 23545064,
+          "decodedSha256": "762731ef23f7584707881a47711dca613e11cf515966685b538dfedfd694784e",
+          "encoding": "gzip+Radiance RGBE",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/studio_small_08_4k.hdr",
+          "sourceMd5": "03675606a83014ee631e140a876523b1",
+          "sourceBytes": 23545064,
+          "transform": "Original verified 4K RGBE, lossless gzip packaging"
+        }
+      }
+    },
+    {
+      "id": "studio-strip",
+      "label": {
+        "zh": "条形灯摄影棚",
+        "en": "Strip-light studio"
+      },
+      "file": "studio-strip.hdr",
+      "thumbnail": "studio-strip.webp",
+      "sourceAsset": "photo_studio_01",
+      "source": "https://polyhaven.com/a/photo_studio_01",
+      "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/photo_studio_01_1k.hdr",
+      "author": {
+        "Sergej Majboroda": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "projection": "equirectangular",
+      "format": "Radiance RGBE",
+      "width": 1024,
+      "height": 512,
+      "bytes": 1597273,
+      "md5": "4c8387fcee212ab164636994067085fe",
+      "sha256": "95d36db188b90eabfd103c4cb4ca628c465befd14bb3544c992021e8a9acc9cd",
+      "linearRange": [
+        0.005859375,
+        424
+      ],
+      "solidAngleWeightedMeanLuminance": 0.7383122266285198,
+      "thumbnailBytes": 2478,
+      "thumbnailSha256": "e0547b57623f088cbc12cd46d0d8eaee51d01adb8acbbdb3e8fb98732ffaa397",
+      "thumbnailSize": [
+        256,
+        128
+      ],
+      "thumbnailExposure": 0.5765317215090185,
+      "thumbnailTransform": "Area resize in linear light, exposure, ACES approximation, linear-to-sRGB; no transform to original HDR",
+      "lighting": {
+        "file": "studio-strip-lighting.hdr",
+        "width": 512,
+        "height": 256,
+        "bytes": 402431,
+        "sha256": "9238d007150f07d77dc0466205a9b472189bca78d099aa5fd3f012c0bb5b55a6",
+        "source": "studio-strip.hdr",
+        "transform": "2x2 area downsample in linear radiance; PMREM cube face 128"
+      },
+      "skybox": {
+        "2k": {
+          "file": "studio-strip-sky-2k.hdr.gz",
+          "width": 2048,
+          "height": 1024,
+          "bytes": 4571637,
+          "sha256": "c6574786db7256902d32739dde045892db05edf7c90de34b5940400a8d2a9786",
+          "decodedBytes": 6379162,
+          "decodedSha256": "7ec5b5de25ef81315ce6aea35c2b35e65605f43274afca6944a1f3920ec5bc37",
+          "encoding": "gzip+Radiance RGBE",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/photo_studio_01_4k.hdr",
+          "sourceMd5": "c26e9562b60f1c2a2b78da85fde05491",
+          "transform": "2x2 area downsample in linear radiance from verified 4K HDR; RGBE encoding"
+        },
+        "4k": {
+          "file": "studio-strip-sky-4k.hdr.gz",
+          "width": 4096,
+          "height": 2048,
+          "bytes": 18145942,
+          "sha256": "82651badc41648ceeb2779f402d639e063891f67f9544d56d23c22fcb72377c0",
+          "decodedBytes": 25393729,
+          "decodedSha256": "b6bb7ed3522747f65ffbf50975054727d46516bc24dba98f8a5cd581b1341f28",
+          "encoding": "gzip+Radiance RGBE",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/photo_studio_01_4k.hdr",
+          "sourceMd5": "c26e9562b60f1c2a2b78da85fde05491",
+          "sourceBytes": 25393729,
+          "transform": "Original verified 4K RGBE, lossless gzip packaging"
+        }
+      }
+    },
+    {
+      "id": "interior",
+      "label": {
+        "zh": "室内日光",
+        "en": "Indoor daylight"
+      },
+      "file": "interior.hdr",
+      "thumbnail": "interior.webp",
+      "sourceAsset": "lebombo",
+      "source": "https://polyhaven.com/a/lebombo",
+      "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/lebombo_1k.hdr",
+      "author": {
+        "Greg Zaal": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "projection": "equirectangular",
+      "format": "Radiance RGBE",
+      "width": 1024,
+      "height": 512,
+      "bytes": 1476953,
+      "md5": "eb75d6df7d824e83940e2c7f2ef65c70",
+      "sha256": "a02c9615adeba91a753c3e4737c3ce7a719273df822eeaa85d24982bd43c9ecb",
+      "linearRange": [
+        0.00390625,
+        41.25
+      ],
+      "solidAngleWeightedMeanLuminance": 0.7216259816094193,
+      "thumbnailBytes": 2112,
+      "thumbnailSha256": "6dfd7378b850932899d6f002f41c5f74b4a16a87863928ca63394edeae616ddf",
+      "thumbnailSize": [
+        256,
+        128
+      ],
+      "thumbnailExposure": 0.37796362156290114,
+      "thumbnailTransform": "Area resize in linear light, exposure, ACES approximation, linear-to-sRGB; no transform to original HDR",
+      "lighting": {
+        "file": "interior-lighting.hdr",
+        "width": 512,
+        "height": 256,
+        "bytes": 377756,
+        "sha256": "24de0a4ef831fb1855c61b9be7dcfcb32d5d161701128c32e32b7ddfbc50fc29",
+        "source": "interior.hdr",
+        "transform": "2x2 area downsample in linear radiance; PMREM cube face 128"
+      },
+      "skybox": {
+        "2k": {
+          "file": "interior-sky-2k.hdr.gz",
+          "width": 2048,
+          "height": 1024,
+          "bytes": 4115269,
+          "sha256": "c370421d6912d9d3afbd84eb8c9ccedd11e736889c1828c81f555d0e7e7ef7b2",
+          "decodedBytes": 6036768,
+          "decodedSha256": "77977b0a67679229c2f924502f6bd4227f9093c0793cca7442722b8e79b76edc",
+          "encoding": "gzip+Radiance RGBE",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/lebombo_4k.hdr",
+          "sourceMd5": "b3c541c625ae91fb3a4cf7128ef44e80",
+          "transform": "2x2 area downsample in linear radiance from verified 4K HDR; RGBE encoding"
+        },
+        "4k": {
+          "file": "interior-sky-4k.hdr.gz",
+          "width": 4096,
+          "height": 2048,
+          "bytes": 16864038,
+          "sha256": "3b5c6729a7d32aa2af38179f3c5333a2636f2110c4822b1cef4f8c0e02371237",
+          "decodedBytes": 24355962,
+          "decodedSha256": "23a59b56482e804985ae8eae404a0d15a24ec924ad2f250e6f81371760ae2a48",
+          "encoding": "gzip+Radiance RGBE",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/lebombo_4k.hdr",
+          "sourceMd5": "b3c541c625ae91fb3a4cf7128ef44e80",
+          "sourceBytes": 24355962,
+          "transform": "Original verified 4K RGBE, lossless gzip packaging"
+        }
+      }
+    },
+    {
+      "id": "daylight",
+      "label": {
+        "zh": "晴天草地",
+        "en": "Sunny meadow"
+      },
+      "file": "daylight.hdr",
+      "thumbnail": "daylight.webp",
+      "sourceAsset": "meadow_2",
+      "source": "https://polyhaven.com/a/meadow_2",
+      "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/meadow_2_1k.hdr",
+      "author": {
+        "Sergej Majboroda": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "projection": "equirectangular",
+      "format": "Radiance RGBE",
+      "width": 1024,
+      "height": 512,
+      "bytes": 1552993,
+      "md5": "7deac04bbf250f12a4daf1afaa6cab5f",
+      "sha256": "8601506df47f06cd52a3a4f3a14663d463d6ac924c986f15737bcc2a3840480c",
+      "linearRange": [
+        0.0007171630859375,
+        119808
+      ],
+      "solidAngleWeightedMeanLuminance": 0.9581333979319708,
+      "thumbnailBytes": 6146,
+      "thumbnailSha256": "9b53d1efddb6bc2a740f701de719c74f03e1a7a24817c65c739e3eac0704b17a",
+      "thumbnailSize": [
+        256,
+        128
+      ],
+      "thumbnailExposure": 1.4746695585560525,
+      "thumbnailTransform": "Area resize in linear light, exposure, ACES approximation, linear-to-sRGB; no transform to original HDR",
+      "lighting": {
+        "file": "daylight-lighting.hdr",
+        "width": 512,
+        "height": 256,
+        "bytes": 391611,
+        "sha256": "e4cf447080b1b57bde62b1c498bb470787ad4a642f771bceb9bd7f862052f3e4",
+        "source": "daylight.hdr",
+        "transform": "2x2 area downsample in linear radiance; PMREM cube face 128"
+      },
+      "skybox": {
+        "2k": {
+          "file": "daylight-sky-2k.hdr.gz",
+          "width": 2048,
+          "height": 1024,
+          "bytes": 5203423,
+          "sha256": "9994b36e41a0acc02036c5cbbe94e6614cf3e01951555eb3d3f78b888a2cbd2b",
+          "decodedBytes": 6280107,
+          "decodedSha256": "18155b1114a567d3abcae29a89a4e8c12cb56fcda1edbb107fa79137f9a673f2",
+          "encoding": "gzip+Radiance RGBE",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/meadow_2_4k.hdr",
+          "sourceMd5": "dee90c8900792fce8be43dbfc1118e76",
+          "transform": "2x2 area downsample in linear radiance from verified 4K HDR; RGBE encoding"
+        },
+        "4k": {
+          "file": "daylight-sky-4k.hdr.gz",
+          "width": 4096,
+          "height": 2048,
+          "bytes": 20883990,
+          "sha256": "31ff36db83a0598fa3825c3345b2ed1ba707560743f83e9d98df62d8069d0ea6",
+          "decodedBytes": 25792146,
+          "decodedSha256": "69d2ff4b090f0da4e4cd4b5a83ff7e898f085db8b18e1cbe9c624e5760fad964",
+          "encoding": "gzip+Radiance RGBE",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/meadow_2_4k.hdr",
+          "sourceMd5": "dee90c8900792fce8be43dbfc1118e76",
+          "sourceBytes": 25792146,
+          "transform": "Original verified 4K RGBE, lossless gzip packaging"
+        }
+      }
+    },
+    {
+      "id": "overcast",
+      "label": {
+        "zh": "阴天户外",
+        "en": "Overcast outdoors"
+      },
+      "file": "overcast.hdr",
+      "thumbnail": "overcast.webp",
+      "sourceAsset": "kloofendal_overcast",
+      "source": "https://polyhaven.com/a/kloofendal_overcast",
+      "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_overcast_1k.hdr",
+      "author": {
+        "Greg Zaal": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "projection": "equirectangular",
+      "format": "Radiance RGBE",
+      "width": 1024,
+      "height": 512,
+      "bytes": 1590386,
+      "md5": "702c39d6253f4e482fa151edc03f1728",
+      "sha256": "9b3f50a2c958ab7dc9c14562905f639de6cd74eb8a0af0d129650b2a6444a021",
+      "linearRange": [
+        0.0026702880859375,
+        6.5625
+      ],
+      "solidAngleWeightedMeanLuminance": 0.6781222302319535,
+      "thumbnailBytes": 4186,
+      "thumbnailSha256": "59c3441d3742f1986d128d452bc7d1f9fbf8e12b13253ea27b1c9e4e36b7fc50",
+      "thumbnailSize": [
+        256,
+        128
+      ],
+      "thumbnailExposure": 0.49373785542959464,
+      "thumbnailTransform": "Area resize in linear light, exposure, ACES approximation, linear-to-sRGB; no transform to original HDR",
+      "lighting": {
+        "file": "overcast-lighting.hdr",
+        "width": 512,
+        "height": 256,
+        "bytes": 409594,
+        "sha256": "80999b3b901dffbd64f9b9f2008fae4d7483d08dc94facbb1f4c361fa1955572",
+        "source": "overcast.hdr",
+        "transform": "2x2 area downsample in linear radiance; PMREM cube face 128"
+      },
+      "skybox": {
+        "2k": {
+          "file": "overcast-sky-2k.hdr.gz",
+          "width": 2048,
+          "height": 1024,
+          "bytes": 4896155,
+          "sha256": "2db9c5871ceda735167dde41e79a500b6a9947f218ed434c12083fe0774e3b44",
+          "decodedBytes": 6320152,
+          "decodedSha256": "d46197f0ef03044673195e8393a9de856fbee9e0a2cf794d551245c320afa343",
+          "encoding": "gzip+Radiance RGBE",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_overcast_4k.hdr",
+          "sourceMd5": "8884aaf7e23baca1b144d28498a5a6d5",
+          "transform": "2x2 area downsample in linear radiance from verified 4K HDR; RGBE encoding"
+        },
+        "4k": {
+          "file": "overcast-sky-4k.hdr.gz",
+          "width": 4096,
+          "height": 2048,
+          "bytes": 19212657,
+          "sha256": "bddd99a035a9a69c4b71a9ba5c962181000df49d2175c549c93f1419e22ea697",
+          "decodedBytes": 25195459,
+          "decodedSha256": "34ea1a9cdb9a378db3d14f7ecc52ffefdcb9cf2787b51a1c1df96eb8b38f72f5",
+          "encoding": "gzip+Radiance RGBE",
+          "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_overcast_4k.hdr",
+          "sourceMd5": "8884aaf7e23baca1b144d28498a5a6d5",
+          "sourceBytes": 25195459,
+          "transform": "Original verified 4K RGBE, lossless gzip packaging"
+        }
+      }
+    },
+    {
+      "id": "rain-night",
+      "label": {
+        "en": "Rain scene night sky",
+        "zh": "雨景原版夜空"
+      },
+      "source": "LearnURP/Assets/CommonRaw/Textures/CubeMap/Outdoor/AllSky_Night_MoonBurst Equirect.png",
+      "sourceRevision": "c4a591afa69d6395467589fd426abe318a99129b",
+      "sourceSha256": "d31c098e92c7a66e12ee85e9027f4f8118b051546bb8d82b1761e1a7cbee5801",
+      "license": "Original LearnURP asset; source rights unchanged",
+      "conversion": "Source LDR sRGB PNG decoded to linear and resampled into Radiance containers; no reconstructed HDR highlights.",
+      "file": "rain-night.hdr",
+      "thumbnail": "rain-night.webp",
+      "thumbnailSize": [
+        256,
+        128
+      ],
+      "thumbnailBytes": 950,
+      "thumbnailSha256": "b312b89584b7deda3aa5688b0822e19888ab72efd555741cdcc43ff773c1cbfd",
+      "lighting": {
+        "file": "rain-night-lighting.hdr",
+        "width": 512,
+        "height": 256,
+        "bytes": 372971,
+        "sha256": "0448f5e8ca36f45e17a2205b39591264a02a1eaf7217963374cc723732c919c6"
+      },
+      "skybox": [
+        {
+          "file": "rain-night.hdr",
+          "width": 1024,
+          "height": 512,
+          "bytes": 1509373,
+          "sha256": "b3eb0e00254054a75844b0abe48e19348c9954c365f504178f1851bf46a3eeba"
+        },
+        {
+          "file": "rain-night-sky-2k.hdr.gz",
+          "width": 2048,
+          "height": 1024,
+          "bytes": 4055109,
+          "sha256": "d72adc430b1050d142eaaf58ce24edf68c55dbfbde173c296ba360cfb01f4c72"
+        },
+        {
+          "file": "rain-night-sky-4k.hdr.gz",
+          "width": 4096,
+          "height": 2048,
+          "bytes": 13337920,
+          "sha256": "b60d4fd214b09c96e7f8105c2612835fc5cbd12b8e566f80a7d3681996a63dff"
+        }
+      ]
+    }
+  ],
+  "hdrBytes": 7726477,
+  "thumbnailBytes": 18158,
+  "licenseUrl": "https://polyhaven.com/license",
+  "assetPolicy": "Self-hosted original 1K CC0 HDR; separate 512x256 lighting and lazily loaded 2K/4K skybox. Original 4K verified against official MD5, gzip packaged without changing its bytes.",
+  "totalBytes": 122249838,
+  "validation": {
+    "allOriginalHashesVerified": true,
+    "allHdrFiniteNonnegative": true,
+    "allHdrDimensions": [
+      1024,
+      512
+    ],
+    "allThumbnailDimensions": [
+      256,
+      128
+    ],
+    "contactSheet": "Temp/environment-presets/asset-contact-sheet.png",
+    "visualReview": "passed: five distinct real panoramas and the existing softbox room",
+    "runtimeNote": "HDRLoader safely clamps decoded half-float components at 65504; original HDR files remain unchanged.",
+    "runtimeLoader": "Three.js HDRLoader",
+    "runtimeType": "HalfFloatType",
+    "hdrLoaderResults": [
+      {
+        "id": "studio-soft",
+        "width": 1024,
+        "height": 512,
+        "floatPeak": 105.91372680664062,
+        "componentsAboveHalfRange": 0,
+        "halfPeak": 105.875,
+        "halfInvalid": 0
+      },
+      {
+        "id": "studio-strip",
+        "width": 1024,
+        "height": 512,
+        "floatPeak": 425.6627502441406,
+        "componentsAboveHalfRange": 0,
+        "halfPeak": 425.5,
+        "halfInvalid": 0
+      },
+      {
+        "id": "interior",
+        "width": 1024,
+        "height": 512,
+        "floatPeak": 41.411766052246094,
+        "componentsAboveHalfRange": 0,
+        "halfPeak": 41.40625,
+        "halfInvalid": 0
+      },
+      {
+        "id": "daylight",
+        "width": 1024,
+        "height": 512,
+        "floatPeak": 120277.8359375,
+        "componentsAboveHalfRange": 5,
+        "halfPeak": 65504,
+        "halfInvalid": 0
+      },
+      {
+        "id": "overcast",
+        "width": 1024,
+        "height": 512,
+        "floatPeak": 6.588235378265381,
+        "componentsAboveHalfRange": 0,
+        "halfPeak": 6.5859375,
+        "halfInvalid": 0
+      }
+    ]
+  },
+  "lightingBytes": 1970074,
+  "skyboxBytes": {
+    "2k": 22591777,
+    "4k": 89943352
+  }
+}

@@ -41,15 +41,13 @@ async def measure(page, name, phase, limit):
         raise AssertionError(f"{name} {phase} exceeded expected HDR range: {result}")
 
 
+def box_mask_falloff(page):
+    return page.locator('#properties [data-material~="BoxMask" i] input[data-parameter="_Falloff"]')
+
+
 async def verify_water_depth(page):
-    materials = page.locator("#material-select")
-    value = await materials.locator("option").evaluate_all(
-        "options => options.find(o => o.value.startsWith('Water_Interaction'))?.value"
-    )
-    if value is None:
-        raise AssertionError("Missing interactive water material")
-    await materials.select_option(value)
-    field = page.locator("#properties input[data-parameter='_DepthMaxDistance']")
+    field = page.locator('#properties [data-material^="Water_Interaction"] input[data-parameter="_DepthMaxDistance"]')
+    assert await field.count() == 1, "Expected one interactive water depth field"
     frames = []
     for endpoint in ("min", "max"):
         await field.evaluate("""(field, endpoint) => {
@@ -68,11 +66,10 @@ async def verify_water_depth(page):
 
 async def run(site):
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(args=["--enable-webgl", "--enable-unsafe-swiftshader"])
-        context = await browser.new_context(viewport={"width": 1152, "height": 710}, device_scale_factor=1)
-        await context.add_init_script(CAPTURE["INIT"])
-        await context.add_init_script(path=TOOLS / "studio-hdr-probe.js")
-        try:
+        async with await playwright.chromium.launch(args=["--enable-webgl", "--enable-unsafe-swiftshader"]) as browser:
+            context = await browser.new_context(viewport={"width": 1152, "height": 710}, device_scale_factor=1)
+            await context.add_init_script(CAPTURE["INIT"])
+            await context.add_init_script(path=TOOLS / "studio-hdr-probe.js")
             for key, (name, limit) in CASES.items():
                 page = await context.new_page()
                 try:
@@ -83,14 +80,8 @@ async def run(site):
                     if name.startswith("Water_InteractionParticle"):
                         await verify_water_depth(page)
                     if name == "BoxMask":
-                        material = page.locator("#material-select")
-                        value = await material.locator("option").evaluate_all(
-                            "options => options.find(o => /^BoxMask(?:\\s|$)/i.test(o.value))?.value"
-                        )
-                        if value is None:
-                            raise AssertionError("Missing BoxMask material")
-                        await material.select_option(value)
-                        falloff = page.locator("#properties input[data-parameter='_Falloff']")
+                        falloff = box_mask_falloff(page)
+                        assert await falloff.count() == 1, "Expected one BoxMask falloff field"
                         await falloff.evaluate("""input => {
                             input.value = 0;
                             input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -100,8 +91,6 @@ async def run(site):
                         await measure(page, name, "zero falloff", limit)
                 finally:
                     await page.close()
-        finally:
-            await browser.close()
 
 
 if __name__ == "__main__":

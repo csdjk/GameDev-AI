@@ -176,6 +176,7 @@ export function installScreen(
   );
   if (effect === "Mask1" && !texture) return null;
   const program = new CameraPasses(ctx, depth, true);
+  program.enableStudioMSAA();
   const properties = params(data);
   const baseTexture = effect === "Mask1" ? texture?.clone() : undefined;
   if (baseTexture) {
@@ -210,6 +211,7 @@ export function installScreen(
   });
   if (focusKind === "wave") properties.waveDistance = { value: 0 };
   const base = {
+    drawOriginal: program.drawOriginal,
     implemented: [data.script],
     controls,
     playbackField,
@@ -248,9 +250,8 @@ export function installScreen(
     true,
   );
   if (effect === "MotionBlur") {
-    let history = program.buffer(),
-      next = program.buffer(),
-      valid = false;
+    let current = program.buffer(), previous = program.buffer();
+    let lastTime: number | undefined, hasPrevious = false;
     const mixPass = program.pass(
       "return mix(texture2D(tOriginal,uv).rgb,sampleInput(uv),blurAmount);",
       properties,
@@ -258,16 +259,22 @@ export function installScreen(
     return {
       ...base,
       resize() {
-        valid = false;
+        lastTime = undefined;
+        hasPrevious = false;
         program.resize();
       },
       render() {
         const target = program.capture();
-        if (valid) program.draw(mixPass, history, next);
-        else program.draw(copyPass, program.original, next);
-        [history, next] = [next, history];
-        valid = true;
-        program.draw(output, history, target);
+        const time = readTime();
+        if (lastTime === undefined || time < lastTime) hasPrevious = false;
+        else if (time !== lastTime) {
+          [previous, current] = [current, previous];
+          hasPrevious = true;
+        }
+        if (hasPrevious) program.draw(mixPass, previous, current);
+        else program.draw(copyPass, program.original, current);
+        lastTime = time;
+        program.draw(output, current, target);
       },
     };
   }

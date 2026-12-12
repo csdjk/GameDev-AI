@@ -1,4 +1,14 @@
 import * as T from "three";
+import { studioRenderSize, createQualityGovernor } from "./studio-quality";
+import { createStudioWhiteBalance, studioWhiteBalanceGLSL } from "../../skills/ink-slash/src/studio-white-balance";
+import { createStudioColorStudy, studioStudyGLSL } from "./studio-color-transform";
+import { createStudioLut, studioLutGLSL } from "../../skills/ink-slash/src/studio-lut";
+import { createStudioOptics, opticsResolveGLSL } from "./studio-optics";
+import { createDepthEffects } from "./studio-depth-effects";
+import { createStudioBloom } from "../../skills/ink-slash/src/studio-bloom";
+import { createStudioLens, studioLensGLSL } from "../../skills/ink-slash/src/studio-lens";
+import { paniniProjectionGLSL } from "../../skills/panini-projection/src/projection";
+import { AA, createAntialias } from "../../skills/ink-slash/src/antialias";
 
 const screenVertex = /* glsl */ `
   varying vec2 vUv;
@@ -20,73 +30,25 @@ const sceneColor = /* glsl */ `
   }
 `;
 
-const brightFragment = /* glsl */ `
-  varying vec2 vUv;
-  uniform sampler2D source;
-  uniform vec2 texel;
-  uniform float threshold;
-  ${sceneColor}
-  vec3 highlight(vec2 p) {
-    vec3 c = studioSample(source, p);
-    float peak = max(c.r, max(c.g, c.b));
-    float soft = clamp(peak - threshold + .22, 0., .44);
-    float excess = max(peak - threshold, soft * soft / .88);
-    // Isolated sky/refraction texels may contain solar radiance. Bound the
-    // scattered energy in channel ratios; direct radiance still reaches ACES.
-    return c * (min(excess, 8.) / max(peak,.0001));
-  }
-  void main() {
-    vec2 d = texel * 1.45;
-    vec3 c = highlight(vUv + d) + highlight(vUv - d)
-      + highlight(vUv + vec2(d.x,-d.y)) + highlight(vUv + vec2(-d.x,d.y));
-    gl_FragColor = vec4(c * .25, 1.);
-  }
-`;
-
-const blurFragment = /* glsl */ `
-  varying vec2 vUv;
-  uniform sampler2D source;
-  uniform vec2 texel;
-  void main() {
-    vec3 c = texture2D(source,vUv).rgb * .20;
-    for (int i=0; i<8; ++i) {
-      float a = float(i)*.7853982;
-      vec2 delta = vec2(cos(a),sin(a))*texel;
-      c += texture2D(source, vUv+delta*2.15).rgb * .066;
-      c += texture2D(source, vUv+delta*4.65).rgb * .034;
-    }
-    gl_FragColor = vec4(c,1.);
-  }
-`;
-
-// FXAA resolves luminance discontinuities without blurring analysis textures
-// wholesale. View-space AO reads the *real* depth from the original material
-// pass, including discard and displacement. No normals override or extra mesh pass.
 const resolveFragment = /* glsl */ `
   varying vec2 vUv;
   uniform sampler2D source, sourceDepth, bloomTex;
-  uniform vec2 texel, cameraRange, tanHalfFov;
+  uniform vec2 cameraRange, tanHalfFov;
   uniform float aoRadius, aoStrength, bloomStrength;
+  uniform bool displayInput;
+  uniform float saturation, contrast, linearExposure;
 
   ${sceneColor}
-  float luma(vec3 c) {return sqrt(max(dot(c,vec3(.299,.587,.114)),0.));}
-  vec3 antialias(vec2 p) {
-    vec3 mid = studioSample(source,p);
-    float m = luma(mid);
-    float nw = luma(studioSample(source,p + vec2(-1.,1.)*texel));
-    float ne = luma(studioSample(source,p + texel));
-    float sw = luma(studioSample(source,p - texel));
-    float se = luma(studioSample(source,p + vec2(1.,-1.)*texel));
-    float lo=min(m,min(min(nw,ne),min(sw,se))), hi=max(m,max(max(nw,ne),max(sw,se)));
-    if (hi-lo < max(.013, hi*.09)) return mid;
-    vec2 dir=vec2(sw+se-nw-ne, nw+sw-ne-se);
-    float reduce=max((nw+ne+sw+se)*.03125,.0078125);
-    dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+reduce),-6.,6.)*texel;
-    vec3 a=(studioSample(source,p-dir/6.)+studioSample(source,p+dir/6.))*.5;
-    vec3 b=a*.5+(studioSample(source,p-dir*.5)+studioSample(source,p+dir*.5))*.25;
-    float lb=luma(b);
-    return lb<lo || lb>hi ? a : b;
+  vec3 readColor(vec2 p) {
+    vec3 c = studioSample(source, p);
+    return displayInput ? sRGBTransferEOTF(vec4(c, 1.)).rgb : c;
   }
+  ${studioLensGLSL}
+  ${studioLutGLSL}
+  ${studioWhiteBalanceGLSL}
+  ${studioStudyGLSL}
+  ${opticsResolveGLSL}
+  vec3 studioLensSource(vec2 p) { return readColor(p); }
   vec3 viewPoint(vec2 p) {
     float z=texture2D(sourceDepth,p).x;
     float depth=cameraRange.x*cameraRange.y / (cameraRange.y - z*(cameraRange.y-cameraRange.x));
@@ -118,24 +80,45 @@ const resolveFragment = /* glsl */ `
     }
     return sum/float(sampleCount);
   }
+  #ifdef PANINI_PROJECTION
+    ${paniniProjectionGLSL}
+  #endif
   void main() {
-    vec3 color=antialias(vUv);
-    if(aoStrength>0.) color *= 1. - aoStrength*ambientOcclusion(vUv);
-    if(bloomStrength>0.) color += texture2D(bloomTex,vUv).rgb*bloomStrength;
-    vec2 corner=(vUv-.5)*vec2(1.08,.94);
-    color*=1.-smoothstep(.13,.72,length(corner))*.105;
-    gl_FragColor=vec4(color,1.);
+    vec2 uv = vUv;
+    #ifdef PANINI_PROJECTION
+      uv = paniniSourceUV(uv, tanHalfFov);
+      if (any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) {
+        gl_FragColor = vec4(0., 0., 0., 1.);
+        return;
+      }
+    #endif
+    vec2 p = studioLensUV(uv);
+    vec3 color = studioLensFilter(p, readColor(p));
+    if (aoStrength > 0.) color *= 1. - aoStrength * ambientOcclusion(p);
+    if (bloomStrength > 0.) color += texture2D(bloomTex,p).rgb * bloomStrength;
+    color += studioLensFlare(p, lensTexel.y / lensTexel.x);
+    color *= studioVignette(vUv);
+    color = studioWhiteBalance(color) * linearExposure * studioAutoExposure();
+    color = studioStudyGrade(color);
+    gl_FragColor = vec4(studioGradeLut(color), 1.);
     #include <tonemapping_fragment>
+    vec3 mapped = gl_FragColor.rgb;
+    float y = dot(mapped, vec3(.2126, .7152, .0722));
+    // Pivot contrast at middle grey without shifting hue or lifting true black.
+    vec3 graded = mix(vec3(y), mapped, saturation);
+    gl_FragColor.rgb = max(graded, 0.) * pow(max(y, .00001) / .18, contrast - 1.);
     #include <colorspace_fragment>
     // Static sub-LSB triangular dither keeps the graphite gradient smooth.
     vec2 q=gl_FragCoord.xy;
     float a=fract(52.9829189*fract(dot(q,vec2(.06711056,.00583715))));
     float b=fract(52.9829189*fract(dot(q+19.17,vec2(.06711056,.00583715))));
-    gl_FragColor.rgb+=vec3((a-b)/380.);
+    gl_FragColor.rgb = studioFilmGrain(gl_FragColor.rgb, q) + vec3((a-b)/380.);
   }
 `;
 
-export type StudioPostEffect = (color: T.Texture, depth: T.DepthTexture, width: number, height: number) => T.Texture;
+// Show normalized diagnostic values directly (0 = black, 1 = white), without scene grading.
+export type StudioPostEffect = (color: T.Texture, depth: T.DepthTexture, width: number, height: number, captureVP?: T.Matrix4) =>
+  T.Texture | { diagnostic: T.Texture };
 
 export function createStudioPipeline(
   renderer: T.WebGLRenderer,
@@ -143,10 +126,21 @@ export function createStudioPipeline(
   camera: T.PerspectiveCamera,
   hdr: boolean,
   benchmark: boolean,
+  authoredOutput: boolean,
+  filmStudio: boolean,
+  study: string,
+  reference = false,
 ) {
   const mobile =
     typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
   const type = hdr ? T.HalfFloatType : T.UnsignedByteType;
+  const nativeTone = renderer.toneMapping;
+  const nativeExposure = renderer.toneMappingExposure;
+  const toneModes = [T.NoToneMapping, T.NeutralToneMapping, T.ACESFilmicToneMapping, T.ReinhardToneMapping] as const;
+  const imageReference = scene.userData.studioReferenceImage === true;
+  const defaultTone = authoredOutput || imageReference ? 0 : filmStudio ? 1 : 2;
+  let toneMode = defaultTone;
+  let exposureEV = 0;
   const stencil = !!renderer.getContext().getContextAttributes()?.stencil;
   const depthTexture = stencil
     ? new T.DepthTexture(1, 1, T.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, T.DepthStencilFormat)
@@ -157,13 +151,20 @@ export function createStudioPipeline(
     depthBuffer: true,
     stencilBuffer: stencil,
   });
-  const bright = new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
-  const blurred = new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
+  const bloom = createStudioBloom(type, hdr && !authoredOutput ? .95 : .78, mobile);
+  const lens = createStudioLens(authoredOutput || imageReference ? 0 : .105);
+  const lut = createStudioLut();
+  const whiteBalance = createStudioWhiteBalance();
+  const colorStudy = createStudioColorStudy(study);
   beauty.texture.name = "Studio scene color";
   beauty.texture.colorSpace = T.LinearSRGBColorSpace;
   depthTexture.name = "Studio scene depth";
-  const texel = { value: new T.Vector2(1, 1) };
-  const bloomTexel = { value: new T.Vector2(1, 1) };
+  // Authored comparison samples the geometry already captured by the primary pass.
+  const authoredGeometry = reference ? undefined : scene.userData.studioGeometryTarget as T.WebGLRenderTarget | undefined;
+  const geometryTarget = authoredOutput ? authoredGeometry : beauty;
+  const aa = createAntialias(renderer, type, geometryTarget);
+  const depthEffects = createDepthEffects(type);
+  const optics = createStudioOptics(type);
   const material = (
     fragmentShader: string,
     uniforms: Record<string, T.IUniform>,
@@ -177,31 +178,37 @@ export function createStudioPipeline(
       depthWrite: false,
       toneMapped,
     });
-  const highPass = material(brightFragment, {
-    source: { value: beauty.texture },
-    texel,
-    threshold: { value: hdr ? 0.95 : 0.78 },
-  });
-  const blurPass = material(blurFragment, {
-    source: { value: bright.texture },
-    texel: bloomTexel,
-  });
   const resolve = material(
     resolveFragment,
     {
       source: { value: beauty.texture },
       sourceDepth: { value: depthTexture },
-      bloomTex: { value: blurred.texture },
-      texel,
+      bloomTex: { value: null },
+      ...lens.uniforms,
+      ...lut.uniforms,
+      ...whiteBalance.uniforms,
+      ...colorStudy?.uniforms,
+      ...optics.uniforms,
+      displayInput: { value: authoredOutput },
+      saturation: { value: 1 },
+      contrast: { value: 1 },
+      linearExposure: { value: 1 },
       cameraRange: { value: new T.Vector2() },
       tanHalfFov: { value: new T.Vector2() },
       aoRadius: { value: 0.28 },
-      aoStrength: { value: benchmark ? 0 : 0.78 },
-      bloomStrength: { value: benchmark ? 0 : 0.18 },
+      aoStrength: { value: benchmark || authoredOutput || imageReference || study === "hbao" ? 0 : .78 },
+      bloomStrength: { value: benchmark || authoredOutput || imageReference ? 0 : filmStudio ? .07 : .18 },
     },
     true,
   );
   if (mobile) resolve.defines.STUDIO_MOBILE = 1;
+  if (colorStudy) resolve.defines[colorStudy.define] = 1;
+  if (study === "panini-projection") {
+    resolve.defines.PANINI_PROJECTION = 1;
+    const parameters = new T.Vector2(0, 1);
+    resolve.uniforms.paniniParameters = { value: parameters };
+    if (!reference) scene.userData.paniniParameters = parameters;
+  }
   const screen = new T.Scene(),
     quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const geometry = new T.BufferGeometry();
@@ -221,58 +228,150 @@ export function createStudioPipeline(
     renderer.setRenderTarget(target);
     renderer.render(screen, quadCam);
   }
+  let diagnosticCopy: T.ShaderMaterial | undefined;
+  function presentDiagnostic(texture: T.Texture, target: T.WebGLRenderTarget | null) {
+    diagnosticCopy ??= material(
+      "uniform sampler2D source; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(source, vUv).rgb, 1.); }",
+      { source: { value: texture } },
+    );
+    diagnosticCopy.uniforms.source.value = texture;
+    pass(diagnosticCopy, target);
+  }
   const scaled = new T.Vector2(1, 1);
+  let requestedWidth=1,requestedHeight=1,quality=0,lastRender=0;
+  const governor=createQualityGovernor();
+  const adaptiveAllowed=mobile && !benchmark && !authoredOutput && !reference &&
+    typeof document!=="undefined" && !document.body.classList.contains("capture");
+  function resizeBeauty(){
+    const [w,h]=studioRenderSize(requestedWidth,requestedHeight,quality,mobile,governor.scale);
+    if(beauty.width!==w||beauty.height!==h){beauty.setSize(w,h);aa.resetHistory();depthEffects.resetHistory();}
+    scaled.set(w,h);return scaled;
+  }
   let postEffect: StudioPostEffect | undefined;
+  const captureVP = new T.Matrix4();
+  let displayCopy: T.FramebufferTexture | undefined;
+  const drawingSize = new T.Vector2();
+  const grading = resolve.uniforms;
+  let debugColor: T.Texture | undefined, debugDepth: T.Texture | undefined, debugBloom: T.Texture | undefined;
+
+  function present(target: T.WebGLRenderTarget | null) {
+    // Only the presentation pass applies these settings. Exposure also works in None mode.
+    colorStudy?.sync(reference ? undefined : scene.userData.studioColorStudy);
+    renderer.toneMapping = toneModes[toneMode];
+    renderer.toneMappingExposure = 1;
+    grading.linearExposure.value = (authoredOutput ? 1 : nativeExposure) * 2 ** exposureEV;
+    try { pass(resolve, target); }
+    finally {
+      renderer.toneMapping = nativeTone;
+      renderer.toneMappingExposure = nativeExposure;
+    }
+  }
+  function presentWithBloom(color: T.Texture, width: number, height: number, displayInput: boolean, target: T.WebGLRenderTarget | null) {
+    grading.source.value = color;
+    grading.displayInput.value = displayInput;
+    lens.uniforms.lensTexel.value.set(1 / width, 1 / height);
+    lens.uniforms.lensTime.value = scene.userData.studioTime ?? scene.userData.unityTime ?? 0;
+    if (grading.bloomStrength.value > 0) {
+      grading.bloomTex.value = bloom.render(color, width, height, displayInput, pass);
+      debugBloom = grading.bloomTex.value as T.Texture;
+    }
+    present(target);
+  }
+  function presentScene(source: T.Texture, depth: T.DepthTexture, width: number, height: number, target: T.WebGLRenderTarget | null) {
+    const antialiased = aa.resolve(source, depth);
+    optics.update(antialiased, depth, scene.userData.studioTime ?? scene.userData.unityTime ?? 0, camera, scene.userData.studioFlareSource, pass);
+    const color = depthEffects.apply(antialiased, depth, camera, width, height, pass);
+    const t = 1 / camera.projectionMatrix.elements[5];
+    resolve.uniforms.tanHalfFov.value.set(t * camera.aspect, t);
+    resolve.uniforms.cameraRange.value.set(camera.near, camera.far);
+    grading.sourceDepth.value = depth;
+    presentWithBloom(color, width, height, false, target);
+  }
   return {
-    controls: benchmark ? {} : {
-      bloom: { initial: resolve.uniforms.bloomStrength.value as number, apply(value: number) { resolve.uniforms.bloomStrength.value = value; } },
-      threshold: { initial: highPass.uniforms.threshold.value as number, apply(value: number) { highPass.uniforms.threshold.value = value; } },
-      ao: { initial: resolve.uniforms.aoStrength.value as number, apply(value: number) { resolve.uniforms.aoStrength.value = value; } },
+    presentCameraInput(color: T.Texture, depth: T.DepthTexture, w: number, h: number) {
+      // The primary pipeline already rasterized this frame with the shared jitter.
+      aa.capture(camera, w, h, () => {}, scene.userData.studioPaused);
+      presentScene(color, depth, w, h, renderer.getRenderTarget());
     },
-    setPostEffect(effect?: StudioPostEffect) { postEffect = effect; },
+    hasPostEffect: () => !!postEffect,
+    diagnosticBuffers: () => ({ color: debugColor, depth: debugDepth, bloom: debugBloom }),
+    displayControls: {
+      ...lens.controls,
+      ...lut.controls,
+      ...whiteBalance.controls,
+      ...bloom.controls,
+      bloom: { initial: grading.bloomStrength.value as number, apply(value: number) { grading.bloomStrength.value = value; } },
+      aa: aa.binding,
+      ...(!authoredOutput&&!benchmark?{quality:{initial:0,apply(value:number){quality=value;governor.reset();resizeBeauty();}}}:{}),
+      toneMapping: { initial: defaultTone, apply(v: number) { toneMode = v; } },
+      exposure: { initial: 0, apply(v: number) { exposureEV = v; } },
+      saturation: { initial: 1, apply(v: number) { grading.saturation.value = v; } },
+      contrast: { initial: 1, apply(v: number) { grading.contrast.value = v; } },
+    },
+    controls: authoredOutput ? {} : {
+      ...depthEffects.controls,
+      ...optics.exposureControls,
+      ...(study === "lens-flare" ? { lensFlare: optics.flareControl } : {}),
+      ...(study === "hbao" ? {} : {
+        ao: { initial: resolve.uniforms.aoStrength.value as number, apply(value: number) { resolve.uniforms.aoStrength.value = value; } },
+      }),
+    },
+    resetHistory() { aa.resetHistory(); depthEffects.resetHistory(); },
+    needsSamples: () => aa.needsSamples,
+    setPostEffect(effect?: StudioPostEffect) { postEffect = effect; aa.resetHistory(); },
     setScale(s: number) {
       resolve.uniforms.aoRadius.value = T.MathUtils.clamp(s * 0.15, 0.16, 0.48);
     },
     resize(w: number, h: number) {
-      const factor = Math.min(
-        1,
-        Math.sqrt((mobile ? 1300000 : 3200000) / (w * h)),
-      );
-      const width = Math.max(1, Math.round(w * factor)),
-        height = Math.max(1, Math.round(h * factor));
-      scaled.set(width, height);
-      if (width !== beauty.width || height !== beauty.height) {
-        beauty.setSize(width, height);
-        const smallW = Math.max(1, Math.floor(width / 4)),
-          smallH = Math.max(1, Math.floor(height / 4));
-        if (!benchmark) {
-          bright.setSize(smallW, smallH);
-          blurred.setSize(smallW, smallH);
-        }
-        texel.value.set(1 / width, 1 / height);
-        bloomTexel.value.set(1 / smallW, 1 / smallH);
-      }
-      return scaled;
+      requestedWidth=w;requestedHeight=h;return resizeBeauty();
     },
-    render() {
+    render(renderAuthored?: () => void, beforeEffect?: (color: T.Texture, depth: T.DepthTexture, width: number, height: number) => void) {
+      debugColor = debugDepth = debugBloom = undefined;
+      const now=performance.now();
+      if(adaptiveAllowed&&quality===0&&!scene.userData.studioPaused&&lastRender&&governor.sample(now-lastRender))resizeBeauty();
+      lastRender=now;
       const previousTarget = renderer.getRenderTarget();
-      renderer.setRenderTarget(beauty);
-      renderer.render(scene, camera);
+      if (renderAuthored) {
+        renderer.getDrawingBufferSize(drawingSize);
+        aa.capture(camera, drawingSize.x, drawingSize.y, renderAuthored, scene.userData.studioPaused);
+        if (!lens.active() && !lut.active() && grading.bloomStrength.value === 0 && aa.mode === AA.off && toneMode === 0 && exposureEV === 0 &&
+            grading.saturation.value === 1 && grading.contrast.value === 1 && !whiteBalance.active()) return;
+        // Preserve original gamma and stencil reads. Only after the source pipeline
+        // finishes do we linearize its display pixels and apply the optional grade.
+        renderer.getDrawingBufferSize(drawingSize);
+        if (!displayCopy || displayCopy.image.width !== drawingSize.x || displayCopy.image.height !== drawingSize.y) {
+          displayCopy?.dispose();
+          displayCopy = new T.FramebufferTexture(drawingSize.x, drawingSize.y);
+          displayCopy.magFilter = displayCopy.minFilter = T.LinearFilter;
+        }
+        renderer.copyFramebufferToTexture(displayCopy);
+        const color = aa.resolve(displayCopy, null, true);
+        presentWithBloom(color, drawingSize.x, drawingSize.y, color === displayCopy, previousTarget);
+        return;
+      }
+      aa.capture(camera, beauty.width, beauty.height, () => {
+        renderer.setRenderTarget(beauty);
+        renderer.render(scene, camera);
+        captureVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      }, scene.userData.studioPaused);
+      debugColor = beauty.texture; debugDepth = depthTexture;
       const stats = renderer.info.render;
       const calls = stats.calls,
         triangles = stats.triangles,
         points = stats.points,
         lines = stats.lines;
-      const color = postEffect?.(beauty.texture, depthTexture, beauty.width, beauty.height) ?? beauty.texture;
-      resolve.uniforms.source.value = highPass.uniforms.source.value = color;
-      if (!benchmark && resolve.uniforms.bloomStrength.value > 0) {
-        pass(highPass, bright);
-        pass(blurPass, blurred);
+      if (beforeEffect) {
+        const captureTarget = renderer.getRenderTarget();
+        renderer.setRenderTarget(previousTarget);
+        try { beforeEffect(beauty.texture, depthTexture, beauty.width, beauty.height); }
+        finally { renderer.setRenderTarget(captureTarget); }
       }
-      const t = 1 / camera.projectionMatrix.elements[5];
-      resolve.uniforms.tanHalfFov.value.set(t * camera.aspect, t);
-      resolve.uniforms.cameraRange.value.set(camera.near, camera.far);
-      pass(resolve, previousTarget);
+      const output = postEffect?.(beauty.texture, depthTexture, beauty.width, beauty.height,captureVP) ?? beauty.texture;
+      if ("diagnostic" in output) {
+        presentDiagnostic(aa.resolve(output.diagnostic, depthTexture), previousTarget);
+      } else {
+        presentScene(output, depthTexture, beauty.width, beauty.height, previousTarget);
+      }
       // Keep mesh counts meaningful to the host benchmark. Fullscreen passes
       // do not represent grass batches; the frame ID still belongs to Three.
       stats.calls = calls;
@@ -281,12 +380,15 @@ export function createStudioPipeline(
       stats.lines = lines;
     },
     dispose() {
+      aa.dispose();
+      depthEffects.dispose();
+      displayCopy?.dispose();
       beauty.dispose();
       depthTexture.dispose();
-      bright.dispose();
-      blurred.dispose();
-      highPass.dispose();
-      blurPass.dispose();
+      bloom.dispose();
+      lut.dispose();
+      optics.dispose();
+      diagnosticCopy?.dispose();
       resolve.dispose();
       geometry.dispose();
     },

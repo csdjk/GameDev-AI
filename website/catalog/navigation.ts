@@ -1,3 +1,6 @@
+import "./preview-dialogs";
+import { translate, type Locale } from "../language";
+
 /** Keep the originating card focused when the browser rebuilds a list on Back. */
 export function rememberListPosition(host: HTMLElement, selector: string) {
   let clicked: string | undefined;
@@ -26,7 +29,7 @@ export function rememberListPosition(host: HTMLElement, selector: string) {
 export function bindBrowseBack(
   link: HTMLAnchorElement,
   base: string,
-  lang: "en" | "zh",
+  lang: Locale,
   termPage = false,
 ) {
   const sourceHref = history.state?.browseSource || document.referrer;
@@ -47,19 +50,19 @@ export function bindBrowseBack(
   if (history.state?.browseSource !== source.href)
     history.replaceState({ ...history.state, browseSource: source.href }, "");
   const target = new URL(path, location.origin);
-  for (const key of ["lang", "category", "q", "skill", "collection", "kind", "group", "shown", "topic", "lab", "sort"]) {
+  for (const key of ["lang", "category", "q", "skill", "collection", "kind", "group", "shown", "topic", "lab", "sort", "level", "path"]) {
     const value = source.searchParams.get(key);
     if (value) target.searchParams.set(key, value);
   }
   for (const tag of source.searchParams.getAll("tag")) target.searchParams.append("tag", tag);
   const changedLanguage =
     source.searchParams.has("lang") && source.searchParams.get("lang") !== lang;
-  if (changedLanguage) target.searchParams.set("lang", lang);
+  target.searchParams.set("lang", lang);
   if (home) target.hash = "catalog";
   link.href = target.href;
   const labels = fromTerm
     ? ["Back to term", "返回词条"]
-    : glossary && (target.searchParams.has("topic") || target.searchParams.has("lab"))
+    : glossary && ["topic", "lab", "category", "level", "path"].some(key => target.searchParams.has(key))
       ? ["Filtered glossary", "返回筛选结果"]
     : target.searchParams.has("q")
       ? ["Search results", "返回搜索结果"]
@@ -68,7 +71,7 @@ export function bindBrowseBack(
         : glossary
           ? ["Glossary", "术语图鉴"]
           : ["Effect library", "效果馆"];
-  link.textContent = "← " + labels[lang === "zh" ? 1 : 0];
+  link.textContent = "← " + translate(labels[0], labels[1], lang);
   // Native Back also recovers the original scroll position across a glossary → demo trip.
   link.onclick = (event) => {
     if (

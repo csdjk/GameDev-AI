@@ -1,0 +1,125 @@
+{
+  "slug": "mesh-particles",
+  "category": "vfx",
+  "title": {
+    "zh": "动态网格粒子化",
+    "en": "Animated Mesh Particles"
+  },
+  "summary": {
+    "zh": "从不断弯曲的网格表面释放粒子，观察粒子保留出生位置、离开表面并形成拖尾。",
+    "en": "Emit particles from a deforming mesh surface and trace how they leave their birth positions over time."
+  },
+  "aliases": {
+    "zh": [
+      "模型粒子化",
+      "网格采样",
+      "网格发射器",
+      "粒子拖尾",
+      "VFX Graph"
+    ],
+    "en": [
+      "mesh particles",
+      "surface emitter",
+      "particle trails",
+      "mesh sampling"
+    ]
+  },
+  "terms": [
+    "particle-system",
+    "skeletal-skinning"
+  ],
+  "controls": [
+    {
+      "key": "count",
+      "type": "range",
+      "label": {
+        "zh": "粒子数量",
+        "en": "Particle count"
+      },
+      "default": 4200,
+      "min": 400,
+      "max": 8000,
+      "step": 200
+    },
+    {
+      "key": "lifetime",
+      "type": "range",
+      "label": {
+        "zh": "粒子寿命",
+        "en": "Lifetime"
+      },
+      "default": 1.8,
+      "min": 0.3,
+      "max": 4,
+      "step": 0.1
+    },
+    {
+      "key": "spread",
+      "type": "range",
+      "label": {
+        "zh": "扩散强度",
+        "en": "Spread"
+      },
+      "default": 0.8,
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "speed",
+      "type": "range",
+      "label": {
+        "zh": "粒子播放速度",
+        "en": "Particle speed"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "showMesh",
+      "type": "toggle",
+      "label": {
+        "zh": "显示源网格",
+        "en": "Show source mesh"
+      },
+      "default": false
+    },
+    {
+      "key": "trails",
+      "type": "toggle",
+      "label": {
+        "zh": "显示粒子拖尾",
+        "en": "Particle trails"
+      },
+      "default": true
+    },
+    {
+      "key": "color",
+      "type": "color",
+      "label": {
+        "zh": "粒子颜色",
+        "en": "Particle color"
+      },
+      "default": "#58deff"
+    }
+  ],
+  "sourceRepo": "https://github.com/csdjk/LcL-VisualEffectGraph",
+  "sourceRevision": "5877f1cc643b2c778656754fa509327d0a3d7ddc",
+  "sourcePaths": [
+    "Assets/Scenes/MeshToParticle/MeshToParticle.vfx"
+  ],
+  "method": {
+    "zh": "按三角形面积采样动画网格表面，在粒子出生时记录当时的骨骼变形位置与法线，再按寿命计算扩散与短拖尾。网页默认使用 Quinn 角色，并支持切换基础模型；原 VFX Graph 可绑定 SkinnedMeshRenderer。",
+    "en": "Sample the animated mesh by triangle area. At birth, store its posed position and normal, then advect the particle and trail by age. The website defaults to Quinn and supports primitive inputs; the original VFX Graph binds a SkinnedMeshRenderer."
+  },
+  "checks": {
+    "zh": "关闭源网格仍可从粒子辨认形状；零扩散贴合出生时的表面；寿命和速度不改变粒子数量；关闭拖尾仅移除线段。",
+    "en": "Particles reveal the source shape with the mesh hidden. Zero spread preserves each sampled birth position. Lifetime and speed do not change particle count. Disabling trails removes only the line segments."
+  },
+  "sourceNote": {
+    "zh": "网页使用 Quinn 骨骼动画演示表面发射，独立 Skill 保留程序形变网格输入。",
+    "en": "The website uses Quinn skeletal animation for surface emission; the standalone Skill retains a procedural mesh fallback."
+  }
+}

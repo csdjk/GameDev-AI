@@ -1,0 +1,86 @@
+import type { Edit, View } from "./viewer";
+import { waterAppearanceKey } from "./water-appearance-labels.ts";
+import { savedPreviewQuery } from "../catalog/preview-default-state.ts";
+import { writePreviewAnimationSnapshot } from "../catalog/preview-animation-state.ts";
+
+const perPreview = ["camera", "edit", "material", "contextMaterial", "output", "preview.phase"] as const;
+
+export function clearPreviewSettings(query: URLSearchParams) {
+  for (const key of perPreview) query.delete(key);
+}
+
+function groupKey(group: string) {
+  if (group === "相机效果") return "Camera effect";
+  if (group === "水体质感") return "Water appearance";
+  if (group === "提交批次") return "Draw submission";
+  return group;
+}
+
+function fieldKey(group: string, field: Edit, index: number) {
+  if (groupKey(group) === "Water appearance") return waterAppearanceKey(field.label);
+  if (groupKey(group) === "Draw submission") return "instancing";
+  if (groupKey(group) === "Camera effect" && !field.label.startsWith("_")) return String(index);
+  return field.label.split(" · ")[0];
+}
+
+export function previewLink(view: View, query: URLSearchParams) {
+  const edits = new Set<Edit>();
+  const fields = new Map<string, Map<string, Edit>>();
+  for (const [group, values] of view.parameters) {
+    fields.set(groupKey(group), new Map(values.map((field, i) => [fieldKey(group, field, i), field])));
+  }
+  const baseline = new Map<Edit, number>();
+  const savedFields = new Set<Edit>();
+  function applyEdits(source: URLSearchParams, saved: boolean) {
+  for (const raw of source.getAll("edit")) {
+    let entry: unknown;
+    try { entry = JSON.parse(raw); } catch { continue; }
+    if (!Array.isArray(entry) || entry.length !== 3) continue;
+    const [group, key, value] = entry;
+    if (typeof group !== "string" || typeof key !== "string") continue;
+    const id = groupKey(group);
+    const field = fields.get(id)?.get(id === "Water appearance" ? waterAppearanceKey(key) : key);
+    if (!field || typeof value !== "number" || !Number.isFinite(value)) continue;
+    let next = Math.max(field.min, Math.min(field.max, value));
+    if (field.integer) next = Math.round(next);
+    field.set(next);
+    view.manualEdit(field);
+    if (saved) savedFields.add(field);
+    else if (!savedFields.has(field) || next !== baseline.get(field)) edits.add(field);
+    else edits.delete(field);
+  }
+  }
+  applyEdits(savedPreviewQuery(), true);
+  for (const values of view.parameters.values()) for (const field of values) baseline.set(field, field.value);
+  applyEdits(query, false);
+  if ((edits.size || savedFields.size) && view.playable && !query.has("t")) view.pause(false);
+  view.restoreCamera(query.get("camera"));
+  return {
+    defaults: baseline,
+    isSaved(field: Edit) { return savedFields.has(field); },
+    has(field: Edit) { return edits.has(field); },
+    edited(field: Edit, active = true) { if (active) edits.add(field); else edits.delete(field); },
+    write(url: URL) {
+      clearPreviewSettings(url.searchParams);
+      url.searchParams.set("camera", view.cameraState());
+      const time = view.pausedTime();
+      if (view.playable && time !== null) url.searchParams.set("t", String(time));
+      else url.searchParams.delete("t");
+      writePreviewAnimationSnapshot(url.searchParams, view.previewModel);
+      for (const [group, values] of fields) {
+        for (const [key, field] of values) {
+          if (edits.has(field) || savedFields.has(field)) url.searchParams.append("edit", JSON.stringify([group, key, field.value]));
+        }
+      }
+      const output = document.getElementById("render-output") as HTMLSelectElement | null;
+      if (output && (output.selectedIndex > 0 || savedPreviewQuery().has("output"))) url.searchParams.set("output", output.value);
+      return url;
+    },
+  };
+}
+
+export function restoreChoice(select: HTMLSelectElement, requested: string | null) {
+  if (!requested) return;
+  const match = [...select.options].find(option => groupKey(option.value) === requested);
+  if (match) select.value = match.value;
+}
