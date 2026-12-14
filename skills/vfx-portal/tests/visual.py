@@ -99,6 +99,50 @@ with sync_playwright() as pw:
     assert delta(orbiting, changed_rate) < .2, "Inward speed edit displaced the flow"
     gone = portal_frame(1, dissolve=1)
     assert delta(gone, portal_frame(2, sparks=0, refraction=0)) < .2, "Residual light after dissolve"
+    # A two-sided window must show the same interior from opposite cameras.
+    def side_view(orbit):
+        page.goto(site + f"vfx-portal/?capture=1&orbit={orbit}&focus=0,0,0")
+        canvas.wait_for(timeout=90000)
+
+    side_view("-2.85,0.65,-4.95")
+    rear = portal_frame(0)
+    assert delta(center(first), center(rear)) < .5, "Rear view exposed the outside of the throat"
+    rear_flat = portal_frame(0, depth=0)
+    assert delta(center(rear), center(rear_flat)) > 4, "Missing rear parallax"
+
+    # At grazing incidence only a narrow luminous seam should survive.
+    side_view("5.45,1.35,0")
+    profile = portal_frame(0, sparks=0)
+    w, h = profile.size
+    seam = (w//2-2, h//3, w//2+2, 2*h//3)
+    moving = portal_frame(.75)
+    assert delta(profile.crop(seam), moving.crop(seam)) > 1, "Stationary seam"
+    assert delta(moving, portal_frame(1, speed=0)) < .2, "Seam moved while frozen"
+    for depth in (0, 2.5):
+        assert delta(moving, portal_frame(1, depth=depth, sparks=1800)) < .2, "Interior leaked in profile"
+    empty = portal_frame(1, dissolve=1)
+    assert delta(moving.crop(seam), empty.crop(seam)) > 3, "Missing luminous seam"
+    for left, right in [(0, .48), (.52, 1)]:
+        outside = (int(left*w), int(.22*h), int(right*w), int(.63*h))
+        assert delta(moving.crop(outside), empty.crop(outside)) < .2, "Thick side silhouette"
+    assert delta(empty, portal_frame(2, speed=1, ringColor="#ff2400")) < .2, "Seam survived dissolve"
+
+    # Only the air above the plinth should respond to the refraction slider.
+    side_view("4.71984,1.35,2.725")
+    refracted = portal_frame(1.25)
+    direct = portal_frame(1.25, refraction=0)
+    w, h = direct.size
+    plinth = (int(.42*w), int(.83*h), int(.58*w), int(.95*h))
+    assert delta(refracted, direct) > .05, "Missing oblique refraction"
+    assert delta(refracted.crop(plinth), direct.crop(plinth)) < .2, "Pedestal warped"
+    # Changing the internal depth affects the aperture but never the exterior.
+    deep = portal_frame(1.25, depth=2.5)
+    shallow = portal_frame(1.25, depth=0)
+    assert delta(center(deep), center(shallow)) > 4, "Missing oblique parallax"
+    for left, right in [(0, .38), (.62, 1)]:
+        exterior = (int(left*w), int(.2*h), int(right*w), int(.8*h))
+        assert delta(deep.crop(exterior), shallow.crop(exterior)) < .2, "Throat escaped aperture"
+    assert delta(direct, portal_frame(1.25, depth=1.2)) < .2, "Depth edit reset the flow"
     assert not errors, errors
     browser.close()
 print("VFX browser checks passed.", flush=True)

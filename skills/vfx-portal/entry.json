@@ -6,8 +6,8 @@
     "en": "Vortex Portal"
   },
   "summary": {
-    "zh": "流光和星尘沿旋臂卷向门心。拖动视角，观察漩涡深处的偏移和门沿扭曲的背景。",
-    "en": "Light and stardust spiral into the portal. Orbit to see the tunnel shift behind the rim and the air bend the scenery around it."
+    "zh": "从两面都能看见星尘卷入旋涡。绕到侧面，门沿逐渐遮住深处，最后只留一线微光。",
+    "en": "Watch stardust spiral inward from either face. Orbit to the side as the rim hides the vortex and the opening narrows to a sliver of light."
   },
   "aliases": {
     "zh": [
@@ -82,8 +82,8 @@
       "key": "depth",
       "type": "range",
       "label": {
-        "zh": "视差深度",
-        "en": "Parallax depth"
+        "zh": "内部深度",
+        "en": "Interior depth"
       },
       "default": 1.2,
       "min": 0,
@@ -151,12 +151,12 @@
     "Assets/Scenes/PortalEffect/PortalEffect.vfx"
   ],
   "method": {
-    "zh": "按视角投影渐缩的隧道，让星尘越过亮环，随流光沿对数螺旋汇入暗心。门沿波纹扭曲背景，少量火花向外散开。",
-    "en": "Project a tapered tunnel from the camera. Carry stardust across the rim along the same logarithmic spirals as the light. Distort the background along the rim and let a few sparks escape."
+    "zh": "在平面门洞内渲染三维旋涡。根据相机所在的一侧确定内壁朝向，计算视线与门平面的交点，裁掉门洞以外的内壁和星尘。用深度测试遮挡远处的粒子，门沿折射避开底座。",
+    "en": "Render a 3D vortex through a planar opening. Orient the interior for each camera side. Intersect view rays with the entrance plane to clip the wall and dust to the opening. Depth-test particles against the wall and keep refraction off the pedestal."
   },
   "checks": {
-    "zh": "环绕时门心相对外环移动，关闭空气扭曲后背景恢复。内吸速度归零时星尘仍绕转，流动速度归零时画面静止。完全溶解时光环、星尘、火花和折射一同消失。",
-    "en": "Orbit to check the shift of the eye relative to the rim. Set air distortion to zero to restore the background. At zero inward speed, dust keeps orbiting. Zero flow speed freezes all motion. Full dissolve removes light, particles and refraction."
+    "zh": "从正反两面斜看，调节内部深度时旋涡中心相对门沿移动。正侧面只留细光缝。关闭空气扭曲后背景恢复。内吸速度归零时星尘仍绕转，流动速度归零时画面静止。完全溶解时光环、星尘、火花和折射一同消失。",
+    "en": "Adjust interior depth at an angle from either side. The core shifts relative to the rim. Only a thin seam remains edge-on. Set air distortion to zero to restore the background. At zero inward speed, dust keeps orbiting. Zero flow speed freezes all motion. Full dissolve removes light, particles and refraction."
   },
   "sourceNote": {
     "zh": "根据原 VFX Graph 重建的 Three.js 网页示例，原始节点图见下方参考文件。",

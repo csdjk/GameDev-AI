@@ -1,5 +1,8 @@
 import type * as Three from "three";
-import { portalProjection, tunnelField, vortexField } from "./vortex";
+import {
+  funnelFragment, funnelLength, funnelPath, funnelVertex, mouthSlope, portalProjection,
+  seamFragment, seamVertex, throatTravel, vortexField,
+} from "./vortex";
 
 type Host = {
   THREE: typeof Three;
@@ -27,43 +30,62 @@ export function createDemo({ THREE: T, scene, camera, lang = "zh" }: Host) {
     uSparkScale: { value: 1 }, uInflow: { value: 1 },
     uBackdrop: { value: null as Three.Texture | null },
   };
+  // Revolve a flared mouth into a narrow throat, then close the dark end.
+  // Each view looks into the concave side through the same planar opening.
+  const profile = Array.from({ length: 65 }, (_, i) => {
+    const s = i / 64;
+    return new T.Vector2(Math.exp(-throatTravel * s), funnelLength * s * (mouthSlope + (1 - mouthSlope) * s));
+  });
+  profile.push(new T.Vector2(0, funnelLength));
+  const funnelGeometry = new T.LatheGeometry(profile, 128).rotateX(-Math.PI / 2);
+  // Both the depth and the facing direction are applied in the vertex shader.
+  funnelGeometry.boundingSphere = new T.Sphere(new T.Vector3(), Math.hypot(1.55, 2.5 * funnelLength));
+  const funnelMaterial = new T.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: true, side: T.BackSide,
+    premultipliedAlpha: true, vertexShader: funnelVertex, fragmentShader: funnelFragment,
+  });
+  const funnel = new T.Mesh(funnelGeometry, funnelMaterial);
+  funnel.renderOrder = -1;
+  root.add(funnel);
   const plane = new T.PlaneGeometry(5.6, 5.6);
+  const refractionCutoff = .1;
   const material = new T.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, side: T.DoubleSide,
     forceSinglePass: true, premultipliedAlpha: true,
     vertexShader: portalProjection + `
-      varying vec2 vPoint,vShift,vCenter;
+      varying vec2 vPoint,vCenter;
+      varying float vBaseTop,vCos;
       void main() {
-        vPoint=position.xy;
-        vShift=portalShift();
+        vec3 eye=localEye();
+        vPoint=position.xy*portalBasis(eye).xy;
+        vCos=abs(normalize(eye).z);
         vec4 center=projectionMatrix*modelViewMatrix[3];
         vCenter=.5+.5*center.xy/max(.001,center.w);
+        // Conservative screen-space upper bound of the pedestal, including the far edge.
+        vec4 base=modelViewMatrix*vec4(0.,-1.57,0.,1.);
+        float top=base.y+.62*length(vec2(modelViewMatrix[0].y,modelViewMatrix[2].y));
+        vBaseTop=.5+.5*projectionMatrix[1].y*top/max(.001,-base.z-.62*sign(top));
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }
     `,
-    fragmentShader: vortexField + tunnelField + `
-      uniform float uTime,uRadius,uTwirl,uDissolve,uRefraction,uDistanceIn;
+    fragmentShader: vortexField + `
+      uniform float uTime,uRadius,uTwirl,uDissolve,uRefraction;
       uniform sampler2D uBackdrop;
       uniform vec3 uRing,uPortal;
-      varying vec2 vPoint,vShift,vCenter;
+      varying vec2 vPoint,vCenter;
+      varying float vBaseTop,vCos;
       void main() {
         vec2 p=vPoint/uRadius;
         float r=length(p);
-        float px=length(fwidth(p));
-        if (r>1.78 || uDissolve>=1.) discard;
+        if (r<.45 || r>1.78 || uDissolve>=1.) discard;
         float n=vortexCloud(p*4.+vec2(uTime*.17,-uTime*.21));
         float threshold=.09+.66*n+.25*(1.-smoothstep(.5,1.32,r));
         float alive=smoothstep(-.035,.035,threshold-uDissolve)*(1.-smoothstep(.9,1.,uDissolve));
         float edge=1.-smoothstep(.01,.06,abs(threshold-uDissolve));
-        float mask=alive*(1.-smoothstep(1.26,1.77,r));
+        float mask=alive*(1.-smoothstep(1.26,1.77,r))*smoothstep(.015,.24,vCos);
         vec3 col=vortex(p,uTime,uTwirl,uRing,uPortal)*smoothstep(.45,.91,r);
-        if (r<1.) col+=tunnel(p,vShift,uTime,uDistanceIn,uTwirl,uRing,uPortal,px);
-        // The opaque throat cuts the studio floor out of the portal. Outside
-        // the ring, premultiplied emission lets the scene show through.
-        float throat=1.-smoothstep(.86,1.06,r);
-        col+=uPortal*vec3(.008,.006,.014)*throat*(.25+n);
-        col+=uRing*edge*.9;
-        gl_FragColor=vec4(col*mask,throat*mask);
+        col+=uRing*edge*.9*smoothstep(.72,1.,r)*(1.-smoothstep(1.04,1.38,r));
+        gl_FragColor=vec4(col*mask,0.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         // The backdrop has already been encoded for the current target.
@@ -74,35 +96,42 @@ export function createDemo({ THREE: T, scene, camera, lang = "zh" }: Host) {
           float a=atan(p.y,p.x);
           float wave=r+.058*sin(5.*a-2.1*uTime)+.115*(n-.5);
           float shell=smoothstep(.99,1.12,r)*(1.-smoothstep(1.42,1.69,wave));
-          shell*=smoothstep(-1.3,-1.07,p.y);
+          shell*=smoothstep(-1.3,-1.07,p.y)*smoothstep(${refractionCutoff},.78,vCos);
           float front=wave*32.+3.*a-4.3*uTime;
           float ripple=sin(front);
           float eddy=sin(wave*18.-7.*a+3.1*uTime);
           vec2 bend=radial*(.065*ripple-.053+.042*eddy)
                    +vec2(-radial.y,radial.x)*(.046*eddy+.035*ripple);
           vec2 border=min(uv,1.-uv);
-          vec2 sampleUV=uv+bend*uRefraction*shell*smoothstep(.0,.1,min(border.x,border.y));
+          vec2 offset=bend*uRefraction*shell*smoothstep(.0,.1,min(border.x,border.y));
+          shell*=smoothstep(0.,.045,min(uv.y,uv.y+offset.y)-vBaseTop);
+          vec2 sampleUV=uv+offset;
           vec3 behind=texture2D(uBackdrop,sampleUV).rgb;
           // Alternating compression and rarefaction make the moving wave
           // fronts legible even against the studio's low-contrast sky.
           float lens=cos(front);
           behind*=1.+(.36*lens-.15*eddy)*min(1.,uRefraction);
           behind+=mix(uPortal,uRing,.5+.5*eddy)*.062*pow(.5+.5*lens,10.)*uRefraction;
-          float coverage=(1.-gl_FragColor.a)*shell*mask*min(1.,uRefraction*3.);
+          float coverage=shell*mask*min(1.,uRefraction*3.);
           gl_FragColor+=vec4(behind,1.)*coverage;
         }
       }
     `,
   });
   const portal = new T.Mesh(plane, material);
+  portal.renderOrder = -2;
   let refraction = 1;
   let backdrop: Three.FramebufferTexture | undefined;
   let resolve: Three.WebGLRenderTarget | undefined;
   const size = new T.Vector2();
+  const eye = new T.Vector3();
   portal.onBeforeRender = (renderer, _scene, view) => {
-    // Secondary cameras (e.g. the studio floor mirror) need no scene copy.
-    uniforms.uRefraction.value = view === camera && uniforms.uDissolve.value < 1 ? refraction : 0;
-    if (!uniforms.uRefraction.value) return;
+    // Skip the scene copy for secondary cameras and fully faded refraction.
+    uniforms.uRefraction.value = 0;
+    if (view !== camera || uniforms.uDissolve.value >= 1 || !refraction) return;
+    portal.worldToLocal(eye.setFromMatrixPosition(view.matrixWorld)).normalize();
+    if (Math.abs(eye.z) <= refractionCutoff) return;
+    uniforms.uRefraction.value = refraction;
     const target = renderer.getRenderTarget();
     if (target) size.set(target.width, target.height);
     else renderer.getDrawingBufferSize(size);
@@ -134,6 +163,16 @@ export function createDemo({ THREE: T, scene, camera, lang = "zh" }: Host) {
     }
   };
   root.add(portal);
+  const seamGeometry = new T.PlaneGeometry(1, 1);
+  const seamMaterial = new T.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, side: T.DoubleSide,
+    forceSinglePass: true, premultipliedAlpha: true,
+    vertexShader: seamVertex, fragmentShader: seamFragment,
+  });
+  const seam = new T.Mesh(seamGeometry, seamMaterial);
+  seam.frustumCulled = false;
+  seam.renderOrder = 2;
+  root.add(seam);
   const maxCount = 1800;
   const particles = new T.BufferGeometry();
   const seed = new Float32Array(maxCount * 4);
@@ -145,42 +184,52 @@ export function createDemo({ THREE: T, scene, camera, lang = "zh" }: Host) {
   particles.setDrawRange(0, 900);
   const sparkMat = new T.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    vertexShader: portalProjection + `
-      uniform float uDistanceIn,uTwirl,uDissolve,uSparkScale,uInflow;
+    vertexShader: portalProjection + funnelPath + `
+      uniform float uDepth,uDistanceIn,uTwirl,uDissolve,uSparkScale,uInflow;
       attribute vec4 aSeed;
       varying float vFade;
       varying vec2 vAxis;
       varying vec3 vTint;
       uniform vec3 uRing,uPortal;
       void main(){
+        vec3 eye=localEye();
+        vec3 basis=portalBasis(eye);
         float age, scale;
+        float visibility=smoothstep(.005,.14,abs(normalize(eye).z));
         vec3 p;
-        vec2 tangent;
+        vec3 tangent;
         if(aSeed.w<.74){
-          // Invert the tunnel's log-polar coordinates to follow the gas across the rim.
-          age=fract(aSeed.x+uDistanceIn/2.48);
-          float z=age*2.48-.46;
+          age=fract(aSeed.x+uDistanceIn/(travel+.46));
+          float z=age*(travel+.46)-.46;
+          float s=max(0.,z)/travel;
           float r=exp(-z);
-          float angle=aSeed.y*6.283185+uTime*.56+z*uTwirl*.46;
+          float angle=aSeed.y*6.283185+uTime*.56+spiral(z,uTwirl);
           vec2 dir=vec2(cos(angle),sin(angle));
-          vec2 shift=portalShift();
-          p=vec3((dir*r+shift*max(0.,1.-r))*uRadius,0.);
-          tangent=vec2(-dir.y,dir.x)*(.56+uInflow*uTwirl*.46)
-                  +uInflow*(shift*step(0.,z)-dir);
+          float radius=r*uRadius*(.76+.22*aSeed.z);
+          p=vec3(dir*radius,-uDepth*axialDepth(s));
+          if(z>0.){
+            vec3 gate=aperture(eye*basis,p);
+            visibility*=1.-smoothstep(.92,1.,length(gate.xy)/max(.0001,gate.z));
+          }
+          vec2 rotation=vec2(-dir.y,dir.x)*(.56+uInflow*uTwirl*(.40+.40*z));
+          float dz=z<0.?0.:-uDepth*funnelLength*(slope+2.*(1.-slope)*s)/travel;
+          tangent=vec3(radius*(rotation-uInflow*dir),dz*uInflow);
           scale=(.45+.65*r)*(.6+aSeed.z*aSeed.z*1.7);
           vTint=mix(uPortal,uRing,.5+.5*sin(angle+z))+.32;
         }else{
           age=fract(aSeed.x+uTime*(.22+aSeed.z*.2));
           float angle=aSeed.y*6.283185+uTime*.4-age*.9;
           float radius=uRadius*(1.+age*age*(.11+aSeed.z*.55));
-          tangent=vec2(cos(angle),sin(angle));
-          p=vec3(tangent*radius,.03+sin(angle*3.+aSeed.x*7.)*.52*age);
+          tangent=vec3(cos(angle),sin(angle),0.);
+          p=vec3(tangent.xy*radius,0.);
           p.y-=age*age*.35;
           scale=.84;
           vTint=uRing;
         }
-        vFade=smoothstep(0.,.16,age)*(1.-smoothstep(.65,1.,age))*(1.-smoothstep(.02,.92,uDissolve));
-        vec2 axis=mat2(modelViewMatrix)*tangent;
+        p*=basis;
+        tangent*=basis;
+        vFade=visibility*smoothstep(0.,.16,age)*(1.-smoothstep(.65,1.,age))*(1.-smoothstep(.02,.92,uDissolve));
+        vec2 axis=(mat3(modelViewMatrix)*tangent).xy;
         vAxis=axis*inversesqrt(max(.00001,dot(axis,axis)));
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
@@ -311,6 +360,8 @@ export function createDemo({ THREE: T, scene, camera, lang = "zh" }: Host) {
       scene.remove(root);
       backdrop?.dispose(); resolve?.dispose();
       plane.dispose(); material.dispose(); particles.dispose(); sparkMat.dispose();
+      funnelGeometry.dispose(); funnelMaterial.dispose();
+      seamGeometry.dispose(); seamMaterial.dispose();
       trimGeometry.dispose(); trimMaterial.dispose();
       spillGeometry.dispose(); spillMaterial.dispose();
       baseGeo.dispose(); baseMat.dispose();

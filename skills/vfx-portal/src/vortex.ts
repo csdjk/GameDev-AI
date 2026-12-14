@@ -1,5 +1,4 @@
-/** Linear-light portal shared by the interactive preview and the small gallery renderer. */
-export const vortexField = /* glsl */ `
+const noiseField = /* glsl */ `
 float vortexHash(vec2 p) {
   vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
   q += dot(q, q.yzx + 33.33);
@@ -14,6 +13,10 @@ float vortexNoise(vec2 p) {
 float vortexCloud(vec2 p) {
   return .55*vortexNoise(p)+.28*vortexNoise(p*2.07)+.17*vortexNoise(p*4.09);
 }
+`;
+
+/** Linear-light portal shared by the interactive preview and the small gallery renderer. */
+export const vortexField = noiseField + /* glsl */ `
 // Warp along a tangent, then sample in Cartesian space to keep the polar seam continuous.
 vec3 vortex(vec2 p, float t, float twist, vec3 ice, vec3 violet) {
   float r=max(.001,length(p));
@@ -56,30 +59,87 @@ vec3 vortex(vec2 p, float t, float twist, vec3 ice, vec3 violet) {
 }
 `;
 
-// The point sprites and the tunnel must agree on where the vanishing point is.
+// Rotate the virtual interior by 180° for the rear entrance. The camera and
+// the tunnel use the same basis so both sides see the same handedness.
 export const portalProjection = /* glsl */ `
-uniform float uDepth,uRadius,uTime;
-vec2 portalShift() {
-  vec3 eye=-modelViewMatrix[3].xyz*mat3(modelViewMatrix);
-  vec2 offset=eye.xy*uDepth/(abs(eye.z)+uDepth*uRadius+.001);
-  return offset*inversesqrt(1.+1.9*dot(offset,offset))
-    +.027*vec2(sin(uTime*.84),cos(uTime*1.13));
+uniform float uRadius,uTime;
+vec3 localEye() { return -modelViewMatrix[3].xyz*mat3(modelViewMatrix); }
+vec3 portalBasis(vec3 eye) {
+  float side=eye.z<0. ? -1. : 1.;
+  return vec3(side,1.,side);
+}
+// Homogeneous intersection of the eye-to-surface ray with local z=0.
+// Divide after interpolation so perspective holds even at grazing angles.
+vec3 aperture(vec3 eye,vec3 p) {
+  return vec3(eye.z*p.xy-p.z*eye.xy,(eye.z-p.z)*uRadius);
 }
 `;
 
-/** The 3D preview looks down a tapered tunnel. The gallery banner has its own sky. */
-export const tunnelField = /* glsl */ `
-// The projected cross sections have center shift*d and radius 1-d.
-// Solve |p-shift*d| = 1-d for the first hit, with no marching or polar seam.
-vec3 tunnel(vec2 p, vec2 shift, float t, float distanceIn, float twist, vec3 ice, vec3 violet, float px) {
-  float b=1.-dot(p,shift);
-  float c=max(0.,1.-dot(p,p));
-  float depth=c/(b+sqrt(max(0.,b*b-(1.-dot(shift,shift))*c)));
-  vec2 hit=p-shift*depth;
-  float r=max(.0001,length(hit));
-  float z=-log(r);
-  float angle=atan(hit.y,hit.x+.000001);
-  float phase=angle-z*twist*.46-t*.56;
+// At exact grazing incidence the planar disk covers no samples. Keep a
+// narrow screen-space glow on its projected diameter, with no world depth.
+export const seamVertex = portalProjection + /* glsl */ `
+varying vec2 vLine;
+varying float vStrength;
+void main(){
+  vec3 eye=localEye();
+  float grazing=abs(normalize(eye).z);
+  vStrength=1.-smoothstep(.005,.09,grazing);
+  vLine=position.xy*2.;
+  vec3 up=vec3(-eye.y,eye.x,0.)/max(length(eye.xy),.00001);
+  vec4 clip=projectionMatrix*modelViewMatrix*vec4(up*vLine.y*uRadius*1.27,1.);
+  vec2 axis=(mat3(modelViewMatrix)*up).xy;
+  clip.xy+=vec2(axis.y,-axis.x)*vLine.x*.052*vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
+  gl_Position=vStrength>0. ? clip : vec4(2.,2.,2.,1.);
+}
+`;
+export const seamFragment = noiseField + /* glsl */ `
+uniform float uTime,uDissolve;
+uniform vec3 uRing,uPortal;
+varying vec2 vLine;
+varying float vStrength;
+void main(){
+  float y=vLine.y;
+  float n=vortexNoise(vec2(9.*y-uTime,2.*uTime));
+  float x=abs(vLine.x+.12*(n-.5));
+  float beam=exp(-x*4.)*.48+exp(-x*x*130.)*.92;
+  float fade=vStrength*(1.-smoothstep(.56,1.,abs(y)))*(1.-smoothstep(.1,.9,uDissolve));
+  vec3 tint=mix(uPortal,uRing,.5+.5*sin(y*7.+n+uTime));
+  gl_FragColor=vec4((tint+.12)*beam*fade*(.4+.9*n),0.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+// The lathe and dust share a tapered profile.
+export const throatTravel = 2.2;
+export const funnelLength = 1.4;
+export const mouthSlope = .72;
+export const funnelPath = /* glsl */ `
+const float travel=${throatTravel}, funnelLength=${funnelLength}, slope=${mouthSlope};
+float axialDepth(float s){return funnelLength*s*(slope+(1.-slope)*s);}
+float spiral(float z,float twirl){return twirl*z*(.40+.20*z);}
+`;
+export const funnelVertex = portalProjection + /* glsl */ `
+uniform float uDepth;
+varying vec3 vSurface,vGate;
+varying float vVisibility;
+void main(){
+  vec3 eye=localEye();
+  vVisibility=smoothstep(.01,.065,abs(normalize(eye).z));
+  vec3 basis=portalBasis(eye);
+  vec3 p=position*vec3(uRadius,uRadius,uDepth);
+  vSurface=position;
+  vGate=aperture(eye*basis,p);
+  gl_Position=vVisibility>0. ? projectionMatrix*modelViewMatrix*vec4(p*basis,1.) : vec4(2.,2.,2.,1.);
+}
+`;
+export const funnelFragment = noiseField + funnelPath + /* glsl */ `
+uniform float uTime,uDistanceIn,uTwirl,uDissolve;
+uniform vec3 uRing,uPortal;
+varying vec3 vSurface,vGate;
+varying float vVisibility;
+vec3 funnelFlow(float r,float angle,float z,float t,float distanceIn,float twist,vec3 ice,vec3 violet,float px) {
+  float phase=angle-spiral(z,twist)-t*.56;
   vec2 flow=vec2(cos(phase),sin(phase));
   float travel=z-distanceIn;
   float gas=vortexCloud(flow*1.9+vec2(1.4,.6)*travel);
@@ -113,10 +173,36 @@ vec3 tunnel(vec2 p, vec2 shift, float t, float distanceIn, float twist, vec3 ice
   vec2 dust=fract(stars)-.24-.52*vec2(vortexHash(cell),vortexHash(cell+1.));
   float spark=exp(-dot(dust,dust)*116.)*pow(vortexHash(cell+4.),5.);
   light+=(hue+.45)*spark*1.55*detail;
-  float eye=.135+.009*sin(2.*angle-1.12*t);
+  float pulse=sin(travel*11.+1.1*gas+.65*sin(3.*phase));
+  light+=(hue+.15)*(.08+ridge)*(.22+.6*fiber)/(1.+65.*pulse*pulse);
+  float eye=.145+.006*sin(2.*angle-1.12*t);
   float lip=abs(r-eye);
   light*=smoothstep(eye-.012,eye+.065,r);
   light+=(hue+.18)*(.32+1.5*arm)*(.95*exp(-lip*105.)+.18*exp(-lip*23.));
-  return light*smoothstep(.085,.12,r)*(1.-smoothstep(.76,1.,r));
+  return light*smoothstep(.075,.115,r);
+}
+void main(){
+  if(vGate.z<=0. || dot(vGate.xy,vGate.xy)>=vGate.z*vGate.z || uDissolve>=1.) discard;
+  float gateRadius=length(vGate.xy)/vGate.z;
+  float r=length(vSurface.xy);
+  float angle=atan(vSurface.y,vSurface.x+.000001);
+  float z=-log(max(.001,r));
+  float px=length(fwidth(vSurface.xy));
+  float alive=1.;
+  float edge=0.;
+  if(uDissolve>0.){
+    vec2 uv=vSurface.xy*4.+vec2(uTime*.17,-uTime*.21)+vec2(2.,-3.)*vSurface.z;
+    float threshold=.09+.66*vortexCloud(uv)+.25*(1.-smoothstep(.5,1.32,r));
+    alive=smoothstep(-.035,.035,threshold-uDissolve)*(1.-smoothstep(.9,1.,uDissolve));
+    edge=1.-smoothstep(.01,.06,abs(threshold-uDissolve));
+    if(alive<.001) discard;
+  }
+  vec3 light=funnelFlow(r,angle,z,uTime,uDistanceIn,uTwirl,uRing,uPortal,px);
+  light+=uPortal*.012+uRing*edge*.9;
+  float mask=alive*vVisibility*(1.-smoothstep(.73,1.,gateRadius));
+  if(mask<.005) discard;
+  gl_FragColor=vec4(light*mask,mask);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }
 `;
