@@ -111,6 +111,13 @@
     "thumbnail": "2ac40fa02807",
     "thumbnailSha256": "2ac40fa02807784e0fd0e4baaf4eeceeeef8357590cae4e4d6e50952fa4c8d9a"
   },
+  "skills:prismatic-black-hole": {
+    "card": "1ed2d31c234c",
+    "coverSha256": "737a0003947811e06da23cc6709a03598690de339b68613a738eabba75077e67",
+    "poster": "d382a92c5230",
+    "thumbnail": "2a18ac867f12",
+    "thumbnailSha256": "2a18ac867f12a8c617a72dd0f4ed8c8861a991ddaf8089bd141d933e770fa649"
+  },
   "skills:sdf-particle-collision": {
     "card": "54dc8512ce43",
     "coverSha256": "33f3bd79670fedc351725a54d0ff8faffe5bebdee968c8205c1eb4e381df622b",
@@ -133,9 +140,9 @@
     "thumbnailSha256": "d9fae1e90b50773406aee80a315ff5567c63fa2ac7395b43a2e5f3485b1272a3"
   },
   "skills:vfx-portal": {
-    "card": "3889b76034d4",
-    "coverSha256": "458513f85b1f7849cb11b199ed26bc55088cc81568b0a7fe7932f8f375b993a9",
-    "poster": "1ee6c834cccd",
+    "card": "e9dc01d08c22",
+    "coverSha256": "326cb9fb763b10a37ef73c18127b49b21d384e116bf42175a4e12300f6b4b209",
+    "poster": "5ecc4e3b9da2",
     "thumbnail": "1d2c54ba21a8",
     "thumbnailSha256": "1d2c54ba21a82f991a159a726504883695ac4bac94892c3f5a70ccea22bada49"
   },

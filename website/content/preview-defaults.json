@@ -19,6 +19,24 @@
         "game-02"
       ]
     ],
+    "skills:vfx-portal": [
+      [
+        "focus",
+        "0.000,0.000,0.000"
+      ],
+      [
+        "orbit",
+        "0.784,0.974,6.558"
+      ],
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.55"
+      ]
+    ],
     "skills:vignette": [
       [
         "studio.referenceImage",

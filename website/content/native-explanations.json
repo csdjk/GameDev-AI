@@ -1008,5 +1008,47 @@
         }
       ]
     }
+  },
+  "prismatic-black-hole": {
+    "zh": {
+      "what": "星屑加速坠入黑核，彩带骤然收紧。下一瞬，喷流贯穿盘面，两道光环裹着碎光向外炸开。",
+      "use": "用在引力陷阱或星际传送点时，可以让光盘收紧的瞬间提醒玩家准备闪避。",
+      "principle": "用薄透镜近似重新采样标准场景画面：黑核附近的方格线会弯曲，远处保持原样。蓄力时盘面向内收，释放时碎光向外，两道冲击波错开扩散。",
+      "tryIt": "先暂停，把引力透镜强度在 0 和 1 之间切换，观察黑核下方的方格，再拖动镜头看扭曲如何跟随黑核。",
+      "controls": [
+        {
+          "key": "lens",
+          "label": "引力透镜强度"
+        },
+        {
+          "key": "burst",
+          "label": "爆发强度"
+        },
+        {
+          "key": "interval",
+          "label": "爆发间隔 (秒)"
+        }
+      ]
+    },
+    "en": {
+      "what": "Stardust races inward as the disk winds tight. Twin jets flare and two ripples of light carry bright shards outward.",
+      "use": "In a gravity trap or a warp gate, the tightening disk can cue a dodge.",
+      "principle": "A thin-lens approximation resamples the rendered studio. Grid lines near the core bend and the distant background stays fixed. The disk contracts before shards and two staggered fronts expand.",
+      "tryIt": "Pause and compare lens strengths of zero and one. Watch the grid below the core, then orbit to see the distortion follow it.",
+      "controls": [
+        {
+          "key": "lens",
+          "label": "Gravitational lens strength"
+        },
+        {
+          "key": "burst",
+          "label": "Burst intensity"
+        },
+        {
+          "key": "interval",
+          "label": "Burst interval (s)"
+        }
+      ]
+    }
   }
 }

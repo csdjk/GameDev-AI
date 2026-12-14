@@ -81,22 +81,30 @@ function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, 
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
 
-  // A small, mip-filtered reflection catches the color of the actual subject,
-  // its cutouts and animation. The performance comparison retains a single scene pass.
+  // The mirror follows the active color buffer, including adaptive quality changes.
+  // The performance comparison retains a single scene pass.
   const reflector = reflections && !poolStudio && !geometryStudio && !benchmark && !occlusionStudy
     ? new Reflector(geometry, {
-        textureWidth: 256,
-        textureHeight: 256,
+        textureWidth: 1,
+        textureHeight: 1,
         multisample: 0,
         clipBias: 0.001,
       })
     : undefined;
   if (reflector) {
     const target = reflector.getRenderTarget();
+    const buffer = new T.Vector2();
     target.texture.colorSpace = T.LinearSRGBColorSpace;
     target.texture.generateMipmaps = true;
     target.texture.minFilter = T.LinearMipmapLinearFilter;
     floor.onBeforeRender = (renderer, scene, camera, geo, mat, group) => {
+      const current = renderer.getRenderTarget() ?? renderer.getDrawingBufferSize(buffer);
+      // Preserve the aspect ratio while bounding the cost on high-DPI displays.
+      const ratio = Math.min(.75, 1024 / Math.max(current.width, current.height));
+      target.setSize(
+        Math.max(1, Math.round(current.width * ratio)),
+        Math.max(1, Math.round(current.height * ratio)),
+      );
       reflector.matrixWorld.copy(floor.matrixWorld);
       floor.visible = false;
       try {
@@ -187,13 +195,27 @@ float tileCoverage(vec2 uv) {
         ${
           reflector
             ? /* glsl */ `
-          vec2 reflectedUV = mirrorCoord.xy / mirrorCoord.w;
-          vec2 uv = clamp(reflectedUV, 0., 1.);
-          float lod = 1.4 + 3.6 * smoothstep(.04, 1.15, distanceOnSweep);
-          vec4 reflected = textureLod(mirrorMap, uv, lod);
-          float glaze = mix(.15,.105,min(stageBrightness,1.)) * exp(-radius2*2.7);
+          vec2 uv = mirrorCoord.xy / mirrorCoord.w;
+          // Use a consistent blur footprint across resolutions. Keep contact
+          // detail and gradually diffuse the reflection across the sweep.
+          vec2 mirrorSize = vec2(textureSize(mirrorMap, 0));
+          float blur = mirrorSize.y * .0027 * smoothstep(.04, 1.4, distanceOnSweep);
+          float lod = log2(1. + blur);
+          // Stagger samples across the mip grid to soften block boundaries.
+          vec2 stepUV = blur / mirrorSize;
+          vec2 dx = vec2(.85, .4) * stepUV;
+          vec2 dy = vec2(-.4, .85) * stepUV;
+          vec4 reflected = .25 * (textureLod(mirrorMap, uv + dx, lod)
+                                + textureLod(mirrorMap, uv - dx, lod)
+                                + textureLod(mirrorMap, uv + dy, lod)
+                                + textureLod(mirrorMap, uv - dy, lod));
+          float grazing = 1. - viewY;
+          float glaze = (mix(.19,.135,min(stageBrightness,1.)) + .16*grazing*grazing*grazing)
+                      * exp(-radius2*.95);
+          // Compress bright emitters together to retain their hue.
+          float peak = max(reflected.r, max(reflected.g, reflected.b));
           outgoingLight = outgoingLight * (1. - glaze * clamp(reflected.a, 0., 1.))
-                        + min(reflected.rgb, vec3(1.2)) * glaze;
+                        + reflected.rgb * (glaze / (1. + .26 * peak));
         `
             : ""
         }

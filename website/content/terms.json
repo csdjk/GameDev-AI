@@ -1894,7 +1894,9 @@
       "en": "Watch a batch of colored points spread from the center. Pause and orbit to compare the distribution of the points from the front and side.",
       "zh": "在粒子场景中看一批彩点从中心向外散开。暂停后转动镜头，比较从侧面和正面看到的点群分布。"
     },
-    "demos": [],
+    "demos": [
+      "prismatic-black-hole"
+    ],
     "examples": [
       "unity:04fafc34a6ef2864ca8074304488a2e8"
     ],
@@ -6820,10 +6822,12 @@
       ]
     },
     "tryIt": {
-      "en": "Observe an emissive sign in a dark scene, toggling bloom and indirect-light contribution separately.",
-      "zh": "在暗场景观察自发光招牌，分别切换泛光与间接光贡献。"
+      "en": "Vary jet intensity in Prismatic Black Hole. Watch the beams brighten and check what happens to the floor below them.",
+      "zh": "在七彩黑洞中调节喷流强度。观察光柱变亮时，下方地面是否也跟着变亮。"
     },
-    "demos": [],
+    "demos": [
+      "prismatic-black-hole"
+    ],
     "topic": "visual-assets",
     "category": "visuals",
     "level": "foundation",
@@ -6831,8 +6835,7 @@
       "bloom",
       "high-dynamic-range",
       "global-illumination"
-    ],
-    "definitionOnly": true
+    ]
   },
   {
     "slug": "procedural-noise",

@@ -422,6 +422,7 @@ const showcase = [
   "c0a98ebe50e106b4b80c9f737e91af2d", // interactive water
   "be6e1db7f55e03c49970d1fff643f9c1", // brilliant cut
   "78a6f75efd6ad1946875c0a0e01c5de8", // iridescent Fresnel
+  "prismatic-black-hole",
   "color-curves",
   "vfx-portal",
   "39f7d96091b10e646a4cbcefae891adc", // fire flipbook

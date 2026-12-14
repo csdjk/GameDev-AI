@@ -362,6 +362,7 @@ const skills: TagsBySource = {
   "matcap-lookdev": ["matcap", "look-dev"],
   "mesh-painter": ["painting", "mapping"],
   "vfx-portal": ["particle-system", "distortion", "dissolve"],
+  "prismatic-black-hole": ["energy", "particle-system", "procedural"],
   "mesh-particles": ["particle-system", "animation", "deformation"],
   "sdf-particle-collision": ["particle-system", "distance-field", "simulation"],
   "software-rasterizer": ["fundamentals", "depth", "debugging"],
