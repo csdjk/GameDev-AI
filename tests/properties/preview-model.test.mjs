@@ -325,12 +325,52 @@ test("new builtin models have valid shading attributes and deterministic geometr
     assert.equal(digest(a.attributes.position.array), digest(b.attributes.position.array));
     if (id === "cloth") {
       const size = a.boundingBox.getSize(new T.Vector3());
-      assert(size.z > .35 && size.x > 2 && size.y > 2);
+      assert(size.z > 2 && size.x > 2 && size.y > 2);
       assert(a.attributes.position.count > 5000);
       assert(Math.abs(a.boundingBox.min.y) < 1e-6);
+      // A face folded over in UV space mirrors the fabric direction even
+      // when the lighting and surface normals still look plausible.
+      const uv = a.attributes.uv;
+      const indices = a.index.array;
+      for (let t = 0; t < indices.length; t += 3) {
+        const i = indices[t], j = indices[t+1], k = indices[t+2];
+        const area = (uv.getX(j)-uv.getX(i))*(uv.getY(k)-uv.getY(i))
+          - (uv.getY(j)-uv.getY(i))*(uv.getX(k)-uv.getX(i));
+        assert(area > 0, "the weave must stay continuous through every fold");
+      }
     }
     a.dispose(); b.dispose();
   }
+});
+
+test("the brilliant surface closes exactly on the planes used for internal rays", async () => {
+  const { brilliantCut, brilliantPlanes } = await import("../../website/catalog/brilliant-cut.ts");
+  const geometry = brilliantCut();
+  const positions = geometry.getAttribute("position"), normals = geometry.getAttribute("normal");
+  const edgeCount = new Map(), hit = new Set();
+  const point = new T.Vector3(), normal = new T.Vector3();
+  for (let i = 0; i < positions.count; i += 3) {
+    const ids = [];
+    normal.fromBufferAttribute(normals, i);
+    for (let j = 0; j < 3; j++) {
+      point.fromBufferAttribute(positions, i+j);
+      ids.push(point.toArray().map(v => Math.round(1e5*v)).join(","));
+      let aligned = false;
+      for (const plane of brilliantPlanes) {
+        const gap = plane.w - (plane.x*point.x + plane.y*point.y + plane.z*point.z);
+        assert(gap > -1e-5, "facet vertices must stay inside the convex hull");
+        if (gap < 1e-5 && normal.dot(plane) > .99999) { aligned = true; hit.add(plane); }
+      }
+      assert(aligned, "each vertex must match its outward ray plane");
+    }
+    for (let j=0; j<3; j++) {
+      const key = [ids[j], ids[(j+1)%3]].sort().join("/");
+      edgeCount.set(key, (edgeCount.get(key) ?? 0) + 1);
+    }
+  }
+  assert.equal(hit.size, brilliantPlanes.length);
+  for (const uses of edgeCount.values()) assert.equal(uses, 2, "no holes or overlapping facets");
+  geometry.dispose();
 });
 
 test("custom model retains transformed geometry, UVs and shading through binary replay", async () => {

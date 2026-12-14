@@ -2,6 +2,7 @@ import * as T from "three";
 import { createStudioWhiteBalance, studioWhiteBalanceGLSL } from "./studio-white-balance";
 import { createStudioLut, studioLutGLSL } from "./studio-lut";
 import { createStudioBloom } from "./studio-bloom";
+import { createStudioFloorSettings } from "./studio-floor";
 import { createStudioLens, studioLensGLSL } from "./studio-lens";
 import { createAntialias } from "./antialias";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -215,6 +216,7 @@ export function createInkStudio(
 ) {
   // A continuous circular sweep keeps the transition from floor to wall smooth
   // at every orbit angle. Keep the bend outside the widest camera position.
+  const floorSettings = createStudioFloorSettings();
   const profile = [new T.Vector2(0, 0), new T.Vector2(20, 0)];
   for (let i = 0; i <= 20; i++) {
     const angle = (Math.PI * i) / 40;
@@ -227,11 +229,13 @@ export function createInkStudio(
     envMapIntensity: 0.24,
   });
   material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, floorSettings.uniforms);
     shader.vertexShader = "varying vec3 studioPoint;\n" + shader.vertexShader.replace(
       "#include <begin_vertex>",
       "#include <begin_vertex>\nstudioPoint = position;",
     );
     shader.fragmentShader = `varying vec3 studioPoint;
+uniform float checkerOpacity, stageBrightness;
 // Box-filter the parity of filled world-space squares over the pixel footprint.
 float tileCoverage(vec2 uv) {
   vec2 width = max(fwidth(uv), vec2(.001));
@@ -248,15 +252,18 @@ float tileCoverage(vec2 uv) {
       vec2 key = vec2(.91*p.x-.41*p.y-1.1, .41*p.x+.91*p.y+1.8) / vec2(8.8,5.2);
       vec2 fill = (p - vec2(-4., -6.)) / vec2(8.,7.);
       float wall = smoothstep(1.2, 18., studioPoint.y);
-      vec3 graphite = mix(vec3(.019,.020,.023), vec3(.011,.012,.015), wall);
-      graphite += vec3(.036,.033,.029)*exp(-dot(key,key))
-        + vec3(.005,.008,.011)*exp(-dot(fill,fill));
+      vec3 graphite = mix(vec3(.011,.016,.029), vec3(.005,.007,.014), wall);
+      graphite += vec3(.054,.047,.037)*exp(-dot(key,key)*1.8)
+        + vec3(.009,.022,.044)*exp(-dot(fill,fill));
       float coverage = tileCoverage(p / .74 + vec2(.28, -.21));
       float viewY = abs(normalize(cameraPosition - studioPoint).y);
       float visible = (1. - smoothstep(3., 13., length(p)))
         * smoothstep(.025,.24,viewY);
-      vec3 film = mix(vec3(.007,.008,.010), vec3(.110,.118,.128), coverage);
-      diffuseColor.rgb = mix(graphite, film, .13 * visible);`,
+      vec3 film = graphite * mix(.62, 1.38, coverage);
+      diffuseColor.rgb = mix(graphite, film, checkerOpacity * visible);`,
+    ).replace(
+      "#include <opaque_fragment>",
+      "outgoingLight *= stageBrightness;\n#include <opaque_fragment>",
     );
   };
   const floor = new T.Mesh(new T.LatheGeometry(profile.reverse(), 96), material);
@@ -264,8 +271,8 @@ float tileCoverage(vec2 uv) {
   scene.add(floor);
   const previousBackground = scene.background;
   const previousFog = scene.fog;
-  scene.background = new T.Color(0x27292c);
-  scene.fog = new T.FogExp2(0x27292c, 0.024);
+  scene.background = new T.Color(0x171c2b);
+  scene.fog = new T.FogExp2(0x171c2b, 0.024);
 
   const key = new T.DirectionalLight(0xffe9d5, 1.9);
   key.position.set(-3.2, 7.2, 4.4);
@@ -297,6 +304,7 @@ float tileCoverage(vec2 uv) {
     }
   }
   return {
+    controls: floorSettings.controls,
     dispose() {
       scene.remove(floor, key, rim, fill);
       floor.geometry.dispose();

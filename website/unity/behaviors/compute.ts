@@ -1,3 +1,4 @@
+import { slider } from "./types";
 import * as THREE from "three";
 import { bindUnityBuffer } from "../shaders-buffer";
 import { distanceToSite } from "./distance-field";
@@ -46,7 +47,7 @@ function bitwise() {
 }
 
 // Editable test input for standalone editor kernels, which have no authored scene.
-function exampleMask(side: number, alternate = false) {
+function exampleMask(side: number, alternate = false, lobes = 5, radius = .28) {
   const mask = new Uint8Array(side * side);
   for (let y = 0; y < side; y++)
     for (let x = 0; x < side; x++) {
@@ -54,7 +55,7 @@ function exampleMask(side: number, alternate = false) {
         v = (y + 0.5) / side - 0.5,
         a = Math.atan2(v, u);
       mask[y * side + x] = Number(
-        Math.hypot(u, v) < (alternate ? 0.27 : 0.28 + 0.08 * Math.cos(5 * a)),
+        Math.hypot(u, v) < (alternate ? 0.27 : radius + 0.08 * Math.cos(lobes * a)),
       );
     }
   return mask;
@@ -116,8 +117,8 @@ type SampleMode = Exclude<Mode, "First" | "Bitwise" | "Particle">;
 // The four fixed 128×128 examples can be revisited through related effects or browser history.
 const samplePixels = new Map<SampleMode, Uint8Array<ArrayBuffer>>();
 
-function generateSample(mode: SampleMode, n: number) {
-  const bytes = new Uint8Array(n * n * 4), mask = exampleMask(n);
+function generateSample(mode: SampleMode, n: number, lobes = 5, radius = .28) {
+  const bytes = new Uint8Array(n * n * 4), mask = exampleMask(n, false, lobes, radius);
   const set = (i: number, r: number, g = r, b = r) => {
     bytes[i * 4] = Math.round(255 * THREE.MathUtils.clamp(r, 0, 1));
     bytes[i * 4 + 1] = Math.round(255 * THREE.MathUtils.clamp(g, 0, 1));
@@ -191,7 +192,8 @@ function kernelTexture(mode: Exclude<Mode, "Particle">) {
 
 function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
   const shells = 10, perShell = 1000, count = shells * perShell;
-  const scaleAt = (time: number, shell: number) => .3 * (ctx.galleryPreview
+  let expansion = .3, lastTime = 0;
+  const scaleAt = (time: number, shell: number) => expansion * (ctx.galleryPreview
     ? THREE.MathUtils.euclideanModulo(time + 1.6 - shell, shells)
     : Math.max(0, time - shell));
   const scales = { value: new Float32Array(shells) };
@@ -260,7 +262,15 @@ function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
   ctx.scene.add(points);
   return {
     implemented: [path],
+    controls: [
+      slider("Active shells","粒子层数",shells,1,shells,1,v=>geometry.setDrawRange(0,perShell*Math.round(v))),
+      slider("Expansion rate","粒子扩散速率",expansion,.05,.5,.01,v=>{
+        expansion=v;
+        for (let shell=0;shell<shells;shell++) scales.value[shell]=scaleAt(lastTime,shell);
+      }),
+    ],
     update(time) {
+      lastTime=time;
       for (let shell = 0; shell < shells; shell++)
         scales.value[shell] = scaleAt(time, shell);
     },
@@ -324,14 +334,26 @@ export function installCompute(
     { viewMode: { value: 1 }, imageView: { value: ctx.imageView } },
   );
   let selected = -1;
+  let lobes = 5, radius = .28, dirty = false;
+  const configurable = mode !== "First" && mode !== "Bitwise";
   return {
     implemented,
+    controls: configurable ? [
+      slider("Input radius","输入图形半径",radius,.15,.4,.01,v=>{radius=v;dirty=true;}),
+      slider("Lobes","花瓣数量",lobes,3,12,1,v=>{lobes=Math.round(v);dirty=true;}),
+    ] : undefined,
     outputs,
     flatOutput: () => !restoreScene || selected >= 0,
     setOutput(name) {
       selected = outputs.indexOf(name || "");
     },
     render() {
+      if (dirty && configurable) {
+        // Do not mutate the shared default pixel cache. Coalesce drag events.
+        texture.image.data = generateSample(mode, 128, lobes, radius);
+        texture.needsUpdate = true;
+        dirty = false;
+      }
       if (restoreScene && selected < 0) {
         ctx.renderer.render(ctx.scene, ctx.camera);
         return;

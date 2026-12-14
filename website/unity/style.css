@@ -317,6 +317,14 @@ html[data-ui-motion="off"] #results picture > img { transition: none; transform:
   align-content: start;
 }
 #live-frame > .viewport, #live-frame > figcaption, .viewer-bar { grid-area: 1 / 1; }
+@media (max-width: 374px) {
+  /* Wrap the FPS badge at the edge. On short phones keep the toolbar above the silhouette. */
+  #live-frame:has([data-surface-cloud]) .preview-topbar > .preview-fps { order: 1; }
+  #live-frame[data-short-preview] > .viewport:has([data-surface-cloud]) {
+    top: 56px;
+    height: calc(100% - 56px);
+  }
+}
 #live-frame > figcaption {
   align-self: start;
   justify-self: start;

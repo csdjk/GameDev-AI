@@ -1,6 +1,9 @@
 import * as T from "three";
+export { includeOrbitAngle, mountOrbitFly } from "../ui/fly-camera";
+export { mountModelRotation } from "../ui/model-rotation";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
+import { createStudioFloorSettings } from "../../skills/ink-slash/src/studio-floor";
 import { createStudioPipeline } from "./studio-post";
 import { createStudioLightRig, registerStudioLights } from "./studio-lights";
 import { compareStudio } from "./studio-comparison";
@@ -11,48 +14,18 @@ import { createStudioEnvironment, createStudioBackdropUniforms, type StudioBackd
 import { createStudioEnvironmentResources } from "./studio-environment-resources";
 import { previewEnvironmentFromQuery, previewEnvironmentQueryKey, type PreviewEnvironmentId } from "./studio-environment-presets";
 import { captureReflectionGeometry } from "./reflection-capture";
-
-// One description drives the 128px lighting bake and the analytical default
-// sky, so the visible softboxes do not sample a low-resolution PMREM atlas.
-const studioSoftboxPanels = [
-  [-3.6, 4.8, 3.0, 3.8, 5.2, 0xfff5e9, 4.8],
-  [3.8, 2.8, 1.7, 1.05, 4.6, 0xe3ecff, 2.9],
-  [0.2, 3.5, -4, 4.6, 1.8, 0xecf1ff, 3.9],
-  [1.6, -1.3, 4.8, 3.6, 1.8, 0xe3e9f4, 1.55],
-] as const;
-const glNumber = (value: number) => value.toFixed(8);
-const softboxRays = studioSoftboxPanels.map(([x,y,z,w,h,tint,power]) => {
-  const c = new T.Color(tint).multiplyScalar(power);
-  const v = (values: number[]) => values.map(glNumber).join(",");
-  return `softboxRay(ray,vec3(${v([x,y,z])}),vec2(${v([w/2,h/2])}),vec3(${v([c.r,c.g,c.b])}),result,nearest);`;
-}).join("\n");
+import { createSoftboxEnvironment, studioRadiance } from "./studio-radiance";
 
 // The floor and background converge on the same world-direction radiance.
 // An orbit sees the same distant softboxes from a different angle.
-const backdrop = /* glsl */ `
+const backdrop = (cloud: boolean) => /* glsl */ `
 uniform highp sampler2D studioBackdropPanorama;
 uniform bool studioBackdropEquirect;
 uniform mat3 studioBackdropRotation;
 uniform bool studioBackdropEnvironment;
 uniform float studioBackdropBlur;
-void softboxRay(vec3 ray,vec3 center,vec2 halfSize,vec3 radiance,inout vec3 result,inout float nearest) {
-  vec3 axis=normalize(center);
-  float denom=dot(ray,axis);
-  float t=length(center)/max(denom,.0001);
-  vec3 offset=ray*t-center;
-  vec3 right=normalize(cross(vec3(0.,1.,0.),-axis));
-  vec3 up=cross(-axis,right);
-  vec2 edge=abs(vec2(dot(offset,right),dot(offset,up)))-halfSize;
-  float d=max(edge.x,edge.y);
-  float aa=max(.002,min(.1,fwidth(d)))+studioBackdropBlur*.8;
-  float coverage=(1.-smoothstep(-aa,aa,d))*step(.0001,denom);
-  if(t<nearest && coverage>0.) { result=mix(result,radiance,coverage);nearest=t; }
-}
-vec3 defaultSky(vec3 ray) {
-  vec3 result=vec3(.1,.105,.115);float nearest=1.e9;
-  ${softboxRays}
-  return result;
-}
+uniform float stageBrightness;
+${studioRadiance}
 vec3 backdropLight(vec3 ray) {
   if (studioBackdropEnvironment) {
     vec3 d = normalize(studioBackdropRotation * ray);
@@ -66,31 +39,37 @@ vec3 backdropLight(vec3 ray) {
       float blur=exp2(studioBackdropBlur*6.);
       return textureGrad(studioBackdropPanorama,uv,dx*blur,dy*blur).rgb;
     }
-    return defaultSky(d);
+    return defaultSky(d, studioBackdropBlur*.28);
   }
   vec2 yaw = ray.xz / max(length(ray.xz), .001);
-  float altitude = (ray.y - .015) / .34;
+  float altitude = (ray.y + .055) / .29;
   float wall = exp(-altitude * altitude);
   float wide = max(0., dot(yaw, vec2(-.935, -.355)));
   float edge = max(0., dot(yaw, vec2(.18, -.984)));
-  vec3 graphite = vec3(.013, .014, .017);
-  vec3 wash = vec3(.021, .023, .027)
-    + vec3(.028, .026, .024)*pow(wide, 4.)
-    + vec3(.009, .014, .020)*pow(edge, 5.);
-  return graphite + wall * wash;
+  vec3 graphite = vec3(.0038, .0058, .011);
+  vec3 wash = vec3(.010, .014, .024)
+    + vec3(.054, .030, .022)*pow(wide, 4.)
+    + vec3(.013, .032, .068)*pow(edge, 5.);
+  // Keep sky and floor continuous at the horizon, independent of the subject's exposure.
+  ${cloud ? `graphite = vec3(.0007,.0013,.004);
+  wash = vec3(.0008,.003,.007) + vec3(.002,.012,.022)*pow(edge, 7.);` : ""}
+  return (graphite + wall * wash) * mix(vec3(.61,.76,1.2), vec3(1.), min(stageBrightness,1.)) * sqrt(stageBrightness);
 }
 `;
 
 function reflectionCourtyard(slug:string) { return ["urp-a62cebadf619f404ba9cb38b4f852d03","urp-d266159a58a21cd47bc749136d9ecc91","urp-a0d45f0e9cb93114f8d293fca5b16c91"].includes(slug); }
 
-function makeFloor(slug: string, filmStudio: boolean, reflections: boolean, geometryStudio: boolean, environmentUniforms: StudioBackdropUniforms, poolStudio = false) {
+type StageUniforms = StudioBackdropUniforms & ReturnType<typeof createStudioFloorSettings>["uniforms"] & {
+  surfaceCloudTime?: T.IUniform<number>;
+};
+function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, environmentUniforms: StageUniforms, poolStudio = false) {
   const ink = slug === "ink-slash";
   const benchmark = slug === "instanced-grass";
   const occlusionStudy = slug === "hbao";
   const scale = { value: 2 };
   const tileSize = { value: .25 };
   const origin = { value: new T.Vector2() };
-  const checkerOpacity = { value: reflectionCourtyard(slug) ? .012 : poolStudio ? .018 : geometryStudio ? .04 : occlusionStudy ? .025 : filmStudio ? .065 : ink ? .13 : .16 };
+  const contact = { value: new T.Vector3(0, 10, 85) };
   const geometry = new T.PlaneGeometry(320, 320);
   const floorMaterial = new T.MeshStandardMaterial({
     roughness: 0.9,
@@ -134,7 +113,7 @@ function makeFloor(slug: string, filmStudio: boolean, reflections: boolean, geom
     shader.uniforms.stageScale = scale;
     shader.uniforms.stageTileSize = tileSize;
     shader.uniforms.stageOrigin = origin;
-    shader.uniforms.checkerOpacity = checkerOpacity;
+    shader.uniforms.stageContact = contact;
     shader.uniforms.keyExposure = { value: occlusionStudy ? 3.1 : ink ? 1.36 : 1 };
     if (reflector) {
       const mirrorUniforms = (reflector.material as T.ShaderMaterial).uniforms;
@@ -157,7 +136,7 @@ function makeFloor(slug: string, filmStudio: boolean, reflections: boolean, geom
       (reflector
         ? "uniform sampler2D mirrorMap; varying vec4 mirrorCoord;\n"
         : "") +
-      "uniform float stageScale, stageTileSize, keyExposure, checkerOpacity; uniform vec2 stageOrigin; varying vec3 stagePoint;\n" +
+      "uniform float stageScale, stageTileSize, keyExposure, checkerOpacity; uniform vec3 stageContact; uniform vec2 stageOrigin; varying vec3 stagePoint;\n" +
       /* glsl */ `
 // Box-filter the parity of filled world-space squares over the pixel footprint.
 float tileCoverage(vec2 uv) {
@@ -168,53 +147,71 @@ float tileCoverage(vec2 uv) {
   return .5 + .5 * parity.x * parity.y;
 }
 ` +
-      backdrop +
+      (environmentUniforms.surfaceCloudTime ? "uniform float surfaceCloudTime;\n" : "") +
+      backdrop(!!environmentUniforms.surfaceCloudTime) +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
           /* glsl */ `
         #include <color_fragment>
         vec2 p = (stagePoint.xz - stageOrigin) / stageScale;
-        vec2 pool = p - vec2(-.48, -.31);
+        vec2 pool = p - vec2(-.23, -.08);
         vec2 along = vec2(dot(pool, vec2(.853, .522)), dot(pool, vec2(-.522,.853)));
-        float wash = exp(-dot(along*vec2(.42,.73), along*vec2(.42,.73)));
-        vec2 bounce = (p - vec2(1.65,-1.9))*vec2(.35,.48);
-        vec3 graphite = vec3(.012, .0135, .016)
-          + vec3(.027, .026, .024)*wash
-          + vec3(.004, .006, .009)*exp(-dot(bounce,bounce));
+        vec2 spread = along * vec2(.77,1.32);
+        vec2 bounce = (p - vec2(1.35,-1.4))*vec2(.59,.7);
+        vec3 graphite = vec3(.005, .007, .012)
+          + vec3(.036, .038, .044)*exp(-dot(spread,spread))
+          + vec3(.009, .020, .042)*exp(-dot(bounce,bounce));
         vec2 tileUV = (stagePoint.xz - stageOrigin) / stageTileSize + vec2(.28, -.21);
         float coverage = tileCoverage(tileUV);
         float viewY = abs(normalize(cameraPosition - stagePoint).y);
-        float visible = (1. - smoothstep(1.2, 5.8, length(p)))
+        float visible = (1. - smoothstep(1., 3.2, length(p)))
           * smoothstep(.025, .24, viewY);
-        vec3 film = mix(vec3(.007,.008,.010), vec3(.110,.118,.128), coverage);
+        vec3 film = graphite * mix(.62, 1.38, coverage);
+        vec3 stageTint = mix(vec3(.59,.74,1.15),vec3(1.),min(stageBrightness,1.));
         diffuseColor.rgb = mix(graphite, film, checkerOpacity * visible) * keyExposure;
       `,
         )
         .replace(
           "#include <opaque_fragment>",
           /* glsl */ `
+        // Scale the lit floor, including its environment specular, before adding
+        // the subject reflection. Otherwise a dim sweep leaves a bright horizon.
+        outgoingLight *= stageBrightness * stageTint;
         float distanceOnSweep = length(p);
+        // Ambient occlusion at the base of solid swatches, not a shadow
+        // under arbitrary scenes or the whole animation envelope of a rig.
+        float radius2 = dot(p,p);
+        outgoingLight *= 1. - stageContact.x * dot(vec2(.49,.48), exp(-radius2 * stageContact.yz));
         ${benchmark ? "outgoingLight *= 1. - .35*exp(-dot(p,p)*5.8);" : ""}
         ${
           reflector
             ? /* glsl */ `
           vec2 reflectedUV = mirrorCoord.xy / mirrorCoord.w;
           vec2 uv = clamp(reflectedUV, 0., 1.);
-          vec2 blur = vec2(.012, .016);
-          vec4 reflected = .25 * (
-            textureLod(mirrorMap, uv + blur, 2.45) +
-            textureLod(mirrorMap, uv - blur, 2.45) +
-            textureLod(mirrorMap, uv + vec2(blur.x, -blur.y), 2.45) +
-            textureLod(mirrorMap, uv - vec2(blur.x, -blur.y), 2.45));
-          float glaze = .075 * exp(-distanceOnSweep*distanceOnSweep*.40);
+          float lod = 1.4 + 3.6 * smoothstep(.04, 1.15, distanceOnSweep);
+          vec4 reflected = textureLod(mirrorMap, uv, lod);
+          float glaze = mix(.15,.105,min(stageBrightness,1.)) * exp(-radius2*2.7);
           outgoingLight = outgoingLight * (1. - glaze * clamp(reflected.a, 0., 1.))
                         + min(reflected.rgb, vec3(1.2)) * glaze;
         `
             : ""
         }
         vec3 ray = normalize(stagePoint - cameraPosition);
-        float curve = smoothstep(2.1, 9., distanceOnSweep);
+        float curve = smoothstep(mix(.55,1.20,min(stageBrightness,1.)), mix(3.5,4.8,min(stageBrightness,1.)), distanceOnSweep);
+        ${environmentUniforms.surfaceCloudTime ? /* glsl */ `
+          // A radial point lattice catches the light under the cloud. Fade it
+          // before the projected spacing falls below a pixel at grazing angles.
+          float r = length(p);
+          vec2 lattice = p*45.;
+          vec2 cell = fract(lattice)-.5;
+          float footprint = length(fwidth(lattice));
+          float dotLight = (1.-smoothstep(.02,.18,dot(cell,cell))) * (1.-smoothstep(.45,1.5,footprint));
+          float crest = .5+.5*cos(36.*r - surfaceCloudTime*2.4 + .65*sin(7.*p.x));
+          vec3 poolLight = vec3(.004,.058,.11) * exp(-r*r*5.);
+          outgoingLight = outgoingLight*.027 + stageBrightness * poolLight *
+            (.36 + (.18 + 2.1*dotLight)*pow(crest,5.) + 1.4*exp(-r*r*21.));
+        ` : ""}
         outgoingLight = mix(outgoingLight, backdropLight(ray), curve);
         #include <opaque_fragment>
       `,
@@ -225,7 +222,7 @@ float tileCoverage(vec2 uv) {
     scale,
     tileSize,
     origin,
-    checkerOpacity,
+    contact,
     dispose() {
       reflector?.dispose();
       geometry.dispose();
@@ -234,7 +231,7 @@ float tileCoverage(vec2 uv) {
   };
 }
 
-function makeSky(environmentUniforms: StudioBackdropUniforms) {
+function makeSky(environmentUniforms: StageUniforms) {
   const material = new T.ShaderMaterial({
     uniforms: { ...environmentUniforms, inverseProjection: { value: new T.Matrix4() } },
     depthWrite: false,
@@ -250,7 +247,7 @@ function makeSky(environmentUniforms: StudioBackdropUniforms) {
     `,
     fragmentShader: /* glsl */ `
       varying vec3 worldRay;
-      ${backdrop}
+      ${backdrop(!!environmentUniforms.surfaceCloudTime)}
       void main(){
         gl_FragColor=vec4(backdropLight(normalize(worldRay)),1.);
         #include <tonemapping_fragment>
@@ -268,58 +265,6 @@ function makeSky(environmentUniforms: StudioBackdropUniforms) {
       .invert();
   };
   return sky;
-}
-
-function createSoftboxEnvironment(renderer: T.WebGLRenderer) {
-  // Build one procedural panorama from the display softbox description.
-  // The same source feeds both Three's PMREM and custom shader reflections.
-  const width = 512, height = 256;
-  const pixels = new Uint16Array(width * height * 4);
-  const panels = studioSoftboxPanels.map(([x,y,z,w,h,tint,power]) => {
-    const center = new T.Vector3(x,y,z), distance = center.length();
-    const axis = center.clone().normalize();
-    const right = new T.Vector3().crossVectors(new T.Vector3(0,1,0), axis.clone().negate()).normalize();
-    const up = new T.Vector3().crossVectors(axis.clone().negate(), right);
-    return { center, distance, axis, right, up, w:w*.5, h:h*.5, color:new T.Color(tint).multiplyScalar(power) };
-  });
-  const ray = new T.Vector3(), offset = new T.Vector3(), rgb = new T.Color();
-  for (let y=0; y<height; y++) {
-    const lat = ((y+.5)/height-.5)*Math.PI, cosLat = Math.cos(lat);
-    for (let x=0; x<width; x++) {
-      const lon = ((x+.5)/width-.5)*Math.PI*2;
-      ray.set(cosLat*Math.cos(lon), Math.sin(lat), cosLat*Math.sin(lon));
-      rgb.setRGB(.1,.105,.115);
-      let nearest = Infinity;
-      for (const panel of panels) {
-        const denom = ray.dot(panel.axis);
-        if (denom <= 0) continue;
-        const t = panel.distance / denom;
-        if (t >= nearest) continue;
-        offset.copy(ray).multiplyScalar(t).sub(panel.center);
-        if (Math.abs(offset.dot(panel.right)) > panel.w || Math.abs(offset.dot(panel.up)) > panel.h) continue;
-        nearest = t; rgb.copy(panel.color);
-      }
-      const i=(y*width+x)*4;
-      pixels[i]=T.DataUtils.toHalfFloat(rgb.r); pixels[i+1]=T.DataUtils.toHalfFloat(rgb.g);
-      pixels[i+2]=T.DataUtils.toHalfFloat(rgb.b); pixels[i+3]=T.DataUtils.toHalfFloat(1);
-    }
-  }
-  const source = new T.DataTexture(pixels,width,height,T.RGBAFormat,T.HalfFloatType);
-  source.name = "Default studio lighting panorama";
-  source.mapping = T.EquirectangularReflectionMapping;
-  source.colorSpace = T.LinearSRGBColorSpace;
-  source.wrapS = T.RepeatWrapping;
-  source.wrapT = T.ClampToEdgeWrapping;
-  source.generateMipmaps = true;
-  source.minFilter = T.LinearMipmapLinearFilter;
-  source.magFilter = T.LinearFilter;
-  source.needsUpdate = true;
-  const generator = new T.PMREMGenerator(renderer);
-  try {
-    const target = generator.fromEquirectangular(source);
-    return { source, target, dispose() { target.dispose(); source.dispose(); } };
-  } catch (error) { source.dispose(); throw error; }
-  finally { generator.dispose(); }
 }
 
 // The cutout's own uniforms are reused. Holes and the fully dissolved endpoint
@@ -406,13 +351,14 @@ export function createStudio(
   };
   const hdr = renderer.extensions.has("EXT_color_buffer_float");
   const imageReference = scene.userData.studioReferenceImage === true;
+  const meadow: T.Vector2 | undefined = scene.userData.meadowLight;
   const geometryStudio = !!scene.userData.geometryAnimation;
   const poolStudio = !!scene.userData.waterShowcase;
   const rainFloor = slug === "urp-401f0a5809e790340a852c9f1388956e";
   const ssprCourtyard = reflectionCourtyard(slug);
   let invalidateEnvironment = () => {};
-  const softbox = hdr && !imageReference
-    ? retainRendererResource(renderer, "studio-softbox-v2", () => createSoftboxEnvironment(renderer)) : undefined;
+  const softbox = hdr && !imageReference && !meadow
+    ? retainRendererResource(renderer, "studio-softbox-v3", () => createSoftboxEnvironment(renderer)) : undefined;
   const environmentResources = softbox
     ? retainRendererResource(renderer, "studio-environment-resources-v2", () => createStudioEnvironmentResources(renderer)) : undefined;
   const environment = softbox && environmentResources
@@ -420,11 +366,16 @@ export function createStudio(
         () => invalidateEnvironment(), environmentResources.resource.loadLighting,
         () => { environmentResources.release(); softbox.release(); }, environmentResources.resource.loadSky, softbox.resource.source)
     : undefined;
-  const backdropUniforms = environment?.backdropUniforms ?? createStudioBackdropUniforms();
+  const floorSettings = createStudioFloorSettings();
+  const backdropUniforms: StageUniforms = {
+    ...(environment?.backdropUniforms ?? createStudioBackdropUniforms()),
+    ...floorSettings.uniforms,
+    ...(scene.userData.surfaceCloudTime ? {surfaceCloudTime: scene.userData.surfaceCloudTime} : {}),
+  };
   renderer.toneMapping = imageReference ? T.NoToneMapping : filmStudio ? T.NeutralToneMapping : T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = imageReference ? 1 : filmStudio ? 1.16 : 1.02;
   const benchmark = slug === "instanced-grass";
-  renderer.shadowMap.enabled = !benchmark && !imageReference;
+  renderer.shadowMap.enabled = !benchmark && !imageReference && !meadow;
   renderer.shadowMap.type = hdr ? T.VSMShadowMap : T.PCFShadowMap;
   const key = new T.DirectionalLight(0xfff2e5, 2.14);
   key.position.set(-2.6, 7.8, 3.0);
@@ -443,22 +394,26 @@ export function createStudio(
     fill.intensity=.62;rim.intensity=1.4;
   }
   if (rainFloor) {
-    // LearnURP Rain.unity: one warm directional light, source Euler 52.289/-88.549.
-    const forward = new T.Vector3(0,0,1).applyQuaternion(new T.Quaternion(.31549188,-.6266732,.30761775,.6427417));
-    key.position.set(-forward.x,-forward.y,forward.z).multiplyScalar(5);
-    key.color.setRGB(1,.95686275,.8392157,T.SRGBColorSpace);
-    key.intensity = 1;
-    fill.intensity = .18;
-    rim.intensity = 0;
+    // Raking evening light: the two lobes straddle the reflected camera ray.
+    // Surface normals, wetness and water roughness still drive both highlights.
+    key.position.set(3.9, 3.15, -1.2);
+    key.color.set(0xffa355);
+    key.intensity = 3.1;
+    fill.color.set(0x93baff);
+    fill.intensity = .82;
+    rim.position.set(3.6, 2.38, .96);
+    rim.color.set(0x54bbff);
+    rim.intensity = 3.8;
   }
   const coarse =
     typeof matchMedia !== "undefined" && matchMedia("(pointer:coarse)").matches;
-  const surface = makeFloor(slug, filmStudio, hdr && !coarse && !imageReference && !ssprCourtyard, geometryStudio, backdropUniforms, poolStudio);
+  const surface = makeFloor(slug, hdr && !coarse && !imageReference && !meadow && !ssprCourtyard && !rainFloor, geometryStudio, backdropUniforms, poolStudio);
   const floor = surface.floor;
   const sky = makeSky(backdropUniforms);
   scene.userData.studioBackdrop = [floor, sky];
   root.add(key, key.target, fill, rim, floor, sky);
   root.visible = !imageReference;
+  if (meadow) floor.visible = sky.visible = false;
   scene.add(root);
   const mainPipeline = createStudioPipeline(
     renderer,
@@ -473,7 +428,7 @@ export function createStudio(
   const pipeline = compareStudio(renderer, mainPipeline, () =>
     createStudioPipeline(renderer, scene, camera, hdr, benchmark, !sharedOutput, filmStudio, slug, true));
   invalidateEnvironment = () => pipeline.resetHistory();
-  const lightRig = !imageReference ? createStudioLightRig(renderer, camera, root, [
+  const lightRig = !imageReference && !meadow ? createStudioLightRig(renderer, camera, root, [
     { id: "key", light: key, en: "Key light", zh: "主光 · 平行光" },
     { id: "fill", light: fill, en: "Fill light", zh: "补光 · 半球光" },
     { id: "rim", light: rim, en: "Rim light", zh: "轮廓光 · 平行光" },
@@ -483,9 +438,9 @@ export function createStudio(
   const keyPower = key.intensity;
   const fillPower = fill.intensity;
   const lighting: StudioBindings = {
-    key: { initial: 1, apply(value) { key.intensity = keyPower * value; } },
-    fill: { initial: 1, apply(value) { fill.intensity = fillPower * value; } },
-    grid: { initial: Math.round(surface.checkerOpacity.value * 1000) / 10, apply(value) { surface.checkerOpacity.value = value / 100; } },
+    key: { initial: 1, apply(value) { key.intensity = keyPower * value; if (meadow) meadow.x = value; } },
+    fill: { initial: 1, apply(value) { fill.intensity = fillPower * value; if (meadow) meadow.y = value; } },
+    ...(!meadow ? floorSettings.controls : {}),
   };
   const environmentControls: StudioBindings = environment ? {
     environmentIntensity: { initial: 1, apply: environment.setIntensity },
@@ -519,7 +474,7 @@ export function createStudio(
   >();
   const depthMaterials: T.Material[] = [];
   function attachSubject(objects?: T.Object3D[], framing?: T.Box3, groundY?: number) {
-    if (imageReference) return;
+    if (imageReference || meadow) return;
     const items =
       objects ??
       scene.children.filter(
@@ -530,8 +485,11 @@ export function createStudio(
     if (bounds.isEmpty()) return;
     const size = bounds.getSize(new T.Vector3());
     const span = Math.max(size.x, size.z);
+    const model = scene.userData.previewModel?.model;
     const scale = T.MathUtils.clamp(Math.max(size.y, span * 0.65), 0.75, 4);
-    if (groundY !== undefined) y = groundY - (ssprCourtyard ? .14 : .0005 * scale);
+    // Keep the sweep out of the near-coplanar rain tiles, even on close
+    // grazing views where clipping the 320-unit plane loses depth precision.
+    if (groundY !== undefined) y = groundY - (ssprCourtyard ? .14 : rainFloor ? .045 : .0005 * scale);
     else if (slug === "ink-slash") y = -.018;
     else if (slug === "coyote-time") y = bounds.min.y - .34;
     else y = bounds.min.y - .018 * scale;
@@ -555,7 +513,7 @@ export function createStudio(
       const unit = Math.max(.05, Math.max(size.x, size.z, size.y) * .5);
       root.position.set(pivot.x, bounds.min.y, pivot.z);
       root.scale.setScalar(unit);
-      floor.position.y = poolStudio ? -.0005 : -.018;
+      floor.position.y = poolStudio || model === "cloth" ? -.0005 : -.018;
       y = bounds.min.y + floor.position.y * unit;
       surface.origin.value.set(pivot.x, pivot.z);
       // A comparison row should not turn its floor into oversized chess squares.
@@ -563,6 +521,14 @@ export function createStudio(
       if (geometryStudio) surface.tileSize.value = surface.scale.value / 3.1;
       shadowExtent = unit * 2.2;
       root.updateMatrixWorld(true);
+    }
+    if (model === "cloth") {
+      // The hem surrounds a broad area, unlike a ball's single contact point.
+      const falloff = (surface.scale.value / (.5 * span)) ** 2;
+      surface.contact.value.set(1, .8 * falloff, 2.6 * falloff);
+    } else {
+      const round = model === "sphere" || model === "gem" || model === "capsule";
+      surface.contact.value.set(round ? 1 : 0, 10, 85);
     }
     key.shadow.radius = hdr
       ? T.MathUtils.clamp((22 * scale) / coverage, 13, 29)
@@ -640,7 +606,9 @@ export function createStudio(
         exposeEnvironment(); exposeLights();
       }
     },
+    tonalRanges: pipeline.tonalRanges,
     setPostEffect: pipeline.setPostEffect,
+    hasTemporalEffects: pipeline.hasTemporalEffects,
     hasPostEffect: () => sharedOutput && pipeline.hasPostEffect(),
     diagnosticBuffers: pipeline.diagnosticBuffers,
     setComparison: pipeline.setComparison,
@@ -655,7 +623,20 @@ export function createStudio(
       );
     },
     setLightOrbit(orbit: OrbitControls) { lightRig?.setOrbit(orbit); },
-    render(...args: Parameters<typeof pipeline.render>) { pipeline.render(...args); lightRig?.drawGizmos(); },
+    render(...args: Parameters<typeof pipeline.render>) {
+      const skyLight = scene.userData.meadowView?.characterLight;
+      if (skyLight && meadow) {
+        // MeshStandard companions use the same moving sun and skylight as
+        // the foliage. Keep a soft front fill for the backlit starting view.
+        rim.position.copy(skyLight.sun.value).multiplyScalar(6);
+        rim.color.copy(skyLight.solarTint.value);
+        rim.intensity = 1.4 * skyLight.daylight.value.x;
+        key.intensity = keyPower * skyLight.daylight.value.y;
+        fill.intensity = fillPower * skyLight.daylight.value.y;
+      }
+      pipeline.render(...args);
+      lightRig?.drawGizmos();
+    },
     resetHistory: pipeline.resetHistory,
     needsSamples: pipeline.needsSamples,
     dispose() {

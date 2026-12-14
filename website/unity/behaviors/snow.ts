@@ -135,7 +135,14 @@ export function installSnow(
     ctx.element.addEventListener("pointercancel", up, true);
     ctx.element.addEventListener("lostpointercapture", up, true);
   }
+  const zh = document.documentElement.lang.startsWith("zh");
+  const size = brush ? stamp.uniforms.size : blur.uniforms.radius;
   return {
+    controls: [{
+      label: brush ? (zh ? "笔刷大小" : "Brush size") : (zh ? "印记柔和度" : "Track softness"),
+      value: size.value, min: .05, max: Math.max(8, size.value * 2), step: .05,
+      set(next) { size.value = this.value = next; },
+    }],
     implemented: [data.script],
     interactionHint: brush ? { en: "Tap or drag on the snow to leave tracks", zh: "点按雪面留下印记，沿雪面拖动可画出轨迹" }
       : release ? { en: "Tap the snow to press a round imprint with the ball", zh: "点按雪面，用球压出圆形凹痕" } : undefined,

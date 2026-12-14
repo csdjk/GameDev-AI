@@ -27,6 +27,10 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
   const fallback = { render(draw: () => void) { draw(); }, dispose() {} };
   if (!surface || !tools || new URLSearchParams(location.search).get("capture") === "1") return fallback;
   const lang = localLanguage(), t = (en: string, zh: string) => translate(en, zh, lang);
+  const fpsBadge = document.createElement("span");
+  fpsBadge.className = "preview-fps";
+  fpsBadge.textContent = "— FPS";
+  tools.closest(".preview-topbar")!.prepend(fpsBadge);
   const button = document.createElement("button");
   button.type = "button"; button.className = "preview-performance-toggle";
   setIconAction(button, "performance", t("Performance", "性能分析"));
@@ -109,9 +113,9 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
   const performancePopup = createPreviewPopup(surface, () => setOpen(false));
   const debugPopup = createPreviewPopup(surface, () => setMenu(false));
   let debug: ReturnType<typeof createPreviewDiagnostics> | undefined;
-  let sample: Sample | undefined, last = 0, lastPublish = 0, gpu: number | undefined;
+  let sample: Sample | undefined, last = 0, gpu: number | undefined;
   let intervals: number[] = [];
-  let timer = 0;
+  const timer = window.setInterval(publish, 250);
   let extension: TimerExtension | null | undefined;
   let queries: WebGLQuery[] = [];
   const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -133,14 +137,22 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
   }
   function setValue(key: string, text: string) { const field = fields.get(key)!; if (field.textContent !== text) field.textContent = text; }
   function publish() {
-    if (!open || disposed) return;
-    pollGPU();
+    if (disposed) return;
     const idle = !last || performance.now() - last > 600;
     const average = intervals.length ? intervals.reduce((a,b)=>a+b,0) / intervals.length : undefined;
+    const rate = idle || average === undefined ? undefined : 1000 / average;
+    const rounded = rate === undefined ? undefined : Math.round(rate);
+    const label = (rounded ?? (idle ? "0" : "—")) + " FPS";
+    if (fpsBadge.textContent !== label) fpsBadge.textContent = label;
+    const band = rounded === undefined ? "idle" : rounded >= 60 ? "green" :
+      rounded >= 45 ? "yellow" : rounded >= 30 ? "orange" : "red";
+    if (fpsBadge.dataset.band !== band) fpsBadge.dataset.band = band;
+    if (!open) return;
+    pollGPU();
     panel.dataset.sampleState = idle ? "idle" : "active";
     status.textContent = idle ? t("Idle · last rendered frame", "空闲 · 最近渲染帧") :
       mode !== "normal" ? t("Debug view · FPS includes diagnostic overhead", "诊断模式 · FPS 包含诊断开销") : t("Live · actual rendered frames", "实时 · 实际渲染帧");
-    setValue("fps", idle || average === undefined ? "—" : (1000 / average).toFixed(1));
+    setValue("fps", rate?.toFixed(1) ?? "—");
     setValue("frame", idle || average === undefined ? "—" : mono(average) + " ms");
     setValue("gpu", gpu === undefined ? "—" : mono(gpu) + " ms");
     if (sample) {
@@ -202,13 +214,12 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
     if (disposed || open === value) return;
     if (value) performancePopup.activate(); else performancePopup.release();
     open = value; panel.hidden = !open; button.setAttribute("aria-expanded", String(open));
-    clearInterval(timer);
     if (open) {
       drag.restore();
-      intervals = []; last = 0; lastPublish = 0; sample = undefined;
+      sample = undefined;
       if (extension === undefined) extension = gl.getExtension("EXT_disjoint_timer_query_webgl2") as TimerExtension | null;
       panel.dataset.gpuTiming = extension ? "supported" : "unavailable";
-      timer = window.setInterval(publish, 250); options.invalidate(); publish();
+      options.invalidate(); publish();
     } else {
       drag.end(); clearQueries();
     }
@@ -247,19 +258,20 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
   return {
     render(draw: () => void) {
       if (disposed) { draw(); return; }
-      if (!open) {
-        draw();
-        drawDiagnostic();
-        if (menuOpen) updateAvailability();
-        return;
-      }
-      const start = performance.now(), counts = empty();
+      const start = performance.now();
       if (last) {
         const delta = start - last;
         if (delta > 0 && delta < 600) { intervals.push(delta); if (intervals.length > maxSamples) intervals.shift(); }
         else intervals = [];
       }
       last = start;
+      if (!open) {
+        draw();
+        drawDiagnostic();
+        if (menuOpen) updateAvailability();
+        return;
+      }
+      const counts = empty();
       const info = renderer.info, oldUpdate = info.update, oldRender = renderer.render;
       // Count every Three.js draw submission instead of relying on info.render,
       // which is reset by each render pass and intentionally restored by Studio.
@@ -299,13 +311,12 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
         programs: info.programs?.length ?? 0, width: size.x, height: size.y, dpr: renderer.getPixelRatio() };
       sample.debug = drawDiagnostic();
       if (menuOpen) updateAvailability();
-      if (start - lastPublish >= 250 || !lastPublish) { lastPublish = start; publish(); }
     },
     dispose() {
       if (disposed) return;
       setOpen(false); setMenu(false); disposed = true; events.abort(); clearInterval(timer);
       drag.dispose(); debug?.dispose(); clearQueries();
-      panel.remove(); button.remove(); debugButton.remove(); debugMenu.remove(); legend.remove();
+      fpsBadge.remove(); panel.remove(); button.remove(); debugButton.remove(); debugMenu.remove(); legend.remove();
       delete canvas.dataset.debugView; delete surface.dataset.debugView;
     },
   };

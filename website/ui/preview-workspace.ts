@@ -2,6 +2,7 @@ import { translate, type Locale } from "../language";
 import { setIconAction } from "./action-icons";
 import { createPreviewPopup, dismissPreviewPopup } from "./preview-popups";
 import "./preview-workspace.css";
+import "./inspector-controls.css";
 
 type InspectorScope = "effect" | "scene";
 

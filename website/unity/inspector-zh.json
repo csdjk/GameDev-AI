@@ -1,5 +1,11 @@
 {
   "parameters": {
+    "Point size": "光点大小",
+    "Point density": "点云密度",
+    "Drift distance": "飘散距离",
+    "Velocity inheritance": "速度继承",
+    "Trail length": "星火拖尾长度",
+    "Gold sweep": "金色光浪",
     "BlurIterations": "模糊迭代次数",
     "BlurRadius": "模糊半径",
     "BlurSpreadSize": "模糊扩散幅度",
@@ -681,6 +687,7 @@
     "zoomFactor": "缩放倍率"
   },
   "materials": {
+    "Point cloud": "点云",
     "001_BrightnessSaturationAndContrast": "亮度、饱和度与对比度",
     "002_EdgeDetectionAdd": "边缘检测叠加",
     "003_GaussianBlur": "高斯模糊",

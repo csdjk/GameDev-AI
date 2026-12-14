@@ -1,3 +1,4 @@
+import { bindCardLight } from "../ui/card-light";
 import { markPreviewReady } from "../ui/preview-ready";
 import { registerPreviewAdapter, type PreviewAdapter } from "../ui/preview-adapter";
 import { preloadPreview } from "./preview-load";
@@ -48,6 +49,7 @@ function footer() {
   const manage = localGalleryEditor ? `<a class="foot-action" href="${base}admin/?lang=${lang}">${settingsIcon}<span>${esc(t("Manage effects", "管理效果"))}</span></a>` : "";
   return `<footer class="foot"><div class="foot-brand"><a href="${base}?lang=${lang}" class="foot-mark">GameDev–AI</a><span class="foot-description">${esc(t("Open-source game development library", "开源游戏开发案例库"))}</span></div><nav class="foot-actions" aria-label="${esc(t("Project links", "项目链接"))}">${manage}<a class="foot-action foot-license" href="${repo}/blob/main/LICENSE">${licenseIcon}<span>${esc(t("MIT License", "MIT 许可"))}</span>${arrow}</a></nav></footer>`;
 }
+if (!route || route === "terms") bindCardLight(app);
 const stopCardPreview = bindCardPreviews(app);
 if (import.meta.env.DEV && localGalleryEditor && (!route || page === "terms")) {
   const { bindCardManagement } = await import("../admin/quick-card-actions");

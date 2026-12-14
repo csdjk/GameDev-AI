@@ -1,3 +1,4 @@
+import { slider } from "./types";
 import { seededRandom } from "../../seeded-random";
 import * as THREE from "three";
 import { bindUnityBuffer } from "../shaders-buffer";
@@ -141,6 +142,10 @@ export function installInstances(
   ctx.scene.add(mesh);
   return {
     implemented: [data.script],
+    controls: [
+      slider("Instance count","实例数量",count,1,count,1,v=>{mesh.count=Math.round(v);}),
+      slider("Distribution scale","分布尺度",1,.3,1.5,.01,v=>{mesh.scale.setScalar(v);}),
+    ],
     timeDependent: variant === 1,
     update(time) {
       elapsed.value = time;

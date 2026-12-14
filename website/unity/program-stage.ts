@@ -392,6 +392,21 @@ export async function programSubject(
     obstacle.position.set(0.42, -0.08, 0.35);
     subject.add(obstacle);
   }
+  // The Greater depth pass only becomes visible behind an opaque prop.
+  // Keep the ordinary base pass for the uncovered part of the sample.
+  let occlusion: T.Mesh | undefined;
+  if (program.name === "XRay") {
+    passMaterial = await createUnityShaderMaterial(descriptor, maps, 1);
+    if (!passMaterial) throw Error("XRay needs a textured surface pass");
+    const opaque = new T.Mesh(geometry,passMaterial);
+    subject.add(opaque);
+    obstacle = new T.Mesh(new T.BoxGeometry(2.1,.75,.12),
+      new T.MeshStandardMaterial({color:0x233248,roughness:.5}));
+    obstacle.position.set(0,-.18,1.04);
+    subject.add(obstacle);
+    occlusion=obstacle;
+    subject.renderOrder=2;
+  }
   subject.name = program.name;
   const mountBrush =
     brushProgram ? drawingSurface(mat, subject) : undefined;
@@ -403,6 +418,7 @@ export async function programSubject(
     maps,
     generatedMaps,
     mountBrush,
+    occlusion,
     dispose() {
       subject.geometry.dispose();
       comparison?.dispose();

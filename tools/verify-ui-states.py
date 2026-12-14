@@ -88,7 +88,10 @@ def gallery(browser, base, width, scheme):
     page.emulate_media(reduced_motion="reduce", color_scheme="light" if scheme == "dark" else "dark")
     page.wait_for_function("document.documentElement.dataset.uiMotion === 'off'")
     assert field.input_value() == "水"
-    assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") != scheme
+    assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "dark"
+    page.locator(".gd-theme").click()
+    assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "light"
+    assert page.evaluate("localStorage.getItem('gamedev-theme')") == "light"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert page.locator('#ui-motion').get_attribute("aria-disabled") == "true"
 
@@ -120,7 +123,7 @@ def slow_entry(browser, base, scheme):
     assert shell.locator("a[aria-current]").inner_text() == "术语图鉴"
     logo = shell.locator(".gd-mark")
     assert logo.evaluate("async image => { await image.decode(); return image.naturalWidth > 0; }")
-    assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == scheme
+    assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "dark"
     assert page.locator("dialog[open]").count() == 0
     context.close()
 

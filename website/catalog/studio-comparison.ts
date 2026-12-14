@@ -62,6 +62,7 @@ export function compareStudio(renderer: T.WebGLRenderer, primary: Pipeline, crea
   return {
     ...primary,
     displayControls: controls,
+    hasTemporalEffects: () => !!(values.get("grain") || values.get("autoExposure") || values.get("motionBlur")),
     setComparison(value: number | null, drawAuthoredOriginal?: () => void) {
       split = value;
       drawOriginal = drawAuthoredOriginal;

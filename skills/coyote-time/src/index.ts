@@ -12,10 +12,7 @@ type Host = {
 };
 
 const edge = -0.48,
-  landing = 0.56,
-  speed = 1.76,
-  grav = 8.2,
-  impulse = 3.32;
+  landing = 0.56;
 const fixed = 1 / 120;
 
 export function createDemo({
@@ -27,6 +24,7 @@ export function createDemo({
   cameraManagedByHost = false,
   localize,
 }: Host) {
+  let speed = 1.76, grav = 8.2, impulse = 3.32;
   const choose = (en: string, zh: string) => localize?.(en, zh) ?? (document.documentElement.lang.startsWith("zh") ? zh : en);
   const oldPos = camera.position.clone(),
     oldQuat = camera.quaternion.clone();
@@ -361,7 +359,13 @@ export function createDemo({
     set(p: Record<string, unknown>) {
       const nextGrace = Math.max(0, Math.min(220, Number(p.graceMs ?? 100)));
       const nextDelay = Math.max(15, Math.min(210, Number(p.delayMs ?? 80)));
-      if (grace !== nextGrace || delay !== nextDelay) {
+      const nextSpeed = Number(p.runSpeed ?? 1.76);
+      const nextGravity = Number(p.gravity ?? 8.2);
+      const nextImpulse = Number(p.jumpSpeed ?? 3.32);
+      if (grace !== nextGrace || delay !== nextDelay || speed !== nextSpeed || grav !== nextGravity || impulse !== nextImpulse) {
+        speed = nextSpeed;
+        grav = nextGravity;
+        impulse = nextImpulse;
         grace = nextGrace;
         delay = nextDelay;
         restart(true);

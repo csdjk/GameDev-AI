@@ -33,9 +33,11 @@ export function createPostStudy({ scene, canvas, lang }: PostStudyContext, study
       speed = T.MathUtils.degToRad(Number(values.speed) || 0);
       if (study === "fxaa" || study === "msaa" || study === "smaa") {
         const multisample = values.samples === "2" ? 2 : values.samples === "4" ? 3 : 4;
+        root.rotation.x = T.MathUtils.degToRad(Number(values.tilt ?? 0));
         requestedMode = enabled ? study === "fxaa" ? 1 : study === "smaa" ? 6 : multisample : 0;
         setStudioEffectOverrides(canvas, { aa: requestedMode });
       } else {
+        if (scene.userData.studyLensScale) scene.userData.studyLensScale.value = Number(values.lensScale ?? 1);
         setStudioEffectOverrides(canvas, { [lensControl[study]]: enabled ? Number(values.amount) : 0 });
       }
     },

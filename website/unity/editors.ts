@@ -433,6 +433,7 @@ export function installEditor(
   canvas.addEventListener("pointercancel", up);
   const tools = mountEditingTools(host, bar, { en: "Brush tools", zh: "笔刷工具" }, edits);
   return {
+    get inspecting() { return mode === 0; },
     interactionHint: prefab
       ? { en: "In Place mode, tap the ground to place objects. Use Orbit to rotate", zh: "布置模式下点按地面放置物体，切到「观察」可环绕" }
       : { en: "In Paint mode, drag on the model to paint. Use Orbit to rotate", zh: "绘制模式下沿模型拖动上色，切到「观察」可环绕" },

@@ -42,7 +42,7 @@ export function createInkCamera(
     inspect();
     const scale = Math.PI / Math.max(180, Math.min(canvas.clientWidth, canvas.clientHeight));
     yaw -= dx * scale;
-    pitch = MathUtils.clamp(pitch + dy * scale, .14, 1.38);
+    pitch = MathUtils.clamp(pitch + dy * scale, Math.min(pitch, .14), Math.max(pitch, 1.38));
     onChange();
   }
   function pan(dx: number, dy: number) {
@@ -128,6 +128,16 @@ export function createInkCamera(
   canvas.addEventListener("auxclick", e => e.preventDefault(), options);
   canvas.addEventListener("keydown", key, options);
   return {
+    beginFlight() {
+      inspect();
+      return lockedFocus;
+    },
+    updateFlight(camera: PerspectiveCamera) {
+      offset.subVectors(camera.position, lockedFocus);
+      yaw = Math.atan2(offset.x, offset.z);
+      pitch = Math.atan2(offset.y, Math.hypot(offset.x, offset.z));
+      onChange();
+    },
     reset,
     focusSubject,
     snapshot() {
@@ -145,7 +155,7 @@ export function createInkCamera(
       if (scale < .45 || scale > 2.2 || ratio <= 0 || ratio > 15 || (follow !== 0 && follow !== 1)) return;
       manual = true;
       yaw = angle;
-      pitch = MathUtils.clamp(elevation, .14, 1.38);
+      pitch = MathUtils.clamp(elevation, -1.56, 1.56);
       zoom = scale;
       lockedRatio = ratio;
       followFocus = follow === 1;

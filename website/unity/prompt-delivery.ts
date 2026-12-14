@@ -1,4 +1,6 @@
+import { foamDistortionId, foamNoiseId } from "./pool-inputs";
 import { makeStudyPrompt } from "./effect-brief";
+import { meadowSources } from "../catalog/effect-brief";
 import { translate, type Locale } from "../language";
 import type { Item, Program, Study } from "./index-types";
 import type { View } from "./viewer";
@@ -13,13 +15,20 @@ export function makeUnityDelivery(item: Item, study: Study | undefined, programs
   const sources = ["website/unity/viewer.ts", "website/unity/shaders.ts", "website/unity/behaviors.ts",
     ...ids.filter(id => shaderInputs.has(id)).map(id => "website/unity/shaders/programs/" + id + ".unityshader")];
   if (scene) sources.push("website/public/unity-assets/scenes/" + scene + ".json");
+  if (item.kind === "scene" && (item.name === "Grass" || item.name === "Owerdraw"))
+    sources.push("website/unity/behaviors/source-runtime.ts", ...meadowSources);
   const pool = ids.includes("0ecf53bc3ace8d843a1be8af31c67dc4");
   if (pool) sources.push("website/unity/pool-showcase.ts", "website/unity/pool-water.ts",
-    "website/unity/behaviors/water-contact.ts", "website/water-impulses.ts",
+    "website/unity/behaviors/water-contact.ts", "website/water-impulses.ts", "website/ui/water-stroke.ts",
     "website/unity/pool-reflection.ts", "website/unity/pool-character.ts", "website/public/models/Quinn.glb",
-    "website/public/unity-assets/textures/e182ac5d3b797044fb29f3fa2acc3708_2800000.png",
-    "website/public/unity-assets/textures/c53bb6b8c40b02141be3fdec5cc582e9_2800000.png");
+    "website/unity/pool-inputs.ts", ...[foamNoiseId, foamDistortionId].map(id => "website/public/unity-assets/textures/" + id + ".png"));
   let body = makeStudyPrompt(item, study, programs, lang, view, output) + suffix;
+  if (item.name === "Water_InteractionParticle") {
+    sources.push("website/unity/pool-waves.ts");
+    body += "\n\n" + t(
+      "Propagate taps and new stroke segments on a fixed-step GPU height field. Alternate two half-float textures, reflect waves at the walls and use the height gradient for surface normals. Keep a delayed wave response for contact foam.",
+      "用两张半精度纹理交替更新水面高度。按固定时间步传播点按和新增划线产生的波纹，让波纹在池壁反射。用高度差计算水面法线，让接触泡沫稍晚回落。");
+  }
   if (pool) body += "\n\n" + t(
     "Reproduce the tiled pool and buoyant props, pointer strokes and decaying wave packets. Perturb the normals before refraction, bend below-horizon reflection rays into the visible hemisphere, apply absorption only to transmitted light and blend in linear space with water F0 = 0.0204. Check overlapping ripples for black arcs.",
     "还原瓷砖水池和漂浮物，支持点按与连续划水、涟漪叠加和衰减。先扰动法线再折射，将低于水面的反射方向平滑修正到可见半球。仅透射光受水深吸收，以水面 F0 = 0.0204 在线性空间混合。检查波峰重叠时无黑弧。");

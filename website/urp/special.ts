@@ -12,9 +12,9 @@ export function transparency(item: UrpEntry, u: Controls) {
     defines: { VARIANT: item.variant },
     vertexShader:
       "varying vec3 world;void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `uniform float amount;varying vec3 world;
+    fragmentShader: `uniform float amount,layerSpacing;varying vec3 world;
  void main(){vec3 o=cameraPosition,d=normalize(world-o);float dep[3];vec3 colors[3];colors[0]=vec3(.94,.09,.13);colors[1]=vec3(.05,.83,.34);colors[2]=vec3(.10,.42,1.2);float alpha=.2+.65*amount;
- for(int i=0;i<3;i++){float a=float(i)*1.05-.6;vec3 n=normalize(vec3(sin(a),.28*cos(a+1.),cos(a)));vec3 pivot=vec3((float(i)-1.)*.22,.01,.0);float den=dot(n,d);float t=abs(den)<.00001?-1.:dot(pivot-o,n)/den;vec3 hit=o+d*t-pivot;vec3 tx=normalize(cross(vec3(0.,1.,0.),n)),ty=cross(n,tx);dep[i]=t>0.&&abs(dot(hit,tx))<.69&&abs(dot(hit,ty))<.67?t:1.e5;}
+ for(int i=0;i<3;i++){float a=float(i)*1.05-.6;vec3 n=normalize(vec3(sin(a),.28*cos(a+1.),cos(a)));vec3 pivot=vec3((float(i)-1.)*.22*layerSpacing,.01,.0);float den=dot(n,d);float t=abs(den)<.00001?-1.:dot(pivot-o,n)/den;vec3 hit=o+d*t-pivot;vec3 tx=normalize(cross(vec3(0.,1.,0.),n)),ty=cross(n,tx);dep[i]=t>0.&&abs(dot(hit,tx))<.69&&abs(dot(hit,ty))<.67?t:1.e5;}
  vec3 sum=vec3(0.);float reveal=1.,weight=0.;
  if(VARIANT<2){for(int layer=0;layer<3;layer++){int best=-1;float z=1.e5;for(int j=0;j<3;j++){if(dep[j]<z){z=dep[j];best=j;}}if(best<0)break;sum+=reveal*alpha*colors[best];reveal*=1.-alpha;dep[best]=1.e5;if(VARIANT==1)break;}sum/=max(.00001,1.-reveal);}
  else{for(int j=0;j<3;j++){if(dep[j]>=1.e5)continue;float w=1./(1.+.06*dep[j]*dep[j]);sum+=colors[j]*alpha*w;weight+=alpha*w;reveal*=1.-alpha;}if(VARIANT==2)sum=vec3(sum);else if(VARIANT==3)sum=vec3(reveal);else sum/=max(.0001,weight);}
@@ -69,8 +69,8 @@ export function probes(item: UrpEntry, u: Controls) {
       blueCoeffs: { value: coefficients(1) },
     },
     vertexShader: `varying vec3 norm,w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;norm=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform float amount;uniform vec3 redCoeffs[9],blueCoeffs[9];varying vec3 norm,w;void main(){vec3 n=normalize(norm);float x=n.x,y=n.y,z=n.z;float basis[9];basis[0]=.282095;basis[1]=.488603*y;basis[2]=.488603*z;basis[3]=.488603*x;basis[4]=1.092548*x*y;basis[5]=1.092548*y*z;basis[6]=.315392*(3.*z*z-1.);basis[7]=1.092548*x*z;basis[8]=.546274*(x*x-y*y);vec3 irradiance=vec3(0.);
- for(int i=0;i<9;i++){float convolution=i==0?1.:i<4?.66667:.25;vec3 sh=mix(redCoeffs[i],blueCoeffs[i],VARIANT==4?.5:clamp(w.x+.5,0.,1.));irradiance+=basis[i]*sh*convolution;}
+    fragmentShader: `uniform float amount,probeOffset,probeSpan;uniform vec3 redCoeffs[9],blueCoeffs[9];varying vec3 norm,w;void main(){vec3 n=normalize(norm);float x=n.x,y=n.y,z=n.z;float basis[9];basis[0]=.282095;basis[1]=.488603*y;basis[2]=.488603*z;basis[3]=.488603*x;basis[4]=1.092548*x*y;basis[5]=1.092548*y*z;basis[6]=.315392*(3.*z*z-1.);basis[7]=1.092548*x*z;basis[8]=.546274*(x*x-y*y);vec3 irradiance=vec3(0.);
+ for(int i=0;i<9;i++){float convolution=i==0?1.:i<4?.66667:.25;vec3 sh=mix(redCoeffs[i],blueCoeffs[i],VARIANT==4?.5:clamp((w.x-probeOffset)/probeSpan+.5,0.,1.));irradiance+=basis[i]*sh*convolution;}
  vec3 direct=vec3(.48)*max(dot(n,normalize(vec3(.45,.8,.3))),0.);vec3 c=VARIANT==3?direct*(.4+amount):VARIANT==0||VARIANT==1?irradiance*(.5+amount):direct+irradiance*amount*1.7;gl_FragColor=vec4(max(c,0.),1.);}`,
   });
   const count = item.variant === 1 ? 7 : 3;
@@ -107,9 +107,11 @@ export function calibration(u: Controls) {
   return {
     object: group,
     tick: () =>
-      mats.forEach((m, i) =>
-        m.color.setHex(colors[i]).multiplyScalar(0.42 + u.amount.value * 0.9),
-      ),
+      mats.forEach((m, i) => {
+        m.color.setHex(colors[i]).multiplyScalar(0.42 + u.amount.value * 0.9);
+        m.roughness=u.patchRoughness!.value;
+        group.children[i].scale.setScalar(u.patchSize!.value);
+      }),
   };
 }
 export function outlined(item: UrpEntry, u: Controls) {
@@ -119,9 +121,10 @@ export function outlined(item: UrpEntry, u: Controls) {
   const g = simple ? new T.BoxGeometry(1.18, 1.18, 1.18) : new T.SphereGeometry(.76, 52, 36);
   const group = new T.Group();
   const fill = new T.Mesh(g, new T.ShaderMaterial({
+    uniforms: u,
     vertexShader: `varying vec3 norm;void main(){norm=transpose(inverse(mat3(modelMatrix)))*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 norm;void main(){float light=max(dot(normalize(norm),normalize(vec3(-.62,.78,-.1))),0.);
-      gl_FragColor=vec4(vec3(.006)+vec3(1.,.956,.839)*light,1.);}`,
+    fragmentShader: `uniform float fillLight;varying vec3 norm;void main(){float light=max(dot(normalize(norm),normalize(vec3(-.62,.78,-.1))),0.);
+      gl_FragColor=vec4(vec3(.006)+vec3(1.,.956,.839)*light*fillLight,1.);}`,
   }));
   group.add(fill);
   if (simple) {
@@ -190,8 +193,8 @@ export function textureBake(renderer: T.WebGLRenderer, u: Controls) {
     side: T.DoubleSide,
     vertexShader:
       "varying vec2 tc;void main(){tc=uv;gl_Position=vec4(uv*2.-1.,0.,1.);}",
-    fragmentShader: `uniform float amount;varying vec2 tc;void main(){
-   float plate=mod(floor(tc.x*10.)+floor(tc.y*8.),2.);
+    fragmentShader: `uniform float amount,patternScale;varying vec2 tc;void main(){
+   float plate=mod(floor(tc.x*10./patternScale)+floor(tc.y*8./patternScale),2.);
    vec3 source=mix(vec3(.09,.18,.25),vec3(.87,.63,.31),plate)*(.78+.20*cos(tc.x*14.)*sin(tc.y*13.));
    gl_FragColor=vec4(mix(vec3(tc,.38),source,amount),1.);
  }`,
@@ -215,9 +218,11 @@ export function textureBake(renderer: T.WebGLRenderer, u: Controls) {
   );
   chart.position.x = 0.68;
   group.add(chart);
+  let lastScale = -1;
   let previous = -1;
   function refresh() {
-    if (previous === u.amount.value) return;
+    if (previous === u.amount.value && lastScale === u.patternScale.value) return;
+    lastScale = u.patternScale.value;
     previous = u.amount.value;
     const old = renderer.getRenderTarget();
     try {

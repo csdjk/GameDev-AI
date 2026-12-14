@@ -1,4 +1,7 @@
 import * as T from "three";
+import { tuningControls } from "./tuning";
+import { fieldControls } from "../../skills/instanced-grass/src/field-controls";
+import { createMeadow } from "../../skills/instanced-grass/src/meadow";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { bindUrpWater } from "./water-input";
 import { createSsprCourtyard, ssprFloorY } from "./sspr-courtyard";
@@ -12,7 +15,6 @@ import type { UrpEntry } from "./catalog";
 import { distanceTexture, surfaceMaterial, type Controls } from "./surfaces";
 import {
   cloud,
-  foliage,
   fur,
   lightning,
   mirror,
@@ -41,6 +43,7 @@ type Context = {
   renderer: T.WebGLRenderer;
   scene: T.Scene;
   camera: T.PerspectiveCamera;
+  requestDraw?: () => void;
   setPostEffect: (effect?: StudioPostEffect) => void;
 };
 const ball = () => new T.SphereGeometry(0.78, 64, 40);
@@ -85,7 +88,13 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   const root = new T.Group();
   root.name = item.title.en;
   ctx.scene.add(root);
+  const sampleTint = new T.Color();
   const uniforms: Controls = {
+    surfaceLight: { value: 1 },
+    boltWidth: { value: 1 },
+    boltRate: { value: 7 },
+    lampHeight: { value: .84 },
+    patternScale: { value: 1 },
     amount: { value: 0.7 },
     clock: { value: 0 },
     dataMap: { value: null },
@@ -95,6 +104,11 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   let post: ReturnType<typeof installPost> | undefined,
     speed = 1;
   const kernel = item.kernel;
+  const fine = tuningControls(kernel,item.variant).map(({key,default:initial}) => {
+    const uniform = {value: Number(initial)};
+    Object.assign(uniforms, {[key]:uniform});
+    return {key,uniform,initial};
+  });
   if (kernel === "ice") Object.assign(uniforms, {
     iceTint: { value: new T.Color(1, 1, 1) },
     reflectionStrength: { value: 1 }, fresnelPower: { value: 3 },
@@ -107,6 +121,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   let sspr: ReturnType<typeof installSspr> | undefined;
   let ssr: ReturnType<typeof installSsr> | undefined;
   let courtyard: Awaited<ReturnType<typeof createSsprCourtyard>> | undefined;
+  let meadow: ReturnType<typeof createMeadow> | undefined;
   const contact = kernel === "rain" ? new T.Vector2(-.33, -.1) : new T.Vector2(.19, -.02);
   const boltEnd = new T.Vector3(.95, -.35, 0);
   if (kernel === "polar") uniforms.polarCenter = { value: new T.Vector2(.5, .5) };
@@ -150,9 +165,20 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     const sample = texturedAnimation(item, uniforms);
     root.add(sample.object);
     cleanups.push(sample.dispose);
-  } else if (kernel === "grass" || kernel === "tree")
-    root.add(foliage(item, uniforms, contact));
-  else if (kernel === "fur") root.add(fur(item, uniforms));
+  } else if (kernel === "grass" || kernel === "tree") {
+    meadow = createMeadow({
+      renderer: ctx.renderer,
+      camera: ctx.camera, canvas: ctx.renderer.domElement,
+      season: kernel === "tree" ? "grove" : "spring",
+      daylight: ctx.scene.userData.meadowLight,
+    });
+    root.add(meadow.root);
+    ctx.scene.userData.meadowView = meadow;
+    cleanups.push(() => {
+      meadow?.dispose();
+      delete ctx.scene.userData.meadowView;
+    });
+  } else if (kernel === "fur") root.add(fur(item, uniforms));
   else if (kernel === "volume" || kernel === "cloudshell") {
     const object = kernel === "cloudshell" && item.variant < 2
       ? await cloudShells(item, uniforms)
@@ -200,7 +226,11 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     root.add(patch);
     const color = (patch.material as T.ShaderMaterial).uniforms.color
       .value as T.Color;
-    tickers.push(() => color.setScalar(0.25 + 0.68 * uniforms.amount.value));
+    tickers.push(() => {
+      color.setScalar(0.25 + 0.68 * uniforms.amount.value);
+      patch.scale.setScalar(uniforms.mirrorSize!.value / 1.12);
+      patch.position.y = uniforms.mirrorElevation!.value;
+    });
     cleanups.push(() => patch.getRenderTarget().dispose());
   } else if (
     kernel === "pbr" ||
@@ -229,6 +259,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       samples.forEach((m, i) => {
         const t = i / (samples.length - 1),
           a = uniforms.amount.value;
+        m.color.setHex([0xd49c5b,0x6297bc,0xddcfb1,0xaa816c,0xa7bbb6][i]).multiplyScalar(uniforms.surfaceLight.value);
         m.metalness =
           kernel === "cubeblur"
             ? 1
@@ -243,6 +274,9 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
             : kernel === "pbr" && item.variant === 0
               ? 0.08 + 0.77 * t
               : Math.max(0.02, a * (1 - 0.68 * t));
+        m.color.multiply(sampleTint);
+        if (uniforms.roughnessBias) m.roughness=T.MathUtils.clamp(m.roughness+uniforms.roughnessBias.value,.015,1);
+        if (uniforms.metalBias) m.metalness=T.MathUtils.clamp(m.metalness+uniforms.metalBias.value,0,1);
       }),
     );
   } else if (kernel === "wet") {
@@ -276,9 +310,10 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     if (nativeSubjects(root, item, mat)) {
       if (kernel === "glint" && item.variant === 1) {
         const capsule = root.getObjectByName("Capsule") as T.Mesh;
-        const fixed = mat.clone();
-        fixed.uniforms = mat.uniforms;
-        fixed.defines = { ...mat.defines, FIXED_HUES: 1 };
+        // The second preset can be the only visible one. It must bind the
+        // current HDR independently; Material.clone omits onBeforeRender.
+        const fixed = surfaceMaterial(item, { ...uniforms });
+        fixed.defines.FIXED_HUES = 1;
         capsule.material = fixed;
       }
     } else {
@@ -333,11 +368,11 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   const water = kernel === "ripple"
     ? bindUrpWater(root, ctx.camera, ctx.renderer.domElement, item, uniforms) : undefined;
   if (water) cleanups.push(water.dispose);
-  if (["grass", "rain", "lightning", "polar"].includes(kernel)) {
+  if (["rain", "lightning", "polar"].includes(kernel)) {
     const ray = new T.Raycaster(), uv = new T.Vector2();
-    const grass = kernel === "grass", lightning = kernel === "lightning";
+    const lightning = kernel === "lightning";
     const plane = lightning ? new T.Plane(new T.Vector3(0, 0, 1), 0)
-      : new T.Plane(new T.Vector3(0, 1, 0), grass ? .54 : -.05);
+      : new T.Plane(new T.Vector3(0, 1, 0), -.05);
     const localRay = new T.Ray(), inverse = new T.Matrix4(), point = new T.Vector3();
     cleanups.push(bindCanvasTap(ctx.renderer.domElement, ({ x, y }) => {
       ray.setFromCamera(uv.set(x * 2 - 1, y * 2 - 1), ctx.camera);
@@ -351,14 +386,13 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       if (!localRay.intersectPlane(plane, point)) return;
       if (lightning) {
         boltEnd.set(T.MathUtils.clamp(point.x, -1.55, 1.55), T.MathUtils.clamp(point.y, -.85, 1.05), 0);
-      } else if (grass) {
-        if ((point.x / 1.25) ** 2 + (point.z / .96) ** 2 <= 1) contact.set(point.x, point.z);
       } else if (Math.abs(point.x) <= 1.4 && Math.abs(point.z) <= .9) {
         contact.set(T.MathUtils.clamp(point.x, -.95, .95), T.MathUtils.clamp(point.z, -.54, .54));
       }
     }));
   }
   function set(values: Values) {
+    if (typeof values.sampleTint === "string") sampleTint.set(values.sampleTint);
     const n = Number(values.strength);
     uniforms.amount.value = Number.isFinite(n)
       ? T.MathUtils.clamp(kernel === "dither" ? n / 5 : kernel === "depth" ? n * 10 : n, 0, 1)
@@ -374,6 +408,10 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       }
       uniforms.iceTint!.value.set(typeof values.iceTint === "string" ? values.iceTint : "#ffffff");
     }
+    if (meadow) {
+      for (const [key,,, value] of fieldControls) meadow.configure(key, Number(values[key] ?? value));
+    }
+    for (const {key,uniform,initial} of fine) uniform.value = Number(values[key] ?? initial);
     wetFloor?.set(values);
     sspr?.set(values);
     ssr?.set(values);
@@ -385,6 +423,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   function rememberInteraction() {
     const field = contact.clone(), end = boltEnd.clone(), polar = uniforms.polarCenter?.value.clone();
     const elapsed = uniforms.clock.value, previous = lastTime;
+    const restoreMeadow = meadow?.snapshot();
     const restoreWater = water?.snapshot(), restoreWet = wetFloor?.snapshot(), restorePost = post?.rememberPlacement();
     return () => {
       contact.copy(field);
@@ -392,6 +431,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       if (polar) uniforms.polarCenter!.value.copy(polar);
       uniforms.clock.value = elapsed;
       lastTime = previous;
+      restoreMeadow?.();
       restoreWater?.();
       restoreWet?.();
       restorePost?.();
@@ -403,6 +443,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     if (time < lastTime) uniforms.clock.value = time * speed;
     else uniforms.clock.value += (time - lastTime) * speed;
     lastTime = time;
+    meadow?.update(time);
     for (const tick of tickers) tick();
   }
   function dispose() {
@@ -426,9 +467,21 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
   }
+  function openingView() {
+    if (kernel === "diamond") return new T.Vector3(.29,.83,1);
+    if (kernel === "lightning") return new T.Vector3(.3,.26,1);
+    if (kernel === "ice") return new T.Vector3(.61,.45,1);
+    if (kernel === "parallax") return new T.Vector3(-.72,.38,1);
+    if (courtyard) return ssr ? new T.Vector3(1.85,1.65,6.4) : new T.Vector3(1.15,1.55,6.4);
+    if (wetFloor) return new T.Vector3(-.8,.61,-.26);
+  }
+  // A probe layout compares several spatially separated samples. Other
+  // material presets share a single pivot, including shell and outline passes.
+  const singleModel = preview ? item.kernel !== "probe" : ["skin", "vat", "paintcan"].includes(kernel);
   return { set, update, dispose, orbitAnchor: root, groundY, staticPreview: imageReference,
-    homeOffset: courtyard ? (ssr ? new T.Vector3(1.85,1.65,6.4) : new T.Vector3(1.15,1.55,6.4)) : wetFloor ? new T.Vector3(-.799293636,.599300231,.044374683) : undefined,
-    previewModel: preview?.model, surfacePresets: preview?.presets, previewBounds: preview ? () => preview.bounds : courtyard?.previewBounds ?? wetFloor?.previewBounds,
+    rotationTarget: singleModel ? root : undefined,
+    homeOffset: openingView(),
+    previewModel: preview?.model, surfacePresets: wetFloor?.presets ?? preview?.presets, previewBounds: preview ? () => preview.bounds : courtyard?.previewBounds ?? wetFloor?.previewBounds,
     resetInteraction() {
       const undo = rememberInteraction();
       restoreDefaults();

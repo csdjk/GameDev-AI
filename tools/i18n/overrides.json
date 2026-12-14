@@ -7136,6 +7136,66 @@
     "WCAG contrast uses linearized sRGB relative luminance: (lighter+0.05)/(darker+0.05). The minimum text criterion is 4.5:1 for ordinary text and 3:1 for large text, generally at least 18 point or 14 point bold. Compare unrounded values.": {
       "pl": "Kontrast WCAG wykorzystuje zlinearyzowaną luminancję względną sRGB: (jaśniejsza+0.05)/(ciemniejsza+0.05). Minimalne kryterium tekstu to 4.5:1 dla zwykłego tekstu i 3:1 dla dużego tekstu, zazwyczaj co najmniej 18 punktów typograficznych lub 14 punktów przy pogrubionej czcionce. Porównaj niezaokrąglone wartości.",
       "ru": "Контраст WCAG использует линеаризованную относительную яркость sRGB: (светлее+0.05)/(темнее+0.05). Минимальный текстовый критерий: 4.5:1 для обычного текста и 3:1 для большого текста, обычно не менее 18 пунктов или 14 пунктов для полужирного шрифта. Сравните неокругленные значения."
+    },
+    "AI Game Dev Lab": {
+      "ja": "AI ゲーム開発ラボ",
+      "ko": "AI 게임 개발 랩",
+      "fr": "Labo de jeux IA",
+      "de": "KI-Spielelabor",
+      "es": "Laboratorio de juegos IA",
+      "pt-BR": "Lab de jogos com IA",
+      "pl": "Laboratorium gier AI",
+      "ru": "Лаборатория игр с ИИ",
+      "sv": "Spelutveckling med AI",
+      "fi": "Pelinkehitys ja tekoäly"
+    },
+    "Tune live effects, compare the results and copy prompts for your AI tools.": {
+      "ja": "エフェクトをリアルタイムに調整して比較し、AI 用のプロンプトをコピーできます。",
+      "ko": "효과를 실시간으로 조절하고 결과를 비교한 뒤 AI 프롬프트를 복사하세요.",
+      "fr": "Ajustez les effets en direct, comparez les rendus et copiez les prompts pour vos outils d’IA.",
+      "de": "Effekte live anpassen, Ergebnisse vergleichen und Prompts für KI-Tools kopieren.",
+      "es": "Ajusta los efectos en tiempo real, compara los resultados y copia las instrucciones para tu IA.",
+      "pt-BR": "Ajuste efeitos em tempo real, compare os resultados e copie os prompts para sua IA.",
+      "pl": "Dostosuj efekty na żywo, porównaj wyniki i skopiuj polecenia dla narzędzi AI.",
+      "ru": "Настраивайте эффекты в реальном времени, сравнивайте результат и копируйте запросы для ИИ.",
+      "sv": "Justera effekter i realtid, jämför resultat och kopiera prompter till dina AI-verktyg.",
+      "fi": "Säädä tehosteita reaaliajassa, vertaile tuloksia ja kopioi kehotteet tekoälytyökaluihisi."
+    },
+    "Surprise me": {
+      "ja": "ランダムに開く",
+      "ko": "무작위 체험",
+      "fr": "Au hasard",
+      "de": "Zufällig öffnen",
+      "es": "Al azar",
+      "pt-BR": "Surpreenda-me",
+      "pl": "Losuj efekt",
+      "ru": "Случайный эффект",
+      "sv": "Slumpa effekt",
+      "fi": "Satunnainen tehoste"
+    },
+    "Light theme": {
+      "ja": "ライトテーマ",
+      "ko": "라이트 테마",
+      "fr": "Thème clair",
+      "de": "Helles Design",
+      "es": "Tema claro",
+      "pt-BR": "Tema claro",
+      "pl": "Jasny motyw",
+      "ru": "Светлая тема",
+      "sv": "Ljust tema",
+      "fi": "Vaalea teema"
+    },
+    "Stage brightness": {
+      "ja": "ステージの明るさ",
+      "ko": "무대 밝기",
+      "fr": "Luminosité du plateau",
+      "de": "Bühnenhelligkeit",
+      "es": "Brillo del escenario",
+      "pt-BR": "Brilho do palco",
+      "pl": "Jasność sceny",
+      "ru": "Яркость подиума",
+      "sv": "Scenens ljusstyrka",
+      "fi": "Näyttämön kirkkaus"
     }
   }
 }

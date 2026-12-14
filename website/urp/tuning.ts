@@ -1,0 +1,53 @@
+import type { Control } from "../catalog/data";
+import type { UrpKernel } from "./catalog";
+
+type Slider = [string, string, string, number, number, number, number?];
+const weave: Slider = ["weaveScale","Weave density","织纹密度",1,.25,2];
+const pattern: Slider = ["patternScale","Pattern scale","纹样缩放",1,.25,3];
+const surface: Slider = ["surfaceLight","Surface brightness","表面亮度",1,.1,2];
+const wave: Slider = ["waveSpread","Wave width","波纹宽度",1,.25,3];
+const band: Slider = ["stripeDensity","Stripe density","条纹密度",1,.2,3];
+const scatter: Slider = ["scatterGain","Cloud brightness","云层亮度",1,.2,2];
+const settings: Partial<Record<UrpKernel, Slider[]>> = {
+  probe: [["probeOffset","Probe boundary","探针交界位置",0,-1,1],["probeSpan","Interpolation span","探针过渡宽度",1,.15,3]],
+  planar: [["mirrorSize","Reflector radius","反射面半径",1.12,.5,1.65],["mirrorElevation","Mirror elevation","反射面高度",-.66,-1,-.42]],
+  calibrator: [["patchRoughness","Swatch roughness","色卡粗糙度",1,.05,1],["patchSize","Patch size","色块大小",1,.45,1.08]],
+  blur: [["blurAspect","Horizontal spread","横向扩散",1,0,3],["blurVertical","Vertical spread","纵向扩散",1,0,3]],
+  chromatic: [["fringeFalloff","Edge falloff","边缘衰减",1,.2,3]],
+  shafts: [["rayDecay","Ray decay","光束衰减",.95,.7,1,.005],["rayThreshold","Light threshold","亮部阈值",.58,0,2]],
+  decal: [["decalScale","Decal size","贴花尺寸",1,.3,1.8],band],
+  gamma: [["gammaPower","Gamma exponent","伽马指数",2.2,1,3]],
+  taa: [["clipMargin","History clamp margin","历史限幅余量",0,0,.25,.005]],
+  rim: [["rimGain","Rim brightness","边缘亮度",1,0,2]],
+  tint: [["filterGain","Filter brightness","滤镜亮度",1,.2,2]],
+  fur: [["furSag","Fur droop","毛发下垂",1,0,3],["furSway","Sway","摆动幅度",1,0,3]],
+  rain: [["rainDrift","Rain slant","雨线倾斜",.11,-.4,.4],["rainLength","Streak length","雨线长度",1,.25,2.5]],
+  lightning: [["boltWidth","Bolt thickness","闪电宽度",1,.25,3],["boltRate","Pulses per second","闪动频率",7,1,16,1]],
+  fire: [["heatWarp","Heat distortion","热扭曲",1,0,3],["flameGain","Flame brightness","火焰亮度",1,.1,3]],
+  crack: [["edgeWidth","Edge width","裂隙边宽",1,.1,3],["starGain","Star brightness","星光亮度",1,0,3]],
+  cloudshell: [scatter], volume: [scatter],
+  vat:[band,surface],skin:[band,surface],
+  outline: [["fillLight","Fill brightness","填充亮度",1,.2,2]],
+  bake: [pattern], oit: [["layerSpacing","Layer spacing","层间距",1,.5,1.4]],
+  hex: [pattern,surface], stocking: [weave,surface], aniso: [weave,surface],
+  parallax: [pattern,surface], graph: [surface], bands: [surface],
+  polar: [pattern,surface], flow: [pattern,surface], glint: [pattern,surface],
+  diamond: [["gemIOR","Index of refraction","折射率",2.34,1.1,2.7],surface],
+  face: [["faceSoftness","Shadow softness","阴影柔度",.009,.001,.12,.001]],
+  sdf: [["sdfSoftness","Contour softness","轮廓柔度",1,.25,4]],
+  dither: [["ditherStep","Dither cell size","抖动单元尺寸",1,1,8,1]],
+  ripple: [wave,surface],
+  pbr:[surface,["roughnessBias","Roughness bias","粗糙度偏移",0,-.6,.6]],
+  lookdev:[surface,["metalBias","Metallic bias","金属度偏移",0,-1,1]],
+  cubeblur:[surface],
+  paintcan: [band], workshop:[["lampHeight","Lamp height","灯光高度",.84,.45,1.6]],
+  worley: [["cellCount","Cell frequency","胞元频率",5,1,16,.25]],
+};
+export function tuningControls(kernel: UrpKernel, variant:number): Control[] {
+  const sliders: Slider[] = kernel === "ripple" && variant === 1
+    ? [["waveSpread","Edge softness","边缘柔度",1,.25,3],surface]
+    : settings[kernel] ?? [];
+  return sliders.map(([key,en,zh,value,min,max,step=.01])=>({
+    key,type:"range",label:{en,zh},default:value,min,max,step,
+  }));
+}

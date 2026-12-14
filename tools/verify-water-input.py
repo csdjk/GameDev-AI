@@ -201,7 +201,13 @@ async def verify_pool_contact_foam(page, site):
     await set_parameter("Foam wave influence", 1.2)
     calm1 = await read(page, stage)
     assert difference(calm0, calm1).histogram()[255] == 0, "wave coupling changed calm foam"
-    await tap(page, stage, .455, .46)
+    # At this framing (.455, .46) is open water, far from either prop.
+    # Locate the ball from its actual foam mask and tap just outside its rim.
+    w, h = mask.size
+    ball = mask.crop((0, 0, w // 3, h)).getbbox()
+    assert ball, "missing foam around the ball"
+    _, top, right, bottom = ball
+    await tap(page, stage, (right + 4) / w, (top + bottom) / (2 * h))
     await set_parameter("Foam wave influence", 0)
     wave0 = await read(page, stage)
     await set_parameter("Foam wave influence", 1.2)

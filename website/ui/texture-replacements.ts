@@ -136,7 +136,16 @@ function sampler(local: Loaded, original: Texture, panorama: boolean) {
   return map;
 }
 
+// The full-screen input is not a mesh texture slot. Keep it scoped to its
+// owning canvas, including when the renderer is reused.
+export const postImageBindings = new WeakMap<HTMLCanvasElement, {
+  current(): File | undefined;
+  restore(file: File): Promise<void>;
+}>();
+const postImageId = "input:referenceImage";
+
 export function createTextureReplacements(history: () => ParameterHistory | undefined, changed: () => void) {
+  let reference: ReturnType<typeof postImageBindings.get>;
   const entries = new Map<string, Entry>();
   const listeners = new Set<() => void>();
   let disposed = false;
@@ -205,8 +214,14 @@ export function createTextureReplacements(history: () => ParameterHistory | unde
       listeners.add(refresh);
       return () => { listeners.delete(refresh); };
     },
+    bindReference(canvas: HTMLCanvasElement) {
+      reference = postImageBindings.get(canvas);
+      if (!reference) throw Error("Missing post-processing input binding");
+    },
     files(): TextureReplacementFile[] {
       const files: TextureReplacementFile[] = [];
+      const file = reference?.current();
+      if (file) files.push({ id: postImageId, material: "Post-processing", key: "source", colorSpace: "srgb", flipY: true, file });
       for (const { id, binding, local, active } of entries.values()) {
         if (!local) continue;
         const { colorSpace, flipY } = active[0];
@@ -215,6 +230,7 @@ export function createTextureReplacements(history: () => ParameterHistory | unde
       return files;
     },
     async restore(id: string, file: File) {
+      if (id === postImageId && reference) return reference.restore(file);
       const entry = entries.get(id);
       if (!entry) throw Error("Unknown texture binding: " + id);
       await replace(entry, file, "en", false);
@@ -225,6 +241,7 @@ export function createTextureReplacements(history: () => ParameterHistory | unde
     },
     dispose() {
       disposed = true;
+      reference = undefined;
       listeners.clear();
       for (const { binding, original, active, local } of entries.values()) {
         if (!local) continue;

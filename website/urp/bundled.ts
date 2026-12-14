@@ -59,9 +59,9 @@ export function paintCan(u: Controls) {
       uniforms: u,
       vertexShader:
         "varying vec2 tc;void main(){tc=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `uniform float clock,amount;varying vec2 tc;${shaderLibrary}
+      fragmentShader: `uniform float clock,amount,stripeDensity;varying vec2 tc;${shaderLibrary}
  void main(){vec2 q=tc-.5;float r=length(q),a=atan(q.y,q.x)+clock*.65+amount*6.*r;
- vec2 flow=r*vec2(cos(a),sin(a));float layers=.5+.5*cos(flow.y*36.+8.*noise(flow*5.));
+ vec2 flow=r*vec2(cos(a),sin(a));float layers=.5+.5*cos(flow.y*36.*stripeDensity+8.*noise(flow*5.));
  vec3 color=mix(vec3(.016,.23,.25),vec3(1.,.68,.32),smoothstep(.32,.70,layers));
  gl_FragColor=vec4(color+.08*pow(max(0.,1.-length(q-vec2(-.22,.12))*4.),5.),1.);}`,
     }),
@@ -141,6 +141,7 @@ export function workshop(u: Controls) {
   return {
     object: group,
     tick: () => {
+      lamp.position.y = u.lampHeight.value;
       lamp.intensity = u.amount.value * 2.8;
     },
   };
@@ -151,9 +152,9 @@ export function worleySlice(u: Controls) {
     side: T.DoubleSide,
     vertexShader:
       "varying vec2 tc;void main(){tc=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `varying vec2 tc;uniform float amount;
+    fragmentShader: `varying vec2 tc;uniform float amount,cellCount;
  vec3 seed(vec3 p){return fract(sin(vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,152.3))))*43758.5453);}
- void main(){vec3 p=vec3(tc*5.,amount*5.),base=floor(p);float f1=5.,f2=5.;
+ void main(){vec3 p=vec3(tc*cellCount,amount*5.),base=floor(p);float f1=5.,f2=5.;
  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){
   vec3 cell=base+vec3(x,y,z);float d=length(cell+seed(cell)-p);
   if(d<f1){f2=f1;f1=d;}else f2=min(f2,d);

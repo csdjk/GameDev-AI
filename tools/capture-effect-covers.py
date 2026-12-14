@@ -417,6 +417,8 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
         tool = SURFACE_TOOLS.get(path.stem)
         taps = POOL_TAPS.get(path.stem, {})
         motion = tool[0] if tool else "water" if taps else "play"
+        if await page.locator(".meadow-roam").count():
+            motion = "walk-run"
         control = CONTROLS.get(path.stem)
         if control:
             slider = page.locator("#" + control[0])
@@ -438,7 +440,17 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
             if compare_occlusion and index in (FPS, 2 * FPS):
                 view = "occlusion" if index == FPS else "composite"
                 await page.locator("#control-view").select_option(view, force=True)
-            if index == probe and not (compare_occlusion or taps or tool):
+            if motion == "walk-run":
+                # Drive the same controls as the live scene. Keep the first
+                # frame untouched, then leave time for the wake to settle.
+                if index == probe:
+                    await page.keyboard.down("w")
+                elif index == FPS:
+                    await page.keyboard.down("Shift")
+                elif index == frame_count - probe:
+                    await page.keyboard.up("w")
+                    await page.keyboard.up("Shift")
+            elif index == probe and not (compare_occlusion or taps or tool):
                 if control:
                     motion = "inspector"
                 elif path.stem == MOTION_BLUR:
@@ -663,7 +675,32 @@ async def run(args):
                                     messages.append(msg.text[:500])
 
                             page.on("console", console)
-                            card = cards[(source, key)] if args.verify else None
+                            card = cards.get((source, key)) if args.verify else None
+                            if args.verify and not card:
+                                # A merged variant is reached through its representative's
+                                # preset strip. Check the actual link and served thumbnail.
+                                await open_preview(page, base, source, key)
+                                parent = await page.locator("[data-preview-presets] a[href]").evaluate_all(
+                                    """links => links.map(a => {
+                                        const q = new URL(a.href).searchParams;
+                                        return [q.get('collection'), q.get('case')];
+                                    })"""
+                                )
+                                primary = next((cards[tuple(p)] for p in parent if tuple(p) in cards), None)
+                                if not primary:
+                                    raise RuntimeError("Missing public card or preset owner")
+                                await open_preview(page, base, primary["collection"], primary["id"], primary["href"])
+                                card = await page.locator("[data-preview-presets] a[href]").evaluate_all(
+                                    """(links, [source, key]) => {
+                                        const link = links.find(a => {
+                                            const q = new URL(a.href).searchParams;
+                                            return q.get('collection') === source && q.get('case') === key;
+                                        });
+                                        return link && {href: link.href, image: link.querySelector('img').src};
+                                    }""", [source, key]
+                                )
+                                if not card:
+                                    raise RuntimeError("Missing public preset link")
                             stage = await open_preview(
                                 page, base, source, key, card["href"] if card else None
                             )

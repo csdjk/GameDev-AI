@@ -1,5 +1,5 @@
 import { materialLabel, outputLabel, parameterChoices, settingNameValue } from "./inspector-labels";
-import { formatEffectBrief } from "../catalog/effect-brief";
+import { formatEffectBrief, meadowStage } from "../catalog/effect-brief";
 import { translate, localized, type Locale } from "../language";
 import type { Item, Program, Study } from "./index-types";
 import type { View, Edit } from "./viewer";
@@ -304,7 +304,8 @@ export function makeStudyPrompt(
         "Offer Quinn, sphere, cube, capsule, plane, cylinder, draped cloth, faceted crystal and local mesh as preview inputs. Switching inputs preserves material settings and refits the camera. Keep the camera fixed during animation; support pause, orbit, zoom and reset.",
         "预览模型提供 Quinn、球体、立方体、胶囊体、平面、圆柱体、褶皱布料、切面晶体与本地网格。切换模型时保留材质参数并重新取景；动作播放期间镜头固定，支持暂停、环绕、缩放与复位。",
       ),
-    ].join(" ") : undefined,
+    ].join(" ") : item.kind === "scene" && (item.name === "Grass" || item.name === "Owerdraw")
+      ? localized(meadowStage, lang) : undefined,
     method: distinct(methods),
     parameters: distinct(settings),
     checks: distinct(checks),

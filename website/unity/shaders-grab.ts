@@ -91,9 +91,12 @@ export function attachGrab(mat: T.ShaderMaterial, name: string) {
           internalFormat: rt.texture.internalFormat, colorSpace: rt.texture.colorSpace as T.ColorSpace,
           minFilter: T.LinearFilter, magFilter: T.LinearFilter,
           depthBuffer: paired, stencilBuffer: paired && rt.stencilBuffer,
-          depthTexture: paired ? new T.DepthTexture(w, h, rt.depthTexture!.type,
-            undefined, undefined, undefined, T.NearestFilter, T.NearestFilter, undefined,
-            rt.depthTexture!.format) : undefined,
+          // For color-only resolves leave Three's null depth attachment intact.
+          ...(paired ? {
+            depthTexture: new T.DepthTexture(w, h, rt.depthTexture!.type,
+              undefined, undefined, undefined, T.NearestFilter, T.NearestFilter, undefined,
+              rt.depthTexture!.format),
+          } : {}),
         });
         resolved.setSize(w, h);
         const gl = renderer.getContext() as WebGL2RenderingContext;

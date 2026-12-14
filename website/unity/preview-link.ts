@@ -3,13 +3,16 @@ import { waterAppearanceKey } from "./water-appearance-labels.ts";
 import { savedPreviewQuery } from "../catalog/preview-default-state.ts";
 import { writePreviewAnimationSnapshot } from "../catalog/preview-animation-state.ts";
 
-const perPreview = ["camera", "edit", "material", "contextMaterial", "output", "preview.phase"] as const;
+const perPreview = ["camera", "angle", "edit", "material", "contextMaterial", "output", "preview.phase"] as const;
 
 export function clearPreviewSettings(query: URLSearchParams) {
   for (const key of perPreview) query.delete(key);
 }
 
 function groupKey(group: string) {
+  if (group === "明暗层次") return "Tonal range";
+  if (group === "播放") return "Playback";
+  if (group === "草海") return "Meadow";
   if (group === "相机效果") return "Camera effect";
   if (group === "水体质感") return "Water appearance";
   if (group === "提交批次") return "Draw submission";
@@ -18,6 +21,7 @@ function groupKey(group: string) {
 
 function fieldKey(group: string, field: Edit, index: number) {
   if (groupKey(group) === "Water appearance") return waterAppearanceKey(field.label);
+  if (["Meadow","Playback","Tonal range"].includes(groupKey(group))) return String(index);
   if (groupKey(group) === "Draw submission") return "instancing";
   if (groupKey(group) === "Camera effect" && !field.label.startsWith("_")) return String(index);
   return field.label.split(" · ")[0];
@@ -55,6 +59,7 @@ export function previewLink(view: View, query: URLSearchParams) {
   applyEdits(query, false);
   if ((edits.size || savedFields.size) && view.playable && !query.has("t")) view.pause(false);
   view.restoreCamera(query.get("camera"));
+  view.modelRotation?.restore(query.get("angle"));
   return {
     defaults: baseline,
     isSaved(field: Edit) { return savedFields.has(field); },
@@ -63,6 +68,8 @@ export function previewLink(view: View, query: URLSearchParams) {
     write(url: URL) {
       clearPreviewSettings(url.searchParams);
       url.searchParams.set("camera", view.cameraState());
+      const angle = view.modelRotation?.snapshot();
+      if (angle) url.searchParams.set("angle", angle);
       const time = view.pausedTime();
       if (view.playable && time !== null) url.searchParams.set("t", String(time));
       else url.searchParams.delete("t");

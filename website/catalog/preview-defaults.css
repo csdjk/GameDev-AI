@@ -8,7 +8,7 @@
   padding: 6px;
   border: 1px solid var(--gd-line, #ffffff20);
   border-radius: var(--gd-radius-control, 8px);
-  background: var(--gd-bg, #222);
+  background: var(--gd-control);
 }
 .preview-defaults-admin > button {
   padding: 5px 8px;
@@ -17,8 +17,8 @@
   font-size: .73rem;
 }
 .preview-defaults-admin > button[data-preview-defaults="save"] {
-  color: var(--gd-on-primary, #171717);
-  background: var(--gd-primary, #eee);
+  color: var(--gd-accent);
+  background: var(--gd-tint);
 }
 .preview-defaults-admin > button:disabled { opacity: .45; cursor: default; }
 .preview-defaults-status { flex: 1 0 100%; font-size: .68rem; color: var(--gd-muted); overflow-wrap: anywhere; }

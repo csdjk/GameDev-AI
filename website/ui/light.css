@@ -1,44 +1,41 @@
-/* The surrounding interface follows the OS. Preview imagery and in-scene overlays keep their authored colors. */
-@media (prefers-color-scheme: light) {
-  html:root, :root body, .page :is(select, input) { color-scheme: light; }
-  :root .gd-motion[aria-disabled="true"] { color: var(--gd-muted); }
-  :root .page :is(.glossary-head, .settings, .try-panel, .hit-comparison) { box-shadow: var(--gd-shadow); }
-  :root .page :is(.jump, .solid) {
-    background: var(--gd-primary); color: var(--gd-on-primary); box-shadow: none;
-  }
-  :root .feature-label span { color: #e9e9ee; }
-  :root .page :is(.library-facets select, .more-cases,
-    .library-load-error button, .control-row select, #manual-url, .resource-files > a, .share) {
-    background: var(--gd-control); color: var(--gd-text);
-  }
-  :root .page :is(.resource-files > a, .share):hover {
-    background: var(--gd-hover); color: var(--gd-text);
-  }
-  :root .page :is(.kind, .control-row output, .metrics, #prompt-text) {
-    color: var(--gd-text); background: var(--gd-control);
-  }
-  :root .page :is(input[type=checkbox], input[type=range]) { accent-color: var(--gd-accent); }
-  :root .page .inspector-tabs, :root .gd-tab-rail[role=tablist] { background: var(--gd-panel); }
-  :root .gd-tab-rail[role=tablist]::before { background: var(--gd-surface); box-shadow: var(--gd-shadow); }
-  :root .studio-adjustments { background: var(--gd-surface); }
-  :root .studio-adjustment > input[type=number] { background: var(--gd-control); color: var(--gd-text); }
-
-  :root .unity-main .inspector { --inspector-surface: var(--gd-surface); }
-  :root .unity-main :is(.glass-panel, .frames figure, .frames, .edit-bar) { background: var(--gd-surface); box-shadow: var(--gd-shadow); }
-  :root .unity-main :is(button, .source-action, select, option, .search-box) { background-color: var(--gd-control); color: var(--gd-text); }
-  :root .unity-main :is(button:not(:disabled), .source-action):hover { background-color: var(--gd-hover); }
-  :root .unity-main :is(#tools button, #prompt) { background: var(--gd-control); color: var(--gd-text); }
-  :root .unity-main #tools button[aria-pressed=true] { background: var(--gd-primary); color: var(--gd-on-primary); }
-  :root .unity-main :is(.frames figcaption, .edit-bar label, .parameter-caption, .parameter-value, legend, #properties label) { color: var(--gd-muted); }
-  :root .unity-main .gd-tab-rail button[aria-selected], :root .parameter-scopes .parameter-scope-tabs button { background: transparent; }
-  :root .parameter-scopes .parameter-scope-tabs button[aria-selected="false"] { color: var(--gd-muted); }
-  :root .unity-main #copy { background: var(--gd-primary); color: var(--gd-on-primary); }
-  :root .unity-main #error { color: var(--gd-error); }
-
-  :root .ink-shell :is(.ink-tabs, .ink-resources pre, #ink-manual, .ink-inspector input[type=color]) { background-color: var(--gd-control); color: var(--gd-text); }
-  :root .ink-shell button:not(:disabled):hover { color: var(--gd-text); background-color: var(--gd-hover); }
-  :root .ink-shell #stage .view-actions button:hover { color: #fff; background-color: #444; }
-  :root .ink-shell :is(#play, .ink-actions #ink-copy),
-  :root .ink-shell #stage button[aria-pressed=true] { background: var(--gd-primary); color: var(--gd-on-primary); }
-  :root .ink-shell .ink-tabs .ink-tab[aria-selected] { background: transparent; }
+/* Opt-in light interface. Preview imagery and in-scene overlays keep their authored colors. */
+html:root[data-theme="light"], :root[data-theme="light"] body, :root[data-theme="light"] .page :is(select, input) { color-scheme: light; }
+:root[data-theme="light"] .gd-motion[aria-disabled="true"] { color: var(--gd-muted); }
+:root[data-theme="light"] .page :is(.glossary-head, .settings, .try-panel, .hit-comparison) { box-shadow: var(--gd-shadow); }
+:root[data-theme="light"] .page :is(.jump, .solid) {
+  background: var(--gd-primary); color: var(--gd-on-primary); box-shadow: none;
 }
+:root[data-theme="light"] .page :is(.library-facets select, .more-cases,
+  .library-load-error button, .control-row select, #manual-url, .resource-files > a, .share) {
+  background: var(--gd-control); color: var(--gd-text);
+}
+:root[data-theme="light"] .page :is(.resource-files > a, .share):hover {
+  background: var(--gd-hover); color: var(--gd-text);
+}
+:root[data-theme="light"] .page :is(.kind, .control-row output, .metrics, #prompt-text) {
+  color: var(--gd-text); background: var(--gd-control);
+}
+:root[data-theme="light"] .page :is(input[type=checkbox], input[type=range]) { accent-color: var(--gd-accent); }
+:root[data-theme="light"] .page .inspector-tabs, :root[data-theme="light"] .gd-tab-rail[role=tablist] { background: var(--gd-panel); }
+:root[data-theme="light"] .gd-tab-rail[role=tablist]::before { background: var(--gd-surface); box-shadow: var(--gd-shadow); }
+:root[data-theme="light"] .studio-adjustments { background: var(--gd-surface); }
+:root[data-theme="light"] .studio-adjustment > input[type=number] { background: var(--gd-control); color: var(--gd-text); }
+
+:root[data-theme="light"] .unity-main .inspector { --inspector-surface: var(--gd-surface); }
+:root[data-theme="light"] .unity-main :is(.glass-panel, .frames figure, .frames, .edit-bar) { background: var(--gd-surface); box-shadow: var(--gd-shadow); }
+:root[data-theme="light"] .unity-main :is(button, .source-action, select, option, .search-box) { background-color: var(--gd-control); color: var(--gd-text); }
+:root[data-theme="light"] .unity-main :is(button:not(:disabled), .source-action):hover { background-color: var(--gd-hover); }
+:root[data-theme="light"] .unity-main :is(#tools button, #prompt) { background: var(--gd-control); color: var(--gd-text); }
+:root[data-theme="light"] .unity-main #tools button[aria-pressed=true] { background: var(--gd-primary); color: var(--gd-on-primary); }
+:root[data-theme="light"] .unity-main :is(.frames figcaption, .edit-bar label, .parameter-caption, .parameter-value, legend, #properties label) { color: var(--gd-muted); }
+:root[data-theme="light"] .unity-main .gd-tab-rail button[aria-selected], :root[data-theme="light"] .parameter-scopes .parameter-scope-tabs button { background: transparent; }
+:root[data-theme="light"] .parameter-scopes .parameter-scope-tabs button[aria-selected="false"] { color: var(--gd-muted); }
+:root[data-theme="light"] .unity-main #copy { background: var(--gd-primary); color: var(--gd-on-primary); }
+:root[data-theme="light"] .unity-main #error { color: var(--gd-error); }
+
+:root[data-theme="light"] .ink-shell :is(.ink-tabs, .ink-resources pre, #ink-manual, .ink-inspector input[type=color]) { background-color: var(--gd-control); color: var(--gd-text); }
+:root[data-theme="light"] .ink-shell button:not(:disabled):hover { color: var(--gd-text); background-color: var(--gd-hover); }
+:root[data-theme="light"] .ink-shell #stage .view-actions button:hover { color: #fff; background-color: #444; }
+:root[data-theme="light"] .ink-shell :is(#play, .ink-actions #ink-copy),
+:root[data-theme="light"] .ink-shell #stage button[aria-pressed=true] { background: var(--gd-primary); color: var(--gd-on-primary); }
+:root[data-theme="light"] .ink-shell .ink-tabs .ink-tab[aria-selected] { background: transparent; }

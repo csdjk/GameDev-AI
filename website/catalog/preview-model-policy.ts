@@ -7,12 +7,14 @@ import type { UrpEntry, UrpKernel } from "../urp/catalog";
 export function defaultUnityPreviewModel(item: Pick<Item, "name" | "group">): BuiltinPreviewModelId {
   const { name, group } = item;
   if (/^(?:GeometryShader[123]?|Geometry_hair|Geometry_particl)$/i.test(name)) return "quinn";
+  if (group === "OutLine" && /_Shield$/i.test(name)) return "quinn";
   if (/Shield/i.test(name)) return "sphere";
   if (group === "OutLine") return "quinn";
   if (/Anisotrop/i.test(name)) return "cloth";
   if (/Cloth|Silk|Velvet|Fabric/i.test(name)) return "cloth";
   if (/uvAnimation|Scrolling|uvShader/i.test(name)) return "cylinder";
   if (/InteriorMapping|Triplanar/i.test(name)) return "cube";
+  if (group === "FilmInterference" && name === "SimpleColorRamp") return "cloth";
   if (/SimpleWindow|ColorRamp/i.test(name)) return "plane";
   if (/Dither/i.test(name)) return "sphere";
   if (/Glass|Reflection|Refraction|Fresnel|Matcap|FilmInterference|PBR|Specular|SkyCubemap/i.test(name)) return "sphere";

@@ -221,6 +221,10 @@ export async function start() {
     0,
     2,
   );
+  field("advanced", "Shockwave|冲击波强度", "shockwave",
+    () => demo.tuning.shockwave, v => (demo.tuning.shockwave = +v), 0, 2);
+  field("advanced", "Impact flash|命中闪光", "impactFlash",
+    () => demo.tuning.impactFlash, v => (demo.tuning.impactFlash = +v), 0, 1.3);
   const names = {
     ink: "Ink & Vermilion|玄墨",
     moon: "Moonlit Ink|月白",
@@ -279,6 +283,7 @@ export async function start() {
   sync();
   let stopFrames = () => {};
   function tick(_now: number, elapsed: number) {
+    demo.updateFlight(elapsed);
     if (!demo.paused || dirty || demo.needsSamples()) {
       demo.step(Math.min(0.06, elapsed));
       sync();

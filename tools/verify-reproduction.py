@@ -25,6 +25,8 @@ SAMPLES = [
     "effects/?collection=urp&case=665b84ea3fd46bd4caae9d4f3b7e3024&lang=en&paused=1&time=.42",
     "ink-slash/?lang=zh&t=2.24",
     "film-grain/?lang=en&paused=1&time=.42",
+    "effects/?collection=urp&case=401f0a5809e790340a852c9f1388956e&lang=en&paused=1&time=.42",
+    "color-curves/?lang=en&paused=1&time=0&studio.referenceImage=game-01",
 ]
 READY = "#stage[data-ready=true] canvas,#preview-stage[data-ready=true] canvas,#ink-effect-parameters [data-texture-slot]"
 
@@ -67,7 +69,7 @@ def running(root):
                 yield line.strip()
                 return
             lines.append(line)
-        raise RuntimeError("".join(lines[-15:]))
+        raise RuntimeError("".join(lines[-40:]))
     finally:
         child.terminate()
         child.wait(timeout=15)
@@ -82,7 +84,8 @@ def unpack(archive, root):
 
 
 def check_files(root, recipe):
-    assert all((root / name).is_file() for name in recipe["sources"])
+    missing = [name for name in recipe["sources"] if not (root / name).is_file()]
+    assert not missing, (recipe["key"], missing)
     plan = json.loads((root / "replay-assets.json").read_text(encoding="utf-8"))
     for name in plan["scenes"].get(recipe.get("scene"), []):
         assert hashlib.sha256((root / "website/public" / name).read_bytes()).hexdigest() == plan["digests"][name]
@@ -179,6 +182,32 @@ def verify(site):
         check_files(project, recipe)
         print("Local texture and edited material", flush=True)
         replay(ctx, project, recipe, before)
+        # A screen image isn't a material map. Only the selected input may
+        # enter the kit, and it must survive a complete offline restart.
+        open_page(page, site + SAMPLES[-1])
+        picker = page.locator(".post-image-picker")
+        canvas = page.locator("canvas[data-preview-input=image]")
+        expect(canvas).to_have_attribute("data-preview-image-id", "game-01")
+        original = Path("website/public/media/post-inputs/game-04-thumb.webp").read_bytes()
+        picker.locator("input[type=file]").set_input_files(
+            {"name": "personal-photo.webp", "mimeType": "image/webp", "buffer": original})
+        expect(canvas).to_have_attribute("data-preview-image-id", "local")
+        quick = page.locator(".replay-quick").first
+        expect(quick).not_to_have_attribute("hidden", "")
+        text, recipe = copy(page)
+        assert "personal-photo" not in text
+        assert [i["id"] for i in recipe["textures"]] == ["input:referenceImage"]
+        before = frame(page)
+        with page.expect_download(timeout=90000) as download:
+            quick.evaluate("button => button.click()")
+        project = root / "reference"
+        unpack(download.value.path(), project)
+        assert (project / "website/public" / recipe["textures"][0]["path"]).read_bytes() == original
+        replay(ctx, project, recipe, before)
+        picker.locator('[data-image-id="default"]').click()
+        expect(canvas).to_have_attribute("data-preview-image-id", "default")
+        assert not copy(page)[1]["textures"]
+        print("Built-in and local post-processing references", flush=True)
         browser.close()
         print("All replay checks passed", flush=True)
 

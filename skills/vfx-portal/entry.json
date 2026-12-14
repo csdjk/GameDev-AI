@@ -6,8 +6,8 @@
     "en": "Vortex Portal"
   },
   "summary": {
-    "zh": "旋转的能量环包围流动的入口，调整扭曲、半径与溶解，观察粒子沿门沿散开。",
-    "en": "Shape a swirling portal, dissolve its aperture and watch sparks escape along the luminous rim."
+    "zh": "流光和星尘沿旋臂卷向门心。拖动视角，观察漩涡深处的偏移和门沿扭曲的背景。",
+    "en": "Light and stardust spiral into the portal. Orbit to see the tunnel shift behind the rim and the air bend the scenery around it."
   },
   "aliases": {
     "zh": [
@@ -67,6 +67,30 @@
       "step": 0.05
     },
     {
+      "key": "depth",
+      "type": "range",
+      "label": {
+        "zh": "视差深度",
+        "en": "Parallax depth"
+      },
+      "default": 1.2,
+      "min": 0,
+      "max": 2.5,
+      "step": 0.05
+    },
+    {
+      "key": "refraction",
+      "type": "range",
+      "label": {
+        "zh": "空气扭曲",
+        "en": "Air distortion"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
+    {
       "key": "dissolve",
       "type": "range",
       "label": {
@@ -115,12 +139,12 @@
     "Assets/Scenes/PortalEffect/PortalEffect.vfx"
   ],
   "method": {
-    "zh": "将半径、扭曲、速度和溶解参数映射为极坐标噪声入口；环缘粒子独立旋转和衰减。网页版本以程序化纹理重建 VFX Graph 的主要行为。",
-    "en": "Map radius, twirl, speed and dissolve into a polar-noise aperture with independently orbiting rim sparks. This browser adaptation reconstructs the VFX Graph behavior procedurally."
+    "zh": "按相机相对门面的位置投影渐缩的隧道，让流光和星尘沿对数螺旋向内运动。用门沿的波纹偏移背景采样，火花沿外圈散开。",
+    "en": "Project a tapered tunnel from the camera position and advect light and stardust inward along logarithmic spirals. Offset scene color along the rippling rim and scatter sparks outward."
   },
   "checks": {
-    "zh": "半径变化时入口与环同步；速度为零后动画停止；溶解为一时能量与火花完全消失；切换页面释放 GPU 资源。",
-    "en": "Ring and aperture stay aligned as radius changes. Zero speed stops motion. Full dissolve removes the energy and sparks. Release GPU resources when leaving."
+    "zh": "环绕时门心相对外环移动，关闭空气扭曲后背景恢复。速度为零时停止流动，完全溶解时光环、火花和折射一同消失。",
+    "en": "Orbit to check the shift of the eye relative to the rim. Set air distortion to zero to restore the background. Zero speed freezes the flow and full dissolve removes light, sparks and refraction."
   },
   "sourceNote": {
     "zh": "根据原 VFX Graph 重建的 Three.js 网页示例，原始节点图见下方参考文件。",

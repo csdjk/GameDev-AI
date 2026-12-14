@@ -44,6 +44,7 @@
       "min": 0,
       "max": 65,
       "step": 1
-    }
+    },
+    {"key": "tilt", "type": "range", "label": {"en": "Tilt (°)", "zh": "倾斜角度 (°)"}, "default": 0, "min": -55, "max": 55, "step": 1}
   ]
 }

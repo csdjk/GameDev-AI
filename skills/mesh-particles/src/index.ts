@@ -26,7 +26,8 @@ vec3 drift(vec3 p,vec3 n,float seed,float birth,float age,float spread) {
   vec3 origin=deform(p,birth);
   vec3 direction=normalize(n+vec3(.15*sin(seed*29.),.3,.15*cos(seed*17.)));
   vec3 wind=vec3(.24*sin(birth+seed*12.),.2,.24*cos(birth*.7+seed*9.));
-  return origin+spread*(direction*age*.32+wind*age*age*.24);
+  float scatter=fract(seed*213.07);
+  return origin+spread*(.13+1.06*scatter*scatter)*(direction*age*.32+wind*age*age*.24);
 }
 `;
 
@@ -57,14 +58,17 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host)
     `,
     fragmentShader: `
       uniform vec3 uColor;
+      uniform float uTime;
       varying vec3 vNormal,vView;
       varying vec2 vUv;
       void main() {
-        float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vView))),2.3);
-        vec2 cell=abs(fract(vUv*vec2(48.,9.))-.5);
-        float wire=1.-smoothstep(.025,.08,min(cell.x,cell.y));
-        vec3 color=uColor*(.035+.32*rim+.13*wire);
-        gl_FragColor=vec4(color,.65);
+        float rim=pow(max(0.,1.-abs(dot(normalize(vNormal),normalize(vView)))),2.3);
+        vec2 st=vUv*vec2(48.,18.);
+        vec2 edge=abs(fract(st)-.5)/max(fwidth(st),vec2(.001));
+        float wire=1.-smoothstep(.16,1.1,min(edge.x,edge.y));
+        float wave=.5+.5*cos(vView.y*8.+uTime*2.);
+        vec3 color=uColor*(.018+.72*rim+.14*wire+.17*pow(wave,12.));
+        gl_FragColor=vec4(color,.52);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -79,6 +83,7 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host)
   const triangleVertices = new Uint32Array(maxCount * 3);
   const barycentric = new Float32Array(maxCount * 3);
   const births = new Float64Array(maxCount).fill(NaN);
+  const drawingArea = new T.Vector4();
   const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
   const ab = new T.Vector3(), ac = new T.Vector3();
   function sampleBirth(i: number) {
@@ -128,37 +133,42 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host)
   geo.setAttribute("aSeed", new T.BufferAttribute(seeds, 1));
   geo.setDrawRange(0, 4200);
   const particleVertex = deformation + `
-    uniform float uTime,uLife,uSpread;
+    uniform float uTime,uLife,uSpread,uResolution;
     attribute vec3 aNormal;
     attribute float aSeed;
-    varying float vFade;
+    varying float vFade,vSpark;
     void main() {
       float age=fract(uTime/uLife+aSeed)*uLife;
       float birth=uTime-age;
       vec3 p=drift(position,aNormal,aSeed,birth,age,uSpread);
       vFade=smoothstep(0.,.08,age/uLife)*(1.-smoothstep(.45,1.,age/uLife));
+      vSpark=pow(fract(127.*aSeed),7.)*(.64+.36*sin(uTime*4.+aSeed*813.));
       vec4 mv=modelViewMatrix*vec4(p,1.);
       gl_Position=projectionMatrix*mv;
-      gl_PointSize=clamp((1.4+fract(aSeed*127.)*2.2)*4./max(.5,-mv.z),1.,7.);
+      gl_PointSize=clamp((2.3+vSpark*5.5)*uResolution/max(.5,-mv.z),1.5,14.);
     }
   `;
   const particleMat = new T.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    uniforms: { ...uniforms, uResolution: { value: 6 } },
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     vertexShader: particleVertex,
     fragmentShader: `
       uniform vec3 uColor;
-      varying float vFade;
+      varying float vFade,vSpark;
       void main() {
         float d=length(gl_PointCoord-.5)*2.;
         float alpha=exp(-d*d*3.8)*(1.-smoothstep(.7,1.,d))*vFade;
         if(alpha<.005) discard;
-        gl_FragColor=vec4(uColor*1.55,alpha);
+        gl_FragColor=vec4(mix(uColor*1.85,vec3(3.1,3.45,3.85),vSpark),alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
     `,
   });
   const particles = new T.Points(geo, particleMat);
+  particles.onBeforeRender = renderer => {
+    particleMat.uniforms.uResolution.value = Math.max(3.2, renderer.getCurrentViewport(drawingArea).w*.009);
+  };
   particles.frustumCulled = false;
   root.add(particles);
   const trailGeo = new T.BufferGeometry();
@@ -214,7 +224,7 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host)
     homeOffset: new T.Vector3(.75, .55, 4.5),
     groundY: previewModel ? 0 : -1.58,
     previewModel,
-    previewBounds: previewModel ? () => previewBounds.copy(previewModel.bounds).expandByScalar(.65) : undefined,
+    previewBounds: previewModel ? () => previewBounds.copy(previewModel.bounds).expandByScalar(.38) : undefined,
     set(values: Values) {
       if ("count" in values) count = Math.round(finite(values.count, count, 400, maxCount));
       geo.setDrawRange(0, count);
@@ -240,21 +250,30 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host)
       // Freeze the posed sample at birth; emitted particles must not be pulled
       // around by the character's later animation frames.
       if (previewModel) {
-        let changed = false;
-        for (let i = 0; i < maxCount; i++) {
-          const birth = Math.floor(uniforms.uTime.value / uniforms.uLife.value + seeds[i]);
+        let changed = false, trailsChanged = false;
+        const phase = uniforms.uTime.value / uniforms.uLife.value;
+        for (let i = 0; i < count; i++) {
+          const birth = Math.floor(phase + seeds[i]);
           if (birth === births[i]) continue;
           births[i] = birth; sampleBirth(i); changed = true;
           if (i < maxTrails) for (let endpoint = 0; endpoint < 2; endpoint++) {
             const j = i * 2 + endpoint;
-            trailPositions.set(points.subarray(i * 3, i * 3 + 3), j * 3);
-            trailNormals.set(normals.subarray(i * 3, i * 3 + 3), j * 3);
+            trailsChanged = true;
+            for (let k = 0; k < 3; k++) {
+              trailPositions[j*3+k] = points[i*3+k];
+              trailNormals[j*3+k] = normals[i*3+k];
+            }
             trailSeeds[j] = seeds[i];
           }
         }
         if (changed) {
-          for (const name of ["position", "aNormal"]) geo.getAttribute(name).needsUpdate = true;
-          for (const name of ["position", "aNormal", "aSeed"]) trailGeo.getAttribute(name).needsUpdate = true;
+          geo.getAttribute("position").needsUpdate = true;
+          geo.getAttribute("aNormal").needsUpdate = true;
+        }
+        if (trailsChanged) {
+          trailGeo.getAttribute("position").needsUpdate = true;
+          trailGeo.getAttribute("aNormal").needsUpdate = true;
+          trailGeo.getAttribute("aSeed").needsUpdate = true;
         }
       }
     },

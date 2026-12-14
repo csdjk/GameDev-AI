@@ -5,7 +5,7 @@ import type { UnityMaterial } from "../unity-assets/types";
 import "./surface-presets.css";
 
 export const surfacePresetKey = "studio.surfacePreset";
-export type SurfacePresetOption = { id: string; en: string; zh: string; group?: string };
+export type SurfacePresetOption = { id: string; en: string; zh: string; group?: string; thumbnail?: string };
 export type SurfacePresetController = ReturnType<typeof createSurfacePresets>;
 
 export function materialDescriptorKey(source?: UnityMaterial): string | undefined {
@@ -50,8 +50,33 @@ export function mountSurfacePresets(host: HTMLElement, controller: SurfacePreset
   }
   const saved = savedPreviewQuery().get(surfacePresetKey);
   const initial = saved && controller.options.some(option => option.id === saved) ? saved : controller.initial;
+  const buttons: HTMLButtonElement[] = [];
+  if (controller.options.every(option => option.thumbnail)) {
+    const strip = document.createElement("div");
+    strip.className = "surface-preset-strip";
+    strip.dataset.previewPresets = "";
+    strip.setAttribute("role", "group");
+    label.id = "surface-preset-label";
+    strip.setAttribute("aria-labelledby", label.id);
+    for (const option of controller.options) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.value = option.id;
+      const image = document.createElement("img");
+      image.alt = "";
+      image.src = option.thumbnail!;
+      const caption = document.createElement("span");
+      parameterText(caption, option.en, option.zh);
+      button.append(image, caption);
+      button.onclick = () => edit(option.id);
+      buttons.push(button);
+      strip.append(button);
+    }
+    host.closest(".preview-workspace")!.querySelector(".preview-utilities")!.before(strip);
+  }
   function reflect() {
     select.value = controller.value;
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.value === controller.value));
     const groups = new Set(controller.options.map(option => option.group).filter(Boolean));
     const current = controller.current.group;
     if (groups.size > 1 && current) {

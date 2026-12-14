@@ -1,6 +1,7 @@
 import * as T from "three";
 import { acquirePreviewRuntime } from "./ui/preview-runtime";
 import { createInkCamera } from "../skills/ink-slash/src/camera";
+import { mountFlyCamera } from "./ui/fly-camera";
 import { clearStudioCanvas, registerStudioControls } from "./catalog/studio-panel";
 import {
   createInkSlash,
@@ -53,9 +54,10 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     post.resetHistory();
     invalidate();
   });
+  const flight = mountFlyCamera(canvas, camera, orbit.beginFlight, () => orbit.updateFlight(camera));
   const focus = new T.Vector3();
   const studio = createInkStudio(renderer, world, post.quality.hdr, mobile);
-  registerStudioControls(canvas, post.controls);
+  registerStudioControls(canvas, { ...post.controls, ...studio.controls });
   const sceneSettings = document.getElementById("scene-settings");
   function redrawSettings() { post.resetHistory(); invalidate(); }
   sceneSettings?.addEventListener("studiosettingschange", redrawSettings);
@@ -188,6 +190,8 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
   const tuning = {
     bloom: styles.ink.bloom,
     shake: 1,
+    shockwave: 1,
+    impactFlash: 1,
     exposure: styles.ink.exposure,
   };
   let clock = 0,
@@ -423,7 +427,7 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     flash.position.set(1.45, 0.93, 0);
     flash.scale.setScalar((1.1 + burst * 1.22) * (1 + age * 4));
     flash.material.color.set(style.edge).multiplyScalar(3);
-    flash.material.opacity = burst * 0.76;
+    flash.material.opacity = burst * 0.76 * tuning.impactFlash;
     flash.material.rotation = 0.18 + age * 0.6;
     local.color.set(style.light);
     local.intensity = light * 5 + burst * 19 + charge * 3;
@@ -500,8 +504,8 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     u.blend.value = blend ? 1 - ease(0, 0.14, clock) : 0;
     u.center.value.set(projected.x * 0.5 + 0.5, projected.y * 0.5 + 0.5);
     u.age.value = finalAge;
-    u.strength.value = reduced ? 0 : 1 - ease(0.06, 0.53, finalAge);
-    u.flash.value = reduced ? 0 : burst * 0.23;
+    u.strength.value = reduced ? 0 : tuning.shockwave * (1 - ease(0.06, 0.53, finalAge));
+    u.flash.value = reduced ? 0 : burst * 0.23 * tuning.impactFlash;
     u.contrastBeat.value = reduced
       ? 0
       : Math.max(0.36 * charge, 0.82 * (1 - ease(0.045, 0.19, finalAge)));
@@ -540,6 +544,7 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
   }
   function dispose() {
     sceneSettings?.removeEventListener("studiosettingschange", redrawSettings);
+    flight.dispose();
     orbit.dispose();
     sound.dispose();
     fx.dispose();
@@ -573,6 +578,7 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     resetView: orbit.reset,
     cameraSnapshot: orbit.snapshot,
     restoreCamera: orbit.restore,
+    updateFlight: flight.update,
     get direction() { return angle; },
     play,
     step,

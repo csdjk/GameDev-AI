@@ -9,15 +9,29 @@
   max-width: 100%;
   padding: 4px;
   border: 0;
-  border-radius: var(--gd-radius-control);
-  background: var(--preview-tool-surface, rgb(3 5 8 / 62%));
+  border-radius: 26px;
+  background: #080c15da;
   color: #f5f7fa;
-  box-shadow: 0 4px 18px rgb(0 0 0 / 16%);
+  box-shadow: 0 4px 18px #0004, inset 0 1px 1px #fff2, inset 0 0 0 1px #dae8ff15;
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   pointer-events: auto;
 }
-.preview-model-tools[hidden] { display: none !important; }
+.preview-model-tools.post-image-host { border-radius: var(--gd-radius-control); }
+.preview-picker-toggle > img { width: 27px; height: 27px; border-radius: 50%; object-fit: cover; }
+.preview-model-tools[hidden], .preview-picker-grid[hidden], .preview-picker-toggle[hidden] { display: none !important; }
+.preview-picker-grid { display: contents; }
+.preview-model-tools .preview-picker-toggle {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  width: 48px; min-width: 48px; height: 42px; padding: 0; border: 0; border-radius: 22px;
+  background: transparent; color: #ccf4ff; cursor: pointer; touch-action: manipulation;
+}
+.preview-picker-toggle > svg { width: 20px; height: 20px; }
+.preview-picker-toggle > :last-child { width: 10px; height: 10px; }
+.preview-picker-toggle[aria-expanded=true] > :last-child { transform: rotate(180deg); }
+.preview-model-tools :is(.preview-picker-toggle,.preview-picker-grid button) { -webkit-tap-highlight-color: transparent; }
+.preview-model-tools .preview-picker-toggle[aria-expanded=true] { background-color: #9cddff20; }
+.preview-picker-toggle:focus-visible { outline: 2px solid #a4e7ff; }
 .preview-model-tools .preview-model-button {
   position: relative;
   display: grid;
@@ -30,7 +44,7 @@
   min-height: 34px;
   padding: 7px;
   border: 0;
-  border-radius: var(--gd-radius-compact);
+  border-radius: 50%;
   background: transparent;
   color: rgb(239 243 249 / 70%);
   cursor: pointer;
@@ -38,8 +52,9 @@
 }
 .preview-model-button > svg { display: block; width: 18px; height: 18px; pointer-events: none; }
 .preview-model-tools .preview-model-button[aria-checked="true"] {
-  background: rgb(146 221 240 / 15%);
-  color: #c9f2ff;
+  background: linear-gradient(125deg,#caf9ff,#a9baff);
+  color: #0e1831;
+  box-shadow: 0 2px 14px #81afff38, inset 0 1px #fff9;
 }
 .preview-model-tools .preview-model-button:focus-visible {
   outline: 2px solid #b6e6ff;
@@ -47,10 +62,10 @@
 }
 @media (hover: hover) {
   .preview-model-tools .preview-model-button:hover { color: #fff; background: rgb(255 255 255 / 10%); }
-  .preview-model-tools .preview-model-button[aria-checked="true"]:hover { background: rgb(146 221 240 / 22%); }
+  .preview-model-tools .preview-model-button[aria-checked="true"]:hover { color: #0e1831; filter: brightness(1.08); }
 }
 @media (pointer: coarse), (max-width: 700px) {
-  .preview-model-tools { gap: 2px; padding: 3px; }
+  .preview-model-tools:not(.post-image-host) { gap: 2px; padding: 3px; }
   .preview-model-tools .preview-model-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -70,6 +85,17 @@
   overflow-wrap: anywhere; pointer-events: none;
 }
 .preview-model-status[data-error="true"] { color: #ffd0bc; }
-@media (max-width: 460px) {
-  .preview-model-tools .preview-model-button { width: 36px; min-width: 36px; height: 38px; min-height: 38px; }
+@media (max-width: 800px) {
+  .preview-model-tools:not(.post-image-host) { flex: none; padding: 2px; }
+  .preview-picker-grid {
+    position: absolute; inset: calc(100% + 6px) auto auto 0; display: grid;
+    grid-template-columns: repeat(3, 44px); gap: 3px; padding: 7px; border-radius: 18px;
+    background: #0b101df5; box-shadow: 0 10px 28px #0006, inset 0 1px 1px #fff2, inset 0 0 0 1px #dae8ff18;
+    max-height: min(202px, 51dvh); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .preview-model-tools .preview-model-button { width: 44px; height: 44px; }
+  .preview-picker-grid:has([data-preview-model-id="custom"]:not([hidden])) {
+    grid-template-columns: repeat(4, 44px);
+  }
+  .preview-picker-grid:not([hidden]) ~ .preview-model-status { display: none; }
 }

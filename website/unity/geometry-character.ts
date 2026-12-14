@@ -1,4 +1,5 @@
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { Item } from "./index-types";
 import { createPreviewModel } from "../catalog/preview-model";
 import type { PreviewModelId } from "../catalog/preview-model-options";
@@ -7,10 +8,32 @@ import { createSurfacePresets, materialDescriptorKey, type SurfacePresetOption }
 import compositions from "../content/gallery-compositions.json";
 import { styleGeometryPrimitive } from "./geometry-presentation";
 import { createGeometrySurfacePoints } from "./geometry-surface-points";
+import { cloudPointCount } from "./cloud-emission";
 import { usesAnimatedGeometryCharacter, usesMaterialPreview } from "./material-preview-policy";
 export { usesAnimatedGeometryCharacter } from "./material-preview-policy";
 
 const primitiveKinds = ["GeometryShader1", "GeometryShader2", "GeometryShader3"];
+
+// Both shield passes use ZTest Greater. An isolated swatch has no previous
+// occluder depth and would only draw the ordinary textured pass.
+function createCover(scene: T.Scene) {
+  const geometry = new RoundedBoxGeometry(1,.47,.11,3,.018);
+  const material = new T.MeshStandardMaterial({ color: 0x27354a, roughness: .42, metalness: .54 });
+  const wall = new T.Mesh(geometry, material);
+  wall.name = "Occlusion reference";
+  wall.userData.previewOccluder = true;
+  wall.receiveShadow = true;
+  scene.add(wall);
+  return {
+    fit(bounds: T.Box3) {
+      const size = bounds.getSize(new T.Vector3());
+      const height = Math.max(.1, size.y);
+      wall.scale.set(Math.max(size.x*1.18,height*.78),height,height);
+      wall.position.set(0,.235*height,size.z*.5+.11*height);
+    },
+    dispose() { wall.removeFromParent(); geometry.dispose(); material.dispose(); },
+  };
+}
 
 /** Keep the material objects and their uniform bindings while changing the input surface. */
 export async function createMaterialPreview(scene: T.Scene, item: Item, materials: Iterable<T.Material>) {
@@ -38,32 +61,30 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
   if (primitiveStudy) unique.sort((a, b) =>
     primitiveKinds.indexOf(a.userData.unityShader.adapter) - primitiveKinds.indexOf(b.userData.unityShader.adapter));
   const model = await createPreviewModel({ model: defaultUnityPreviewModel(item) });
+  const needsCover = item.group === "OutLine" && /_Shield$/i.test(item.name);
   const visibility = scene.children.map(object => [object, object.visible] as const);
   for (const [object] of visibility) if (!(object instanceof T.Light)) object.visible = false;
   const root = new T.Group();
   root.name = "Shared material preview";
   root.userData.gallerySurfaceLayout = { sourceCount: new Set(selected).size };
   scene.add(root);
+  const cover = needsCover ? createCover(scene) : undefined;
   scene.userData.previewModel = model.state;
   if (primitiveStudy) scene.userData.geometryAnimation = model.state;
   const pointGeometry = new T.BufferGeometry();
   let sampled: ReturnType<typeof createGeometrySurfacePoints> | undefined;
   const usesPoints = unique.some(material => material.userData.unityShader.adapter === "GeometryShader1");
+  const standaloneCloud = primitiveStudy && item.name === "GeometryShader1" && usesPoints;
+  let cloud: ReturnType<typeof styleGeometryPrimitive>;
   function rebuildPoints() {
     if (!usesPoints) return;
     sampled?.dispose();
-    sampled = createGeometrySurfacePoints(model.geometry);
+    sampled = standaloneCloud ? createGeometrySurfacePoints(model.geometry, cloudPointCount, "area")
+      : createGeometrySurfacePoints(model.geometry);
     pointGeometry.dispose();
-    pointGeometry.copy(sampled.geometry);
-  }
-  function updatePoints() {
-    if (!sampled) return;
-    sampled.update();
-    for (const key of ["position", "normal"]) {
-      const target = pointGeometry.getAttribute(key) as T.BufferAttribute;
-      target.array.set(sampled.geometry.getAttribute(key).array);
-      target.needsUpdate = true;
-    }
+    // The draw keeps its geometry identity. Write directly into its live attributes.
+    for (const key of ["position", "normal"])
+      pointGeometry.setAttribute(key, sampled.geometry.getAttribute(key));
   }
   rebuildPoints();
   const cells: T.Group[] = [];
@@ -71,7 +92,10 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
     const kind = material.userData.unityShader.adapter;
     const cell = new T.Group();
     cell.name = material.name || kind || item.name;
-    if (primitiveStudy && primitiveKinds.includes(kind)) styleGeometryPrimitive(material, kind);
+    if (primitiveStudy && primitiveKinds.includes(kind)) {
+      cloud = styleGeometryPrimitive(material, kind, standaloneCloud);
+      if (cloud) scene.userData.surfaceCloudTime = cloud.time;
+    }
     const draw = new T.Mesh(kind === "GeometryShader1" ? pointGeometry : model.geometry, material);
     draw.name = "Preview surface / " + (kind || material.name || item.name);
     draw.frustumCulled = false;
@@ -91,6 +115,12 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
   }
   function layout() {
     const bounds = model.bounds;
+    if (cloud) {
+      cloud.emission.reset();
+      const size = bounds.getSize(new T.Vector3());
+      cloud.span.value = Math.max(.001, size.x, size.y, size.z);
+    }
+    cover?.fit(bounds);
     const spacing = Math.max(1.8, bounds.max.x - bounds.min.x + .38);
     const centerX = (bounds.min.x + bounds.max.x) * .5;
     const centerZ = (bounds.min.z + bounds.max.z) * .5;
@@ -98,6 +128,7 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
       cell.visible = comparison || index === activeIndex;
       cell.position.set((comparison ? (index - (cells.length - 1) / 2) * spacing : 0) - centerX,
         -bounds.min.y, -centerZ);
+      if (cloud) cloud.origin.value.copy(cell.position);
     });
     framingVersion++;
   }
@@ -120,6 +151,8 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
   let disposed = false;
   return {
     model,
+    rotationTarget: comparison && cells.length > 1 ? undefined : root,
+    cloud,
     presets,
     presetMaterials: presets ? unique : [],
     controls: model.controls,
@@ -133,9 +166,15 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
     setModel(value: PreviewModelId) { model.setModel(value); synchronize(); },
     update(time: number) {
       synchronize();
-      if (model.update(time)) updatePoints();
+      if (model.update(time, standaloneCloud ? "surface" : "full")) sampled?.update();
+      if (cloud) {
+        cloud.time.value = time;
+        const q = root.quaternion;
+        cloud.emission.update(time, 2 * Math.atan2(q.y, q.w), cloud.origin.value, cloud.span.value,
+          pointGeometry.getAttribute("position") as T.BufferAttribute);
+      }
     },
-    reset() { model.reset(); updatePoints(); },
+    reset() { model.reset(); sampled?.update(); cloud?.emission.reset(); },
     prepareFraming() {
       root.traverse(object => {
         if (!(object instanceof T.Mesh || object instanceof T.Points || object instanceof T.Line)) return;
@@ -149,9 +188,12 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
       if (disposed) return;
       disposed = true;
       root.removeFromParent();
+      cloud?.emission.dispose();
+      cover?.dispose();
       sampled?.dispose(); pointGeometry.dispose(); model.dispose();
       for (const [object, value] of visibility) object.visible = value;
       delete scene.userData.geometryAnimation;
+      delete scene.userData.surfaceCloudTime;
       delete scene.userData.previewModel;
     },
   };

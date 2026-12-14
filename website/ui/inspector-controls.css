@@ -1,0 +1,158 @@
+/* One toolbar, two parameter scopes. Toolbar controls stay in their original
+   hit boxes so opening details or changing tabs never resizes the scene. */
+:root .preview-workspace .preview-topbar .preview-utilities {
+  border-radius:30px;
+  gap:4px; isolation:isolate;
+}
+:root .preview-workspace .preview-utilities::before {
+  content:""; pointer-events:none; position:absolute; inset:-3px; z-index:-1;
+  border-radius:26px; background:#080c15da;
+  box-shadow:0 4px 18px #0004, inset 0 1px 1px #fff2, inset 0 0 0 1px #dae8ff15;
+}
+:root .preview-workspace .preview-utilities { position:relative; }
+:root .preview-workspace .preview-utilities :is(.learning-trigger,.preview-debug-toggle,.preview-performance-toggle,.preview-panel-toggle,.preview-scene-toggle) {
+  border-radius:50%; border:none; background:transparent; color:#dbe2f3; box-shadow:none;
+}
+:root .preview-workspace .preview-utilities button:is(:hover,:focus-visible):not(:disabled) { background-color:#d5e5ff1a; color:#fff; }
+:root .preview-workspace .preview-utilities button[aria-expanded=true]:not(:disabled) {
+  box-shadow:0 2px 14px #81afff38,inset 0 1px #fff9;
+  background:linear-gradient(125deg,#caf9ff,#a9baff); color:#0e1831;
+}
+:root .preview-workspace > .preview-floating-inspector.preview-inspector {
+  --inspector-surface: #0f1119;
+  --gd-control: #090b13;
+  --gd-hover: #202633;
+  --gd-muted: #b8c3d8;
+  --inspector-input-height:25px;
+  --inspector-select-height:27px;
+  --inspector-row-gap:6px;
+  --inspector-switch-width:31px;
+  --inspector-switch-height:18px;
+  --inspector-switch-knob:12px;
+  background:linear-gradient(145deg,#9fc4ff0d,transparent 36%),rgb(10 12 19 / 94%);
+  box-shadow:inset 0 1px #daedff25,inset 0 0 0 1px #b8ceff1f,0 18px 60px #01030c66,0 3px 10px #0004;
+  border-radius:19px;
+}
+:root[data-theme=light] .preview-workspace > .preview-floating-inspector.preview-inspector {
+  --inspector-surface: #f3f6fb;
+  --gd-control:#edf2f9;
+  --gd-hover:#dce6f2;
+  --gd-muted:#4a5871;
+  background:#f7fafff5;
+  box-shadow:var(--gd-shadow-pop);
+}
+:root .preview-workspace .preview-floating-inspector .preview-panel-close {
+  color:var(--gd-muted); background:var(--gd-section); border-radius:50%;
+}
+:root .preview-workspace .preview-floating-inspector .preview-panel-close:hover { background:var(--gd-hover); color:var(--gd-text); }
+:root .preview-workspace .preview-floating-inspector :is(.tab-strip,.ink-tabs,.inspector-tabs) {
+  border-radius:22px; background:var(--gd-control); box-shadow:var(--gd-well);
+}
+:root .preview-workspace .preview-floating-inspector :is(.tab-strip,.ink-tabs,.inspector-tabs) > button { border-radius:20px; }
+:root .preview-workspace .preview-floating-inspector :is(.tab-strip,.ink-tabs,.inspector-tabs) > button[aria-selected=true] {
+  background:var(--gd-tab); color:var(--gd-text); box-shadow:var(--gd-rim); font-weight:630;
+}
+:root .preview-workspace .preview-floating-inspector .parameter-module {
+  border-radius:13px; box-shadow:inset 0 0 0 1px var(--gd-section);
+  background:linear-gradient(125deg,var(--gd-section),transparent),var(--gd-surface);
+}
+:root .preview-workspace .preview-floating-inspector .parameter-module > summary {
+  border-radius:12px; min-height:34px; font-weight:600; color:var(--gd-muted);
+}
+:root .preview-workspace .preview-floating-inspector .parameter-module[open] > summary { color:var(--gd-text); }
+:root .preview-workspace .preview-floating-inspector .parameter-module > summary:hover { background-color:var(--gd-section); }
+:root .preview-workspace .preview-floating-inspector .parameter-module-body { padding-bottom:9px; }
+:root .preview-floating-inspector :is(.parameter-slider-row,.control-row,.studio-adjustment):focus-within > label {
+  color:var(--gd-ice);
+}
+:root .preview-workspace > .preview-floating-inspector :is(input.number-entry,input[type=number],input.catalog-hex,.ink-hex,.color-hex) {
+  background:var(--gd-control); color:var(--gd-accent);
+  box-shadow:var(--gd-well); border-radius:7px;
+  font:550 12px/1.15 ui-monospace,Consolas,monospace;
+}
+:root .preview-workspace > .preview-floating-inspector :is(input.number-entry,input[type=number],input.catalog-hex,.ink-hex,.color-hex):focus {
+  color:var(--gd-text); background:var(--gd-surface); box-shadow:inset 0 0 0 1px var(--gd-accent),0 0 0 3px var(--gd-tint);
+  outline:none;
+}
+:root .preview-workspace > .preview-floating-inspector select:not([multiple],[size],[hidden]) {
+  display:inline-flex; align-items:center; justify-content:space-between;
+  font-size:12px; background-color:var(--gd-control); box-shadow:var(--gd-well);
+  border-radius:8px; padding-inline:8px;
+}
+:root .preview-workspace > .preview-floating-inspector select.parameter-language {
+  min-width:0; max-width:100%; font-size:11px; padding-inline:6px; gap:4px;
+  color:var(--gd-muted); background:var(--gd-section); box-shadow:none;
+}
+:root .preview-workspace > .preview-floating-inspector .parameter-scopes { border-radius:10px; }
+:root .preview-workspace > .preview-floating-inspector .parameter-scope-tools { gap:4px; }
+:root .preview-workspace > .preview-floating-inspector :is(.parameter-modules-toggle,.parameter-reset,.studio-light-gizmo-tools button) {
+  border-radius:8px;
+}
+:root .preview-workspace > .preview-floating-inspector .parameter-slider-row > input[type=range] {
+  --parameter-track-height:4px;
+  --track-rest:color-mix(in srgb,var(--gd-muted) 22%, transparent);
+  --track-background:var(--parameter-track-paint,linear-gradient(to right,var(--gd-iris),var(--gd-ice) var(--range-fill),var(--track-rest) var(--range-fill)));
+  --handle: 0 0 0 2px #7d9bce40,0 2px 5px #07071b88;
+}
+:root .preview-workspace > .preview-floating-inspector .parameter-slider-row > input[type=range]:is(:hover,:focus-visible) {
+  --handle: 0 0 0 5px #83caff25,0 0 12px #81c4ff99;
+}
+/* On narrow stages the inspector covers the material. Keep the slider under
+   the pointer and the same scroll position, but let the result show through. */
+@media (max-width: 800px) {
+  :root .preview-workspace > .preview-floating-inspector:has(.parameter-slider-row > input[type=range]:active) {
+    visibility: hidden;
+  }
+  :root .preview-workspace .preview-floating-inspector .parameter-slider-row:has(> input[type=range]:active) {
+    visibility: visible;
+    background: var(--inspector-surface);
+    border-radius: var(--gd-radius-control);
+    box-shadow: 0 0 0 5px var(--inspector-surface), 0 7px 24px #0004;
+  }
+}
+@media (forced-colors:none) {
+  :root .preview-workspace .preview-floating-inspector .parameter-slider-row input::-webkit-slider-thumb {
+    width:12px; height:12px; margin-top:-4px; background:var(--gd-text); box-shadow:var(--handle);
+  }
+  :root .preview-workspace .preview-floating-inspector .parameter-slider-row input::-moz-range-thumb {
+    width:12px; height:12px; background:var(--gd-text); box-shadow:var(--handle);
+  }
+  :root .preview-workspace .preview-floating-inspector input[type=checkbox] {
+    box-shadow:var(--gd-well); background:#818da54d;
+  }
+  :root .preview-workspace .preview-floating-inspector input[type=checkbox]:checked {
+    background:linear-gradient(105deg,#b4ddff,#a7afff); box-shadow:0 0 12px #748aff32;
+  }
+  :root .preview-workspace .preview-floating-inspector input[type=checkbox]:checked::before { background:#0c1423; }
+}
+:root .preview-workspace :is(.view-actions,#bar,.player-actions,.effect-actions) :is(button,a.package-download) { border-radius:13px; }
+:root .preview-workspace .preview-delivery .effect-actions > :is(button,a.package-download) {
+  border-radius:13px; box-shadow:inset 0 0 0 1px #d9eaff1a,0 3px 12px #06091233;
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-ui-motion=on] .preview-workspace > .preview-floating-inspector:not([hidden]) {
+    transition-timing-function:var(--gd-velocity),var(--gd-out),linear;
+    transition-duration:.42s,.19s,.42s;
+  }
+  html[data-ui-motion=on] .preview-utilities button[aria-expanded=true] > svg {
+    animation:gd-tool-pop .45s var(--gd-velocity);
+  }
+  @keyframes gd-tool-pop { from {scale:.62; rotate:-16deg;} }
+  html[data-ui-motion=on] .preview-workspace .preview-floating-inspector .parameter-slider-row input::-webkit-slider-thumb {
+    transition:scale .32s var(--gd-velocity),box-shadow .19s;
+  }
+  html[data-ui-motion=on] .preview-workspace .preview-floating-inspector .parameter-slider-row input:is(:active,:focus-visible)::-webkit-slider-thumb { scale:1.27; }
+  html[data-ui-motion=on] .preview-workspace .preview-floating-inspector input[type=checkbox]::before {
+    transition:transform .44s var(--gd-velocity),scale .4s var(--gd-velocity),background-color .16s;
+  }
+  html[data-ui-motion=on] .preview-workspace .preview-floating-inspector input[type=checkbox]:active::before { scale:1.28 .87; }
+}
+@media (pointer:coarse),(max-width:700px) {
+  :root .preview-workspace > .preview-floating-inspector.preview-inspector {
+    --inspector-input-height:31px; --inspector-select-height:34px;
+  }
+  :root .preview-workspace .preview-floating-inspector .parameter-module > summary { min-height:39px; }
+}
+@media (prefers-reduced-transparency:reduce) {
+  :root .preview-workspace > .preview-floating-inspector.preview-inspector { background:var(--inspector-surface); }
+}

@@ -44,6 +44,7 @@ export const controls = {
   temperature: { zh: "色温偏移", en: "Temperature shift", min: -1, max: 1, step: .01, unit: "" },
   key: { zh: "展台主光强度", en: "Studio key light", min: 0, max: 3, step: .05, unit: "×" },
   fill: { zh: "展台补光强度", en: "Studio fill light", min: 0, max: 3, step: .05, unit: "×" },
+  stageBrightness: { zh: "展台明度", en: "Stage brightness", min: 0, max: 1.5, step: .01, unit: "×" },
   grid: { zh: "地面格纹不透明度", en: "Floor checker opacity", min: 0, max: 100, step: .5, unit: "%" },
 } satisfies Record<string, Spec>;
 

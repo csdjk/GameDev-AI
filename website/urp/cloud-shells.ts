@@ -30,7 +30,7 @@ function layered(geometry: T.BufferGeometry, u: Controls, noise: T.Data3DTexture
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader: `in float layer;in vec3 norm,world;
-      uniform highp sampler3D noiseField;uniform float clock,amount;out vec4 result;
+      uniform highp sampler3D noiseField;uniform float clock,amount,scatterGain;out vec4 result;
       const float bayer[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
       void main(){
         vec3 n=normalize(norm),v=normalize(cameraPosition-world),l=normalize(vec3(-.52,.67,.53));
@@ -54,7 +54,7 @@ function layered(geometry: T.BufferGeometry, u: Controls, noise: T.Data3DTexture
         }
         alpha=clamp(alpha,0.,1.);
         if(alpha<.002)discard;
-        result=vec4(illumination,alpha);
+        result=vec4(illumination*scatterGain,alpha);
       }`,
   });
   const mesh=new T.InstancedMesh(geometry,material,LAYERS);

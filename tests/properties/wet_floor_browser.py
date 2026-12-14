@@ -1,5 +1,5 @@
-"""RainRipple source textures, three ground materials, authored environment and interaction."""
-import asyncio, io, os, runpy, tempfile
+"""RainRipple presets, shared ground, authored environment and interaction."""
+import asyncio, base64, io, os, runpy, tempfile
 from pathlib import Path
 from PIL import Image, ImageChops
 from playwright.async_api import async_playwright, expect
@@ -32,7 +32,18 @@ async def main():
    await page.screenshot(path=str(Path(tempfile.gettempdir())/"gamedev-wet-floor-new.png"))
    async def image():
     await page.evaluate("async()=>{galleryStep(0);await galleryComposited()}")
-    return Image.open(io.BytesIO(await canvas.screenshot())).convert("RGB")
+    data=await canvas.evaluate("c=>c.toDataURL().split(',')[1]")
+    return Image.open(io.BytesIO(base64.b64decode(data))).convert("RGB")
+   strip=page.locator("[data-preview-presets]")
+   await expect(strip.locator("button")).to_have_count(3)
+   await page.wait_for_function("()=>[...document.querySelectorAll('[data-preview-presets] img')].filter(i=>i.naturalWidth>0).length===3",polling=60)
+   async def selected(name):
+    await expect(strip.locator('[aria-pressed=true]')).to_have_attribute("value",name)
+    await expect(page.locator("#surface-preset")).to_have_value(name)
+   async def choose(name):
+    await strip.locator(f'button[value="{name}"]').evaluate("b=>b.click()")
+    await selected(name)
+   await selected("paving")
    await page.locator(".preview-panel-toggle").evaluate("e=>e.click()")
    slots=page.locator(".texture-parameter-group [data-texture-slot]")
    await expect(slots).to_have_count(9)
@@ -42,6 +53,20 @@ async def main():
     await page.locator(f'input[type=range][data-key="{key}"]').evaluate("(e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}",value)
    await page.locator(".preview-panel-toggle").evaluate("e=>e.click()")
    before=await image()
+   node=await canvas.element_handle()
+   loads=[]
+   page.on("request",lambda req:loads.append(req.url) if "/wet-floor/" in req.url else None)
+   await choose("rings")
+   rings=await image()
+   await choose("blocks")
+   blocks=await image()
+   for a,b_image in [(before,rings),(rings,blocks),(blocks,before)]:
+    assert sum(ImageChops.difference(a,b_image).convert("L").histogram()[6:])>before.width*before.height*.1
+   await page.evaluate("""()=>{for(let i=0;i<5;i++)for(const b of document.querySelectorAll('[data-preview-presets] button'))b.click()}""")
+   await choose("paving")
+   assert await node.evaluate("c=>c===document.querySelector('#demo-canvas')") and not loads,loads
+   assert not ImageChops.difference(before,await image()).getbbox()
+   print("PASS paused preset changes, stable canvas, no texture reload, identical return frame",flush=True)
    await page.locator(".preview-panel-toggle").evaluate("e=>e.click()")
    await field("wetLevel",-1)
    await page.locator(".preview-panel-toggle").evaluate("e=>e.click()")
@@ -72,6 +97,16 @@ async def main():
    await page.locator('input[name="studio-environment"][value="rain-night"]').evaluate("e=>e.click()")
    await expect(canvas).to_have_attribute("data-environment-active","rain-night",timeout=30000)
    print("PASS actual click ripple and environment switching",delta,flush=True)
+   await choose("blocks")
+   assert "studio.surfacePreset=blocks" in page.url
+   await CAP["open_preview"](page,BASE,"urp",KEY,page.url)
+   await selected("blocks")
+   await page.locator("#reset").evaluate("b=>b.click()")
+   await selected("paving")
+   assert "studio.surfacePreset" not in page.url
+   await page.keyboard.press("Control+z")
+   await selected("blocks")
+   print("PASS preset link, reload, reset and undo",flush=True)
    assert not errors,errors
   finally:
    await ctx.close();await b.close()

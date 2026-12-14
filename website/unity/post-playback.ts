@@ -58,7 +58,9 @@ export function parameterSweep(
   readTime: () => number,
   repeat: "scan" | "aperture",
 ) {
-  let start = 0, offset = 0, last = NaN;
+  // Start with enough of the scene visible to identify it. A tap still
+  // restarts the aperture at its smallest radius.
+  let start = 0, offset = repeat === "aperture" ? .165 : 0, last = NaN;
   const phaseAt = (time: number) => (offset + Math.max(0, time - start) / (repeat === "scan" ? 3.5 : 4.6)) % 1;
   function update() {
     const now = readTime();

@@ -8,7 +8,7 @@ Use a charcoal studio with a perspective camera, a soft key and fill, contact sh
 Use a fixed physics step for gravity, autorun and ground contact. Record the physics time of departure; accept one unspent jump within the grace interval and re-arm only on landing. Support Space, tap and replay with a scheduled input delay.
 
 ## Current settings
-Grace interval {{graceMs}} ms, replay input delay {{delayMs}} ms.
+Grace interval {{graceMs}} ms, replay input delay {{delayMs}} ms. Run speed {{runSpeed}}, gravity {{gravity}}, jump speed {{jumpSpeed}}.
 
 ## Acceptance checks
 Mark the edge and measured input delay. An 80 ms late jump fails with zero grace and succeeds with 100 ms grace. A single departure cannot grant two jumps.

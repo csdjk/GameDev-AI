@@ -2,7 +2,7 @@ import index from "../sources/index.json";
 
 type Collection = "unity" | "urp" | "skills";
 const media: Record<string, string[]> = index.media;
-const sourcePath = (path: string) =>
+export const sourcePath = (path: string) =>
   import.meta.env.BASE_URL + "effect-sources/" + path.split("/").map(encodeURIComponent).join("/");
 
 /** Only return URLs for reading copies or runtime assets in this deployment.

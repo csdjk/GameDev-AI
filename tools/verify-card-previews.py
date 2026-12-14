@@ -68,7 +68,11 @@ async def verify(page, site, check_all):
     inventory = runpy.run_path(str(Path(__file__).with_name("capture-effect-covers.py")))["inventories"]()
     settings = Path(__file__).resolve().parents[1] / "website/content/gallery-curation.json"
     curation = json.loads(settings.read_text(encoding="utf-8-sig"))
-    expected = {f"{source}:{row['id']}" for source, rows in inventory.items() for row in rows} - set(curation['hidden'])
+    # Legacy composites still have direct URLs, but only their children appear in the gallery.
+    removed = json.loads(settings.with_name("gallery-removals.json").read_text(encoding="utf-8-sig"))
+    composites = json.loads(settings.with_name("gallery-compositions.json").read_text(encoding="utf-8-sig"))
+    excluded = set(curation["hidden"]) | set(removed["removed"]) | set(composites)
+    expected = {f"{source}:{row['id']}" for source, rows in inventory.items() for row in rows} - excluded
     keys = await cards.evaluate_all("""cards => cards.filter(c => c.querySelector('a.effect-open')?.dataset.clip)
         .map(c => c.dataset.collection + ':' + c.dataset.caseId)""")
     missing = sorted(expected - set(keys))
@@ -128,8 +132,15 @@ async def verify(page, site, check_all):
     await expect(page.locator("html")).to_have_attribute("data-ui-motion", "on")
     await play(page, pool)
     target = await pool.locator("a.effect-open").evaluate("a => a.href")
+    origin = page.url
     await pool.locator(".thumb").click()
-    await page.wait_for_url(target, wait_until="domcontentloaded")
+    frame = page.locator(".gallery-preview-frame")
+    await expect(frame).to_have_attribute("src", target)
+    await expect(frame).to_have_attribute("data-preview-ready", "true", timeout=60000)
+    assert page.url == origin
+    await page.locator(".gallery-preview-close").click()
+    await expect(frame).to_have_count(0)
+    await expect(pool.locator("a.effect-open")).to_be_focused()
     print(f"Water cover MAE {error:.2f}, animation, tag hover, poster, fast pass, switching, reduced motion and click passed")
 
 

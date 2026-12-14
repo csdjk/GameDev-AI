@@ -9,6 +9,7 @@ import { galleryHeat } from "./tools/effect-heat.mjs";
 import { retiredPage, retiredURL } from "./tools/gallery-retirement.mjs";
 import { renderPromptTemplate } from "./website/catalog/effect-brief.ts";
 import { presets as inkPresets } from "./skills/ink-slash/src/presets.ts";
+import { meadowAssets } from "./tools/meadow-assets.mjs";
 import { localUnityAssets } from "./tools/unity-local.js";
 import { reproductionSource } from "./tools/reproduction-source.mjs";
 import { effectSources } from "./tools/effect-sources.mjs";
@@ -93,6 +94,8 @@ export function archive(name, skillsDirectory = folder) {
     if (/^examples\/main\.(?:ts|js)$/.test(relative)) {
       files[name + "/" + relative] = Buffer.from(bytes.toString("utf8")
         .replace("../../../website/ui/standalone-parameters.ts", "./standalone-parameters.ts")
+        .replace("../../../website/public/models/RobotExpressive.glb", "../assets/RobotExpressive.glb")
+        .replace("../../../website/public/models/Quinn.glb", "../assets/Quinn.glb")
         .replace(/\r\n/g, "\n"));
       return;
     }
@@ -135,6 +138,13 @@ export function archive(name, skillsDirectory = folder) {
   for (const shared of ["standalone-parameters.ts", "parameter-history-core.ts", "action-icons.ts", "action-icons.css"]) {
     const source = readFileSync(resolve("website/ui", shared), "utf8").replace(/\r\n/g, "\n");
     files[name + "/examples/" + shared] = Buffer.from(source);
+  }
+  if (name === "instanced-grass") {
+    for (const file of ["Quinn.glb", "Quinn-SOURCE.md", "RobotExpressive.glb", "RobotExpressive-LICENSE.md"]) {
+      const bytes = readFileSync(resolve("website/public/models", file));
+      files[name + "/assets/" + file] = file.endsWith(".md")
+        ? Buffer.from(bytes.toString("utf8").replace(/\r\n/g, "\n")) : bytes;
+    }
   }
   const sortedFiles = Object.fromEntries(
     Object.keys(files)
@@ -396,17 +406,41 @@ const catalog = {
       );
   },
 };
+// Three r187 checks color attachment support even for sampled WebGL2 textures
+// (DFG_LUT and skeleton matrices). Keep the check for actual render targets.
+const threeFloatAttachments = {
+  name: "three-float-attachments",
+  transform(code, id) {
+    if (!id.replaceAll("\\", "/").endsWith("/three/build/three.module.js")) return;
+    const signature = "function getInternalFormat( internalFormatName,";
+    const call = "getInternalFormat( texture.internalFormat,";
+    const request = "extensions.get( 'EXT_color_buffer_float' );";
+    if (!code.includes(signature) || !code.includes(call) || !code.includes(request))
+      throw new Error("Review the WebGLTextures float attachment check after upgrading Three.js");
+    return code
+      .replace(signature, "function getInternalFormat( { internalFormat: internalFormatName, isRenderTargetTexture },")
+      .replaceAll(call, "getInternalFormat( texture,")
+      .replace(request, `if ( isRenderTargetTexture &&
+        !( internalFormat === _gl.RGBA16F && extensions.has( 'EXT_color_buffer_half_float' ) ) ) {
+        ${request}
+      }`);
+  },
+};
+
 export default defineConfig({
   root: "website",
   publicDir: "public",
-  optimizeDeps: { include: ["three/addons/loaders/OBJLoader.js", "three/addons/loaders/FBXLoader.js", "three/addons/libs/meshopt_decoder.module.js"] },
+  optimizeDeps: {
+    include: ["three/addons/loaders/OBJLoader.js", "three/addons/loaders/FBXLoader.js", "three/addons/libs/meshopt_decoder.module.js"],
+    rolldownOptions: { plugins: [threeFloatAttachments] },
+  },
   define: {
     __CARD_MEDIA_VERSIONS__: JSON.stringify(cardVersions),
     __CARD_THUMBNAILS__: JSON.stringify(cardThumbnails),
     __PREVIEW_ASSETS__: JSON.stringify(previewAssets),
   },
   base,
-  plugins: [reproductionSource(base), effectSources(base), communityCovers(resolve("community/cases")), galleryCuration(base,resolve(".")), galleryPreviewDefaults(base, resolve("."), urpEntries), galleryHeat(base, resolve(".")), catalog, localUnityAssets(base)],
+  plugins: [threeFloatAttachments, meadowAssets(base), reproductionSource(base), effectSources(base), communityCovers(resolve("community/cases")), galleryCuration(base,resolve(".")), galleryPreviewDefaults(base, resolve("."), urpEntries), galleryHeat(base, resolve(".")), catalog, localUnityAssets(base)],
   build: {
     outDir: "../dist",
     emptyOutDir: true,

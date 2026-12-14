@@ -45,6 +45,7 @@
       "min": -1,
       "max": 1,
       "step": 0.01
-    }
+    },
+    {"key": "lensScale", "type": "range", "label": {"en": "Crop zoom", "zh": "画面放大"}, "default": 1, "min": 1, "max": 1.6, "step": 0.01}
   ]
 }

@@ -4,6 +4,7 @@ import { Vector2 } from "three";
 // image; grain is applied after display encoding and stays out of temporal history.
 export const studioLensGLSL = /* glsl */ `
 uniform vec2 lensTexel;
+uniform float lensScale;
 uniform float lensVignette, lensFringe, lensGrain, lensBarrel, lensSharpness, lensTime;
 vec3 studioLensSource(vec2 uv);
 
@@ -14,15 +15,15 @@ vec2 studioLensUV(vec2 uv) {
   vec2 radial = 2. * centered * normalize(extent);
   float k = lensBarrel * .48;
   // Fit the image in-frame in both directions without smearing clamped edge texels.
-  return .5 + centered * (1. + k * dot(radial, radial)) / (1. + max(k, 0.));
+  return .5 + centered / lensScale * (1. + k * dot(radial, radial)) / (1. + max(k, 0.));
 }
 
 vec3 studioLensFilter(vec2 uv, vec3 color) {
   vec3 source = color;
   if (lensSharpness > 0.) {
     vec3 neighbours = .25 * (
-      studioLensSource(uv + vec2(lensTexel.x, 0.)) + studioLensSource(uv - vec2(lensTexel.x, 0.)) +
-      studioLensSource(uv + vec2(0., lensTexel.y)) + studioLensSource(uv - vec2(0., lensTexel.y)));
+      studioLensSource(uv + vec2(lensTexel.x*lensScale, 0.)) + studioLensSource(uv - vec2(lensTexel.x*lensScale, 0.)) +
+      studioLensSource(uv + vec2(0., lensTexel.y*lensScale)) + studioLensSource(uv - vec2(0., lensTexel.y*lensScale)));
     // Bound undershoot/overshoot at HDR silhouettes and preserve the zero-strength input.
     vec3 limit = .35 * max(color, vec3(.03));
     color += lensSharpness * clamp(2. * (color - neighbours), -limit, limit);
@@ -38,13 +39,13 @@ vec3 studioLensFilter(vec2 uv, vec3 color) {
 }
 
 float studioVignette(vec2 uv) {
-  return 1. - lensVignette * smoothstep(.13, .72, length((uv - .5) * vec2(1.08,.94)));
+  return 1. - lensVignette * smoothstep(.13*lensScale, .72*lensScale, length((uv - .5) * vec2(1.08,.94)));
 }
 
 vec3 studioFilmGrain(vec3 color, vec2 pixel) {
   if (lensGrain == 0.) return color;
   float frame = mod(floor(lensTime * 24.), 1024.);
-  vec2 p = floor(pixel) + frame * vec2(17.,37.);
+  vec2 p = floor(pixel/lensScale) + frame * vec2(17.,37.);
   float n1 = fract(52.9829189 * fract(dot(p, vec2(.06711056,.00583715))));
   float n2 = fract(52.9829189 * fract(dot(p.yx + 31.7, vec2(.06711056,.00583715))));
   float y = clamp(dot(color, vec3(.2126,.7152,.0722)), 0., 1.);
@@ -55,6 +56,7 @@ vec3 studioFilmGrain(vec3 color, vec2 pixel) {
 
 export function createStudioLens(vignetteInitial: number) {
   const uniforms = {
+    lensScale: { value: 1 },
     lensTexel: { value: new Vector2(1, 1) },
     lensVignette: { value: vignetteInitial },
     lensFringe: { value: 0 },

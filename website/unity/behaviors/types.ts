@@ -2,6 +2,13 @@ import type * as THREE from "three";
 import type { UnitySceneManifest } from "../../unity-assets/types";
 import type { Edit } from "../material-inputs";
 
+export function slider(en: string, zh: string, value: number, min: number, max: number, step: number,
+  apply: (v:number)=>void): Edit {
+  return {label:document.documentElement.lang.startsWith("zh") ? zh : en, value,min,max,step,
+    set(v) {this.value = v; apply(v);},
+  };
+}
+
 export interface UnityBehaviorContext {
   id: string;
   sourcePath: string;
@@ -24,6 +31,7 @@ export interface UnityBehavior {
   controlsLabel?: { zh: string; en: string };
   playbackField?: Edit;
   resumePlayback?(): void;
+  reset?(): void;
   timeDependent?: boolean;
   interactionHint?: { en: string; zh: string };
   flatOutput?(): boolean;

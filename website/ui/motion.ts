@@ -73,6 +73,18 @@ const ordinaryKey = (node: HTMLElement) => node.dataset.key ??
   (node.dataset.caseId ? node.dataset.collection + ":" + node.dataset.caseId :
   node.getAttribute("href") ?? node.dataset.studioLight ?? node.id);
 
+function enterCard(node: HTMLElement, index: number) {
+  play(node, [{ opacity: .18, translate: "0px 7px" }, { opacity: 1, translate: "0px 0px" }],
+    { duration: motionTiming.enter, delay: Math.min(60, index * 10), easing: motionEase.out });
+}
+
+/** Animate only the leading cards of the new batch, without forcing layout. */
+export function animateAppended(root: HTMLElement, first: number) {
+  if (!motionEnabled()) return;
+  const end = Math.min(first + 4, root.children.length);
+  for (let i = first; i < end; i++) enterCard(root.children[i] as HTMLElement, i - first);
+}
+
 /** Bracket synchronous list changes. Retained keys may use new DOM nodes.
  * A second update starts at the currently painted position, not an old
  * animation endpoint. Scroll and focus restoration are left to the caller.
@@ -104,9 +116,7 @@ export function captureLayout(root: HTMLElement, selector: string, key = ordinar
           { translate: "0px 0px" }
         ], { duration: motionTiming.layout, easing: motionEase.layout });
       } else {
-        const delay = Math.min(60, arrivals++ * 10);
-        play(next.node, [{ opacity: .18, translate: "0px 7px" }, { opacity: 1, translate: "0px 0px" }],
-          { duration: motionTiming.enter, delay, easing: motionEase.out });
+        enterCard(next.node, arrivals++);
       }
     }
     // Lightweight, inert exit plates (not cloned interactive DOM). Only

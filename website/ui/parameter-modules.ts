@@ -68,6 +68,14 @@ const captions: Record<string, Caption> = {
   shape: { en: "Shape & distortion", zh: "形态与变形" },
   animation: { en: "Animation & motion", zh: "动画与运动" },
   compositing: { en: "Transparency & blending", zh: "透明与混合" },
+  wildfire: { en: "Fire & spread", zh: "火焰与蔓延" },
+  harvest: { en: "Cut & regrow", zh: "切割与再生" },
+  arc: { en: "Flame arc", zh: "火剑特效" },
+  sunshine: { en: "Sun & shade", zh: "光照与阴影" },
+  foliage: { en: "Palette & vegetation", zh: "植被与配色" },
+  field: { en: "Grass & coverage", zh: "草叶与覆盖" },
+  wind: { en: "Wind & contact", zh: "风浪与交互" },
+  tone: { en: "Tonal range", zh: "明暗层次" },
   scene: { en: "View & display", zh: "视图与显示" },
 };
 const order = Object.keys(captions);
@@ -83,6 +91,12 @@ function classify(row: HTMLElement, kind: "effect" | "scene") {
   const name = [field?.dataset.key, field?.dataset.parameter, field?.dataset.previewAnimation,
     field?.id, label?.dataset.parameterEn, label?.title].filter(Boolean).join(" ")
     .replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  if (/tone (shadows|midtones|highlights)|暗部|中间调|^高光$/.test(name)) return "tone";
+  if (/sun |sky power|sky fill|direct irradiance|grass ao|root occlusion|blade specular|blade sheen|cloud shadow|cloud shade|canopy shade|mist|distance haze|translucency|control-glow|阳光|天光|太阳|树荫|透亮|根部环境|草叶高光|远雾|云影/.test(name)) return "sunshine";
+  if (/season mix|autumn foliage|grass contrast|color variation|root hue|tip hue|tree count|tree scale|tree sway|branch sway|leaf hue|canopy fill|crown fullness|flower count|flowers per|秋色|色相|色差|树木数量|树木大小|树冠饱满度|枝叶摆幅|花朵/.test(name)) return "foliage";
+  if (/show ball|interaction sphere|交互球/.test(name)) return "wind";
+  if (/grass |blade |near density|natural lean|distant coverage/.test(name)) return "field";
+  if (/wind angle|wind bend|wind speed|风浪速度|风力弯曲|gust scale|flutter|push radius|push force|recovery/.test(name)) return "wind";
   if (/animation|playback|speed|velocity|duration|time|scroll|flow|pulse|frequency|beat|wiggle/.test(name)) return "animation";
   if (/view|display|camera|background|wireframe|debug/.test(name)) return "scene";
   if (/emission|emissive|glow|bloom|light|reflect|fresnel|specular|refraction/.test(name)) return "lighting";

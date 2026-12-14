@@ -59,7 +59,7 @@ if (embedded) {
   function visualFor(url: string, opener?: HTMLElement): Visual {
     const link = opener ?? [...document.querySelectorAll<HTMLAnchorElement>("a.effect-open, a.term-card")].find(a => a.href === url);
     const image = link?.querySelector<HTMLImageElement>(".thumb img, .term-sample, img");
-    const title = link?.querySelector("h3, h2, .card-copy")?.textContent?.trim();
+    const title = link?.querySelector("h3, h2, .card-copy, .feature-label")?.textContent?.trim();
     return { title: title || translate("Interactive preview", "交互预览", localLanguage()),
       image: image?.complete && image.naturalWidth ? image.currentSrc || image.src : undefined };
   }
@@ -167,7 +167,7 @@ if (embedded) {
   function navigate(event: MouseEvent, source: Document) {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
-    if (!link || link.hasAttribute("download") || link.target && link.target !== "_self") return;
+    if (!link || link.hasAttribute("download") || link.closest("[data-preview-presets]") || link.target && link.target !== "_self") return;
     if (source !== document && link.matches(".back,.effect-back,#back,#ink-back")) {
       event.preventDefault();event.stopImmediatePropagation();requestClose();return;
     }
@@ -270,19 +270,57 @@ if (embedded) {
     bindChild(entry);
     reveal(entry);
   });
+  // Derive a uniform scale and crop from the actual source. The iframe keeps
+  // its final size throughout the journey, so the renderer never resizes.
+  function mapOrigin(target: HTMLDialogElement) {
+    const card = initialFocus?.closest(".effect-card,.term-card,.feature");
+    // On history restoration the focused element can be the entire page.
+    const source = card?.querySelector(".thumb") ?? card ?? (initialFocus === document.body ? undefined : initialFocus);
+    const rect = source?.getBoundingClientRect();
+    const style = target.style;
+    const width = target.offsetWidth, height = target.offsetHeight;
+    if (!rect || !width || !height || rect.bottom <= 0 || rect.top >= innerHeight ||
+      rect.right <= 0 || rect.left >= innerWidth || rect.width < 90 || rect.height < 55) {
+      style.setProperty("--origin-transform", "scale(.94)");
+      style.setProperty("--origin-clip", "inset(0px round 18px)");
+      delete target.dataset.fromCard;
+      return;
+    }
+    target.dataset.fromCard = "";
+    const scale = Math.min(1, Math.max(rect.width / width, rect.height / height));
+    const dx = rect.left + rect.width / 2 - innerWidth / 2;
+    const dy = rect.top + rect.height / 2 - innerHeight / 2;
+    const cropX = Math.max(0,(width - rect.width / scale) / 2);
+    const cropY = Math.max(0,(height - rect.height / scale) / 2);
+    style.setProperty("--origin-transform", `translate3d(${dx}px,${dy}px,0) scale(${scale})`);
+    style.setProperty("--origin-clip", `inset(${cropY}px ${cropX}px round ${16 / scale}px)`);
+  }
+  function sampleTransition(target: HTMLDialogElement, phase: "enter" | "exit") {
+    const computed = getComputedStyle(target);
+    // Retarget a close during entrance (or a history reversal) without a jump.
+    const snapshot = [computed.transform, computed.clipPath, computed.opacity];
+    for (const [index, prop] of ["transform", "clip", "opacity"].entries()) {
+      target.style.setProperty("--" + phase + "-" + prop, snapshot[index]);
+    }
+  }
   function reconcile(urls:string[], finishClose = false) {
     closeRequested = false;
     if (closingTimer !== undefined) {
       if (!urls.length && !finishClose) return;
       clearTimeout(closingTimer);
       closingTimer = undefined;
+      if (urls.length && motion()) sampleTransition(dialog!, "enter");
       delete dialog!.dataset.closing;
     }
     if (!urls.length && !entries.length) return;
     if (!urls.length && !finishClose && motion()) {
+      sampleTransition(dialog!, "exit");
+      mapOrigin(dialog!);
+      const duration = dialog!.hasAttribute("data-from-card") ? 280 : motionTiming.exit;
+      dialog!.style.setProperty("--return-time", duration + "ms");
       dialog!.dataset.closing = "true";
       // Keep the last complete frame mounted throughout the exit.
-      closingTimer = window.setTimeout(() => reconcile([], true), motionTiming.exit + 16);
+      closingTimer = window.setTimeout(() => reconcile([], true), duration + 16);
       return;
     }
     ensureDialog();
@@ -291,9 +329,11 @@ if (embedded) {
       const origin = history.state?.galleryPreviewOrigin;
       listY = Number.isFinite(origin?.y) ? origin.y : window.scrollY;
       originHref = typeof origin?.href === "string" ? origin.href : originHref;
+      for (const prop of ["transform","clip","opacity"]) dialog!.style.removeProperty("--enter-" + prop);
       document.documentElement.classList.add("gallery-preview-open");
       document.dispatchEvent(new Event("gallerypreviewvisibility"));
       dialog!.showModal();
+      if (motion()) mapOrigin(dialog!);
     }
     let same = 0;
     while (same < entries.length && same < urls.length && entries[same].url === urls[same]) same++;
@@ -366,8 +406,8 @@ if (embedded) {
       // Restore the originating card after the dialog's own focus handling.
       const restoreFocus = () => {
         if (entries.length) return;
-        const focus = [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find(link=>link.href===href) ??
-          (initial?.isConnected && initial!==document.body ? initial : undefined);
+        const focus = initial?.isConnected && initial !== document.body ? initial :
+          [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find(link => link.href === href);
         window.scrollTo(0,y);
         focus?.focus({preventScroll:true});
       };

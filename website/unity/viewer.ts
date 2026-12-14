@@ -1,4 +1,7 @@
 import * as T from "three";
+import { studyUniforms } from "./study-uniforms";
+import { lodStudy, cornellStudy } from "./scene-studies";
+import { slider } from "./behaviors/types";
 import { mountImageComparison } from "../ui/image-comparison";
 import { acquirePreviewRuntime, releaseIdlePreviewRuntime } from "../ui/preview-runtime";
 export { releaseIdlePreviewRuntime };
@@ -11,17 +14,22 @@ import type { PreviewModelController } from "../catalog/preview-model";
 import type { SurfacePresetController } from "../catalog/surface-presets";
 import { uvProgramSubject, isUvProgram } from "./uv-program";
 import { filmSampleManifest, programSubject, needsScene } from "./program-stage";
+import { tonalRanges } from "../catalog/tonal-ranges";
+import { fieldControls } from "../../skills/instanced-grass/src/field-controls";
 import { bindDrawnInputs, type Edit, type MaterialInputs } from "./material-inputs";
 export type { Edit } from "./material-inputs";
 export { unityTexturePreviews } from "./material-textures";
 import { drawnTextureGroups, type UnityTextureBinding } from "./material-textures";
 import { shaderToyDisplay, shaderToyProgram } from "./shader-toy";
-import { imageProgram, addImageSubjects } from "./program-image";
+import { imageProgram, addImageSubjects, outlinePreview } from "./program-image";
 import { prepareSubjects, studyFrame, studySubjectCenter, animatedStudyDistance } from "./study-stage";
 import { createWaterShowcase } from "./pool-showcase";
-import { withPoolFoamTextures } from "./pool-water";
+import { withPoolFoamTextures } from "./pool-inputs";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { mountOrbitFly } from "../ui/fly-camera";
+import { mountModelRotation } from "../ui/model-rotation";
 import { loadUnityScene } from "../unity-assets/loader";
+import { prepareByteEnvironments } from "./byte-environment";
 import type { UnitySceneManifest } from "../unity-assets/types";
 import {
   createUnityShaderMaterial,
@@ -57,12 +65,13 @@ export interface View {
   referenceImage?: boolean;
   modelCreditURL?: string;
   previewModel?: PreviewModelController;
+  modelRotation?: Pick<ReturnType<typeof mountModelRotation>, "snapshot" | "restore">;
   surfacePresets?: SurfacePresetController;
   interactionHint?: { en: string; zh: string };
   manualEdit(field: Edit): boolean;
   clearEdit(field: Edit): void;
   onOrbitPause(listener: () => void): void;
-  onParameterChange(listener: (field: Edit) => void): void;
+  onParameterChange(listener: (field: Edit) => void, commit: (field: Edit, before: number) => void): void;
   cameraState(): string;
   restoreCamera(value: string | null): void;
   finishInitialFrame(): Promise<void>;
@@ -162,7 +171,13 @@ export async function startView(
       ? isUvProgram(item.name) ? await uvProgramSubject(renderer,item) : await programSubject(item,data)
       : null;
     const toy = toyProgram && await shaderToyDisplay(toyProgram, data);
+    if (item.name==="ScreenCapture" && contextData) {
+      const sheet=boundMaterials.find(m=>m.program?.name==="screenCaptrue")?.material;
+      if (sheet instanceof T.ShaderMaterial)
+        parameters.set("ScreenCapture",studyUniforms(sheet,item.name));
+    }
     if (toy && toyProgram) {
+      if (toy.controls.length) parameters.set(toyProgram.name,toy.controls);
       scene = new T.Scene();
       scene.add(toy.subject);
       const group = toy.source ? toy.source.name + " · " + toy.source.id.slice(0, 6) : toyProgram.name;
@@ -205,6 +220,14 @@ export async function startView(
     const animatedGeometry = await createMaterialPreview(scene, item,
       sample ? [sample.material] : contextData?.materials.values() ?? []);
     if (animatedGeometry) localDisposals.push(() => animatedGeometry.dispose());
+    if (animatedGeometry?.cloud) {
+      parameters.set("Point cloud", animatedGeometry.cloud.controls);
+      host.toggleAttribute("data-surface-cloud", true);
+      localDisposals.push(() => host.removeAttribute("data-surface-cloud"));
+    }
+    if (contextData && !renderer.extensions.has("EXT_color_buffer_float") &&
+        !renderer.extensions.has("EXT_color_buffer_half_float"))
+      localDisposals.push(prepareByteEnvironments(renderer, scene));
     const sceneManifest = contextData?.manifest;
     const passes = await installUnityPasses(scene, sample?.maps ?? contextData?.textures ?? new Map());
     animatedGeometry?.prepareFraming();
@@ -243,6 +266,7 @@ export async function startView(
     if (effects) localDisposals.push(() => effects.dispose());
     const motion = contextData && installMotion(contextData, host, camera, true);
     if (motion) localDisposals.push(() => motion.dispose());
+    if (motion?.controls.length) parameters.set(document.documentElement.lang.startsWith("zh") ? "弹簧动力学" : "Spring dynamics", motion.controls);
     const overlay = contextData && installCanvas(contextData, renderer);
     if (overlay) localDisposals.push(() => overlay.dispose());
     const cover = sceneManifest?.nodes
@@ -378,6 +402,11 @@ export async function startView(
     let renderWidth = 0, renderHeight = 0;
     let framingAspect = aspect;
     let framingVersion = animatedGeometry?.framingVersion;
+    let modelRotation: ReturnType<typeof mountModelRotation> | undefined;
+    function measureFrame(nextAspect: number, bearing?: T.Vector3) {
+      const read = () => studyFrame(scene, frameItem, authoredCamera, nextAspect, bearing);
+      return modelRotation ? modelRotation.measure(read) : read();
+    }
     function refreshAnimatedFraming(nextAspect: number) {
       if (!animatedGeometry) return;
       // Settle drag inertia before changing the reference frame. Keep the user's
@@ -391,7 +420,7 @@ export async function startView(
       const relativeZoom = bearing.length() / Math.max(.0001, reference);
       const pan = orbit.target.clone().sub(framing.target);
       animatedGeometry.prepareFraming();
-      const next = studyFrame(scene, frameItem, undefined, nextAspect, bearing);
+      const next = measureFrame(nextAspect, bearing);
       camera.aspect = nextAspect;
       camera.near = next.camera.near;
       camera.far = next.camera.far;
@@ -404,7 +433,7 @@ export async function startView(
       camera.updateMatrixWorld();
       // Reset always returns to the selected clip's opening view at this size,
       // even after a portrait fullscreen or a change to a wider motion.
-      const opening = studyFrame(scene, frameItem, undefined, nextAspect);
+      const opening = measureFrame(nextAspect);
       orbit.target0.copy(opening.target);
       orbit.position0.copy(opening.camera.position);
       orbit.zoom0 = opening.camera.zoom;
@@ -427,7 +456,7 @@ export async function startView(
       const tolerance = Math.max(1e-12, framing.distance * framing.distance * 1e-10);
       const openingView = pan.lengthSq() < tolerance &&
         camera.position.distanceToSquared(framing.camera.position) < tolerance;
-      const next = studyFrame(scene, frameItem, authoredCamera, nextAspect);
+      const next = measureFrame(nextAspect);
       camera.aspect = nextAspect;
       camera.fov = next.camera.fov;
       camera.near = next.camera.near;
@@ -527,19 +556,71 @@ export async function startView(
         requestDraw();
       }));
     }
+    let commitField: ((field: Edit, before: number) => void) | undefined;
+    const meadow = scene.userData.meadowView;
+    const climateFields = meadow ? fieldControls.map<Edit>(([key,en,zh,,min,max,step]) => ({
+      label: document.documentElement.lang.startsWith("zh") ? zh : en, value: meadow.initial[key], min, max, step,
+      set(next) { this.value = next; meadow.configure(key, next); requestDraw(); },
+    })) : [];
+    const roam = meadow
+      ? await (await import("../catalog/meadow")).explore(
+          meadow, orbit, renderer.domElement, requestDraw, next => {
+            const change = () => climateFields.forEach((field,i) => {
+              const before = field.value, value = next[fieldControls[i][0]];
+              if (before === value) return;
+              field.set(value);
+              commitField?.(field,before);
+              notify?.(field);
+            });
+            if (parameterEdits) parameterEdits.batch(change);
+            else change();
+          })
+      : undefined;
+    if (roam) localDisposals.unshift(roam.dispose);
+    const flight = roam ? undefined : mountOrbitFly(renderer.domElement, orbit, () => !referenceImage && !flatOutput(), () => {
+      started = true;
+      if (turntable && !paused) {
+        paused = true;
+        orbitPaused?.();
+      }
+    }, requestDraw);
+    if (flight) localDisposals.unshift(flight.dispose);
+    // A scene file can also present a single actor (Dissolve) or paintable mesh.
+    // Keep comparisons, multi-object studies and tools with their own gestures intact.
+    const single = framing.objects.length === 1 ? framing.objects[0] : undefined;
+    const imported = single && (single.userData.galleryCharacter || editor?.name.startsWith("TexturePainter"))
+      ? single : undefined;
+    const isolatedMesh = sample && !sample.image && !("uvControls" in sample) &&
+      !("mountBrush" in sample && sample.mountBrush) && !(sample.subject instanceof T.InstancedMesh) &&
+      !sample.subject.children.length ? sample.subject : undefined;
+    const rotationTarget = animatedGeometry ? animatedGeometry.rotationTarget : isolatedMesh ?? imported;
+    if (rotationTarget && !roam && !referenceImage && !poolShowcase) {
+      modelRotation = mountModelRotation(renderer.domElement, orbit, rotationTarget, {
+        center: rotationTarget === imported ? framing.target : undefined,
+        enabled: () => !flatOutput() && (!editor || editor.inspecting),
+        invalidate() { studio.resetHistory(); requestDraw(); },
+      });
+      localDisposals.unshift(modelRotation.dispose);
+    }
     const monitor = runtime.performance({ scene, camera, invalidate: requestDraw,
       geometry: !referenceImage && !flatOutput() && !authoredRender, buffers: studio.diagnosticBuffers });
     const axis = new T.Vector3(0, 1, 0);
-    let initial = true, initialFrameReady = false;
+    let playbackRate = 1;
+    let initial = true, initialFrameReady = false, modelOnlyMotion = false;
     const frame = (elapsed: number) => {
       const dt = initial || !initialFrameReady ? 0 : Math.min(0.1, elapsed);
-      if (!paused) time += dt;
+      // A swappable rig can play even when its current surface is a static
+      // primitive. Preserve playback state while letting the GPU sleep.
+      const still = paused || (modelOnlyMotion && !animatedGeometry?.model.animated && !studio.hasTemporalEffects());
+      if (!still) time += dt * playbackRate;
       scene.userData.unityTime = time;
+      const flew = flight?.update(dt);
+      modelRotation?.update();
       if (!paused && turntable && dt) {
         camera.position.sub(orbit.target).applyAxisAngle(axis, dt * 0.16).add(orbit.target);
         orbit.update();
-      } else if (started) orbit.update();
-      if (paused && !initial && !redraw && !studio.needsSamples()) return;
+      } else if (started && !flew) orbit.update();
+      if (still && !initial && !redraw && !studio.needsSamples()) return;
       const reflectionDirty = redraw;
       redraw = false;
       monitor.render(() => {
@@ -562,13 +643,14 @@ export async function startView(
           if (Math.abs((field.read?.() ?? value) - value) > 1e-6) field.set(value);
         passes.update(camera, renderer);
         toy?.update(camera, renderer, time);
-        scene.userData.studioPaused = paused;
+        scene.userData.studioPaused = still;
         if (flatOutput()) {
           camera.updateMatrixWorld();
           imageCenter.copy(orbit.target0).project(camera);
           const scale = imageDistance / Math.max(1e-6, camera.position.distanceTo(orbit.target)) * camera.zoom;
           imageView.set(imageCenter.x * .5, imageCenter.y * .5, scale);
         }
+        roam?.update(dt, still);
         behavior?.prepareRender?.(time, reflectionDirty, paused);
         studio.render(composedRender);
       });
@@ -602,6 +684,7 @@ export async function startView(
       renderer, active, byPath, boundMaterials, standalone, parameters, contextData?.manifest,
       !composedRender,
     );
+    if (meadow) parameters.set(document.documentElement.lang.startsWith("zh") ? "草海" : "Meadow", climateFields);
     if (!cover && /diss?olv|disolv|burn/i.test(item.name)) {
       for (const fields of parameters.values()) {
         driver = fields.find((field) => /^_(Threshold|BurnAmount|DissolveThreshold|DissolveAmount)(?: · |$)/i.test(field.label));
@@ -612,15 +695,73 @@ export async function startView(
         break;
       }
     }
-    const sourceMotion = !!animatedGeometry || contextData && (contextData.animatedControllers > 0 ||
+    const sourceMotion = contextData && (contextData.animatedControllers > 0 ||
       contextData.manifest.nodes.some((node) => node.active && node.particles?.stream && node.particles.settings.playOnAwake));
     const timeBased = !!(imageTime || driver || motion || sourceMotion || shaderTime || (behavior?.timeDependent ?? behavior?.update));
+    modelOnlyMotion = !!animatedGeometry && !animatedGeometry.cloud && !timeBased && !authoredRender && !toy && !editor && !overlay;
     const size = framing.bounds.getSize(new T.Vector3());
-    turntable = !timeBased && !editor && !sample?.image && !toy &&
+    turntable = !timeBased && !animatedGeometry && !editor && !sample?.image && !toy &&
       !effects?.implemented.length && !geometryLesson && !overlay && framing.objects.length > 0 &&
       Math.min(size.x, size.y, size.z) > .06 * Math.max(size.x, size.y, size.z) &&
       /^(OtherShader|PBR|Character|Anisotropy|FilmInterference|Lighting|Matcap|LearnShader|Reflections|Shader|SubsurfaceScattering|ToonShading|ParallaxMapping|OutLine)$/i.test(item.group);
-    const playable = timeBased || turntable;
+    const playable = timeBased || !!animatedGeometry || turntable;
+    const zh = document.documentElement.lang.startsWith("zh");
+    if (sample && "uvControls" in sample) parameters.set(zh ? "UV 烘焙" : "UV bake", sample.uvControls);
+    if (item.name === "mipmap_ddxddy" || item.name.toLowerCase() === "cloth") {
+      const scales = [...active].flatMap(mat =>
+        mat instanceof T.ShaderMaterial && mat.uniforms._MainTex_ST ? [mat.uniforms._MainTex_ST] : []);
+      const initial = scales.map(u => Array.from<number>(u.value));
+      if (scales.length) parameters.set(zh ? "纹理采样" : "Texture sampling", [{
+        label: zh ? "纹理平铺倍数" : "Texture tiling", value: 1, min: .25, max: 16, step: .25,
+        set(next) {
+          this.value = next;
+          scales.forEach((u, i) => {
+            u.value[0] = initial[i][0] * next;
+            u.value[1] = initial[i][1] * next;
+          });
+          requestDraw();
+        },
+      }]);
+    }
+    if (sample && (item.name === "OutLine_c" || item.name === "OutLine")) {
+      const outline = outlinePreview(renderer, zh);
+      studio.setPostEffect(outline.render);
+      localDisposals.push(outline.dispose);
+      parameters.set(zh ? "屏幕描边" : "Screen outline", outline.controls);
+    }
+    if (sample && "occlusion" in sample && sample.occlusion) {
+      const wall=sample.occlusion;
+      parameters.set(zh ? "遮挡关系" : "Occlusion",[
+        slider("Occluder height","遮挡高度",1,.15,2,.05,v=>{wall.scale.y=v;requestDraw();}),
+        slider("Occluder offset","遮挡偏移",0,-1.5,1.5,.05,v=>{wall.position.x=v;requestDraw();}),
+      ]);
+    }
+    if (sample?.subject instanceof T.InstancedMesh && item.name === "GpuInstanceExample3") {
+      const batch=sample.subject, count=batch.count;
+      parameters.set(zh ? "实例绘制" : "Instancing", [{
+        label:zh ? "实例数量" : "Instance count", min:1,max:count,step:1,value:count,
+        set(next){this.value=batch.count=Math.round(next);requestDraw();},
+      }]);
+    }
+    if (item.kind === "scene" && (item.name === "CornellBox" || item.name === "lod")) {
+      const study = item.name === "lod" ? lodStudy(scene, requestDraw) : cornellStudy(scene, framing.bounds, requestDraw);
+      localDisposals.unshift(study.dispose);
+      parameters.set(item.name === "lod" ? (zh ? "细节层级" : "Detail level") : (zh ? "箱内照明" : "Box lighting"), study.controls);
+      parameters.set(zh ? "观察" : "View", [{
+        label: zh ? "垂直视角 (°)" : "Field of view (°)", value: camera.fov, min: 10, max: 110, step: .5,
+        set(next) { camera.fov = this.value = next; camera.updateProjectionMatrix(); requestDraw(); },
+      }]);
+    }
+    if (timeBased && !meadow) {
+      parameters.set(zh ? "播放" : "Playback", [{
+        label: zh ? "播放速度" : "Playback speed", value: 1, min: .1, max: 2, step: .05,
+        set(next) { playbackRate = this.value = next; requestDraw(); },
+      }]);
+    }
+    parameters.set(zh ? "明暗层次" : "Tonal range", tonalRanges.map<Edit>(([,en,cn],i) => ({
+      label: zh ? cn : en, value: 0, min: -1, max: 1, step: .01,
+      set(next) { studio.tonalRanges.setComponent(i,next); this.value = next; requestDraw(); },
+    })));
     const sampleId = (sample || toy || undefined)?.source?.id;
     if (!playable) paused = true;
     return {
@@ -636,14 +777,18 @@ export async function startView(
       referenceImage,
       modelCreditURL: animatedGeometry?.creditURL ?? (scene.userData.gallerySceneCharacters ? import.meta.env.BASE_URL + "models/Quinn-SOURCE.md" : undefined),
       previewModel: animatedGeometry?.model,
+      modelRotation,
       surfacePresets: animatedGeometry?.presets,
-      interactionHint: editor ? editor.interactionHint : referenceImage ? interactionHint : interactionHint && {
+      interactionHint: modelRotation && matchMedia("(any-pointer: fine)").matches
+        ? editor ? { zh: "绘制时拖动上色，切到「观察」后左右拖动旋转模型", en: "Drag to paint. In Orbit mode, drag horizontally to turn the model" }
+          : { zh: "按住左键左右拖动旋转模型", en: "Drag left or right to turn the model" }
+        : editor ? editor.interactionHint : referenceImage ? interactionHint : interactionHint && {
         en: interactionHint.en + " · Drag empty space to orbit",
         zh: interactionHint.zh + " · 拖动空白处环绕",
       },
       activeMaterials: contextData ? activeMaterials : new Set(sampleId ? [sampleId] : []),
       onOrbitPause(listener) { orbitPaused = listener; },
-      onParameterChange(listener) { notify = listener; },
+      onParameterChange(listener, commit) { notify = listener; commitField = commit; },
       manualEdit(field) {
         studio.resetHistory();
         requestDraw();
@@ -691,11 +836,14 @@ export async function startView(
       flatOutput,
       focusSubject() {
         focusStudioOrbit(orbit, flatOutput() ? orbit.target0 :
-          framing.focusBounds ? framing.target : studySubjectCenter(framing.objects, framing.bounds));
+          roam?.center ?? (framing.focusBounds ? framing.target : studySubjectCenter(framing.objects, framing.bounds)));
         studio.resetHistory();
         requestDraw();
       },
       reset() {
+        modelRotation?.restore(null);
+        behavior?.reset?.();
+        roam?.reset();
         if (animatedGeometry) { time = 0; animatedGeometry.reset(); }
         studio.resetHistory();
         requestDraw();

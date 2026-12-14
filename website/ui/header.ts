@@ -13,6 +13,8 @@ const symbols = {
     '<path d="M12 16V3m-4.5 4.5L12 3l4.5 4.5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
   admin:
     '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.3" fill="currentColor"/><circle cx="15" cy="17" r="2.3" fill="currentColor"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/>',
+  moon: '<path d="M20.6 14.1A9 9 0 1 1 9.9 3.4 7.5 7.5 0 0 0 20.6 14.1Z"/>',
   language:
     '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.5 9h17M3.5 15h17"/>',
   x: '<path fill="currentColor" stroke="none" d="M18.9 2h3.4l-7.4 8.5L23.6 22h-6.8l-5.3-7-6.1 7H2l7.9-9L1.5 2h7l4.8 6.4L18.9 2ZM17.9 20h1.9L7.5 4H5.4l12.5 16Z"/>',
@@ -71,6 +73,8 @@ export function renderHeader(
     <select id="${languageID}" data-site-language aria-label="${languageLabel}">
       ${localeOptions.map(option => `<option value="${option.id}" data-short="${option.shortName}" lang="${option.htmlLang}"${option.id === lang ? " selected" : ""}>${escape(option.nativeName)}</option>`).join("")}
     </select></label>`;
+  const themeLabel = t("Light theme", "浅色主题");
+  const light = typeof document !== "undefined" && document.documentElement.dataset.theme === "light";
   const repoLabel = t("View project on GitHub", "在 GitHub 查看项目");
   const xLabel = t("Author on X", "作者的 X 主页");
   const zhihuLabel = t("Author on Zhihu", "作者的知乎主页");
@@ -91,6 +95,7 @@ export function renderHeader(
       <nav class="gd-links" aria-label="${t("Main navigation", "主导航")}">${links}</nav>
       <div class="gd-actions">
         ${motionHtml}
+        <button type="button" class="gd-theme" aria-pressed="${light}" aria-label="${themeLabel}" title="${themeLabel}">${icon("sun")}${icon("moon")}</button>
         ${languageControl}
         <a class="gd-github" href="https://github.com/csdjk/GameDev-AI" title="${repoLabel}" aria-label="${repoLabel}">${icon("github")}</a>
         <a class="gd-x" href="https://x.com/lichanglong6" target="_blank" rel="noopener noreferrer" title="${xLabel}" aria-label="${xLabel}">${icon("x")}</a>

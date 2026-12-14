@@ -3,7 +3,9 @@ import type { SceneResources } from "./viewer";
 import type { UnityBehaviour } from "../unity-assets/types";
 import { bindCanvasTap } from "../ui/canvas-tap";
 import { translate } from "../language";
+import { slider } from "./behaviors/types";
 type Motion = {
+  controls?: ReturnType<typeof slider>[];
   update(time: number, dt: number): void;
   pick?(ray: T.Raycaster): { distance: number; activate(): void } | undefined;
   dispose(): void;
@@ -146,8 +148,14 @@ function dynamics(
     }
   }
   draw();
-  let accumulator = 0;
+  let accumulator = 0, gravity=9.81, spring=1, wind=0, resistance=1;
   return {
+    controls: [
+      slider("Gravity (m/s²)","重力 (m/s²)",9.81,0,16,.01,v=>{gravity=v;}),
+      slider("Spring stiffness","弹性刚度",1,.35,1,.01,v=>{spring=v;}),
+      slider("Crosswind (m/s²)","侧风加速度 (m/s²)",0,-12,12,.1,v=>{wind=v;}),
+      slider("Drag multiplier","空气阻力倍率",1,.5,1.5,.05,v=>{resistance=v;}),
+    ],
     pick(ray) {
       // The cloth and mass positions change every frame. Refresh their picking bounds on demand.
       (strand ?? clothGeo).computeBoundingSphere();
@@ -180,9 +188,9 @@ function dynamics(
         for (let k = 0; k < loops; k++) {
           for (let v = 0; v < count; v++) {
             const i = 3 * v;
-            forces[i] = external[0] - drag * vel[i];
-            forces[i + 1] = external[1] - 9.81 * mass - drag * vel[i + 1];
-            forces[i + 2] = -external[2] - drag * vel[i + 2];
+            forces[i] = external[0] + wind * mass - resistance * drag * vel[i];
+            forces[i + 1] = external[1] - gravity * mass - resistance * drag * vel[i + 1];
+            forces[i + 2] = -external[2] - resistance * drag * vel[i + 2];
           }
           for (const s of springs) {
             const a = s.a,
@@ -196,7 +204,7 @@ function dynamics(
                 (vel[a + 1] - vel[b + 1]) * dy +
                 (vel[a + 2] - vel[b + 2]) * dz) /
               l;
-            const f = (s.k * (l - s.len) - kd * damping) / l;
+            const f = (s.k * spring * (l - s.len) - kd * damping) / l;
             forces[a] += dx * f;
             forces[b] -= dx * f;
             forces[a + 1] += dy * f;
@@ -348,6 +356,7 @@ export function installMotion(data: SceneResources, host: HTMLElement, camera: T
   }
   return {
     implemented: [...types],
+    controls: actions.flatMap(action=>action.controls ?? []),
     interactionHint: canPick ? (moves.length
       ? { en: "Tap a model to nudge it", zh: "点按模型使它晃动" }
       : { en: "Tap the cloth or a mass to give it a push", zh: "点按布面或质点，观察受力后的摆动" }) : undefined,

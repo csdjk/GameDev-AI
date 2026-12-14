@@ -16,6 +16,9 @@ function bootstrapLocale(options) {
     const primary = normalized.split("-")[0];
     return primary === "pt" ? "pt-BR" : options.find(option => option.id === primary)?.id;
   }
+  let light = false;
+  try { light = localStorage.getItem("gamedev-theme") === "light"; } catch {}
+  document.documentElement.dataset.theme = light ? "light" : "dark";
   const query = new URLSearchParams(location.search).get("lang");
   let stored;
   try { stored = localStorage.getItem("language"); } catch {}
@@ -31,7 +34,7 @@ const markupPattern = /<!--site-start-->[\s\S]*?<!--site-start:end-->/;
 // Choose the language before the browser can paint a partially parsed document.
 // The same resolver is used by the hydrated pages.
 export function pageStartHead() {
-  return `<meta name="color-scheme" content="dark light"><meta name="theme-color" content="#000" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#f6f6f8" media="(prefers-color-scheme: light)"><style>html{color-scheme:dark;background:#000}@media(prefers-color-scheme:light){html{color-scheme:light;background:#f6f6f8}}body{margin:0}html:lang(zh) [data-start-lang=en],html:not(:lang(zh)) [data-start-lang=zh]{display:none}</style><script>(${bootstrapLocale.toString()})(${JSON.stringify(localeOptions)});document.documentElement.dataset.uiMotion=matchMedia("(prefers-reduced-motion: reduce)").matches||(${readMotionPause.toString()})("${motionPreferenceKey}")?"off":"on"</script>`;
+  return `<meta name="color-scheme" content="dark light"><meta name="theme-color" content="#060709"><style>html{color-scheme:dark;background:#060709}html[data-theme=light]{color-scheme:light;background:#f4f6f8}body{margin:0}html:lang(zh) [data-start-lang=en],html:not(:lang(zh)) [data-start-lang=zh]{display:none}</style><script>(${bootstrapLocale.toString()})(${JSON.stringify(localeOptions)});document.documentElement.dataset.uiMotion=matchMedia("(prefers-reduced-motion: reduce)").matches||(${readMotionPause.toString()})("${motionPreferenceKey}")?"off":"on"</script>`;
 }
 
 // Inlined after the navigation. Keep this independent of external modules.
@@ -43,6 +46,7 @@ function activateStart(localAdmin) {
       !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
     shell.querySelector('.gd-links a[href*="/admin/"]')?.remove();
   }
+  shell.querySelector(".gd-theme")?.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "light"));
   const alternate = new URL(location.href);
   const locale = document.documentElement.dataset.locale || (zh ? "zh" : "en");
   const selector = shell.querySelector("[data-site-language]");
@@ -151,7 +155,7 @@ export function pageStart(html, base, path, { title, description, dev = false, b
   const markup = `<!--site-start--><div data-site-start="${section}">
     ${header("en")}${header("zh")}
     <div id="page-start-status" tabindex="-1"><p class="gd-start-status" role="status" hidden><span></span> <a hidden></a></p>
-    <noscript><section class="gd-no-script"><h1>${title || (clean ? sectionNames[section] : "Another way to write a world")}</h1>${description ? `<p>${description}</p>` : ""}
+    <noscript><section class="gd-no-script"><h1>${title || (clean ? sectionNames[section] : "AI Game Dev Lab")}</h1>${description ? `<p>${description}</p>` : ""}
     <p>Enable JavaScript for interactive features. 启用 JavaScript 可使用交互功能。</p>${links}</section></noscript></div>
   </div><script>(${activateStart.toString()})(${dev});</script><!--site-start:end-->`;
   return html.replace(markupPattern, () => markup);

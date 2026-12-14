@@ -14,7 +14,7 @@ function heatLabel(heat?: EffectHeat) {
 
 export function cardHeatBadge(key: string) {
   const heat = effectHeat(key), label = esc(heatLabel(heat));
-  return `<span class="effect-heat" data-heat-key="${esc(key)}" role="img" aria-label="${label}" title="${label}">${flame}<span>${heat ? compact.format(heat.week) : "—"}</span></span>`;
+  return `<span class="effect-heat" data-heat-key="${esc(key)}" data-quiet="${!heat?.week}" role="img" aria-label="${label}" title="${label}">${flame}<span>${heat ? compact.format(heat.week) : "—"}</span></span>`;
 }
 
 export function bindCardHeat(reorder?: () => void) {
@@ -24,6 +24,7 @@ export function bindCardHeat(reorder?: () => void) {
       const heat = effectHeat(badge.dataset.heatKey!);
       const label = heatLabel(heat);
       if (badge.title === label) continue;
+      badge.dataset.quiet = String(!heat?.week);
       badge.title = label;
       badge.setAttribute("aria-label", label);
       badge.querySelector("span")!.textContent = heat ? compact.format(heat.week) : "—";

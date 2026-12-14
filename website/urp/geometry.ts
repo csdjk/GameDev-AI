@@ -1,6 +1,6 @@
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { seededRandom } from "../seeded-random";
 import * as T from "three";
-import grassTuft from "./assets/grass-tuft.json";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import type { UrpEntry } from "./catalog";
 import { shaderLibrary, type Controls } from "./surfaces";
@@ -164,9 +164,9 @@ export function texturedAnimation(item: UrpEntry, u: Controls) {
      ${!rigid && !soft ? `vec3 v1,n1;samplePose(min(floor(channel)+1.,3.),center,v1,n1);v=mix(v,v1,fract(channel));n0=mix(n0,n1,fract(channel));` : ""}
      n=normalize(n0);p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);
    }`,
-    fragmentShader: `varying vec3 n,p;void main(){float band=.5+.5*sin(p.x*18.+p.y*5.);
+    fragmentShader: `uniform float stripeDensity,surfaceLight;varying vec3 n,p;void main(){float band=.5+.5*sin((p.x*18.+p.y*5.)*stripeDensity);
      vec3 c=mix(vec3(.055,.34,.38),vec3(.82,.49,.18),smoothstep(.45,.7,band));
-     gl_FragColor=vec4(c*(.4+.7*abs(dot(normalize(n),normalize(vec3(-.3,.7,.6))))),1.);}`,
+     gl_FragColor=vec4(c*surfaceLight*(.4+.7*abs(dot(normalize(n),normalize(vec3(-.3,.7,.6))))),1.);}`,
   });
   geo.dispose();
   return {
@@ -183,87 +183,8 @@ function material(u: Controls, vs: string, fs: string) {
     side: T.DoubleSide,
     uniforms: u,
     vertexShader: `uniform float amount,clock; varying vec2 tc; varying vec3 p,n; void main(){tc=uv;p=position;n=normal;${vs}}`,
-    fragmentShader: `uniform float amount,clock; varying vec2 tc; varying vec3 p,n;${shaderLibrary}void main(){${fs}}`,
+    fragmentShader: `uniform float amount,clock,scatterGain; varying vec2 tc; varying vec3 p,n;${shaderLibrary}void main(){${fs}}`,
   });
-}
-function grass(u: Controls, contact: T.Vector2) {
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.Float32BufferAttribute(grassTuft.position, 3));
-  g.setAttribute("paint", new T.Uint8BufferAttribute(grassTuft.mask, 3, true));
-  g.setIndex(grassTuft.index);
-  g.computeVertexNormals();
-  const m = new T.ShaderMaterial({
-    uniforms: { ...u, contact: { value: contact } },
-    side: T.DoubleSide,
-    vertexShader: `uniform float amount,clock; uniform vec2 contact; attribute vec3 paint;
-      varying vec3 bladeNormal, albedo;
-      ${shaderLibrary}
-      void main() {
-        vec3 world=(instanceMatrix*vec4(position,1.)).xyz;
-        float wave=sin(1.48*(clock+length(position.xz)));
-        float gust=noise(world.xz*3.-vec2(clock*.42,0.));
-        float bend=(mix(wave*.5+.5,wave,.144)*.063+gust*.262)*paint.r*amount;
-        world.x += bend;
-        world.y -= paint.r*pow(abs(bend),1.5);
-        vec2 fromPlayer=world.xz-contact;
-        float push=(1.-smoothstep(.12,.42,length(fromPlayer)))*paint.r;
-        world.xz += normalize(fromPlayer+vec2(.0001))*.22*push;
-        bladeNormal=normalize(mat3(instanceMatrix)*normal);
-        vec3 shade=mix(vec3(.048,.255,0.),vec3(.182,.594,.025),paint.b);
-        albedo=mix(shade,vec3(.755,.906,0.),gust*paint.r*.60);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);
-      }`,
-    fragmentShader: `varying vec3 bladeNormal,albedo;void main(){
-      float ndl=max(0.,dot(normalize(bladeNormal),normalize(vec3(-.55,.79,.34))));
-      vec3 diffuse=mix(vec3(.547,.718,0.),vec3(.114,.745,0.),ndl);
-      gl_FragColor=vec4(albedo*(vec3(.28)+diffuse),1.);
-    }`,
-  });
-  const count = 164, random = seededRandom(1707);
-  const tufts = new T.InstancedMesh(g,m,count);
-  const seed = new T.Object3D();
-  for (let i=0;i<count;i++) {
-    const angle = random()*2*Math.PI, radius=Math.sqrt(random());
-    seed.position.set(Math.cos(angle)*radius*1.20,-.54,Math.sin(angle)*radius*.88);
-    seed.rotation.y=random()*2*Math.PI;
-    seed.scale.set(.136,.30,.136);
-    seed.updateMatrix();
-    tufts.setMatrixAt(i,seed.matrix);
-  }
-  tufts.computeBoundingSphere();
-  return tufts;
-}
-
-export function foliage(item: UrpEntry, u: Controls, contact: T.Vector2) {
-  if (item.kernel === "grass") return grass(u, contact);
-  const group = new T.Group(), count = 30, random = seededRandom(1707);
-  const geo = new T.IcosahedronGeometry(.21,1);
-  const mat = material(
-    u,
-    `vec4 world=instanceMatrix*vec4(p,1.);float phase=clock*(${item.variant === 1 ? "1.2" : "1.8"})+world.x*2.1+world.z;float bend=max(0.,p.y+.22)*1.6;world.x+=amount*bend*(sin(phase)+.4*sin(phase*2.2));p=world.xyz;gl_Position=projectionMatrix*modelViewMatrix*world;`,
-    `float g=.5+.5*sin(p.x*4.3+p.z*.7);vec3 c=mix(vec3(.045,.16,.035),vec3(.38,.62,.14),g*.45+.45*tc.y);gl_FragColor=vec4(c*(.66+.34*abs(n.y)),1.);`,
-  );
-  const blades = new T.InstancedMesh(geo, mat, count),
-    wood = new T.InstancedMesh(
-      new T.CylinderGeometry(.035,.048,.48,6),
-      new T.MeshStandardMaterial({color:0x77523a}),count);
-  const obj = new T.Object3D();
-  for (let i = 0; i < count; i++) {
-    const x = (random() - 0.5) * 2.35,
-      z = (random() - 0.5) * 1.9,
-      h = 0.72 + random() * 0.65;
-    obj.position.set(x, -0.53 + 0.54 * h, z);
-    obj.rotation.set(0, random() * 6.28, 0);
-    obj.scale.set(h, h, h);
-    obj.updateMatrix();
-    blades.setMatrixAt(i, obj.matrix);
-    obj.position.y = -0.53 + 0.24 * h;
-    obj.updateMatrix();
-    wood.setMatrixAt(i, obj.matrix);
-  }
-  group.add(blades);
-  group.add(wood);
-  return group;
 }
 export function fur(item: UrpEntry, u: Controls) {
   const mesh = new T.SphereGeometry(0.69, 48, 36),
@@ -278,8 +199,43 @@ export function fur(item: UrpEntry, u: Controls) {
     new T.ShaderMaterial({
       uniforms: { ...u, layer: { value: 0 } },
       side: T.DoubleSide,
-      vertexShader: `uniform float amount,clock,layer;varying vec2 tc;varying float height;varying vec3 norm;void main(){height=${inst ? `float(gl_InstanceID+1)/${layers}.` : "layer"};tc=uv;norm=normal;vec3 p=position+normal*(.035+.22*amount)*height;p.y-=height*height*.045;p.x+=height*height*.035*sin(3.*position.y+clock);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-      fragmentShader: `uniform float amount;varying vec2 tc;varying float height;varying vec3 norm;${shaderLibrary}void main(){vec2 a=tc*vec2(370.,160.);float hair=hash(floor(a));if(hair<.17+height*.76)discard;vec3 c=mix(vec3(.10,.052,.028),vec3(.75,.50,.28),height*.8+hair*.2);gl_FragColor=vec4(c*(.52+.48*max(0.,dot(norm,normalize(vec3(-.5,.7,.5))))),1.);}`,
+      vertexShader: /* glsl */ `
+        uniform float amount,clock,layer,furSag,furSway;
+        varying vec2 tc;
+        varying float height;
+        varying vec3 coat;
+        void main(){
+          height=${inst ? `float(gl_InstanceID+1)/${layers}.` : "layer"};
+          tc=uv;
+          float tuft=sin(position.y*17.+2.2*sin(8.*position.x)+position.z*4.);
+          float strand=(.035+.22*amount)*(.92+.08*tuft);
+          vec3 p=position+normal*strand*height;
+          p.y-=height*height*.055*furSag;
+          p.x+=height*height*.035*furSway*sin(3.*position.y+clock+tuft*.18);
+          vec3 eye=-(modelViewMatrix*vec4(p,1.)).xyz;
+          vec3 N=normalize(normalMatrix*normal);
+          float rim=pow(max(0.,1.-abs(dot(normalize(eye),N))),3.);
+          float key=clamp(.36+.68*dot(normal,vec3(-.54,.75,.39)),0.,1.);
+          float fleck=smoothstep(-.92,.42,tuft);
+          vec3 pigment=mix(vec3(.13,.043,.025),vec3(.82,.34,.073),fleck);
+          float bib=smoothstep(.5,.76,normal.z-.64*(position.y-.85)+tuft*.09);
+          pigment=mix(pigment,vec3(1.,.81,.52),bib);
+          coat=pigment*(vec3(.24,.26,.39)+vec3(.95,.78,.61)*key);
+          coat+=vec3(.54,.64,.94)*rim*(.26+.74*height);
+          gl_Position=projectionMatrix*vec4(-eye,1.);
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec2 tc;
+        varying float height;
+        varying vec3 coat;
+        ${shaderLibrary}
+        void main(){
+          vec2 st=tc*vec2(420.,180.);
+          float hair=hash(floor(st));
+          if(hair<.17+height*.76)discard;
+          float root=.18+.82*height;
+          gl_FragColor=vec4(coat*root*(.46+.82*hair),1.);
+        }`,
     });
   if (item.variant === 1) {
     const hairs = new T.InstancedMesh(mesh, shader(true), layers);
@@ -366,7 +322,7 @@ export function cloud(item: UrpEntry, u: Controls) {
       transparent: true,
       depthWrite: false,
       vertexShader: `varying vec3 local;void main(){local=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `uniform sampler2D dataMap;uniform float clock,amount;varying vec3 local;
+      fragmentShader: `uniform sampler2D dataMap;uniform float clock,amount,scatterGain;varying vec3 local;
  ${shaderLibrary}
  vec2 sliceAt(vec2 xy,float z){vec2 tile=vec2(mod(z,8.),floor(z/8.));return texture2D(dataMap,(tile*32.+xy*31.+.5)/vec2(256.,128.)).rg;}
  vec2 sampleVolume(vec3 q){vec3 uvw=clamp(q/vec3(2.2,1.44,1.65)+.5,0.,1.);float z=uvw.z*31.;return mix(sliceAt(uvw.xy,floor(z)),sliceAt(uvw.xy,min(31.,floor(z)+1.)),fract(z));}
@@ -389,7 +345,7 @@ export function cloud(item: UrpEntry, u: Controls) {
    }
    if(trans>.992)discard;
    ${item.variant === 2 ? "vec3 outputColor=vec3(clamp(integral*1.65,0.,1.));" : "vec3 outputColor=accum/max(.001,1.-trans);"}
-   gl_FragColor=vec4(outputColor,1.-trans);
+   gl_FragColor=vec4(outputColor*scatterGain,1.-trans);
  }`,
     });
     return new T.Mesh(geometry, mat);
@@ -400,7 +356,7 @@ export function cloud(item: UrpEntry, u: Controls) {
   const m = material(
     u,
     `vec3 point=p+n*.075*amount*sin(9.*p.y+4.*p.z+clock*.13)*cos(p.x*7.);gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);`,
-    `float d=max(0.,dot(normalize(n),normalize(vec3(-.65,.6,.5))));d+=.13*(fb(p*5.+clock*.06)-.5);d=${item.variant === 0 ? "smoothstep(.02,.8,d)" : item.variant === 1 ? "floor(clamp(d,0.,.99)*4.)/3." : "smoothstep(.22,.27,d)"};gl_FragColor=vec4(mix(vec3(.26,.34,.52),vec3(1.04,1.03,.99),d),1.);`,
+    `float d=max(0.,dot(normalize(n),normalize(vec3(-.65,.6,.5))));d+=.13*(fb(p*5.+clock*.06)-.5);d=${item.variant === 0 ? "smoothstep(.02,.8,d)" : item.variant === 1 ? "floor(clamp(d,0.,.99)*4.)/3." : "smoothstep(.22,.27,d)"};gl_FragColor=vec4(scatterGain*mix(vec3(.26,.34,.52),vec3(1.04,1.03,.99),d),1.);`,
   );
   for (let i = 0; i < 22; i++) {
     const o = new T.Mesh(g, m);
@@ -415,97 +371,169 @@ export function cloud(item: UrpEntry, u: Controls) {
   return group;
 }
 export function lightning(item: UrpEntry, u: Controls, end: T.Vector3) {
-  const group = new T.Group(),
-    parts = 64,
-    count = parts + 22;
-  const geo = new T.CylinderGeometry(1, 1, 1, 6),
-    mat = new T.MeshBasicMaterial({
-      color: item.variant
-        ? new T.Color(1.2, 1.3, 1.4)
-        : new T.Color(0.5, 1.15, 3),
-    });
-  const rods = new T.InstancedMesh(geo, mat, count);
-  const obj = new T.Object3D(),
-    up = new T.Vector3(0, 1, 0);
-  group.add(rods);
-  let prev = "";
+  const parts = 64, forks = 5, twigs = 11;
+  // One camera-facing strip per segment. The same distance field shades the
+  // hot core, round joints and corona, without a full-screen blur pass.
+  const mat = new T.ShaderMaterial({
+    transparent: true, blending: T.AdditiveBlending, depthWrite: false,
+    uniforms: { tint: { value: item.variant ? new T.Color(.65,.72,1) : new T.Color(.16,.35,1) } },
+    vertexShader: /* glsl */ `
+      varying vec2 offset;
+      varying float halfLength;
+      void main() {
+        vec4 center = modelViewMatrix * instanceMatrix[3];
+        vec3 axis = mat3(modelViewMatrix) * instanceMatrix[1].xyz;
+        float radius = max(.0001,length(instanceMatrix[0].xyz));
+        float len = length(axis.xy);
+        vec2 along = len > .00001 ? axis.xy/len : vec2(0.,1.);
+        halfLength = .5*len/radius;
+        offset = vec2(position.x*10., position.y*(2.*halfLength+20.));
+        center.xy += (along*offset.y + vec2(along.y,-along.x)*offset.x)*radius;
+        center.z += axis.z*clamp(offset.y/max(.001,2.*halfLength),-.5,.5);
+        gl_Position=projectionMatrix*center;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec2 offset;
+      varying float halfLength;
+      uniform vec3 tint;
+      void main() {
+        float tip = max(0.,abs(offset.y)-halfLength);
+        float d2 = offset.x*offset.x+tip*tip;
+        float glow = exp2(-d2*.27)*.83 + exp2(-d2*.055)*.13;
+        float core = exp2(-d2*2.4);
+        gl_FragColor = vec4(tint*glow+vec3(1.8,2.15,2.85)*core,1.);
+      }`,
+  });
+  const rods = new T.InstancedMesh(new T.PlaneGeometry(2,1),mat,parts+forks*twigs);
+  rods.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  rods.frustumCulled = false;
+  const obj = new T.Object3D(), up = new T.Vector3(0,1,0);
+  const points = Array.from({ length: parts+1 }, () => new T.Vector3());
+  const direction = new T.Vector3(), tip = new T.Vector3(), next = new T.Vector3();
+  points[0].set(-1,.4,0);
+  function segment(a: T.Vector3, b: T.Vector3, i: number, radius: number) {
+    direction.subVectors(b,a);
+    obj.position.copy(a).addScaledVector(direction,.5);
+    obj.scale.set(radius,direction.length(),radius);
+    obj.quaternion.setFromUnitVectors(up,direction.normalize());
+    obj.updateMatrix();
+    rods.setMatrixAt(i,obj.matrix);
+  }
+  let lastFrame = -1, lastWidth = -1, lastAmount = -1;
   const tick = () => {
-    const frame = Math.floor(u.clock.value * 7);
-    const stamp = [frame, u.amount.value, end.x, end.y, end.z].join(":");
-    if (stamp === prev) return;
-    prev = stamp;
-    const rand = seededRandom(33 + frame * 13),
-      xs = [new T.Vector3(-1, 0.4, 0), end.clone()];
-    for (let iteration = 0; iteration < 6; iteration++) {
-      for (let i = xs.length - 1; i > 0; i--) {
-        const mid = xs[i].clone().lerp(xs[i - 1], 0.5);
-        mid.y +=
-          ((rand() - 0.5) * (0.3 + u.amount.value * 0.65)) /
-          2 ** (iteration * 0.65);
-        mid.z += ((rand() - 0.5) * 0.36) / 2 ** (iteration * 0.7);
-        xs.splice(i, 0, mid);
+    const frame = Math.floor(u.clock.value * u.boltRate.value);
+    if (lastWidth === u.boltWidth.value && frame === lastFrame && lastAmount === u.amount.value && points[parts].equals(end)) return;
+    lastFrame = frame;
+    lastAmount = u.amount.value;
+    points[parts].copy(end);
+    const rand = seededRandom(33 + frame * 13);
+    let jump = .3 + lastAmount*.65, depth = .36;
+    for (let step=parts/2; step>=1; step/=2) {
+      for (let i=parts-step; i>0; i-=step*2) {
+        const mid = points[i].lerpVectors(points[i-step],points[i+step],.5);
+        mid.y += (rand()-.5)*jump;
+        mid.z += (rand()-.5)*depth;
+      }
+      jump *= .6373; depth *= .6156;
+    }
+    lastWidth = u.boltWidth.value;
+    const radius = (.008 + lastAmount*.009)*lastWidth;
+    for (let i=0; i<parts; i++) segment(points[i],points[i+1],i,radius*(.76+.24*rand()));
+    for (let j=0; j<forks; j++) {
+      tip.copy(points[9+j*11]);
+      const sign = j%2 ? 1 : -1;
+      for (let k=0; k<twigs; k++) {
+        next.set(.014+rand()*.044, sign*(rand()-.21)*.064, (rand()-.5)*.046).add(tip);
+        segment(tip,next,parts+j*twigs+k,radius*(.53-.033*k));
+        tip.copy(next);
       }
     }
-    function segment(a: T.Vector3, b: T.Vector3, i: number, rad: number) {
-      const d = b.clone().sub(a);
-      obj.position.copy(a).addScaledVector(d, 0.5);
-      obj.quaternion.setFromUnitVectors(up, d.clone().normalize());
-      obj.scale.set(rad, d.length(), rad);
-      obj.updateMatrix();
-      rods.setMatrixAt(i, obj.matrix);
-    }
-    for (let i = 0; i < parts; i++)
-      segment(xs[i], xs[i + 1], i, 0.008 + u.amount.value * 0.009);
-    let at = xs[12].clone();
-    for (let i = 0; i < 22; i++) {
-      if (i === 11) at = xs[39].clone();
-      const next = at
-        .clone()
-        .add(
-          new T.Vector3(
-            0.022 + rand() * 0.035,
-            -0.017 - rand() * 0.05,
-            (rand() - 0.5) * 0.05,
-          ),
-        );
-      segment(at, next, parts + i, 0.007);
-      at = next;
-    }
     rods.instanceMatrix.needsUpdate = true;
-    rods.computeBoundingSphere();
+    rods.boundingBox = null;
   };
   tick();
-  return { object: group, tick };
+  return { object: rods, tick };
 }
 export function rain(u: Controls, contact: T.Vector2) {
-  const group = new T.Group(),
-    roof = new T.Mesh(
-      new T.BoxGeometry(0.9, 0.1, 0.72),
-      new T.MeshStandardMaterial({ color: 0x356075 }),
-    );
-  roof.position.set(contact.x, 0.05, contact.y);
-  group.add(roof);
-  const random = seededRandom(90),
-    a: number[] = [];
-  for (let i = 0; i < 900; i++) {
-    const x = (random() - 0.5) * 2.8,
-      z = (random() - 0.5) * 1.8,
-      y = random();
-    a.push(x, y, z, x, y, z);
+  const group = new T.Group();
+  const roof = new T.Mesh(
+    new RoundedBoxGeometry(.9,.1,.72,3,.024),
+    new T.MeshStandardMaterial({ color:0x11627d, metalness:.56, roughness:.32, envMapIntensity:.36 }),
+  );
+  const basin = new T.Mesh(
+    new RoundedBoxGeometry(2.96,.14,1.96,3,.045),
+    new T.MeshStandardMaterial({ color:0x10243a, metalness:.67, roughness:.28, envMapIntensity:.31 }),
+  );
+  basin.position.y = -.83;
+  roof.position.set(contact.x,.05,contact.y);
+  group.add(basin,roof);
+  // A drop and its impact share one seed. The same roof test clips streaks
+  // at the actual roof height and routes each ripple to the right surface.
+  const random = seededRandom(90), count = 900;
+  const seeds = new Float32Array(count*6);
+  for (let i=0; i<count; i++) {
+    const x = (random()-.5)*2.8, z=(random()-.5)*1.8, y=random();
+    seeds.set([x,y,z,x,y,z],i*6);
   }
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.Float32BufferAttribute(a, 3));
-  const m = new T.ShaderMaterial({
-    uniforms: { ...u, shelter: { value: contact } },
-    transparent: true,
-    depthWrite: false,
-    vertexShader: `uniform float clock,amount;uniform vec2 shelter;varying float alpha;void main(){float y=.94-1.7*fract(position.y+clock*.72);bool roof=abs(position.x-shelter.x)<.45&&abs(position.z-shelter.y)<.36;alpha=(roof&&y<.1?0.:1.)*step(fract(float(gl_VertexID/2)*.61803),amount);vec3 p=vec3(position.x,y,position.z);if(gl_VertexID%2==1)p+=vec3(.015,-.105,0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    fragmentShader: `varying float alpha;void main(){if(alpha<.1)discard;gl_FragColor=vec4(.57,.78,.98,.75);}`,
-  });
-  let lines = new T.LineSegments(g, m);
-  lines.frustumCulled = false;
-  group.add(lines);
-  return { object: group, tick: () => roof.position.set(contact.x, 0.05, contact.y) };
+  const uniforms = { ...u, shelter: { value:contact } };
+  const rainVertex = /* glsl */ `
+    uniform float clock,amount,rainLength,rainDrift;
+    uniform vec2 shelter;
+    varying float alpha;
+    void main(){
+      int id=gl_VertexID/2;
+      float seed=fract(float(id)*.61803);
+      vec2 atRoof = position.xz-vec2(rainDrift*.86,0.);
+      bool roof=all(lessThan(abs(atRoof-shelter),vec2(.45,.36)));
+      float floorY=roof ? .10 : -.76;
+      float phase=fract(position.y+clock*(.68+.12*seed));
+      float y=.94-1.7*phase;
+      alpha=step(seed+.0001,amount);
+      vec3 p=position;
+      #ifdef IMPACT
+        float age=fract(phase-(.94-floorY)/1.7);
+        alpha*=1.-smoothstep(.0,.098,age);
+        p.y=floorY+.003;
+        if (roof) p.x=atRoof.x;
+        vec4 mv=modelViewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*mv;
+        gl_PointSize=clamp((.003+age*.58)*projectionMatrix[1][1]*pixelHeight/max(.01,-mv.z),1.,34.);
+      #else
+        float tail=float(gl_VertexID%2);
+        alpha*=step(floorY,y)*(.31+seed*.59)*mix(.2,1.,tail);
+        float fall=min(max(0.,y-floorY),tail*rainLength*(.055+.097*seed));
+        p.y=y-fall;
+        p.x-=rainDrift*(p.y+.76);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      #endif
+    }`;
+  const drops = new T.BufferGeometry();
+  drops.setAttribute("position",new T.BufferAttribute(seeds,3));
+  const lines = new T.LineSegments(drops,new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:rainVertex,
+    fragmentShader:`varying float alpha;void main(){gl_FragColor=vec4(.42,.74,1.,alpha);}`,
+  }));
+  const hits = new T.BufferGeometry();
+  hits.setAttribute("position",drops.getAttribute("position"));
+  hits.setIndex(Array.from({length:count},(_,i)=>i*2));
+  const pixelHeight = { value:1 };
+  const rings = new T.Points(hits,new T.ShaderMaterial({
+    uniforms:{ ...uniforms,pixelHeight },transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    defines:{IMPACT:1},vertexShader:"uniform float pixelHeight;\n"+rainVertex,
+    fragmentShader: /* glsl */ `
+      varying float alpha;
+      void main(){
+        float d=length((gl_PointCoord-.5)*vec2(2.,4.));
+        float line=1.-smoothstep(.025,.08+fwidth(d),abs(d-.68));
+        gl_FragColor=vec4(.18,.65,1.,alpha*line);
+      }`,
+  }));
+  const viewport = new T.Vector4();
+  rings.onBeforeRender = renderer => { pixelHeight.value=renderer.getCurrentViewport(viewport).w; };
+  rings.frustumCulled=lines.frustumCulled=false;
+  group.add(lines,rings);
+  return { object:group, tick:() => roof.position.set(contact.x,.05,contact.y) };
 }
 export function mirror(u: Controls) {
   const o = new Reflector(new T.CircleGeometry(1.12, 64), {

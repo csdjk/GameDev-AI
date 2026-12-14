@@ -1,5 +1,6 @@
 import * as T from "three";
-import { mountPostImagePicker, postImageSelection } from "../ui/post-image-picker";
+import { mountPostImagePicker } from "../ui/post-image-picker";
+import { postImages, selectedPostImage } from "./post-inputs";
 
 export { usesNativePostReferenceImage } from "./preview-inputs";
 
@@ -11,7 +12,6 @@ export function preparePostReferenceImage(scene: T.Scene) {
 /** A screen-fixed, aspect-preserving input shared by native, URP and authored Unity passes. */
 export async function createPostReferenceImage(renderer: T.WebGLRenderer, scene: T.Scene) {
   preparePostReferenceImage(scene);
-  const defaultURL = import.meta.env.BASE_URL + "media/post-process-reference.webp";
   async function load(source: string | File): Promise<T.Texture> {
     const local = typeof source !== "string";
     const url = local ? URL.createObjectURL(source) : source;
@@ -46,27 +46,39 @@ export async function createPostReferenceImage(renderer: T.WebGLRenderer, scene:
     const image = texture.image as { width: number; height: number };
     return image.width / image.height;
   }
-  const requested = postImageSelection(new URL(location.href).searchParams.get("studio.referenceImage"));
-  let initialId = requested?.id ?? "default";
+  const requested = selectedPostImage();
+  let initialId = requested.id;
   let texture: T.Texture;
-  try { texture = await load(requested?.url ?? defaultURL); }
-  catch (error) { if (!requested || initialId === "default") throw error; initialId = "default"; texture = await load(defaultURL); }
+  try { texture = await load(requested.url); }
+  catch (error) {
+    if (requested === postImages[0]) throw error;
+    console.warn("Could not load reference image", requested.id, error);
+    initialId = postImages[0].id;
+    texture = await load(postImages[0].url);
+    const url = new URL(location.href);
+    url.searchParams.set("studio.referenceImage", initialId);
+    history.replaceState(history.state, "", url);
+  }
   let aspect = aspectOf(texture);
   const uvScale = new T.Vector2(1, 1);
+  const focus = new T.Vector2(imageFocus(initialId), .5);
+  function imageFocus(id: string) {
+    return postImages.find(entry => entry.id === id)?.focusX ?? .5;
+  }
   const material = new T.ShaderMaterial({
-    uniforms: { source: { value: texture }, uvScale: { value: uvScale } },
+    uniforms: { source: { value: texture }, uvScale: { value: uvScale }, focus: { value: focus } },
     vertexShader: `
       varying vec2 imageUV;
+      uniform vec2 uvScale, focus;
       void main() {
-        imageUV = uv;
+        imageUV = (uv - focus) * uvScale + focus;
         gl_Position = vec4(position.xy, 0., 1.);
       }`,
     fragmentShader: `
       uniform sampler2D source;
-      uniform vec2 uvScale;
       varying vec2 imageUV;
       void main() {
-        gl_FragColor = texture2D(source, (imageUV - .5) * uvScale + .5);
+        gl_FragColor = texture2D(source, imageUV);
         #include <colorspace_fragment>
       }`,
     depthTest: false,
@@ -106,13 +118,13 @@ export async function createPostReferenceImage(renderer: T.WebGLRenderer, scene:
     const previous = texture;
     texture = next;
     aspect = aspectOf(next);
+    focus.x = imageFocus(id);
     material.uniforms.source.value = next;
     canvas.dataset.previewImageAspect = String(aspect);
     canvas.dataset.previewImageId = id;
     previous.dispose();
-    canvas.dispatchEvent(new Event("previewimagechange", { bubbles: true }));
     return true;
-  }, initialId);
+  }, initialId, initialId !== requested.id);
   return {
     dispose() {
       if (disposed) return;

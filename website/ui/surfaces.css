@@ -1,0 +1,101 @@
+/* Shared visual treatment for the index pages and their keyboard/hover states. */
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb,var(--gd-muted) 42%,transparent) var(--gd-bg);
+}
+:root :is(.admin, .community, .contribution, .glossary-list) {
+  position: relative;
+  isolation: isolate;
+}
+:is(.admin, .community, .contribution, .glossary-list)::before {
+  content: ""; position: absolute; z-index: -1; pointer-events:none;
+  top: 0; left: 50%; transform: translateX(-50%); width: min(100vw - 32px, 1540px);
+  height: 440px; max-height: 100%;
+  background:
+    radial-gradient(ellipse 36% 58% at 62% 3%, #8662ff1c, transparent),
+    radial-gradient(ellipse 41% 61% at 35% 4%, #4d98ff21, transparent),
+    linear-gradient(90deg, #80b1ff0c 1px, transparent 1px) center top / 46px 46px,
+    linear-gradient(#80b1ff0c 1px, transparent 1px) center top / 46px 46px;
+  mask-image: radial-gradient(ellipse 64% 76% at 50% 0, #000 28%, transparent);
+}
+:root[data-theme=dark] :is(.glossary-head,.library-hero,.contribution .intro,.admin) h1 {
+  background: linear-gradient(114deg,#f6f8ff 26%,#c0daff 68%,#cbbcff);
+  background-clip: text; color: transparent; width: fit-content;
+}
+.glossary-list .glossary-head h1 { margin-inline:auto; }
+:root .glossary-list .glossary-head { box-shadow:none; }
+:root .glossary-list .glossary-head .finder {
+  box-shadow: 0 0 0 1px var(--gd-border), 0 14px 32px -17px #0005;
+  min-height: 50px; border-radius: 12px;
+}
+:root .glossary-list .glossary-head .finder:focus-within { box-shadow: 0 0 0 4px var(--gd-tint); }
+:root .glossary-list .glossary-domains button, .glossary-paths, .community a.library-card {
+  box-shadow: var(--gd-shadow);
+}
+.glossary-domains button:nth-child(3n+2) svg { color: color-mix(in srgb,#bb8fff 65%,var(--gd-accent)); }
+.glossary-domains button:nth-child(3n) svg { color: color-mix(in srgb,#49dccc 60%,var(--gd-accent)); }
+:root .glossary-domains button:is(:hover,[aria-pressed=true]), .community a.library-card:hover {
+  box-shadow: var(--gd-shadow-soft);
+}
+:root .glossary-domains button[aria-pressed=true] svg { color: var(--gd-accent); }
+:root .community .filter-field :is(select,input),
+:root .contribution .builder :is(input:not([type=checkbox]),select,textarea) {
+  background: color-mix(in srgb,var(--gd-control) 56%,var(--gd-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--gd-border) 68%,transparent);
+}
+:root :is(.community,.contribution,.admin) :is(input,textarea,select):focus-visible {
+  outline: 1px solid var(--gd-accent); outline-offset:0;
+  box-shadow: 0 0 0 4px var(--gd-tint);
+}
+:root .contribution .builder { background-image: var(--gd-sheen); }
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-ui-motion=on] :is(.glossary-list .glossary-head,.community .library-hero,.contribution .intro,.admin h1) {
+    animation: gd-head-in .4s var(--gd-out) both;
+  }
+  @keyframes gd-head-in { from { opacity:.3; translate:0 7px; } }
+  :root[data-ui-motion=on] .library-card .card-arrow {
+    transition: transform var(--gd-normal) var(--gd-out), background var(--gd-fast), color var(--gd-fast);
+  }
+  :root[data-ui-motion=on] .library-card:hover .card-arrow { transform:translateX(3px); }
+  :root[data-ui-motion=on] :is(.glossary-domains button,.library-card) {
+    transition: transform var(--gd-normal) var(--gd-out),background-color var(--gd-fast),box-shadow var(--gd-normal);
+  }
+  @media (hover:hover) and (pointer:fine) {
+    :root[data-ui-motion=on] :is(.glossary-domains button,.library-card):hover { transform:translateY(-2px); }
+  }
+}
+@media (forced-colors: active) {
+  :root[data-theme=dark] :is(.glossary-head,.library-hero,.contribution .intro,.admin) h1 { background:none; color:CanvasText; }
+}
+
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) and (forced-colors:none) {
+  .community .library-card { position:relative; }
+  html[data-ui-motion=on] :is(.effect-card, .term-card, .library-card)::before {
+    content:""; pointer-events:none; position:absolute; z-index:5; inset:0;
+    background:radial-gradient(160px circle at var(--light-origin,50% 50%),#c7f4ff,#7d9affaa 42%,transparent);
+    mask:linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+    mask-composite:exclude;
+    border-radius:inherit; padding:1px; opacity:0;
+    transition:opacity var(--gd-normal) var(--gd-out);
+  }
+  html[data-ui-motion=on] :is(.effect-card,.term-card,.library-card):hover::before { opacity:1; }
+  html[data-ui-motion=on] .effect-card .thumb :is(img,video) {
+    transition:opacity var(--gd-normal), transform .52s var(--gd-out);
+  }
+  html[data-ui-motion=on] .effect-card:hover .thumb :is(img,video) { transform:scale(1.035); }
+  html[data-ui-motion=on] .effect-card:active:not(:has(button:active)) { transform:translateY(-1px) scale(.99); }
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) and (forced-colors:none) {
+  html[data-ui-motion=on] :is(.page,.community) :is(.effect-card,.term-card,.library-card) {
+    transition:box-shadow .32s,scale .45s var(--gd-velocity),background-color .3s;
+  }
+  html[data-ui-motion=on] :is(.page,.community) :is(.effect-card,.term-card,.library-card)[data-glint] {
+    transform:perspective(1000px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
+  }
+  html[data-ui-motion=on] :is(.page,.community) :is(.effect-card,.term-card,.library-card):hover { scale:1.012; }
+  html[data-ui-motion=on] :is(.page,.community) :is(.effect-card,.term-card,.library-card):active:not(:has(button:active)) { scale:.987; transition-duration:90ms; }
+  html[data-ui-motion=on] :is(.effect-card,.term-card,.library-card):hover::after {
+    content:""; pointer-events:none; position:absolute; z-index:2; inset:0; border-radius:inherit;
+    background:radial-gradient(ellipse 66% 54% at var(--light-origin,50% 50%),#bbdfff14,transparent);
+  }
+}

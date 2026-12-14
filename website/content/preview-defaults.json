@@ -1,6 +1,108 @@
 {
   "version": 1,
   "defaults": {
+    "skills:color-grading-lut": [
+      [
+        "studio.referenceImage",
+        "game-01"
+      ]
+    ],
+    "skills:lens-distortion": [
+      [
+        "studio.referenceImage",
+        "game-01"
+      ]
+    ],
+    "skills:lift-gamma-gain": [
+      [
+        "studio.referenceImage",
+        "game-02"
+      ]
+    ],
+    "skills:vignette": [
+      [
+        "studio.referenceImage",
+        "game-02"
+      ]
+    ],
+    "skills:white-balance": [
+      [
+        "studio.referenceImage",
+        "game-01"
+      ]
+    ],
+    "unity:0c82f576186221a43982ab2087a75826": [
+      [
+        "studio.surfacePreset",
+        "0048fc59b0ab61b47bd5d4d32e2b499c_2100000"
+      ],
+      [
+        "studio.model",
+        "plane"
+      ]
+    ],
+    "unity:0d52e1bdb3162e043a9369d8d93b207c": [
+      [
+        "studio.referenceImage",
+        "game-01"
+      ]
+    ],
+    "unity:0ecf53bc3ace8d843a1be8af31c67dc4": [
+      [
+        "studio.environment",
+        "studio-soft"
+      ],
+      [
+        "studio.environmentIntensity",
+        "0.65"
+      ]
+    ],
+    "unity:0f8178a39b4077147bdebe2790d7ba9a": [
+      [
+        "studio.referenceImage",
+        "game-01"
+      ]
+    ],
+    "unity:476185b49dd11cf47a65fdb5c70e4b82": [
+      [
+        "studio.referenceImage",
+        "game-01"
+      ]
+    ],
+    "unity:52e2d9ea02579884f84cd2adbc4dad7b": [
+      [
+        "studio.referenceImage",
+        "game-02"
+      ]
+    ],
+    "unity:88d22ea66ff6f6744a03ea0ea3c07c19": [
+      [
+        "angle",
+        "2.4181996"
+      ],
+      [
+        "camera",
+        "0.6202296636,1.826493222,4.430211883,0,1.206263558,0,1,-0.06866390568,0.06932710972,0.004783149696,0.9952166304"
+      ],
+      [
+        "edit",
+        "[\"Point cloud\",\"Trail length\",1.05]"
+      ],
+      [
+        "edit",
+        "[\"Point cloud\",\"Velocity inheritance\",0.65]"
+      ]
+    ],
+    "unity:b7680f069ed4be6479c2e14d594f135e": [
+      [
+        "studio.environment",
+        "overcast"
+      ],
+      [
+        "studio.environmentRotation",
+        "170"
+      ]
+    ],
     "unity:c0a98ebe50e106b4b80c9f737e91af2d": [
       [
         "camera",
@@ -81,10 +183,76 @@
       [
         "studio.environmentIntensity",
         "0.65"
+      ]
+    ],
+    "unity:cb666faef85987342b425fe656dd53bd": [
+      [
+        "studio.referenceImage",
+        "game-02"
+      ]
+    ],
+    "unity:ced35486a986b6e40b8aa1a60b01e08e": [
+      [
+        "studio.referenceImage",
+        "game-01"
+      ]
+    ],
+    "unity:d989ea18d717e4a40b2971c8e86a233c": [
+      [
+        "studio.referenceImage",
+        "game-01"
+      ]
+    ],
+    "urp:188090d34d0ac0045b77f89b9a2e5bcf": [
+      [
+        "studio.referenceImage",
+        "game-04"
+      ]
+    ],
+    "urp:5d94717d6d044c540b6e4e3d914cbd7b": [
+      [
+        "studio.referenceImage",
+        "game-04"
+      ]
+    ],
+    "urp:665b84ea3fd46bd4caae9d4f3b7e3024": [
+      [
+        "focus",
+        "0.000,1.200,0.000"
       ],
       [
-        "studio.grid",
-        "23"
+        "orbit",
+        "-3.693,3.245,-3.256"
+      ],
+      [
+        "studio.environment",
+        "studio-soft"
+      ]
+    ],
+    "urp:d1c3109bdb54ad54c8a2b2838528e640": [
+      [
+        "focus",
+        "0.000,1.206,0.000"
+      ],
+      [
+        "orbit",
+        "2.738,2.432,4.182"
+      ],
+      [
+        "strength",
+        "0.1"
+      ]
+    ],
+    "urp:da2a55c96690e364f84fa3974a1a4fe6": [
+      [
+        "studio.referenceImage",
+        "game-04"
+      ]
+    ],
+    "urp:e2c97506e0884f34082db6810ececbf2": [
+      [
+        "studio.referenceImage",
+        "game-01"
       ]
     ]
   }

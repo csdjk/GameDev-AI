@@ -40,3 +40,20 @@
   .preview-workspace .post-image-picker .post-image-thumb { width: 44px; height: 36px; }
   .preview-workspace .post-image-picker .post-image-upload { width: 40px; height: 40px; }
 }
+@media (max-width: 800px) {
+  .preview-workspace .preview-model-tools.post-image-host {
+    flex: none; padding: 2px; max-width: none; border-radius: 24px;
+  }
+  .post-image-picker { display: block; }
+  .post-image-picker .post-image-thumbnails { display: contents; }
+  .post-image-picker .preview-picker-grid { grid-template-columns: repeat(3, 56px); }
+  .preview-workspace .post-image-picker :is(.post-image-thumb,.post-image-upload) {
+    width: 56px; height: 44px; border-radius: 9px;
+  }
+  .preview-workspace .post-image-picker .post-image-thumb img { border-radius: 7px; }
+  .preview-workspace .post-image-picker .post-image-status {
+    position: absolute; top: calc(100% + 44px); left: 0; width: max-content; max-width: 75vw;
+  }
+  .post-image-picker .preview-picker-grid:not([hidden]) ~ .post-image-status { display: none; }
+  .preview-workspace:has(.post-image-choices:not([hidden])) .image-comparison > span { visibility: hidden; }
+}

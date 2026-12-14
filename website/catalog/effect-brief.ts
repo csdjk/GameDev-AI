@@ -25,6 +25,17 @@ export const standardStage = {
   en: "Use a charcoal studio with a perspective camera, a soft key and fill, contact shadows and a subtle filled checker floor. Frame the entire subject. Support drag to orbit, wheel or pinch to zoom, and camera reset. For image-space work, render the studio first and apply the effect to that color/depth buffer. Keep UI overlays and data displays legible.",
   zh: "在深灰摄影棚里用透视镜头完整框住主体，配置柔和主光、补光、接触阴影和低对比度的半透明棋盘格地面。支持拖动环绕、滚轮或双指缩放及镜头复位。屏幕空间效果先渲染展台，再处理其颜色或深度缓冲。界面和数据图保持清晰。",
 };
+export const meadowStage = {
+  en: "Look across rolling grassland toward hazy mountain ridges, with low sunlight, cool skylight and moving cloud shadows. Use world-anchored tiles and blend into low-poly tufts without exposing bare slopes. Propagate gusts through the blades and treetops, pin the roots and let tips lag and settle. Walk with WASD or arrows and run with Shift. Default to SKM_Quinn_Simple (Quinn.glb) with RobotExpressive as an option. Blend idle/walk/run, follow the terrain, leave a recovering trail and let the camera orbit, zoom and reset.",
+  zh: "沿起伏的草坡望向远山，用低角度阳光、冷色天光和移动的云影区分层次。分块铺草，保持草根的世界坐标稳定，远景用简化草簇保持草坡和山脊连续覆盖。让阵风沿草地和树冠推进，根部固定，叶尖稍后跟上并回弹。用 WASD 或方向键行走、Shift 奔跑，默认使用 SKM_Quinn_Simple（Quinn.glb），也可切换到 RobotExpressive。角色贴地移动并混合待机与走跑动作，身后草叶逐渐回弹。镜头跟随并支持环绕、缩放和复位。",
+};
+export const meadowSources = [
+  ...["meadow.ts", "landscape.ts", "wind.ts", "grove.ts", "roam.ts", "roam.css", "traveler.ts", "companions.ts", "field-controls.ts"]
+    .map(name => "skills/instanced-grass/src/" + name),
+  "website/catalog/meadow.ts", "website/catalog/field-presets.ts",
+  "website/public/models/Quinn.glb", "website/public/models/Quinn-SOURCE.md",
+  "website/public/models/RobotExpressive.glb", "website/public/models/RobotExpressive-LICENSE.md",
+];
 export const standardDelivery = {
   en: "Deliver a runnable TypeScript, Three.js and Vite example including source files, dependencies and launch commands. Generate the sample assets locally or include redistributable assets. Expose the effect as a reusable function, support resize, and release its listeners and GPU resources on teardown.",
   zh: "交付可直接运行的 TypeScript、Three.js 和 Vite 示例，包含完整源文件、依赖与启动命令。用程序生成所需素材或附带可分发素材。将效果封装为可复用函数，适配窗口变化，并在退出时释放监听器和 GPU 资源。",
@@ -61,6 +72,7 @@ export function renderPromptTemplate(template: string, values: Values) {
 }
 
 export interface EffectRecipe {
+  kernel?: string;
   title: Text;
   summary: Text;
   method: Text;
@@ -91,6 +103,7 @@ export function makeRecipePrompt(
   });
   return formatEffectBrief(lang, {
     goal: localized(entry.title, lang) + " — " + localized(entry.summary, lang),
+    stage: entry.kernel === "grass" || entry.kernel === "tree" ? localized(meadowStage, lang) : undefined,
     method: localized(entry.method, lang),
     parameters: params.length
       ? params

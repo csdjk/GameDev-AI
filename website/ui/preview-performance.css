@@ -1,3 +1,36 @@
+.preview-topbar:has(> .preview-fps) { flex-wrap: wrap; justify-content: flex-start; }
+.preview-topbar > .preview-fps {
+  flex: none;
+  box-sizing: border-box;
+  width: 62px;
+  white-space: nowrap;
+  border-radius: 8px;
+  background: var(--preview-tool-surface);
+  color: #c3cbd5;
+  font: 700 13px/30px Consolas, monospace;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+}
+.preview-fps[data-band="green"] { color: #55ff89; }
+.preview-fps[data-band="yellow"] { color: #ffe45c; }
+.preview-fps[data-band="orange"] { color: #ffab52; }
+.preview-fps[data-band="red"] { color: #ff7575; }
+.preview-workspace:has(#pause[aria-pressed="true"]) .preview-fps { color: #c3cbd5; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ui-motion="on"] .preview-fps { transition: color 320ms ease-out; }
+}
+@container roam (width > 520px) {
+  .preview-workspace:has(.preview-fps) .field-seasons { top: 60px; }
+}
+@container roam (width > 680px) {
+  .preview-workspace:has(.preview-fps) .field-seasons { top: var(--preview-edge); left: calc(var(--preview-edge) + 70px); }
+}
+@media (max-width: 700px) {
+  :root .preview-workspace:has(.preview-fps) > .preview-inspector.preview-floating-inspector {
+    top: calc(var(--preview-edge) + var(--preview-topbar-height, 52px) + 8px);
+  }
+}
 .preview-workspace :is(.preview-performance-toggle,.preview-debug-toggle) {
   display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px;
   min-width: 36px; min-height: 36px; margin: 0; padding: 0; border: 0;

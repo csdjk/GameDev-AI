@@ -243,8 +243,8 @@ const variants: Record<string, Variant> = {
     "增加外扩距离时，细黑线会向外与受光表面分离，内层模板保持透明。",
   ],
   "parallax:0": [
-    "Walk the tangent-space view ray in about 24 height layers until the ray crosses the relief, then refine the sampled UV.",
-    "在切线空间沿视线约分 24 层查找射线与高度场交点，细化交点 UV。",
+    "March the tangent-space view ray through 9 to 24 layers of beveled brick relief. Refine the crossing between the last two samples, then shade the clay and recessed mortar at the hit UV.",
+    "根据视角沿切线空间视线追踪 9 到 24 层带倒角的砖面，在交点前后两次采样间插值，再按命中的 UV 渲染陶土和下凹的灰缝。",
     "At oblique angles joints occlude the back walls of adjacent bricks.",
     "在斜视角下，砖缝会遮住相邻砖面的后壁。",
   ],
@@ -351,8 +351,8 @@ const variants: Record<string, Variant> = {
     "内外符号相反，各距离带围绕同一原始轮廓。",
   ],
   "aniso:0": [
-    "Rotate the tangent in the flow field, offset it along the normal and raise max(sin(T,L)sin(T,V)−dot(T,L)dot(T,V),0) to the specular exponent. Output the highlight alone.",
-    "按流向旋转切线并沿法线偏移，计算 max(sin(T,L)sin(T,V)−dot(T,L)dot(T,V),0) 的高次幂，单独输出高光。",
+    "Rotate the tangent in the flow field and offset it along the normal. Layer wide and narrow powers of max(sin(T,L)sin(T,V)−dot(T,L)dot(T,V),0) over indigo silk with a filtered weave.",
+    "按流向旋转切线并沿法线偏移，对 max(sin(T,L)sin(T,V)−dot(T,L)dot(T,V),0) 取不同次幂，在带抗锯齿织纹的靛蓝丝绸上叠加宽窄两层高光。",
     "The highlight bends with the flow field and moves along it as the camera orbits.",
     "环绕镜头时亮带沿改变方向的纤维切线移动。",
   ],

@@ -1,3 +1,6 @@
+import { grassTitle } from "../catalog/field-presets.ts";
+import { tuningControls } from "./tuning.ts";
+import { climates, fieldControls } from "../../skills/instanced-grass/src/field-controls.ts";
 import { effectEnglishName } from "../catalog/effect-names";
 import type { Control, Entry, Text } from "../catalog/data";
 import inventory from "./source-index.json";
@@ -47,6 +50,10 @@ const primary: Partial<Record<UrpKernel, [string, string]>> = {
   ice: ["Interior depth", "冰层深度"],
   glint: ["Sparkle intensity", "闪片亮度"],
   volume: ["Cloud density", "云体密度"],
+  probe: ["Probe contribution", "探针光照贡献"],
+  planar: ["Mirror reflectance", "镜面反射强度"],
+  calibrator: ["Patch luminance", "色块亮度"],
+  height: ["Height multiplier", "高度倍率"],
   grass: ["Wind bend", "风力弯曲"],
   tree: ["Wind bend", "风力弯曲"],
   skin: ["Pose amplitude", "动作幅度"],
@@ -183,6 +190,17 @@ export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
       max: 2,
       step: 0.05,
     });
+  controls.push(...tuningControls(kernel, row.variant));
+  if (kernel === "cubeblur" || kernel === "pbr" || kernel === "lookdev")
+    controls.push({key:"sampleTint", type:"color", label:{en:"Base tint", zh:"底色叠染"}, default:"#ffffff"});
+  if (kernel === "grass" || kernel === "tree")
+    for (const [key, en, zh, value, min, max, step] of fieldControls) {
+      const field: Control = {key, type: "range", label: {en, zh}, default: kernel === "tree" ? climates.grove[key] : value, min, max, step};
+      // Preserve legacy control order and share keys in both inspectors.
+      const index = controls.findIndex(c => c.key === key);
+      if (index < 0) controls.push(field);
+      else controls[index] = field;
+    }
   if (kernel === "hbao") {
     controls.push(
       { key: "radius", type: "range", label: { en: "Radius (world units)", zh: "半径（世界单位）" },
@@ -216,14 +234,14 @@ export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
     ...recipe,
     slug: "urp-" + row.id,
     aliases: {
-      en: [row.sourcePath.split("/").pop()!, row.title.en],
-      zh: [row.title.zh],
+      en: [row.sourcePath.split("/").pop()!, row.title.en, ...(kernel === "grass" ? ["GPU-Instanced Grass", "Wind-Driven Grass Instances"] : [])],
+      zh: [row.title.zh, ...(kernel === "grass" ? ["实例化草地", "风吹实例草丛", "草原"] : [])],
     },
     terms: relatedTerms(kernel),
     sourcePaths: [row.sourcePath],
     controls,
     ...variantInstructions(row, recipe, { en, zh }),
-    title: { ...row.title, en: effectEnglishName("urp", row.title.en, row.sourcePath) },
+    title: kernel === "grass" ? grassTitle : { ...row.title, en: effectEnglishName("urp", row.title.en, row.sourcePath) },
   };
 });
 

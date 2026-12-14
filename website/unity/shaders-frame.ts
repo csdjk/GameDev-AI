@@ -226,12 +226,9 @@ export function attachUnityFrame(
       });
       vector("unity_SHC", sh[24], sh[25], sh[26], 1);
     }
-    if (
-      scene.environment &&
-      scene.environment.mapping === T.EquirectangularReflectionMapping &&
-      u.unity_SpecCube0
-    ) {
-      u.unity_SpecCube0.value = scene.environment;
+    const panorama = scene.userData.unityPanorama ?? scene.environment;
+    if (panorama?.mapping === T.EquirectangularReflectionMapping && u.unity_SpecCube0) {
+      u.unity_SpecCube0.value = panorama;
       vector("unity_SpecCube0_HDR", env?.reflectionIntensity ?? 1, 1, 0, 0);
     }
     const reflections = baked?.reflections ?? [];

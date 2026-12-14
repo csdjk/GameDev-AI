@@ -1,3 +1,4 @@
+import { slider } from "./types";
 import * as THREE from "three";
 import { installScreen } from "./screen";
 import { CameraPasses } from "./renderer";
@@ -186,10 +187,15 @@ function outline(
     },
     true,
   );
+  let width = 1;
   return {
     drawOriginal: p.drawOriginal,
     implemented: [entry.script],
     timeDependent: false,
+    controls: [
+      slider("Outline spread","描边扩散",1,.1,3,.05,v=>{width=v;}),
+      slider("Outline strength","描边强度",power,0,Math.max(power*2,4),.05,v=>{composite.uniforms.outlinePower.value=v;}),
+    ],
     resize() {
       p.resize();
     },
@@ -217,9 +223,9 @@ function outline(
         const k = shield
           ? numberValue(entry, "BlurRadius", 1)
           : 1 + i * numberValue(entry, "blurSpread", 0.6);
-        p.uniforms.direction.value.set(k, 0);
+        p.uniforms.direction.value.set(k * width, 0);
         p.draw(blur, a, b);
-        p.uniforms.direction.value.set(shield ? k : 0, k);
+        p.uniforms.direction.value.set(shield ? k * width : 0, k * width);
         p.draw(blur, b, a);
       }
       p.draw(composite, a, dest);

@@ -19,9 +19,14 @@ def shot(canvas):
 def delta(a, b):
     return sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 3
 
+def center(image):
+    x, y = image.width // 2, image.height // 2
+    r = image.height // 10
+    return image.crop((x-r, y-r, x+r, y+r))
+
 def set_value(page, key, value):
     page.locator("#control-" + key).evaluate("""(el, value) => {
-        if(el.type === 'checkbox') el.checked = value;
+        if(el.type === 'checkbox') el.checked = !el.checked;
         else el.value = String(value);
         el.dispatchEvent(new Event('input', {bubbles: true}));
     }""", value)
@@ -37,7 +42,7 @@ with sync_playwright() as pw:
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" and ("Shader" in msg.text or "WebGL" in msg.text) else None)
     for slug, key, value in [
         ("vfx-portal", "dissolve", 1),
-        ("mesh-particles", "showMesh", False),
+        ("mesh-particles", "showMesh", None),
         ("sdf-particle-collision", "shape", "sphere"),
     ]:
         page.goto(site + slug + "/?lang=zh", wait_until="domcontentloaded")
@@ -50,8 +55,12 @@ with sync_playwright() as pw:
         movement = delta(first, second)
         assert movement > .025, (slug, "No visible animation", movement)
         canvas.screenshot(path=str(output / (slug + ".png")))
-        canvas.hover()
-        page.locator("#pause").click()
+        # Move onto the floating controls as a user would. They hide after
+        # 1.8 s of inactivity, even if the cursor is resting on the canvas.
+        pause = page.locator("#pause")
+        box = pause.bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        pause.click()
         page.wait_for_timeout(600)
         frozen = shot(canvas)
         page.wait_for_timeout(300)
@@ -62,6 +71,24 @@ with sync_playwright() as pw:
         change = delta(frozen, shot(canvas))
         assert change > .025, (slug, "Parameter had no visual effect", key, change)
         print(json.dumps({"slug": slug, "motion": movement, "paused": still, "parameterDelta": change, "screenshot": str(output / (slug + ".png"))}), flush=True)
+    # Isolate the tunnel from rim motion and compare identical times and cameras.
+    page.goto(site + "vfx-portal/?capture=1&orbit=2.85,0.65,4.95&focus=0,0,0")
+    canvas = page.locator('#preview-stage[data-ready="true"] canvas').first
+    canvas.wait_for(timeout=90000)
+    def portal_frame(seconds, **values):
+        page.evaluate("([t,v]) => window.__atlasCapture(t,v)", [seconds, values])
+        return shot(canvas)
+
+    first = portal_frame(0)
+    flowing = portal_frame(.75)
+    frozen = portal_frame(1.5, speed=0)
+    flat = portal_frame(1.5, depth=0)
+    clear = portal_frame(1.5, refraction=0)
+    assert delta(center(first), center(flowing)) > 4, "Stationary portal center"
+    assert delta(flowing, frozen) < .2, "Zero speed did not freeze motion"
+    assert delta(center(frozen), center(flat)) > 4, "Missing parallax at an oblique angle"
+    assert delta(flat, clear) > .1, "Missing air distortion"
+    assert delta(center(flat), center(clear)) < .2, "Refraction leaked into the tunnel"
     assert not errors, errors
     browser.close()
 print("VFX browser checks passed.", flush=True)

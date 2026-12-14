@@ -232,6 +232,17 @@ export function studyFrame(
   bearing?: T.Vector3,
 ) {
   scene.updateMatrixWorld(true);
+  const meadow = scene.userData.meadowView;
+  if (meadow) {
+    const camera = new T.PerspectiveCamera(53,aspect,.045,280);
+    const target = meadow.target.clone() as T.Vector3;
+    camera.position.copy(meadow.eye);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    const bounds = new T.Box3().setFromCenterAndSize(target,new T.Vector3(2,2,2));
+    const objects = (meadow.root as T.Group).children.filter((node): node is T.Mesh => node instanceof T.Mesh);
+    return { camera, target, bounds, focusBounds: bounds, objects, distance: camera.position.distanceTo(target) };
+  }
   const animatedCharacter = !!(scene.userData.previewModel || scene.userData.geometryAnimation);
   const focusBounds = item.name === "CartoonWater" ? cartoonWaterFraming(scene) : undefined;
   const focusPoints = focusBounds ? cartoonWaterFramingPoints(scene) : undefined;
@@ -280,7 +291,7 @@ export function studyFrame(
   const selected = all.filter((s) => s.specific);
   // A multi-effect board needs all of its examples, while the stencil lesson
   // also needs the occluder/control mesh whose material is intentionally different.
-  const subjects = item.name === "GuiPaiQiGong" ? all : item.name === "OutlineObject" ? visible
+  const subjects = item.name === "GuiPaiQiGong" || all.some(s => s.object.userData.previewOccluder) ? all : item.name === "OutlineObject" ? visible
     : selected.length ? selected : visible;
   const bounds = focusBounds?.clone() ?? new T.Box3();
   if (!focusBounds) subjects.forEach((s) => bounds.union(s.bounds));
@@ -290,7 +301,9 @@ export function studyFrame(
     size = bounds.getSize(new T.Vector3());
   const extent = Math.max(0.035, size.x, size.y, size.z);
   const filmSample = !authored && item.kind === "shader" && item.group === "FilmInterference";
-  const direction = (animatedCharacter ? new T.Vector3(.14, .14, 1) :
+  const box = scene.userData.previewModel?.model === "cube";
+  const direction = (box ? new T.Vector3(.65, .48, 1) :
+    animatedCharacter ? new T.Vector3(.14, scene.userData.previewModel?.model === "cloth" ? .3 : .14, 1) :
     scene.userData.waterShowcase ? new T.Vector3(2.6, 2.4, 3.7) :
     poolShowcase ? new T.Vector3(2.6, 3.1, 3.7) : filmSample ? new T.Vector3(.25, .13, 1) : new T.Vector3(2.6, 1.7, 3.4)).normalize();
   if (animatedCharacter && bearing && bearing.lengthSq() > 1e-8) direction.copy(bearing).normalize();

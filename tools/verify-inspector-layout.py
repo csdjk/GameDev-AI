@@ -45,7 +45,7 @@ def reveal_on_page(control):
 def anchors(panel):
     top = panel.bounding_box()["y"]
     return [panel.locator(selector).bounding_box()["y"] - top
-            for selector in (RAIL, ".parameter-scope-tabs", ".parameter-language", RESET)]
+            for selector in (".inspector-heading-row", ".parameter-language", RESET)]
 
 
 def verify_inspector(page, base, family, route):
@@ -59,7 +59,10 @@ def verify_inspector(page, base, family, route):
     expect(panel).to_be_visible()
     panel.evaluate("el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})))")
     assert canvas.evaluate("el=>[el.offsetWidth,el.offsetHeight]") == before, "Opening inspector resized the renderer"
-    effect_tab, scene_tab = groups.get_by_role("tab").all()
+    # The two scopes share an inspector, with separate buttons in the floating toolbar.
+    effect_tab = page.locator(".preview-panel-toggle")
+    scene_tab = page.locator(".preview-scene-toggle")
+    expect(effect_tab).to_have_attribute("aria-expanded", "true")
     # Scene controls arrive after the WebGL preview initializes.
     page.locator("#studio-contrast").wait_for(state="attached", timeout=90000)
     base_height = verify_edges(page, panel, family)
@@ -67,12 +70,14 @@ def verify_inspector(page, base, family, route):
     reset = panel.locator(RESET)
     expect(reset).to_be_visible()
     scene_tab.click()
-    expect(scene_tab).to_have_attribute("aria-selected", "true")
+    expect(scene_tab).to_have_attribute("aria-expanded", "true")
+    expect(effect_tab).to_have_attribute("aria-expanded", "false")
+    expect(panel.locator(".preview-scene-heading")).to_be_visible()
     assert abs(height(panel) - base_height) <= 1, ("Height changed on scope switch", base_height, height(panel))
     verify_edges(page, panel, family)
     assert panel.evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "Horizontal overflow"
     scope = panel.locator(".parameter-scopes")
-    visible_buttons = [scene_tab, scope.locator(".parameter-language"), reset]
+    visible_buttons = [scope.locator(".parameter-modules-toggle"), scope.locator(".parameter-language"), reset]
     boxes = [b.bounding_box() for b in visible_buttons]
     language_box, reset_box = boxes[1:]
     toolbar_overlap = min(b["y"] + b["height"] for b in (language_box, reset_box)) - max(b["y"] for b in (language_box, reset_box))
@@ -149,13 +154,16 @@ def verify_inspector(page, base, family, route):
     assert effect_tab.evaluate(hit), "Effect tab is covered at the end of the scene"
     box = effect_tab.bounding_box()
     page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-    expect(effect_tab).to_have_attribute("aria-selected", "true")
+    expect(effect_tab).to_have_attribute("aria-expanded", "true")
+    expect(scene_tab).to_have_attribute("aria-expanded", "false")
     assert scroller.evaluate("el => el.scrollTop") <= 2, "Short effect scope inherited the scene offset"
     effect_offset = scroller.evaluate("el => { el.scrollTop = 48; return el.scrollTop; }")
-    page.keyboard.press("ArrowRight")
+    scene_tab.press("Enter")
+    expect(scene_tab).to_have_attribute("aria-expanded", "true")
     restored = scroller.evaluate("el => el.scrollTop")
     assert abs(restored - scene_offset) <= 2, ("Lost scene scroll position", scene_offset, restored)
-    page.keyboard.press("ArrowLeft")
+    effect_tab.press("Enter")
+    expect(effect_tab).to_have_attribute("aria-expanded", "true")
     assert abs(scroller.evaluate("el => el.scrollTop") - effect_offset) <= 2, "Lost effect scroll position"
     top_tabs = panel.locator(RAIL).get_by_role("tab")
     resource = top_tabs.last
@@ -163,7 +171,7 @@ def verify_inspector(page, base, family, route):
     expect(resource).to_have_attribute("aria-selected", "true")
     assert abs(verify_edges(page, panel, family) - base_height) <= 1, "Resources resized the inspector"
     top_tabs.first.click()
-    expect(effect_tab).to_be_visible()
+    expect(panel.locator('[data-parameter-scope="effect"]')).to_be_visible()
     assert abs(height(panel) - base_height) <= 1
     if page.viewport_size["width"] == 1280:
         viewport = page.viewport_size

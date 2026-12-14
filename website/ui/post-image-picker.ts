@@ -1,28 +1,23 @@
+import { mountPreviewPicker } from "./preview-picker";
 import { translate } from "../language";
 import { savedPreviewQuery } from "../catalog/preview-default-state";
-import entries from "../content/post-inputs.json";
+import { postImages } from "../catalog/post-inputs";
+import { postImageBindings } from "./texture-replacements";
 import "./post-image-picker.css";
 
-const base = import.meta.env.BASE_URL;
-const defaultURL = base + "media/post-process-reference.webp";
-const directory = base + "media/post-inputs/";
-const library = [
-  { id: "default", label: translate("Default reference", "默认参考图"), url: defaultURL, thumbnail: defaultURL },
-  ...entries.map(entry => ({ id: entry.id, label: entry.label, url: directory + entry.file, thumbnail: directory + entry.thumbnail })),
-];
-
-export function postImageSelection(id: string | null) { return library.find(entry => entry.id === id); }
 type Source = string | File;
 export function mountPostImagePicker(canvas: HTMLCanvasElement,
-  replace: (source: Source, id: string) => Promise<boolean>, initialId = "default") {
+  replace: (source: Source, id: string) => Promise<boolean>, initialId: string, loadFailed: boolean) {
   const workspace = canvas.closest<HTMLElement>(".preview-workspace");
   const host = workspace?.querySelector<HTMLElement>(".preview-topbar > .preview-model-tools");
   if (!workspace || !host) return () => {};
   const events = new AbortController(), options = { signal: events.signal };
   const panel = document.createElement("div");
+  const choices = document.createElement("div");
+  choices.className = "post-image-choices";
   panel.className = "post-image-picker";
-  panel.setAttribute("role", "group");
-  panel.setAttribute("aria-label", translate("Preview images", "预览图片"));
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-label", translate("Preview images", "预览图片"));
   const strip = document.createElement("div");
   strip.className = "post-image-thumbnails";
   const file = document.createElement("input");
@@ -50,8 +45,10 @@ export function mountPostImagePicker(canvas: HTMLCanvasElement,
   const localThumb = document.createElement("img");
   localThumb.alt = "";
   local.append(localThumb);
+  const updateToggle = mountPreviewPicker(panel, choices, () => buttons.get(current), events.signal);
   function select(id: string) {
     current = id;
+    updateToggle();
     for (const [key, button] of buttons) button.setAttribute("aria-pressed", String(key === id));
   }
   function message(text = "") {
@@ -59,14 +56,14 @@ export function mountPostImagePicker(canvas: HTMLCanvasElement,
     status.hidden = !text;
   }
   async function choose(source: Source, id: string, newlyImported = false) {
-    if (disposed) return;
+    if (disposed) return false;
     // A click on the current selection also supersedes any pending load.
     const ticket = ++generation;
     panel.setAttribute("aria-busy", "true");
     message(translate("Loading image…", "正在加载图片…"));
     try {
       const applied = await replace(source, id);
-      if (disposed || ticket !== generation || !applied) return;
+      if (disposed || ticket !== generation || !applied) return false;
       if (newlyImported && source instanceof File) {
         if (localURL) URL.revokeObjectURL(localURL);
         localFile = source;
@@ -83,21 +80,27 @@ export function mountPostImagePicker(canvas: HTMLCanvasElement,
       else url.searchParams.delete("studio.referenceImage");
       history.replaceState(history.state, "", url);
       message();
-    } catch {
+      canvas.dispatchEvent(new Event("previewimagechange", { bubbles: true }));
+      return true;
+    } catch (error) {
+      console.warn("Preview image not loaded", error);
       if (!disposed && ticket === generation) message(translate("Cannot load image. Try another file.", "图片无法加载，请更换图片。"));
+      return false;
     } finally {
       if (!disposed && ticket === generation) panel.setAttribute("aria-busy", "false");
     }
   }
-  for (const entry of library) {
+  for (const entry of postImages) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "post-image-thumb";
     button.dataset.imageId = entry.id;
-    button.title = entry.label;
-    button.setAttribute("aria-label", entry.label);
+    button.title = translate(entry.label.en, entry.label.zh);
+    button.setAttribute("aria-label", button.title);
     const thumb = document.createElement("img");
     thumb.alt = "";
+    thumb.fetchPriority = "low";
+    thumb.crossOrigin = "anonymous";
     thumb.src = entry.thumbnail;
     thumb.decoding = "async";
     button.append(thumb);
@@ -131,12 +134,21 @@ export function mountPostImagePicker(canvas: HTMLCanvasElement,
     const picked = Array.from(e.dataTransfer?.files ?? []).find(f => f.type.startsWith("image/")) ?? e.dataTransfer?.files[0];
     if (picked) void choose(picked, "local", true);
   }, options);
-  panel.append(strip, upload, file, status);
+  choices.append(strip, upload);
+  panel.append(choices, file, status);
   host.append(panel);
   host.classList.add("post-image-host");
   host.hidden = false;
   select(current);
+  if (loadFailed) message(translate("Image unavailable. Showing the valley instead.", "图片加载失败，已改用山谷图。"));
+  postImageBindings.set(canvas, {
+    current: () => current === "local" ? localFile : undefined,
+    async restore(file) {
+      if (!await choose(file, "local", true)) throw Error("Unable to restore post-processing input");
+    },
+  });
   return () => {
+    postImageBindings.delete(canvas);
     disposed = true;
     ++generation;
     events.abort();

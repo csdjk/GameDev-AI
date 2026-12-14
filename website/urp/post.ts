@@ -8,17 +8,17 @@ import type { Controls } from "./surfaces";
 const bodies: Partial<Record<UrpKernel, string>> = {
   green: `if (VARIANT == 0) outC = vec3(0., src.g * amount, 0.);
   else outC = mix(src, vec3(0., src.g, 0.), amount);`,
-  tint: "outC=mix(src,src*tint,amount);",
+  tint: "outC=mix(src,src*tint*filterGain,amount);",
   gamma:
-    "outC=mix(src,pow(max(src,vec3(.00001)),vec3(amount<.5?2.2:.45)),abs(amount-.5)*2.);",
+    "outC=mix(src,pow(max(src,vec3(.00001)),vec3(amount<.5?gammaPower:.99/gammaPower)),abs(amount-.5)*2.);",
   heavy: `vec3 c=src;for(int i=0;i<36;i++){c=.5+.5*cos(vec3(0.,2.1,4.2)+c.yzx*3.+float(i)*.12);}outC=mix(src,c,amount*.075);`,
-  chromatic: `vec2 d=uv-opticalCenter;vec2 off=d*dot(d,d)*amount*.22;outC=vec3(texture2D(beauty,clamp(uv+off,.001,.999)).r,src.g,texture2D(beauty,clamp(uv-off,.001,.999)).b);`,
+  chromatic: `vec2 d=uv-opticalCenter;vec2 off=d*pow(dot(d,d),fringeFalloff)*amount*.22;outC=vec3(texture2D(beauty,clamp(uv+off,.001,.999)).r,src.g,texture2D(beauty,clamp(uv-off,.001,.999)).b);`,
   blur: `vec3 sum = src * .4026;
   float weights = .4026;
   for (int i = -2; i <= 2; ++i) {
     if (i == 0) continue;
     float weight = abs(i) == 1 ? .2442 : .0545;
-    vec2 tapUV = clamp(uv + axis * pixel * float(i) * amount * 3., 0., 1.);
+    vec2 tapUV = clamp(uv + axis * vec2(blurAspect,blurVertical) * pixel * float(i) * amount * 3., 0., 1.);
     vec3 tap = texture2D(beauty, tapUV).rgb;
     if (VARIANT == 1) {
       float luminanceDelta = abs(dot(src - tap, vec3(.2126,.7152,.0722)));
@@ -41,7 +41,7 @@ const bodies: Partial<Record<UrpKernel, string>> = {
    if (VARIANT != 1) pos.z = -pos.z;
    outC = mix(src, max(pos, vec3(0.)), amount);
  }`,
-  decal: `if(depth<.99999){vec3 w=(invV*vec4(pointAt(uv),1.)).xyz;vec3 pin=transpose(decalBasis)*(w-decalCenter);if(all(lessThan(abs(pin),vec3(.67,.85,.65)))){vec2 a=pin.xz+vec2(.17,.06)*pin.y;float r=length(a);float ring=1.-smoothstep(.005,.025,abs(r-.44));float stripe=step(.74,fract((a.x+a.y)*8.));float ink=max(ring,.8*stripe*(1.-smoothstep(.32,.40,r)));outC=mix(src,vec3(1.2,.34,.028),amount*ink);}}`,
+  decal: `if(depth<.99999){vec3 w=(invV*vec4(pointAt(uv),1.)).xyz;vec3 pin=transpose(decalBasis)*(w-decalCenter)/decalScale;if(all(lessThan(abs(pin),vec3(.67,.85,.65)))){vec2 a=pin.xz+vec2(.17,.06)*pin.y;float r=length(a);float ring=1.-smoothstep(.005,.025,abs(r-.44));float stripe=step(.74,fract((a.x+a.y)*8.*stripeDensity));float ink=max(ring,.8*stripe*(1.-smoothstep(.32,.40,r)));outC=mix(src,vec3(1.2,.34,.028),amount*ink);}}`,
   rim: `if (depth < .99999) {
     vec3 eye = pointAt(uv);
     vec3 wp = (invV * vec4(eye,1.)).xyz;
@@ -53,18 +53,18 @@ const bodies: Partial<Record<UrpKernel, string>> = {
         vec2 offset = normalAt(uv).xy * (.005 * amount);
         float delta = eye.z - pointAt(clamp(uv+offset, 0., 1.)).z;
         // The source uses dark gray albedo on the diffuse PBR body.
-        outC = src * .075 + vec3(step(.5, delta));
+        outC = src * .075 + vec3(step(.5, delta)*rimGain);
       } else {
         vec2 offset = vec2(.0371 * amount / (-eye.z + 3.), 0.);
         float relativeDepth = (eye.z-pointAt(clamp(uv+offset,0.,1.)).z) / farPlane;
         float shaped = (pow(max(relativeDepth, .000001), .015) - .82) * 12.5;
-        outC = vec3(smoothstep(.975,1.,shaped));
+        outC = vec3(smoothstep(.975,1.,shaped)*rimGain);
       }
     }
   }`,
   ssr: `if(depth<.99999){vec3 p=pointAt(uv),n=normalAt(uv);if(VARIANT==1){outC=mix(src,n*.5+.5,amount);}else{vec3 world=(invV*vec4(p,1.)).xyz;vec3 wn=mat3(invV)*n;if(wn.y>.75&&world.y<-.39){if(SHOW_RAW==1)outC=mix(src,vec3(.025),amount);vec3 ray=reflect(normalize(p),n);vec3 hit=p+n*.055;for(int i=0;i<64;i++){hit+=ray*.041;vec4 cp=proj*vec4(hit,1.);vec2 dst=cp.xy/cp.w*.5+.5;if(any(lessThan(dst,vec2(.001)))||any(greaterThan(dst,vec2(.999))))break;float dz=pointAt(dst).z-hit.z;if(dz>.02&&dz<.18){float fade=smoothstep(0.,.09,min(min(dst.x,1.-dst.x),min(dst.y,1.-dst.y)));vec3 reflection=texture2D(beauty,dst).rgb;float fres=.22+.78*pow(1.-abs(dot(n,normalize(-p))),3.);outC=mix(outC,reflection,amount*fade*(VARIANT==2?fres:.93));break;}}}}}`,
-  shafts: `vec2 ray=(lightUV-uv)/30.;vec2 sampleUV=uv;float illumination=0.,decay=1.;for(int j=0;j<30;j++){sampleUV+=ray*.9;float d=texture2D(depthMap,sampleUV).x;float lum=dot(texture2D(beauty,sampleUV).rgb,vec3(.2126,.7152,.0722));illumination+=max(0.,lum-.58)*decay*(d>.9999?.5:1.);decay*=.95;}outC=src+vec3(1.,.82,.48)*(illumination/12.)*amount;`,
-  taa: `if(historyReady>.5&&depth<.99999){vec4 old=previousVP*invV*vec4(pointAt(uv),1.);vec2 oldUV=old.xy/old.w*.5+.5;if(all(greaterThan(oldUV,vec2(0)))&&all(lessThan(oldUV,vec2(1)))){vec3 lo=src,hi=src;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec3 t=texture2D(beauty,uv+pixel*vec2(float(x),float(y))).rgb;lo=min(lo,t);hi=max(hi,t);}outC=mix(src,clamp(texture2D(aux,oldUV).rgb,lo,hi),.94*amount);}}`,
+  shafts: `vec2 ray=(lightUV-uv)/30.;vec2 sampleUV=uv;float illumination=0.,decay=1.;for(int j=0;j<30;j++){sampleUV+=ray*.9;float d=texture2D(depthMap,sampleUV).x;float lum=dot(texture2D(beauty,sampleUV).rgb,vec3(.2126,.7152,.0722));illumination+=max(0.,lum-rayThreshold)*decay*(d>.9999?.5:1.);decay*=rayDecay;}outC=src+vec3(1.,.82,.48)*(illumination/12.)*amount;`,
+  taa: `if(historyReady>.5&&depth<.99999){vec4 old=previousVP*invV*vec4(pointAt(uv),1.);vec2 oldUV=old.xy/old.w*.5+.5;if(all(greaterThan(oldUV,vec2(0)))&&all(lessThan(oldUV,vec2(1)))){vec3 lo=src,hi=src;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec3 t=texture2D(beauty,uv+pixel*vec2(float(x),float(y))).rgb;lo=min(lo,t);hi=max(hi,t);}outC=mix(src,clamp(texture2D(aux,oldUV).rgb,lo-clipMargin,hi+clipMargin),.94*amount);}}`,
 };
 export function isPost(kernel: UrpKernel) {
   return kernel === "hbao" || kernel === "sspr" || kernel in bodies;
@@ -134,7 +134,8 @@ export function installPost(
       depthWrite: false,
       vertexShader:
         "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
-      fragmentShader: `uniform sampler2D beauty,depthMap,aux;uniform float amount,clock,historyReady,farPlane;uniform vec2 pixel,lightUV,axis,opticalCenter;uniform vec3 decalCenter;uniform mat3 decalBasis;uniform vec3 corner[4];uniform vec3 tint;uniform mat4 invP,proj,invV,invModel,invMaskModel,previousVP,invVP;varying vec2 vUv;
+      fragmentShader: `uniform sampler2D beauty,depthMap,aux;uniform float amount,clock,historyReady,farPlane;
+ uniform float blurAspect,blurVertical,fringeFalloff,rayDecay,rayThreshold,decalScale,stripeDensity,gammaPower,clipMargin,rimGain,filterGain;uniform vec2 pixel,lightUV,axis,opticalCenter;uniform vec3 decalCenter;uniform mat3 decalBasis;uniform vec3 corner[4];uniform vec3 tint;uniform mat4 invP,proj,invV,invModel,invMaskModel,previousVP,invVP;varying vec2 vUv;
  vec3 pointAt(vec2 uv){vec4 v=invP*vec4(uv*2.-1.,texture2D(depthMap,uv).r*2.-1.,1.);return v.xyz/v.w;}
  vec3 normalAt(vec2 uv){vec3 p=pointAt(uv);vec3 r=pointAt(uv+vec2(pixel.x,0.))-p,l=p-pointAt(uv-vec2(pixel.x,0.));vec3 t=pointAt(uv+vec2(0.,pixel.y))-p,b=p-pointAt(uv-vec2(0.,pixel.y));return normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b)+vec3(.0000001));}
  void main(){vec2 uv=vUv;float depth=texture2D(depthMap,uv).x;vec3 src=texture2D(beauty,uv).rgb,outC=src;${bodies[item.kernel]}gl_FragColor=vec4(max(outC,0.),1.);}`,

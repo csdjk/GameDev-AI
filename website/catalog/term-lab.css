@@ -85,9 +85,7 @@
 }
 .term-lab .tl-play:hover { background:var(--gd-hover); }
 .term-lab .tl-field:focus-within output { color:var(--gd-accent); }
-@media (prefers-color-scheme: light) {
-  .term-lab-stage { --first:#296caa; --second:#148264; }
-}
+:root[data-theme="light"] .term-lab-stage { --first:#296caa; --second:#148264; }
 .term-lab :where(button,input):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .term-lab .tl-input-state { font-size: .85rem; margin: .8rem 0 0; }
 @media (max-width: 500px) {

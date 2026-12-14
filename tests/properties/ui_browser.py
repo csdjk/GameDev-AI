@@ -48,6 +48,7 @@ def first_paint(browser, case):
           if (opts.denied) {
             Object.defineProperty(window, 'localStorage', {get() {throw new Error('Unavailable');}});
           } else {
+            if (opts.scheme === 'light') localStorage.setItem('gamedev-theme', 'light');
             if (opts.saved) localStorage.setItem('language', opts.saved);
             if (opts.paused) localStorage.setItem('gamedev-ui-motion', 'off');
           }
@@ -73,7 +74,7 @@ def first_paint(browser, case):
         def check_document():
             assert page.evaluate("document.documentElement.lang") == expected_lang
             assert page.evaluate("document.documentElement.dataset.uiMotion") == motion
-            assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == case["scheme"]
+            assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == ("dark" if case["denied"] else case["scheme"])
 
         check_document()
         selector = shell.locator("select[data-site-language]")
@@ -162,6 +163,7 @@ def browse(browser, case):
         with ctx.expect_page() as opened_tab:
             link.click(modifiers=["ControlOrMeta"])
         detail = opened_tab.value
+        detail.wait_for_load_state("domcontentloaded")
         back_in_tab = detail.locator(".term-detail a.back")
         expect(back_in_tab).to_be_visible()
         field.fill(case["committed"])
@@ -363,10 +365,14 @@ def layout(browser, case):
         body_height = LAYOUT["height"](panel)
         dialog = GUIDE["open_guide"](page)
         expect(dialog).to_be_visible()
-        assert LAYOUT["height"](panel) == body_height
+        expect(panel).to_be_hidden()
         assert canvas.evaluate("el=>[el.offsetWidth,el.offsetHeight]") == bounds
         page.keyboard.press("Escape")
         expect(page.locator(".learning-trigger")).to_be_focused()
+        page.locator(".preview-panel-toggle").click()
+        expect(panel).to_be_visible()
+        panel.evaluate("el=>Promise.allSettled(el.getAnimations().map(a=>a.finished))")
+        assert abs(LAYOUT["height"](panel) - body_height) <= 1
         assert original.evaluate("el=>el.isConnected")
 
 

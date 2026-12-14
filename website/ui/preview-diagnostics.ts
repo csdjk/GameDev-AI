@@ -50,30 +50,41 @@ export function createPreviewDiagnostics(renderer: T.WebGLRenderer, scene: T.Sce
     const wireframe = mode === "wireframe" || Boolean((original as T.MeshBasicMaterial).wireframe);
     // Animated point sizes use one material per source rather than allocating
     // a new shader/material for every size change.
-    const key = [mode, kind, original.side, original.visible, kind === "point" ? original.uuid : "", wireframe].join(":");
+    const deformed = original instanceof T.ShaderMaterial && original.userData.previewDeformation;
+    const key = [mode, kind, original.side, original.visible, kind === "point" || deformed ? original.uuid : "", wireframe].join(":");
     let material = materials.get(key);
     if (material) {
       if (material instanceof T.PointsMaterial) material.size = pointSize;
       return material;
     }
     const common = { side: original.side, visible: original.visible, toneMapped: false };
-    if (mode === "normals") material = new T.MeshNormalMaterial(common);
+    if (deformed && original instanceof T.ShaderMaterial) {
+      const output = mode === "normals"
+        ? "vec4(normalize(cross(dFdx(viewPoint),dFdy(viewPoint)))*.5+.5,1.)"
+        : mode === "overdraw" ? `vec4(${step},0.,0.,1.)` : "vec4(.53,.87,.98,1.)";
+      material = new T.ShaderMaterial({
+        ...common, wireframe, defines: { ...original.defines, DEFORMED_VIEW: 1 },
+        uniforms: original.uniforms, vertexShader: original.vertexShader,
+        fragmentShader: `varying vec3 viewPoint; void main(){gl_FragColor=${output};}`,
+      });
+    }
+    else if (mode === "normals") material = new T.MeshNormalMaterial(common);
     else if (mode === "depth") material = new T.MeshDepthMaterial(common);
     else {
       const value = mode === "overdraw" ? new T.Color().setRGB(step, 0, 0) : new T.Color(0x87dffb);
       if (kind === "point") material = new T.PointsMaterial({ ...common, color: value, size: pointSize });
       else if (kind === "line") material = new T.LineBasicMaterial({ ...common, color: value });
       else material = new T.MeshBasicMaterial({ ...common, color: value, wireframe });
-      if (mode === "overdraw") {
-        material.transparent = true;
-        material.blending = T.CustomBlending;
-        material.blendSrc = T.OneFactor;
-        material.blendDst = T.OneFactor;
-        material.blendEquation = T.AddEquation;
-        material.depthTest = false;
-        material.depthWrite = false;
-        material.forceSinglePass = true;
-      }
+    }
+    if (mode === "overdraw") {
+      material.transparent = true;
+      material.blending = T.CustomBlending;
+      material.blendSrc = T.OneFactor;
+      material.blendDst = T.OneFactor;
+      material.blendEquation = T.AddEquation;
+      material.depthTest = false;
+      material.depthWrite = false;
+      material.forceSinglePass = true;
     }
     materials.set(key, material);
     return material;
@@ -110,10 +121,11 @@ export function createPreviewDiagnostics(renderer: T.WebGLRenderer, scene: T.Sce
     for (const { object } of proxies.values()) object.visible = false;
     scene.traverseVisible(node => {
       if (!(node instanceof T.Mesh || node instanceof T.Points || node instanceof T.Line) ||
-          excluded.has(node) || node.userData.studioReferenceImage || !node.layers.test(camera.layers) ||
+          excluded.has(node) || node.userData.studioReferenceImage || node.userData.displayOnlySky || !node.layers.test(camera.layers) ||
           node instanceof T.BatchedMesh || !node.geometry?.attributes.position) return;
       if ((mode === "normals" || mode === "depth") && !(node instanceof T.Mesh)) return;
-      if (mode === "normals" && !node.geometry.attributes.normal) return;
+      if (mode === "normals" && !node.geometry.attributes.normal &&
+          !(node.material instanceof T.ShaderMaterial && node.material.userData.previewDeformation)) return;
       let entry = proxies.get(node);
       if (!entry) {
         entry = { source: node, object: createProxy(node) };

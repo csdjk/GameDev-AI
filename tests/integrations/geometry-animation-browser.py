@@ -21,7 +21,7 @@ STUDIO = runpy.run_path(str(ROOT / "tools/verify-studio-controls.py"))
 CAPTURE = STUDIO["CAPTURE"]
 SCENE = "9457c91a0a778504481140a5f7f51081"
 KINDS = ("GeometryShader1", "GeometryShader2", "GeometryShader3")
-MODELS = ("quinn", "sphere", "cube", "capsule", "plane")
+MODELS = ("quinn", "sphere", "cube", "capsule", "plane", "cylinder", "cloth", "gem")
 MATERIAL_CASES = {
     "a7cdc157fb292c04681a6ad51602a303": "PBR_Custom",
     "78a6f75efd6ad1946875c0a0e01c5de8": "LaserPBR",
@@ -88,7 +88,7 @@ PROBE = """
     subjectScene.traverseVisible(node => {
       const kind = adapter(node), position = node.geometry?.attributes?.position;
       if (!kind || !position?.count) return;
-      const result = families[kind] ??= {positions: [], matrices: [], nodes: 0, vertices: 0, extent: 0,
+      const result = families[kind] ??= {positions: [], matrices: [], centers: [], nodes: 0, vertices: 0, extent: 0,
         indices: 0, invalidIndices: 0, badAttributes: [], geometries: [], materials: [], uniforms: []};
       result.nodes++;
       result.vertices += position.count;
@@ -100,6 +100,8 @@ PROBE = """
       result.uniforms.push({color: color?.toArray?.() ?? (color ? Array.from(color) : null),
         power: node.material.uniforms?._Power?.value ?? null});
       result.matrices.push(...node.matrixWorld.elements);
+      if (node.geometry.boundingBox)
+        result.centers.push(...node.geometry.boundingBox.getCenter(node.position.clone()).applyMatrix4(node.matrixWorld).toArray());
       for (const [name, attribute] of Object.entries(node.geometry.attributes))
         if (attribute.count !== position.count) result.badAttributes.push(name);
       const p = node.position.clone(), q = p.clone();
@@ -306,12 +308,13 @@ async def model_switches(page, stage):
     await show_scope(page, "scene")
     select = page.locator("#studio-model")
     assert await select.count() == 1
-    assert await select.locator("option").evaluate_all("rows=>rows.map(row=>row.value)") == list(MODELS)
+    # The local file picker is an option, but has no geometry until a file is chosen.
+    assert await select.locator("option").evaluate_all("rows=>rows.map(row=>row.value)") == [*MODELS, "custom"]
     assert await select.input_value() == "quinn"
     signatures, rounds = {}, []
     for cycle in range(2):
         for model in (*MODELS[1:], "quinn"):
-            await select.select_option(model)
+            await press(page, f'button[data-preview-model-id="{model}"]')
             state = await pose(page)
             assert state["model"]["model"] == ("Quinn" if model == "quinn" else model)
             assert max(family["extent"] for family in state["families"].values()) <= 1.015, (model, "Cropped switched subject", state)
@@ -332,7 +335,7 @@ async def model_switches(page, stage):
                 same_pose(before, state, "Quinn round trip")
             assert await page.locator("#pause").get_attribute("aria-pressed") == paused, "Model change unexpectedly changed playback"
         rounds.append(state["memory"])
-    assert len(set(signatures.values())) == 5, ("Changing the selector must change real topology", signatures)
+    assert len(set(signatures.values())) == len(MODELS), ("Changing the selector must change real topology", signatures)
     assert rounds[1]["geometries"] <= rounds[0]["geometries"], ("GPU geometry count grows after a warmed model round trip", rounds)
     assert rounds[1]["textures"] <= rounds[0]["textures"], ("GPU texture count grows after a warmed model round trip", rounds)
     await show_scope(page, "effect")
@@ -456,6 +459,71 @@ async def desktop(browser, site, output):
         await context.close()
 
 
+async def model_controls(page, stage, adapter):
+    kind = (adapter,)
+    before = await pose(page, kind)
+    front = await STUDIO["frame"](page, stage)
+    await page.mouse.move(280, 180)
+    await page.mouse.down()
+    await page.mouse.move(280, 262, steps=5)
+    await page.mouse.up()
+    same_pose(before, await pose(page, kind), adapter + " vertical drag")
+    await page.mouse.move(280, 180)
+    await page.mouse.down()
+    await page.mouse.move(385, 199, steps=6)
+    await page.mouse.up()
+    turned = await pose(page, kind)
+    assert max_delta(before["camera"], turned["camera"]) < 1e-9
+    assert before["model"]["phase"] == turned["model"]["phase"]
+    original = before["families"][adapter]["matrices"]
+    rotated = turned["families"][adapter]["matrices"]
+    assert max_delta(original, rotated) > .1
+    for i in range(0, len(rotated), 16):
+        assert max_delta(rotated[i+4:i+7], [0, 1, 0]) < 1e-8, (adapter, "Model tilted")
+    # The triangle pass computes a live pose box, whose center can be slightly
+    # off-axis. It must rotate about the action pivot, not about its own center.
+    centers = before["families"][adapter]["centers"]
+    assert centers
+    for j in range(0, len(centers), 3):
+        x, y, z = centers[j:j+3]
+        expected = [rotated[0]*x + rotated[8]*z, y, rotated[2]*x + rotated[10]*z]
+        assert max_delta(expected, turned["families"][adapter]["centers"][j:j+3]) < 1e-6, (adapter, "Pivot drift")
+    assert STUDIO["visibly_changed"](front, await STUDIO["frame"](page, stage)) > 100
+
+    if adapter != "GeometryShader1":
+        return
+    cursor = "getComputedStyle(document.querySelector('canvas')).cursor"
+    initial = await page.evaluate(cursor)
+    for exit_mode in ("release", "Escape", "blur"):
+        await page.mouse.move(290, 180)
+        await page.mouse.down(button="right")
+        assert await page.evaluate(cursor) == "none"
+        await page.mouse.move(303, 175, steps=3)
+        looked = await pose(page, kind)
+        await page.keyboard.down("w")
+        await advance(page, .05)
+        flying = await pose(page, kind)
+        assert max_delta(looked["camera"][:12], flying["camera"][:12]) < 1e-8
+        assert max_delta(looked["camera"][12:15], flying["camera"][12:15]) > .001
+        if exit_mode == "release":
+            await page.mouse.up(button="right")
+        elif exit_mode == "Escape":
+            await page.keyboard.press("Escape")
+        else:
+            await page.evaluate("window.dispatchEvent(new Event('blur'))")
+        assert await page.evaluate(cursor) == initial
+        stopped = await pose(page, kind)
+        await advance(page, .05)
+        assert max_delta(stopped["camera"], (await pose(page, kind))["camera"]) < 1e-8
+        await page.keyboard.up("w")
+        if exit_mode != "release":
+            await page.mouse.up(button="right")
+    await press(page, "#reset")
+    reset = await pose(page, kind)
+    assert max_delta(before["camera"], reset["camera"]) < 1e-8
+    assert max_delta(original, reset["families"][adapter]["matrices"]) < 1e-8
+
+
 async def standalone(browser, site, output):
     context = await context_for(browser, site)
     results = {}
@@ -473,6 +541,7 @@ async def standalone(browser, site, output):
                 results[kind] = changed_families(before, after, kind + " standalone")
                 assert after["families"][kind]["extent"] <= 1.015, (kind, "Cropped character", after["families"][kind]["extent"])
                 (await STUDIO["frame"](page, stage)).save(output / (kind + ".png"))
+                await model_controls(page, stage, kind)
                 await press(page, "#tab-prompt")
                 prompt = await page.locator("#prompt").inner_text()
                 assert "Quinn" in prompt and "RobotExpressive" not in prompt and "PreviewAnimation=3" in prompt and "AnimationSpeed=1" in prompt, (kind, prompt)
@@ -497,6 +566,13 @@ async def ordinary_materials(browser, site, output):
                 url = CAPTURE["default_url"](site, "unity", key) + "&studio.aa=0"
                 stage = await CAPTURE["open_preview"](page, site, "unity", key, url)
                 await advance(page)
+                # PBR previews open on a sphere. Exercise the same picker as the point study.
+                assert await page.locator("#studio-model").input_value() == "sphere", name
+                await press(page, 'button[data-preview-model-id="quinn"]')
+                # Quinn loads asynchronously and the capture clock owns requestAnimationFrame.
+                await page.wait_for_function("() => { galleryStep(0); return readMaterialPreview()?.model?.model === 'Quinn'; }",
+                                             polling=60)
+                await advance(page)
                 initial = await page.evaluate("readMaterialPreview()")
                 assert initial and initial["model"]["model"] == "Quinn" and initial["draws"], (name, initial)
                 assert initial["model"]["animation"] == "Idle", (name, initial["model"])
@@ -516,7 +592,7 @@ async def ordinary_materials(browser, site, output):
                 assert await select.input_value() == "quinn", (name, "Shared selector missing")
                 counts = {}
                 for model in ("cube", "quinn"):
-                    await select.select_option(model)
+                    await press(page, f'button[data-preview-model-id="{model}"]')
                     await advance(page)
                     state = await page.evaluate("readMaterialPreview()")
                     assert state["model"]["model"] == ("Quinn" if model == "quinn" else model)
@@ -569,7 +645,7 @@ async def shared_camera(browser, site, output):
             try:
                 stage = await CAPTURE["open_preview"](page, site, "unity", SCENE)
                 await show_scope(page, "scene")
-                await page.locator("#studio-model").select_option(model)
+                await press(page, f'button[data-preview-model-id="{model}"]')
                 if model == "quinn":
                     action, speed = await animation_fields(page)
                     await action.select_option("2")

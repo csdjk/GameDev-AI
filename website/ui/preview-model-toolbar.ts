@@ -1,6 +1,7 @@
 import { localized, translate, type Locale } from "../language";
 import { previewModelOptions, localPreviewModelOption, type PreviewModelId } from "../catalog/preview-model-options";
 import { parameterLanguage, parameterLocalizer } from "./parameter-language";
+import { mountPreviewPicker } from "./preview-picker";
 import "./preview-model-toolbar.css";
 
 const icons: Record<PreviewModelId, string> = {
@@ -30,7 +31,11 @@ export function mountPreviewModelToolbar(host: HTMLElement, binding: Binding) {
   const buttons = new Map<PreviewModelId, HTMLButtonElement>();
   host.replaceChildren();
   host.hidden = false;
-  host.setAttribute("role", "radiogroup");
+  const grid = document.createElement("div");
+  grid.className = "preview-model-grid";
+  grid.setAttribute("role", "radiogroup");
+  host.append(grid);
+  const updateToggle = mountPreviewPicker(host, grid, () => buttons.get(binding.read()), events.signal);
   const choices = [...previewModelOptions, ...(binding.importFiles ? [localPreviewModelOption] : [])];
   for (const option of choices) {
     const button = document.createElement("button");
@@ -39,9 +44,11 @@ export function mountPreviewModelToolbar(host: HTMLElement, binding: Binding) {
     button.dataset.previewModelId = option.id;
     button.setAttribute("role", "radio");
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">' + icons[option.id] + '</svg>';
-    button.addEventListener("click", () => binding.select(option.id), { signal: events.signal });
+    button.addEventListener("click", () => {
+      binding.select(option.id);
+    }, { signal: events.signal });
     buttons.set(option.id, button);
-    host.append(button);
+    grid.append(button);
   }
   let loading = false;
   const upload = document.createElement("button");
@@ -72,7 +79,8 @@ export function mountPreviewModelToolbar(host: HTMLElement, binding: Binding) {
     } finally { loading = false; upload.disabled = false; input.value = ""; }
   }
   if (binding.importFiles) {
-    host.append(upload, input, status);
+    grid.append(upload);
+    host.append(input, status);
     upload.onclick = () => input.click();
     input.onchange = () => void importFiles(Array.from(input.files ?? []));
     host.addEventListener("dragover", event => {
@@ -91,7 +99,7 @@ export function mountPreviewModelToolbar(host: HTMLElement, binding: Binding) {
     if (binding.missingLocal) note(translate("Local models require their replay kit.", "本地模型需随复现包传递。", parameterLanguage()), true);
   }
   function localize(lang: Locale) {
-    host.setAttribute("aria-label", translate("Model", "模型", lang));
+    grid.setAttribute("aria-label", translate("Model", "模型", lang));
     upload.title = translate("Import local model (GLB, GLTF, FBX, OBJ)", "导入本地模型（GLB、GLTF、FBX、OBJ）", lang);
     upload.setAttribute("aria-label", upload.title);
     for (const option of choices) {
@@ -100,10 +108,12 @@ export function mountPreviewModelToolbar(host: HTMLElement, binding: Binding) {
       button.title = caption;
       button.setAttribute("aria-label", caption);
     }
+    updateToggle();
   }
   function reflect() {
     const selected = binding.read();
     host.dataset.previewModel = selected;
+    updateToggle();
     for (const [id, button] of buttons) {
       button.hidden = id === "custom" && !binding.hasLocal?.();
       const checked = id === selected;

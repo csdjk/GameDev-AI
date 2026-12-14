@@ -84,15 +84,15 @@ def relevant(records, kind):
 def mean_diff(a,b):
     return sum(ImageStat.Stat(ImageChops.difference(a,b)).mean)
 
-async def verify(ctx, source, key, kind):
+async def verify(ctx, source, key, kind, low_pool=False):
     page = await ctx.new_page()
     errors=[]
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type=="error" and ("Shader Error" in m.text or "GL_INVALID" in m.text) else None)
     try:
-        url=CAP["default_url"](BASE,source,key)+("&t=0.82" if source=="unity" else "&time=0&paused=1")+"&studio.aa=0&studio.autoExposure=0"
-        if kind=="pool" and key.startswith("bff6"):
-            url += "&camera=12,1.2,18,0.225,-2.649,1.571,1,0,0,0,1"
+        url=CAP["default_url"](BASE,source,key)+("&t=0.82" if source=="unity" else "&time=0&paused=1")+"&studio.aa=0&studio.autoExposure=0&studio.environment=default"
+        if low_pool:
+            url += SKY["POOL_HORIZON"]
         stage=await CAP["open_preview"](page,BASE,source,key,url)
         await SKY["ready"](page,"default","hidden")
         default, records = await snapshot(page,stage)
@@ -120,7 +120,7 @@ async def verify(ctx, source, key, kind):
             assert abs(pool_on["hash"]-pool_before["hash"]) < max(.1,abs(pool_before["hash"])*.00001),(source,key,pool_before,pool_on)
         # The pool's steep default view is filled by the real studio floor.
         # Require actual visible sky changes in the lower view and other studies.
-        if kind!="pool" or key.startswith("bff6"):
+        if kind!="pool" or low_pool:
             assert mean_diff(off,on)>1,(source,key,"background did not change",mean_diff(off,on))
         await SKY["edit"](page,"environmentBackground",0)
         await SKY["ready"](page,"daylight","hidden")
@@ -143,9 +143,9 @@ async def main():
             await ctx.add_init_script(POOL["PROBE"])
             await ctx.add_init_script(PROBE)
             try:
+                await verify(ctx,"unity",SKY["POOL"],"pool",low_pool=True)
                 for source,key,kind in [
-                    ("unity","c0a98ebe50e106b4b80c9f737e91af2d","pool"),
-                    ("unity","bff6d3012e734504aaed5ab8fa0ab0e3","pool"),
+                    ("unity",SKY["POOL"],"pool"),
                     ("unity","a7cdc157fb292c04681a6ad51602a303","custom"),
                     ("urp","be6e1db7f55e03c49970d1fff643f9c1","custom"),
                     ("urp","665b84ea3fd46bd4caae9d4f3b7e3024","custom"),

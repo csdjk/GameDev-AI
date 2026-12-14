@@ -2,7 +2,7 @@ import { base, readValues } from "./data";
 import type { GalleryItem } from "./gallery-items";
 import type { Locale } from "../language";
 import { translate } from "../language";
-import { makeEffectPrompt, skillPromptTemplate } from "./effect-prompt";
+import { makeEffectPrompt, previewSources, skillPromptTemplate } from "./effect-prompt";
 import { replayPrompt } from "../ui/reproduction";
 import { mergePreviewDefaults, type PreviewDefaultPair } from "./preview-default-state";
 import type { Archive } from "../unity/index-types";
@@ -60,8 +60,8 @@ export async function cardPrompt(item: GalleryItem, lang: Locale) {
     }
     const color = url.searchParams.get("color");
     if (color && /^#[a-f0-9]{6}$/i.test(color)) settings.color = color;
-    const tuning = { bloom: styles[style].bloom, exposure: styles[style].exposure, shake: 1 };
-    const bounds = { bloom: [0,1.8], exposure: [.4,2], shake: [0,2] };
+    const tuning = { bloom: styles[style].bloom, exposure: styles[style].exposure, shake: 1, shockwave: 1, impactFlash: 1 };
+    const bounds = { bloom: [0,1.8], exposure: [.4,2], shake: [0,2], shockwave: [0,2], impactFlash: [0,1.3] };
     for (const k of Object.keys(tuning) as (keyof typeof tuning)[]) {
       const raw = url.searchParams.get(k);
       if (raw !== null && raw.trim() && Number.isFinite(Number(raw))) tuning[k] = Math.min(bounds[k][1],Math.max(bounds[k][0],Number(raw)));
@@ -70,6 +70,8 @@ export async function cardPrompt(item: GalleryItem, lang: Locale) {
       translate("Width", "笔宽", lang) + " " + settings.width,
       translate("Bloom", "辉光", lang) + " " + tuning.bloom,
       translate("Exposure", "曝光", lang) + " " + tuning.exposure,
+      translate("Shockwave", "冲击波强度", lang) + " " + tuning.shockwave,
+      translate("Impact flash", "命中闪光", lang) + " " + tuning.impactFlash,
       translate("Shake", "震动", lang) + " " + tuning.shake,
     ];
     const body = makeInkPrompt(skillPromptTemplate(item.id, lang), lang, settings, true, extra);
@@ -82,10 +84,7 @@ export async function cardPrompt(item: GalleryItem, lang: Locale) {
   const values = readValues(entry, url.searchParams);
   let body = makeEffectPrompt(entry, values, lang);
   if (!body.trim()) throw Error("Missing effect prompt");
-  const sources = urp
-    ? ["website/urp/effects.ts", "website/urp/surfaces.ts", "website/urp/post.ts", "website/urp/special.ts", "website/urp/recipes.json"]
-    : ["skills/" + entry.slug + "/src/index.ts"];
-  sources.push("website/catalog/detail.ts", "website/catalog/studio.ts");
+  const sources = previewSources(entry.slug, urp);
   if (urp && (await import("./preview-inputs")).usesUrpPreviewModel(urp)) {
     if (urp.kernel !== "probe") body += "\n\n" + translate("Show one material subject at a time; preserve its companion passes and selectable material presets.", "每次只展示一个材质主体，保留其配套渲染遍和可切换的材质预设。", lang);
     sources.push("website/urp/preview-model.ts", "website/catalog/surface-presets.ts", "website/catalog/preview-model.ts", "website/catalog/preview-model-policy.ts");

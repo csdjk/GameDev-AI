@@ -138,8 +138,8 @@
       "en": "Move around a gemstone to see different spectral highlights on its facets."
     },
     "method": {
-      "zh": "使用平面切面法线、Fresnel、高光和按折射通道偏移的环境采样产生色散。",
-      "en": "Use faceted normals, Fresnel weighting and slightly different refracted environment directions for RGB."
+      "zh": "用同一组凸切面生成明亮式切割宝石和求交平面。追踪内部折射与全反射，按光程衰减，在出射面分离 RGB 并与菲涅尔反射混合。替换为其他模型时按表面法线分色折射环境。",
+      "en": "Build the brilliant-cut mesh and ray intersections from the same convex planes. Trace internal reflections, attenuate by path length, separate RGB at the exit and mix with Fresnel reflection. On other models use surface refraction with per-channel offsets."
     }
   },
   "fire": {
@@ -200,12 +200,12 @@
   "grass": {
     "category": "performance",
     "summary": {
-      "zh": "在同一绘制批次里看到大面积草叶随风成波。",
-      "en": "Animate a continuous wind wave across many grass instances."
+      "zh": "控制角色穿过草坡，观察草叶沿着脚步分开、回弹，风浪从远处掠过。",
+      "en": "Walk through the meadow and watch the grass bend and recover along your path as gusts cross the hills."
     },
     "method": {
-      "zh": "共享草叶网格，逐实例设置根部位置和朝向；用世界位置作为风相位，按顶点高度增大弯曲。",
-      "en": "Instance one blade mesh, vary root placement and yaw, then bend by world-space wind phase weighted by blade height."
+      "zh": "复用同一组草根位置构建近、中、远三档实例网格；近处草叶分段弯曲，远处草坡用同一风场延续明暗。按世界位置错开阵风和余波，叶尖叠加细微颤动，角色经过后，草叶沿足迹逐渐回弹。",
+      "en": "Build three instanced levels from shared root positions. Bend segmented foreground blades and shade distant slopes with the same travelling field. Offset gusts and trailing waves in world space, add fine tip flutter and let bent blades recover along the trail."
     }
   },
   "tree": {
@@ -263,8 +263,8 @@
       "en": "Connect two endpoints with an irregular, flickering electric arc."
     },
     "method": {
-      "zh": "细分线段并随机偏移中点，递减每级偏移量；用管状核心与细分支表现放电。",
-      "en": "Displace segment midpoints recursively with diminishing amplitude and render the core and its short branches as connected tubes."
+      "zh": "逐级细分线段并缩小中点扰动。在面向镜头的实例条带上用同一段距离场绘制发光细芯、圆形接头和蓝色辉光，让分叉末端逐渐变细。",
+      "en": "Displace segment midpoints with diminishing amplitude. Use a segment distance field on camera-facing instanced strips for a bright core, round joins and blue corona. Taper each fork toward its tip."
     }
   },
   "gradient": {
@@ -362,8 +362,8 @@
       "en": "Inspect falling streaks interrupted by a roof and continuing in exposed areas."
     },
     "method": {
-      "zh": "用地面方向的坐标采样顶部遮挡高度，将低于遮挡高度的雨段剔除，并沿风向滚动雨线。",
-      "en": "Sample an overhead height field at each streak, discard rain below the roof and advect the streaks with wind."
+      "zh": "沿风向推算雨线经过屋顶高度时的水平位置，把雨线裁到屋顶或地面，用同一雨滴的相位在对应落点展开衰减的波纹。",
+      "en": "Project the drifting streak to roof height, then clip it at the roof or floor. Use the same drop phase to expand a fading ring at the impact point."
     }
   },
   "height": {

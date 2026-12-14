@@ -16,12 +16,16 @@ const camera = new THREE.PerspectiveCamera(40, 1, .05, 100);
 const demo = createDemo({ THREE, scene, camera, renderer, container, canvas: renderer.domElement });
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.target.set(0, 0, 0);
-orbit.enabled = false;
+orbit.enableRotate = false;
+orbit.minDistance = 2.5;
+orbit.maxDistance = 18;
+orbit.maxPolarAngle = Math.PI*.48;
 orbit.enableDamping = true;
 orbit.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
 orbit.mouseButtons.RIGHT = THREE.MOUSE.PAN;
 const values = Object.fromEntries(entry.controls.map(c => [c.key, c.default]));
 demo.set(values);
+const focus = document.querySelector("#focus-subject");
 const settings = document.querySelector("#settings");
 let lang = navigator.language.startsWith("zh") ? "zh" : "en";
 let inspecting = false;
@@ -31,7 +35,8 @@ function localize() {
   document.querySelector("#description").textContent = entry.summary[lang];
   document.querySelector("#language").textContent = lang === "zh" ? "English" : "中文";
   document.querySelector("#mode").textContent = inspecting ? (lang === "zh" ? "切换交互" : "Interact") : (lang === "zh" ? "环绕查看" : "Orbit");
-  document.querySelector("#focus").textContent = lang === "zh" ? "镜头复位" : "Reset camera";
+  document.querySelector("#mode").setAttribute("aria-pressed", String(inspecting));
+  focus.title = focus.ariaLabel = lang === "zh" ? "镜头复位" : "Reset camera";
   settings.replaceChildren();
   for (const control of entry.controls) {
     const label = document.createElement("label"), title = document.createElement("span");
@@ -53,20 +58,35 @@ function localize() {
   }
 }
 document.querySelector("#language").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localize(); };
-document.querySelector("#mode").onclick = () => { inspecting = !inspecting; orbit.enabled = inspecting; demo.setInputEnabled(!inspecting); localize(); };
-document.querySelector("#focus").onclick = () => { orbit.target.set(0,0,0); camera.position.copy(demo.homeOffset); orbit.update(); };
+document.querySelector("#mode").onclick = () => { inspecting = !inspecting; orbit.enableRotate = inspecting; demo.setInputEnabled(!inspecting); localize(); };
+focus.onclick = () => {
+  orbit.enableDamping = false;
+  orbit.update();
+  orbit.target.set(0,0,0);
+  camera.position.copy(demo.homeOffset);
+  orbit.update();
+  orbit.enableDamping = true;
+};
 localize();
+const history = import.meta.glob("../../../website/ui/standalone-parameters.ts", { eager: true, import: "mountExampleHistory" });
+Object.values(history)[0]?.();
 const resize = new ResizeObserver(() => {
   renderer.setSize(container.clientWidth, container.clientHeight, false);
-  camera.aspect = container.clientWidth / Math.max(1, container.clientHeight); camera.updateProjectionMatrix();
+  camera.aspect = container.clientWidth / Math.max(1, container.clientHeight);
+  // Keep the full map inside the shorter axis without resetting a user's orbit.
+  const fit = Math.max(.4, Math.min(1, camera.aspect));
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI / 9) / fit));
+  camera.updateProjectionMatrix();
 });
 resize.observe(container);
+const readout = document.querySelector('#readout');
 let previous;
 renderer.setAnimationLoop(time => {
   const seconds = time / 1000, delta = previous === undefined ? 0 : seconds - previous;
   previous = seconds;
   demo.update(seconds, delta); orbit.update(); renderer.render(scene, camera);
-  document.querySelector("#readout").textContent = demo.metrics();
+  const text = demo.metrics();
+  if (readout.textContent !== text) readout.textContent = text;
 });
 window.addEventListener("pagehide", () => {
   resize.disconnect(); renderer.setAnimationLoop(null);

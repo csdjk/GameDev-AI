@@ -1,5 +1,9 @@
+import { normalizeQuinnWalk } from "../../skills/instanced-grass/src/quinn";
 import * as T from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { brilliantCut } from "./brilliant-cut";
+import clothDrape from "./assets/cloth-drape.bin?url&inline";
 import { defaultPreviewAnimation, previewAnimationNames, previewModelQueryKey, type PreviewModelId, type BuiltinPreviewModelId } from "./preview-model-options";
 
 export { previewAnimationNames } from "./preview-model-options";
@@ -13,6 +17,10 @@ let assetPromise: Promise<{ scene: T.Group; animations: T.AnimationClip[] }> | u
 export function loadQuinn() {
   assetPromise ??= import("three/addons/loaders/GLTFLoader.js")
     .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(import.meta.env.BASE_URL + "models/Quinn.glb"))
+    .then(asset => {
+      normalizeQuinnWalk(asset.scene, asset.animations);
+      return asset;
+    })
     .catch(error => { assetPromise = undefined; throw error; });
   return assetPromise;
 }
@@ -63,32 +71,36 @@ export function finishGeometry(geometry: T.BufferGeometry) {
   return geometry;
 }
 
-/** Indexed surfaces use the same units, floor origin, UVs and tangent layout as Quinn. */
-/** A draped swatch with broad folds, diagonal creases and a curved hem. */
+/** Draped swatch, baked over a rounded support. The 81×81 grid stores only
+ * XYZ (signed little-endian 16-bit, in ten-thousandths of a world unit). */
 export function createClothGeometry() {
-  const g = new T.PlaneGeometry(2.65, 2.15, 96, 72);
-  const p = g.getAttribute("position"), uv = g.getAttribute("uv");
-  for (let i = 0; i < p.count; i++) {
-    const u = uv.getX(i), v = uv.getY(i), x = u - .5, y = v;
-    const fold = Math.sin(2 * Math.PI * (u * 3.1 + .18 * Math.sin(v * Math.PI) + .22 * v));
-    const fine = Math.sin(2 * Math.PI * (u * 6.1 - v * .65));
-    const edge = .65 + .35 * Math.sin(Math.PI * v);
-    p.setXYZ(i, 2.65 * x * (.96 - .07 * Math.sin(v * Math.PI)) + .12 * Math.sin(Math.PI * v) * x,
-      2.15 * y + .13 * Math.cos(Math.PI * x * 2) * (1 - y) + .055 * fold * (1 - y),
-      .30 * fold * edge * (1.1 - .38 * y) + .035 * fine + .23 * Math.sin(Math.PI * y) - .12 * x * y);
+  const bytes = atob(clothDrape.slice(clothDrape.indexOf(",") + 1));
+  const segments = 80;
+  if (bytes.length !== (segments + 1) ** 2 * 6) throw Error("Invalid cloth grid");
+  const g = new T.PlaneGeometry(1, 1, segments, segments);
+  const points = g.getAttribute("position").array;
+  for (let i = 0; i < points.length; i++) {
+    const value = bytes.charCodeAt(i * 2) | (bytes.charCodeAt(i * 2 + 1) << 8);
+    points[i] = (value >= 32768 ? value - 65536 : value) / 10000;
   }
-  g.deleteAttribute("normal"); g.computeVertexNormals();
-  g.computeBoundingBox(); g.translate(0, -g.boundingBox!.min.y, 0);
+  // Reconstruct the rounded-square pattern in its flat, unstretched state.
+  // Projecting the settled surface would smear the weave along the sides.
+  const uv = g.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++) {
+    const u = uv.getX(i) - .5, v = uv.getY(i) - .5;
+    uv.setXY(i, .5 + u * Math.sqrt(1 - 1.46 * v * v), .5 + v * Math.sqrt(1 - 1.46 * u * u));
+  }
+  g.computeVertexNormals();
   return finishGeometry(g);
 }
 
 export function createPreviewPrimitive(model: Exclude<BuiltinPreviewModelId, "quinn">) {
   if (model === "cloth") return createClothGeometry();
+  if (model === "gem") return finishGeometry(brilliantCut());
   const geometry = model === "sphere" ? new T.SphereGeometry(1.2, 64, 40)
-    : model === "cube" ? new T.BoxGeometry(2.4, 2.4, 2.4, 16, 16, 16)
+    : model === "cube" ? new RoundedBoxGeometry(2.4, 2.4, 2.4, 5, .084)
     : model === "capsule" ? new T.CapsuleGeometry(.65, 1.1, 20, 48)
     : model === "cylinder" ? new T.CylinderGeometry(.86, .86, 2.4, 64, 32)
-    : model === "gem" ? new T.IcosahedronGeometry(1.2, 0)
     : new T.PlaneGeometry(2.4, 2.4, 48, 48);
   geometry.translate(0, 1.2, 0);
   return finishGeometry(geometry);
@@ -141,9 +153,19 @@ function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[]) {
   const uv = new T.BufferAttribute(new Float32Array(vertexCount * 2), 2);
   const color = new T.BufferAttribute(new Float32Array(vertexCount * 4).fill(1), 4);
   const indices: number[] = [];
+  // Joint membership and normalized weights are constant across all clips.
+  const boneOffsets = new Uint32Array(vertexCount * 4), weights = new Float32Array(vertexCount * 4);
   for (const { mesh, offset } of meshes) {
     const g = mesh.geometry, sourceUV = g.getAttribute("uv");
     const count = g.getAttribute("position").count;
+    if (mesh instanceof T.SkinnedMesh) {
+      const { skinWeight, skinIndex } = g.attributes;
+      for (let i = 0; i < count; i++) for (let slot = 0; slot < 4; slot++) {
+        const k = (offset + i) * 4 + slot;
+        weights[k] = skinWeight.getComponent(i, slot);
+        boneOffsets[k] = skinIndex.getComponent(i, slot) * 16;
+      }
+    }
     for (let i = 0; i < count; i++) uv.setXY(offset + i, sourceUV?.getX(i) ?? 0, sourceUV?.getY(i) ?? 0);
     for (let i = 0; i < (g.index?.count ?? count); i++) indices.push(offset + (g.index?.getX(i) ?? i));
   }
@@ -153,30 +175,30 @@ function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[]) {
   geometry.setAttribute("uv", uv);
   geometry.setAttribute("color", color);
   geometry.setIndex(indices);
-  const position = new T.Vector3(), direction = new T.Vector3(), blended = new T.Vector3();
+  const position = new T.Vector3(), direction = new T.Vector3();
+  const skin = new T.Matrix3(), translation = new T.Vector3();
+  const worldPosition = new T.Matrix4();
   const origin = new T.Vector3();
   let scale = 1;
-  function skinDirection(entry: typeof meshes[number], index: number, value: T.Vector3, normal: boolean) {
-    const mesh = entry.mesh;
-    if (mesh instanceof T.SkinnedMesh) {
-      value.applyMatrix3(entry.bind);
-      const x = value.x, y = value.y, z = value.z;
-      const weights = mesh.geometry.getAttribute("skinWeight"), joints = mesh.geometry.getAttribute("skinIndex");
-      const matrices = mesh.skeleton.boneMatrices!;
-      blended.set(0, 0, 0);
-      for (let slot = 0; slot < 4; slot++) {
-        const weight = weights.getComponent(index, slot);
-        if (!weight) continue;
-        const o = joints.getComponent(index, slot) * 16;
-        blended.x += weight * (matrices[o] * x + matrices[o + 4] * y + matrices[o + 8] * z);
-        blended.y += weight * (matrices[o + 1] * x + matrices[o + 5] * y + matrices[o + 9] * z);
-        blended.z += weight * (matrices[o + 2] * x + matrices[o + 6] * y + matrices[o + 10] * z);
-      }
-      value.copy(blended).applyMatrix3(entry.inverseBind);
+  // Skeleton.update already computed world * inverseBind for every joint.
+  // Blend the affine transform once for the vertex and both basis directions.
+  function blendSkin(bones: Float32Array, index: number) {
+    let xx = 0, xy = 0, xz = 0, x = 0;
+    let yx = 0, yy = 0, yz = 0, y = 0;
+    let zx = 0, zy = 0, zz = 0, z = 0;
+    for (let k = index * 4; k < index * 4 + 4; k++) {
+      const w = weights[k];
+      if (!w) continue;
+      const o = boneOffsets[k];
+      xx += w * bones[o];     yx += w * bones[o + 1]; zx += w * bones[o + 2];
+      xy += w * bones[o + 4]; yy += w * bones[o + 5]; zy += w * bones[o + 6];
+      xz += w * bones[o + 8]; yz += w * bones[o + 9]; zz += w * bones[o + 10];
+      x += w * bones[o + 12]; y += w * bones[o + 13]; z += w * bones[o + 14];
     }
-    return value.applyMatrix3(normal ? entry.worldNormal : entry.worldDirection).normalize();
+    skin.set(xx, xy, xz, yx, yy, yz, zx, zy, zz);
+    translation.set(x, y, z);
   }
-  function samplePose(seconds: number, output = geometry) {
+  function samplePose(seconds: number, output = geometry, attributes: "bounds" | "surface" | "full" = "full") {
     mixer.setTime(seconds);
     rig.updateMatrixWorld(true);
     for (const skeleton of skeletons) skeleton.update();
@@ -187,20 +209,35 @@ function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[]) {
       const { mesh, offset, normal, tangent } = entry;
       entry.worldNormal.getNormalMatrix(mesh.matrixWorld);
       entry.worldDirection.setFromMatrix4(mesh.matrixWorld);
-      if (mesh instanceof T.SkinnedMesh) {
+      worldPosition.copy(mesh.matrixWorld);
+      const skinned = mesh instanceof T.SkinnedMesh;
+      if (skinned) {
         entry.bind.setFromMatrix4(mesh.bindMatrix);
         entry.inverseBind.setFromMatrix4(mesh.bindMatrixInverse);
+        worldPosition.multiply(mesh.bindMatrixInverse);
+        entry.worldNormal.multiply(entry.inverseBind);
+        entry.worldDirection.multiply(entry.inverseBind);
       }
       const count = mesh.geometry.getAttribute("position").count;
       for (let i = 0; i < count; i++) {
-        mesh.getVertexPosition(i, position).applyMatrix4(mesh.matrixWorld).sub(origin).multiplyScalar(scale);
+        if (skinned) {
+          blendSkin(mesh.skeleton.boneMatrices!, offset + i);
+          // Preserve morph targets, then apply our shared transform instead of skinning twice.
+          T.Mesh.prototype.getVertexPosition.call(mesh, i, position);
+          position.applyMatrix4(mesh.bindMatrix).applyMatrix3(skin).add(translation);
+        } else mesh.getVertexPosition(i, position);
+        position.applyMatrix4(worldPosition).sub(origin).multiplyScalar(scale);
         p.setXYZ(offset + i, position.x, position.y, position.z);
+        if (attributes === "bounds") continue;
         direction.fromBufferAttribute(normal, i);
-        skinDirection(entry, i, direction, true);
+        if (skinned) direction.applyMatrix3(entry.bind).applyMatrix3(skin);
+        direction.applyMatrix3(entry.worldNormal).normalize();
         n.setXYZ(offset + i, direction.x, direction.y, direction.z);
+        if (attributes === "surface") continue;
         if (tangent) direction.fromBufferAttribute(tangent, i);
         else direction.set(1, 0, 0);
-        skinDirection(entry, i, direction, false);
+        if (skinned) direction.applyMatrix3(entry.bind).applyMatrix3(skin);
+        direction.applyMatrix3(entry.worldDirection).normalize();
         // Linear blend skinning can skew the tangent basis; keep the normal-map frame orthogonal.
         const nx = n.getX(offset + i), ny = n.getY(offset + i), nz = n.getZ(offset + i);
         const dot = direction.x * nx + direction.y * ny + direction.z * nz;
@@ -209,7 +246,9 @@ function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[]) {
         t.setXYZW(offset + i, direction.x, direction.y, direction.z, tangent?.getW(i) ?? 1);
       }
     }
-    p.needsUpdate = n.needsUpdate = t.needsUpdate = true;
+    p.needsUpdate = true;
+    if (attributes !== "bounds") n.needsUpdate = true;
+    if (attributes === "full") t.needsUpdate = true;
   }
   function play(index: number) {
     mixer.stopAllAction();
@@ -219,7 +258,7 @@ function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[]) {
   for (let clip = 0; clip < clips.length; clip++) {
     play(clip);
     for (let frame = 0; frame < 16; frame++) {
-      samplePose(clips[clip].duration * frame / 16);
+      samplePose(clips[clip].duration * frame / 16, geometry, "bounds");
       pose.setFromBufferAttribute(positions);
       envelopes[clip].union(pose);
       total.union(pose);
@@ -265,7 +304,7 @@ function createPreviewModelController(sampler: ReturnType<typeof createQuinnSamp
     bounds.copy(model==="quinn"&&sampler?sampler.envelopes[animation]:geometry.boundingBox!);
     geometry.boundingBox=bounds.clone();geometry.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
   }
-  function samplePose(seconds:number){sampler?.samplePose(seconds,geometry);}
+  function samplePose(seconds:number, attributes: "surface" | "full" = "full"){sampler?.samplePose(seconds,geometry,attributes);}
   function play(){sampler?.play(animation);}
   function replaceModel(next: PreviewModelId, force=false){
     if(disposed||(!force&&next===model)||(next==="custom"&&!localTemplate)||(next==="quinn"&&!sampler))return;
@@ -326,14 +365,14 @@ function createPreviewModelController(sampler: ReturnType<typeof createQuinnSamp
     get version(){return version;},
     get animated(){return model==="quinn";},
     setModel:replaceModel,
-    update(time:number){
+    update(time:number, attributes: "surface" | "full" = "full"){
       if(disposed)return false;
       const elapsed=Math.max(0,time-lastTime);
       if(time<lastTime){phase=0;dirty=true;}
       lastTime=time;
       if(model!=="quinn"||!sampler||(!dirty&&!elapsed))return false;
       phase=T.MathUtils.euclideanModulo(phase+elapsed*speed,duration());
-      samplePose(phase);state.phase=phase;state.animation=previewAnimationNames[animation];state.duration=duration();dirty=false;
+      samplePose(phase,attributes);state.phase=phase;state.animation=previewAnimationNames[animation];state.duration=duration();dirty=false;
       return true;
     },
     restorePhase(seconds:number){

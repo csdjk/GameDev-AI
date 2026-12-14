@@ -60,7 +60,7 @@ const keys = Object.keys(controls) as Key[];
 const featureByKey = new Map<Key, PostFeature>(postFeatures.flatMap(f=>f.keys.map(k=>[k,f] as const)));
 const groups: (Caption & { keys: Key[]; open?: boolean; feature?: PostFeature })[] = [
   { en: "Environment", zh: "环境反射", open: true, keys: ["environmentIntensity", "environmentRotation", "environmentBackground", "skyboxResolution", "skyboxBlur"] },
-  { en: "Floor", zh: "地面", keys: ["key", "fill", "grid"] },
+  { en: "Floor", zh: "地面", keys: ["key", "fill", "stageBrightness", "grid"] },
   { en: "Anti-aliasing", zh: "抗锯齿", keys: ["aa","quality"], open: true },
   { en: "Auto exposure", zh: "自动曝光", keys: ["autoExposure","adaptationSpeed"] },
   ...postFeatures.map(feature=>({...feature,feature})),

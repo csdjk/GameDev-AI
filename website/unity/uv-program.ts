@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { Edit } from "./material-inputs";
 import { createUnityShaderMaterial } from "./shaders";
 import type { Program } from "./index-types";
 import type { UnityMaterial } from "../unity-assets/types";
@@ -84,13 +85,14 @@ function edgeFilter(
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     uniforms: {
+      paddingScale: { value: 1 },
       paint: { value: color },
       islands: { value: mask },
       _BackgroundColor: { value: new T.Vector4(0, 0, 0, 0) },
     },
     vertexShader: `varying vec2 vUv;
       void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform sampler2D paint,islands;uniform vec4 _BackgroundColor;varying vec2 vUv;
+    fragmentShader: `uniform sampler2D paint,islands;uniform float paddingScale;uniform vec4 _BackgroundColor;varying vec2 vUv;
       void main(){
         vec3 result=texture2D(paint,vUv).rgb;
         ${
@@ -98,7 +100,7 @@ function edgeFilter(
             ? `if(distance(result,_BackgroundColor.rgb)<.001){
           float best=0.; result=_BackgroundColor.rgb;
           for(int y=-3;y<=3;y++)for(int x=-3;x<=3;x++){
-            vec3 c=texture2D(paint,vUv+vec2(float(x),float(y))/64.).rgb;
+            vec3 c=texture2D(paint,vUv+vec2(float(x),float(y))*paddingScale/64.).rgb;
             float distanceFromBackground=distance(c,_BackgroundColor.rgb);
             if(distanceFromBackground>best){result=c;best=distanceFromBackground;}
           }
@@ -106,7 +108,7 @@ function edgeFilter(
             : `if(texture2D(islands,vUv).r<.2){
           vec3 sum=vec3(0.);float count=0.;
           for(int y=0;y<4;y++)for(int x=0;x<4;x++){
-            vec2 q=vUv+(vec2(float(x),float(y))-1.5)/64.;
+            vec2 q=vUv+(vec2(float(x),float(y))-1.5)*paddingScale/64.;
             if(texture2D(islands,q).r>=.1){sum+=texture2D(paint,q).rgb;count+=1.;}
           }
           if(count>0.)result=sum/count;
@@ -166,25 +168,43 @@ export async function uvProgramSubject(
     displays.push(m);
     return m;
   }
+  const zh = document.documentElement.lang.startsWith("zh");
+  const uvControls: Edit[] = [];
   let face: T.Material = material;
   if (target) {
     const scene = new T.Scene(),
       flat = new T.Mesh(atlas.shape, material);
     flat.frustumCulled = false;
     scene.add(flat);
-    const old = renderer.getRenderTarget(),
-      clear = renderer.getClearColor(new T.Color()),
-      alpha = renderer.getClearAlpha();
-    try {
-      renderer.setRenderTarget(target);
-      renderer.setClearColor(0x0a0d12, 1);
-      renderer.clear();
-      renderer.render(scene, new T.OrthographicCamera(-1, 1, 1, -1, -1, 1));
-    } finally {
-      renderer.setRenderTarget(old);
-      renderer.setClearColor(clear, alpha);
-    }
+    const camera = new T.OrthographicCamera(-1, 1, 1, -1, -1, 1);
+    const bake = (size: number) => {
+      target.setSize(size, size);
+      const old = renderer.getRenderTarget(),
+        clear = renderer.getClearColor(new T.Color()),
+        alpha = renderer.getClearAlpha();
+      try {
+        renderer.setRenderTarget(target);
+        renderer.setClearColor(0x0a0d12, 1);
+        renderer.clear();
+        renderer.render(scene, camera);
+      } finally {
+        renderer.setRenderTarget(old);
+        renderer.setClearColor(clear, alpha);
+      }
+    };
+    bake(target.width);
+    uvControls.push({
+      label: zh ? "烘焙分辨率 (px)" : "Bake resolution (px)", value: target.width,
+      min: 16, max: 512, step: 16, integer: true,
+      set(next) { this.value = next; bake(next); },
+    });
     face = panel(target.texture);
+  } else {
+    uvControls.push({
+      label: zh ? "扩边采样间距" : "Padding spacing", value: 1,
+      min: 0, max: 3, step: .05,
+      set(next) { this.value = material.uniforms.paddingScale.value = next; },
+    });
   }
   const subject = new T.Mesh(plane, face);
   subject.name = program.name;
@@ -201,6 +221,7 @@ export async function uvProgramSubject(
     maps,
     image: false,
     generatedMaps: 2,
+    uvControls,
     dispose() {
       plane.dispose();
       material.dispose();

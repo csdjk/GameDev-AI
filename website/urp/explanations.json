@@ -515,8 +515,8 @@
       "en": "Instances place the blades. World position offsets the wind phase and blade height weights the vertex bend so adjacent plants move coherently."
     },
     "tryIt": {
-      "zh": "在草地上点一下，看命中点附近的草叶向旁边让开。再调高「风力弯曲」，比较局部拨草和整片风浪的运动范围。",
-      "en": "Tap the grass and watch the blades part around the hit. Then raise “Wind bend” and compare the reach of that local disturbance with the broader wind wave."
+      "zh": "控制角色走过草地，看脚边的草叶向两侧让开。再调高「风力弯曲」，比较脚步和风浪各自影响的范围。",
+      "en": "Walk through the grass and watch the blades part around your feet. Then raise “Wind bend” to compare the reach of your footsteps with the broader wind wave."
     },
     "controls": [
       "strength"
@@ -1268,8 +1268,8 @@
   },
   "wet:0": {
     "what": {
-      "zh": "原版 RainRipple 场景的三种积水地面材质：普通石砖、普通地砖和高级雨滴地砖。点击每块地面可额外激起局部波纹。",
-      "en": "Three wet-floor materials from the original RainRipple scene: stone blocks, regular paving and advanced raindrop paving. Tap a slab to add a local disturbance."
+      "zh": "在三种积水地面预设间切换，观察雨滴和水流怎样改变石缝里的倒影。点按地面可以激起一圈波纹。",
+      "en": "Switch between three wet paving presets to see how rain and flowing water change reflections between the stones. Tap the ground to send out a ripple."
     },
     "use": {
       "zh": "适合雨后路面、水洼和湿石板，特别是需要近景交互时。",

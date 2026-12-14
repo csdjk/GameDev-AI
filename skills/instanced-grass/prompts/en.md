@@ -2,10 +2,10 @@
 Compare draw calls for individual grass meshes and one instanced batch over the same field.
 
 ## Preview setup
-Use a charcoal studio with a perspective camera, a soft key and fill, contact shadows and a subtle filled checker floor. Frame the entire subject. Support drag to orbit, wheel or pinch to zoom, and camera reset. For image-space work, render the studio first and apply the effect to that color/depth buffer. Keep UI overlays and data displays legible.
+Frame rolling grassland with a low perspective camera, hazy mountain ridges and sunlit treetops. Let gusts propagate through the grass with fixed roots and delayed, recovering tips. Support orbit, zoom and refocus. Start with SKM_Quinn_Simple and offer RobotExpressive as an alternative. Drive the character with WASD, arrows and Shift or a touch stick. Follow the terrain, bend grass along the trail and let it recover. Keep character state identical in both modes.
 
 ## Implementation
-Fix the random seed and share clump geometry, shader, transforms and time. Weight vertex wind by blade height and pin roots. Build a per-clump Mesh path and an InstancedMesh path. Measure whole-frame renderer.info.render.calls and rolling wall-clock frame interval.
+Fix the random seed. Compare one Mesh per foreground clump with one InstancedMesh batch sharing identical geometry, shader, poses, visibility and time. Keep the same surrounding meadow and distance tiers in both modes. Measure whole-frame renderer.info.render.calls and rolling wall-clock interval.
 
 ## Current settings
 Draw mode {{mode}}, clump count {{count}}, wind {{wind}}.

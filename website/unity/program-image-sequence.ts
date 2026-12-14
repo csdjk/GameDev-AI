@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { StudioPostEffect } from "../catalog/studio-post";
+import type { Edit } from "./material-inputs";
 import type { Program } from "./index-types";
 import { createUnityShaderMaterial } from "./shaders";
 
@@ -128,6 +129,9 @@ export async function imageSequence(
     renderer.setRenderTarget(dest);
     renderer.render(screen, ortho);
   };
+  const zh = document.documentElement.lang.startsWith("zh");
+  const radius: Edit = { label: zh ? "模糊半径" : "Blur radius", value: 1, min: 0, max: 4, step: .05, set(v) {this.value=v;} };
+  const aspect: Edit = { label: zh ? "纵向扩散" : "Vertical spread", value: 1, min: 0, max: 3, step: .05, set(v) {this.value=v;} };
   let initialized = false,
     lastTime = -1;
   const render: StudioPostEffect = (color, _depth, width, height) => {
@@ -169,14 +173,15 @@ export async function imageSequence(
       }
       draw(identity, color, a);
       const steps = gaussian ? [2.6] : [2, 4];
-      for (const scale of steps) {
+      for (const base of steps) {
+        const scale = base * radius.value;
         if (gaussian) {
           blur.uniforms._MainTex_TexelSize.value = [1 / w, 1 / h, w, h];
           blur.uniforms._offsets.value = [scale, 0, 0, 0];
         } else blur.uniforms.offsets.value = [scale / width, 0, 0, 0];
         draw(blur, a.texture, b);
-        if (gaussian) blur.uniforms._offsets.value = [0, scale, 0, 0];
-        else blur.uniforms.offsets.value = [0, scale / height, 0, 0];
+        if (gaussian) blur.uniforms._offsets.value = [0, scale * aspect.value, 0, 0];
+        else blur.uniforms.offsets.value = [0, scale * aspect.value / height, 0, 0];
         draw(blur, b.texture, a);
       }
       if (glass && pane && final) {
@@ -206,6 +211,7 @@ export async function imageSequence(
   };
   return {
     render,
+    controls: motion ? undefined : [radius,aspect],
     dispose() {
       if (motion) {
         scene.onBeforeRender = oldHook;

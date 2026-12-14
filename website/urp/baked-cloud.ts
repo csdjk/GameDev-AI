@@ -16,7 +16,7 @@ export async function bakedCloud(u: Controls) {
     vertexShader: `varying vec3 point, eye;
       void main(){point=position;eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform sampler2D dataMap;uniform float amount;varying vec3 point,eye;
+    fragmentShader: `uniform sampler2D dataMap;uniform float amount,scatterGain;varying vec3 point,eye;
       vec3 sliceAt(vec2 xy,float z) {
         return texture2D(dataMap,(vec2(z*64.,0.)+xy*63.+.5)/vec2(4096.,64.)).rgb;
       }
@@ -46,7 +46,7 @@ export async function bakedCloud(u: Controls) {
           p+=ray*max(cloud.r/15.402226,1./96.);
         }
         float alpha=1.-trans;if(alpha<.002)discard;
-        gl_FragColor=vec4(vec3(light)/max(alpha,.001),alpha);
+        gl_FragColor=vec4(vec3(light*scatterGain)/max(alpha,.001),alpha);
       }`,
   });
   const group = new T.Group();

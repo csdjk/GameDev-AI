@@ -86,6 +86,9 @@ async function textureFrom(def: UnityTexture, base: string, gamma: boolean, keep
   if (def.shape === "cube") {
     tex.mapping = T.EquirectangularReflectionMapping;
     tex.colorSpace = T.LinearSRGBColorSpace;
+    // WebGL2 can sample RGBA16F even when it cannot render into it. Explicit
+    // storage avoids Three requesting a color-buffer extension on upload.
+    if (tex.type === T.HalfFloatType && tex.format === T.RGBAFormat) tex.internalFormat = "RGBA16F";
   } else if (!def.file.endsWith(".exr") && !def.file.endsWith(".hdr"))
     tex.colorSpace = def.sRGB ? T.SRGBColorSpace : T.NoColorSpace;
   tex.wrapS = wrap(def.wrapU);
@@ -107,7 +110,7 @@ async function textureFrom(def: UnityTexture, base: string, gamma: boolean, keep
     if (keepGamma) {
       const original = tex.clone();
       const image = tex.image as { data: Uint16Array | Float32Array; width: number; height: number };
-      original.source = new T.Source({ ...image, data: image.data.slice() });
+      original.source = new T.TextureSource({ ...image, data: image.data.slice() });
       original.colorSpace = T.NoColorSpace;
       original.needsUpdate = true;
       keepGamma(original);

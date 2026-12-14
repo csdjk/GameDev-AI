@@ -1,9 +1,13 @@
+import { mountPortal } from "./hero-portal";
+import { uiMotionEnabled } from "../ui/preferences";
+import "./gallery.css";
+import "./collection.css";
 import { effectTagLabels } from "./effect-tags";
 import { cardThumbnailURL } from "./card-media";
 import { effectSkillPackages } from "./effect-delivery";
 import { watchSearch } from "../search-input";
 import { observeMoreCards } from "../ui/more-cards";
-import { captureLayout } from "../ui/motion";
+import { animateAppended, captureLayout } from "../ui/motion";
 import { effectHeat } from "./heat";
 import { bindCardHeat, cardHeatBadge } from "./card-heat";
 import { listed, visibleKey } from "./visibility";
@@ -33,6 +37,23 @@ import {
   type GalleryItem,
 } from "./gallery-items";
 
+// Use the same stroke and cap geometry as the navigation icons.
+const tagSymbols: Record<string,string> = {
+  "": "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  material: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM16 4C16 13 11 19 5 17M18 6l-2 1",
+  lighting: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2",
+  "post-process":"M3 17h10m4 0h4M3 7h3m4 0h11M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm7 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
+  simulation:"M2 12q3-5 6 0t6 0 6 0M2 6q3-5 6 0t6 0 6 0M2 18q3-5 6 0t6 0 6 0",
+  rendering:"m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5",
+  vfx:"m10 3 2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5ZM19 2v6m-3-3h6",
+  "game-feel":"M6 6h12q3 0 4 10t-6-1H8q-7 11-6 1T6 6ZM6 11h4m-2-2v4m7-1h.2m2-2h.2",
+  performance:"M4 19a10 10 0 1 1 16 0M7 19h10M12 15l5-6M5 13h1m12 0h1M12 6v1",
+  tool:"m14 4 1-1 4-1-3 5 2 2 4-2-1 4q-2 4-7 3l-7 7a3 3 0 0 1-4-4l7-7q-1-4 4-6Z",
+};
+function categoryIcon(id: string) {
+  return tagSymbols[id] ? `<svg class="category-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${tagSymbols[id]}"/></svg>` : "";
+}
+
 const batch = 24;
 const tagCollator = new Intl.Collator(lang);
 const legacyKindTags = new Map([["shader", "shader"], ["graph", "shader-graph"], ["compute", "compute-shader"]]);
@@ -54,7 +75,7 @@ function cardMarkup(item: GalleryItem, index: number, selected?: ReadonlySet<str
   }).join("");
   return `<article class="effect-card has-quick-actions" data-case-id="${esc(item.id)}" data-collection="${item.collection}" data-kind="${esc(item.kind)}">
     <a class="effect-open" href="${esc(item.href)}" title="${esc(localized(item.summary, lang))}" ${item.clip ? `data-clip="${esc(item.clip)}"` : ""}>
-      <div class="thumb">${cardHeatBadge(item.collection + ":" + item.id)}<img src="${esc(cardThumbnailURL(item.collection+":"+item.id,item.image))}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async" width="512" height="288"></div>
+      <div class="thumb"><span class="card-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${cardHeatBadge(item.collection + ":" + item.id)}<img src="${esc(cardThumbnailURL(item.collection+":"+item.id,item.image))}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async" width="512" height="288"></div>
       <div class="card-copy"><h3>${esc(title)}</h3>${englishSubtitle(item)}</div>
     </a>
     ${cardActions(item)}<div class="card-tags">${tags}</div></article>`;
@@ -69,29 +90,67 @@ export async function showGallery(
   stopPreview: (scope: HTMLElement) => void,
 ) {
   const visibleSkills = skills.filter(item => listed("skills",item.id));
-  const feature = visibleSkills.find(entry => entry.slug === "thin-film") ?? visibleSkills[0];
-  document.title =
-    t("Game Developer Community", "游戏开发者社区") + " · GameDev-AI";
-  render(`<section class="hero"><div class="hero-copy"><h1>${t("Another way to write a world", "世界的另一种写法")}</h1>
-    <p>${t("A single key can turn back time. The player decides whether to press it. Here, game developers share their worlds, from the first sketch to the finished game.", "<span>一枚按键可以让时间倒流。</span><span>要不要重来，由玩家决定。</span><br><span>在这里，游戏开发者分享作品，</span><span>也摊开最初的草稿。</span>")}</p></div>
-    ${feature ? `<a class="feature" ${feature.clip ? `data-clip="${esc(feature.clip)}"` : ""} href="${esc(feature.href)}">${cardHeatBadge(feature.collection + ":" + feature.id)}<img src="${esc(feature.image)}" alt="" fetchpriority="high" width="960" height="540">
-    <div class="feature-label"><strong>${esc(localized(feature.title, lang))}</strong>${englishSubtitle(feature) || `<span>${t("Featured demo", "精选演示")}</span>`}</div><span class="feature-open" aria-hidden="true">↗</span></a>` : ""}</section>
-    <section class="catalogue" id="catalog" aria-labelledby="catalog-title"><div class="section-head"><h2 id="catalog-title" tabindex="-1">${t("Effect library", "效果馆")}</h2>
-    ${searchBox(t("Search a look, technique or effect", "搜索效果、技术或画面，例如「布料」"))}</div>
-    ${new URLSearchParams(location.search).get("unlisted")==="1" ? `<p role="status">${t("This effect has been unlisted. Browse other effects below.","该效果已下架，可以在这里浏览其他效果。")}</p>` : ""}
-    <div class="filters" id="filters" role="group" aria-label="${t("Filter by tags", "按标签筛选")}"></div>
-    <div class="library-facets"><select id="tag-filter" aria-label="${t("Add a tag", "添加标签")}" disabled></select>
+  const feature = visibleSkills.find(entry => entry.slug === "vfx-portal");
+  const title = t("AI Game Dev Lab", "AI 游戏开发实验室");
+  document.title = title + " · GameDev-AI";
+  render(`<section class="hero">
+    <div class="hero-copy">
+      <div class="hero-kicker" aria-hidden="true"><i></i>GAMEDEV-AI <b>/</b> OPEN SOURCE</div>
+      <h1>${esc(title)}</h1>
+      <p>${esc(t("Tune live effects, compare the results and copy prompts for your AI tools.", "实时调试游戏效果，对比渲染细节，一键复制 AI 提示词。"))}</p>
+      <div class="hero-actions">
+        <a class="hero-browse" href="#catalog"><span>${t("Browse effects", "浏览效果")}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
+        <a class="hero-random" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2.5c4 0 8.5 12 13 12H21m-3-3 3 3-3 3M3 18h2.5c1.8 0 3.4-2.2 4.3-3.3m4.3-5.4C15.4 7.8 17 6 18.5 6H21m-3-3 3 3-3 3"/></svg><span>${t("Surprise me", "随机体验")}</span></a>
+      </div>
+    </div>
+    ${feature ? `<a class="feature" href="${esc(feature.href)}">
+      <img class="portal-still" src="${base}brand/vortex.webp" alt="" fetchpriority="high" width="1800" height="600">
+      <canvas class="portal-field" aria-hidden="true"></canvas>
+      <span class="feature-label"><i></i><strong>${esc(localized(feature.title, lang))}</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></span>
+    </a>` : ""}
+  </section>
+    <section class="catalogue" id="catalog" aria-labelledby="catalog-title">
+    <div class="catalog-toolbar">
+      <div class="section-head"><h2 id="catalog-title" tabindex="-1">${t("Effect library", "效果馆")}</h2><div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear filters", "清除筛选")}</button></div></div>
+      <div class="library-facets">
       <label class="skill-filter"><input id="skill-filter" type="checkbox" disabled>${t("Has Skill", "有 Skill")}</label>
       <button id="favorites-filter" class="favorites-filter" type="button" aria-pressed="false">${icon("star").outerHTML}<span>${t("My favorites", "我的收藏")}</span><span class="filter-count"></span></button>
       <select id="gallery-sort" aria-label="${t("Sort effects", "效果排序")}" title="${t("7-day popularity counts copies. All-time copies break ties.", "热度按近 7 天复制次数排序，同分时比较累计次数。")}">
         ${option("", t("Default order", "默认排序"))}${option("heat", t("7-day popularity", "近 7 天热度"))}</select></div>
+      ${searchBox(t("Search a look, technique or effect", "搜索效果"))}
+    </div>
+    ${new URLSearchParams(location.search).get("unlisted")==="1" ? `<p role="status">${t("This effect has been unlisted. Browse other effects below.","该效果已下架，可以在这里浏览其他效果。")}</p>` : ""}
+    <div class="category-bar">
+      <div class="filters" id="filters" role="group" aria-label="${t("Filter by tags", "按标签筛选")}"></div>
+      <select id="tag-filter" aria-label="${t("Add a tag", "添加标签")}" disabled></select>
+    </div>
     <div id="selected-tags" class="selected-tags" role="group" aria-label="${t("Active filters", "已选筛选条件")}" hidden></div>
-    <div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear filters", "清除筛选")}</button></div>
     <p class="library-load-error" id="collection-error" hidden><span role="status"></span> <button type="button">${t("Try again", "重试")}</button></p>
     <span id="card-action-status" class="gd-copy-announcement" role="status" aria-live="polite"></span>
     <div id="results" class="effect-grid" aria-busy="true"></div><div class="page-actions"><button class="more-cases" id="more-cases" type="button" aria-controls="results" hidden></button><button id="fewer-cases" type="button" aria-controls="results" hidden>${t("Back to first 24", "收起到前 24 项")}</button></div><div id="related"></div></section>`);
   const $ = <E extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById(id) as E;
+  const portal = document.querySelector<HTMLCanvasElement>(".portal-field");
+  if (portal) mountPortal(portal);
+  const browse = document.querySelector<HTMLAnchorElement>(".hero-browse")!;
+  browse.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    $("catalog-title").focus({ preventScroll: true });
+    $("catalog").scrollIntoView({ behavior: uiMotionEnabled() ? "smooth" : "instant" });
+    if (location.hash !== "#catalog") history.replaceState(history.state, "", "#catalog");
+  };
+  const random = document.querySelector<HTMLAnchorElement>(".hero-random")!;
+  function pickDemo() {
+    const options = matching.filter(item => item.href !== random.getAttribute("href"));
+    const item = options[Math.floor(Math.random() * options.length)] ?? matching[0];
+    random.hidden = !item;
+    if (item) random.setAttribute("href", item.href);
+    else random.removeAttribute("href");
+  }
+  document.addEventListener("gallerypreviewvisibility", () => {
+    if (!document.documentElement.classList.contains("gallery-preview-open")) pickDemo();
+  });
   const field = $<HTMLInputElement>("search");
   const skillFilter = $<HTMLInputElement>("skill-filter");
   const favoritesFilter = $<HTMLButtonElement>("favorites-filter");
@@ -180,7 +239,7 @@ export async function showGallery(
     draw();
   }
   $("filters").innerHTML = ["", ...Object.keys(categories)]
-    .map(id => `<button type="button" data-tag="${esc(id)}">${id ? esc(tagLabel(id)) : t("All", "全部")} <span class="filter-count"></span></button>`)
+    .map(id => `<button type="button" data-tag="${esc(id)}">${categoryIcon(id)}${id ? esc(tagLabel(id)) : t("All", "全部")} <span class="filter-count"></span></button>`)
     .join("");
   retry.onclick = () => { void loadCollections(); };
   let filtered: GalleryItem[] = [], matching: GalleryItem[] = [], rendered: GalleryItem[] = [];
@@ -194,7 +253,13 @@ export async function showGallery(
       ? all.filter(item => (!favoritesOnly || favorites.has(effectKey(item))) && (!skillFilter.checked || effectSkillPackages(item.collection, item.id).length > 0) &&
           (!scenesOnly || item.kind === "scene") && (!group || item.group === group))
       : all;
-    const items = needle ? ranked(pool, item => {
+    // A copied catalog ID should open the exact result, even if one part (e.g. VFX)
+    // is also a broad tag. Keep plain keywords in the normal multilingual ranking.
+    const id = needle.toLowerCase();
+    const direct = /[-:]|^[\da-f]{32}$/.test(id)
+      ? pool.find(item => item.id === id || effectKey(item) === id)
+      : undefined;
+    const items = direct ? [direct] : needle ? ranked(pool, item => {
       let weight = galleryScore(item, needle);
       const aliases = merged.get(item.collection + ":" + item.id);
       if (aliases && weight < 100)
@@ -306,7 +371,7 @@ export async function showGallery(
       }
     }
   }
-  function updateCards(needle: string) {
+  function updateCards(needle: string, loadingMore = false) {
     const results = $("results");
     const focus = focusedCard();
     const focusTag = document.activeElement?.closest<HTMLButtonElement>("#results .card-tag");
@@ -316,7 +381,11 @@ export async function showGallery(
     const tags = [...selected].join(",");
     const retained = tags === renderedTags && common > 0 && shown.slice(0, common).every((item, i) => rendered[i] === item);
     const changed = !retained || shown.length !== rendered.length;
-    const finishMotion = changed ? captureLayout(results, ".effect-card") : () => {};
+    // Pagination appends to a stable prefix. Skip measuring and repainting the
+    // entire grid on every scroll, but keep full transitions on filter changes.
+    const appending = loadingMore && retained && shown.length > rendered.length;
+    const firstToSync = appending ? rendered.length : 0;
+    const finishMotion = changed && !appending ? captureLayout(results, ".effect-card") : undefined;
     if (!shown.length) {
       stopPreview(results);
       results.innerHTML = pending ? "" : favoritesOnly ? `<p class="empty">${t("No matching favorites. Star an effect to save it, or clear the filters.", "没有符合条件的收藏。点击效果卡片上的星标即可收藏，也可以清除筛选。")}</p>` : `<p class="empty">${t("No matching effects. Try a different word or clear the filters.", "没有匹配的效果。可以换个关键词，或清除筛选。")} <a href="${base}community/?${esc(new URLSearchParams({ lang, q: needle }).toString())}">${t("Search community cases", "到社区案例库继续搜索")} →</a></p>`;
@@ -340,11 +409,13 @@ export async function showGallery(
       const tag = card?.querySelector<HTMLButtonElement>(`button[data-tag="${CSS.escape(focusTag.dataset.tag!)}"]`);
       (tag ?? sort).focus({ preventScroll: true });
     }
+    if ((!appending && changed) || !random.hasAttribute("href")) pickDemo();
     rendered = shown;
     renderedTags = tags;
-    for (const card of results.querySelectorAll<HTMLElement>(".effect-card")) {
-      const button = card.querySelector<HTMLButtonElement>(".card-favorite");
-      if (button) paintFavorite(button, favorites.has(card.dataset.collection + ":" + card.dataset.caseId));
+    for (let i = firstToSync; i < shown.length; i++) {
+      const button = results.children[i].querySelector<HTMLButtonElement>(".card-favorite");
+      const selected = favorites.has(effectKey(shown[i]));
+      if (button && button.getAttribute("aria-pressed") !== String(selected)) paintFavorite(button, selected);
     }
     results.setAttribute("aria-busy", String(pending > 0));
     const remaining = matching.length - shown.length;
@@ -359,7 +430,8 @@ export async function showGallery(
     if (sort.value === "heat" && heatSettled && shown.length && !effectHeat(shown[0].collection + ":" + shown[0].id))
       status += t(" · Popularity unavailable", " · 热度暂无数据");
     if ($("search-status").textContent !== status) $("search-status").textContent = status;
-    finishMotion();
+    if (appending) animateAppended(results, firstToSync);
+    else finishMotion?.();
   }
   function saveQuery(needle: string, push = false) {
     const url = new URL(location.href);
@@ -465,7 +537,7 @@ export async function showGallery(
     if (first >= matching.length) return;
     limit += batch;
     const needle = field.value.trim();
-    updateCards(needle);
+    updateCards(needle, true);
     saveQuery(needle);
     if (focusFirst) {
       $("results").querySelectorAll<HTMLAnchorElement>(".effect-open")[first]?.focus();

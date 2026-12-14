@@ -52,6 +52,11 @@ def changed(a,b):
     maximum=ImageChops.lighter(maximum,ImageChops.difference(a,b).split()[2])
     return sum(maximum.histogram()[3:])
 
+# The authored overhead water view contains no sky. Use a low camera on
+# the retained pool, not its retired alias (which strips effect-specific state).
+POOL = "c0a98ebe50e106b4b80c9f737e91af2d"
+POOL_HORIZON = "&camera=12,1.2,18,0.225,-2.649,1.571,1,0,0,0,1"
+
 async def verify(context, source, key, full=False):
     page=await context.new_page()
     requests=[]; errors=[]
@@ -59,7 +64,10 @@ async def verify(context, source, key, full=False):
     page.on("pageerror",lambda e: errors.append(str(e)))
     page.on("console",lambda msg: errors.append(msg.text) if msg.type=="error" and ("Shader Error" in msg.text or "VALIDATE_STATUS" in msg.text) else None)
     try:
-        url=CAPTURE["default_url"](BASE,source,key)+("&t=0" if source=="unity" else "&time=0&paused=1")
+        # Start on the procedural sky even if the case has its own saved HDR.
+        url=CAPTURE["default_url"](BASE,source,key)+("&t=0" if source=="unity" else "&time=0&paused=1")+"&studio.environment=default"
+        if key == POOL:
+            url += POOL_HORIZON
         stage=await CAPTURE["open_preview"](page,BASE,source,key,url)
         await ready(page,"default","hidden")
         await choose(page,"daylight")
@@ -115,7 +123,7 @@ async def main():
         await context.add_init_script(CAPTURE["INIT"])
         await context.add_init_script(GPU_PROBE)
         try:
-            await verify(context,"unity","c0a98ebe50e106b4b80c9f737e91af2d",True)
+            await verify(context,"unity",POOL,True)
             await verify(context,"urp","9d6974a7dcdd5e14cac1cf808c3721ab")
             await verify(context,"skills","coyote-time")
         finally:

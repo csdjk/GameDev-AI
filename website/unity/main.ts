@@ -1,3 +1,5 @@
+import { preloadPostImage } from "../catalog/preview-load";
+import { usesUnityImageReference } from "./reference-input";
 import { localSource } from "../catalog/local-sources";
 import { createTextureReplacements, type TextureReplacements } from "../ui/texture-replacements";
 import { mountReproduction, replayPrompt, restoreTextures, restoreLocalModel } from "../ui/reproduction";
@@ -7,6 +9,7 @@ import { mountPreviewShell } from "../ui/preview-shell";
 import { registerPreviewAdapter, type PreviewAdapter } from "../ui/preview-adapter";
 import { markPreviewReady } from "../ui/preview-ready";
 import { observeMoreCards } from "../ui/more-cards";
+import { autumnId, grassTitle } from "../catalog/field-presets";
 import { listed, redirectUnlisted, compositionChildren, effectURL } from "../catalog/visibility";
 import { mountSurfacePresets } from "../catalog/surface-presets";
 import { showEffectActions } from "../ui/effect-actions";
@@ -179,7 +182,7 @@ search.ariaLabel = search.placeholder;
 group.ariaLabel = t("Topic", "专题");
 kind.ariaLabel = t("Entry type", "类型");
 const title = (x: Item) => {
-  const saved = savedCard("unity:" + x.id)?.title;
+  const saved = savedCard("unity:" + x.id)?.title ?? (x.id === autumnId ? grassTitle : undefined);
   return saved ? localized(saved, lang) : t(studyEnglishName(x.name, x.path), studyName(x.name, x.group, x.path));
 };
 function cover(id: string) {
@@ -414,6 +417,7 @@ async function detail(item: Item, seq: number) {
   if (!await preparePreviewDefaults("unity:" + item.id) || seq !== ticket) return;
   const address = new URL(location.href);
   const query = address.searchParams;
+  if (usesUnityImageReference(item)) preloadPostImage();
   const filmMethod = item.kind === "shader" && item.group === "FilmInterference";
   if (clearLegacyUnityView(query)) history.replaceState(history.state, "", address);
   let study: Study | undefined;
@@ -433,7 +437,7 @@ async function detail(item: Item, seq: number) {
     title: title(item), summary: card?.summary ? localized(card.summary, lang) : undefined, key: item.id, kind: (card?.category ?? unityCategory(item)) === "tool" ? "tool" : "effect",
     read: async () => (await import("./explanation")).unityExplanation(item, lang),
   });
-  const english = card?.title?.en ?? studyEnglishName(item.name, item.path);
+  const english = card?.title?.en ?? (item.id === autumnId ? grassTitle.en : studyEnglishName(item.name, item.path));
   el("case-english-name").textContent = english;
   el("case-english-name").hidden = lang === "en" || english === title(item);
   showFilmNavigation(el("case-methods"), "unity", item.id, lang);
@@ -560,7 +564,7 @@ async function detail(item: Item, seq: number) {
         : opened.flatOutput()
         ? t("Drag to pan the image · Scroll or pinch to zoom", "拖动平移图像 · 滚轮或双指缩放")
         : ((opened.interactionHint ? localized(opened.interactionHint, lang) : undefined) ?? t("Drag to orbit", "拖动环绕")) +
-          t(" · Middle/right drag to pan · Scroll or pinch to zoom", " · 中键或右键拖动平移 · 滚轮或双指缩放");
+          t(" · Middle drag to pan · Hold RMB to look + WASD to fly · Scroll or pinch to zoom", " · 中键平移 · 按住右键环视，WASD 移动 · 滚轮或双指缩放");
       const prefix = !opened.playable && !opened.interactionHint ? t("Static study · ", "静态演示 · ") : "";
       const note = !opened.referenceImage && !opened.modelCreditURL && opened.manifest?.withheld?.length
         ? t(" · Some original assets are available in the local edition.", " · 部分原资源在本地完整版中显示。") : "";
@@ -733,10 +737,14 @@ async function detail(item: Item, seq: number) {
       el("pane-parameters").dispatchEvent(new Event("parameterreplay", { bubbles: true }));
       kit?.refresh(); currentPrompt?.();
     });
+    if (opened.referenceImage) {
+      maps.bindReference(mount.querySelector("canvas")!);
+      mount.addEventListener("previewimagechange", refreshVisiblePrompt, { signal: sceneEvents.signal });
+    }
     await restoreTextures("unity:" + item.id, maps);
     await restoreLocalModel("unity:" + item.id, opened.previewModel);
     if (seq !== ticket) return;
-    opened.onParameterChange(notify);
+    opened.onParameterChange(notify,commitField);
     if (opened.previewModel) {
       const changed = () => {
         el("render-settings").dispatchEvent(new Event("studiosettingschange", { bubbles: true }));
@@ -862,9 +870,11 @@ el("focus-subject").onclick = () => view?.focusSubject();
 el("reset").onclick = () => {
   view?.reset();
   view?.restoreCamera(savedPreviewQuery().get("camera"));
+  view?.modelRotation?.restore(savedPreviewQuery().get("angle"));
   if (view?.previewModel) {
     const url = new URL(location.href);
     url.searchParams.delete("preview.phase");
+    if (view.modelRotation) url.searchParams.delete("angle");
     if (url.searchParams.has("t")) url.searchParams.set("t", "0");
     history.replaceState(history.state, "", url);
   }

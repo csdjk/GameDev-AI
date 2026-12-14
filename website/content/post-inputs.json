@@ -1,32 +1,48 @@
 [
   {
     "id": "game-01",
-    "label": "wallhaven-72lej9",
+    "label": {
+      "en": "Sailboat at dusk",
+      "zh": "暮色帆船"
+    },
     "file": "game-01.webp",
+    "focusX": 0.68,
     "thumbnail": "game-01-thumb.webp",
     "width": 3840,
     "height": 2160
   },
   {
     "id": "game-02",
-    "label": "wallhaven-p9op59",
+    "label": {
+      "en": "City portrait",
+      "zh": "街巷人像"
+    },
     "file": "game-02.webp",
+    "focusX": 0.46,
     "thumbnail": "game-02-thumb.webp",
     "width": 1920,
     "height": 1080
   },
   {
     "id": "game-03",
-    "label": "WinShun_20261211_105210",
+    "label": {
+      "en": "Lily pond",
+      "zh": "荷塘倒影"
+    },
     "file": "game-03.webp",
+    "focusX": 0.5,
     "thumbnail": "game-03-thumb.webp",
     "width": 2560,
     "height": 1440
   },
   {
     "id": "game-04",
-    "label": "【哲风壁纸】吊床-安逸-插画",
+    "label": {
+      "en": "Sunlit hillside",
+      "zh": "晴日山丘"
+    },
     "file": "game-04.webp",
+    "focusX": 0.43,
     "thumbnail": "game-04-thumb.webp",
     "width": 3840,
     "height": 2159

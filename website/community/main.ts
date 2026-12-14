@@ -1,3 +1,4 @@
+import { bindCardLight } from "../ui/card-light";
 import { captureLayout } from "../ui/motion";
 import { watchSearch } from "../search-input";
 import { showCopyFeedback } from "../ui/feedback";
@@ -7,6 +8,8 @@ import { siteHeader } from "../ui/navigation";
 import { rememberListPosition } from "../catalog/navigation";
 import covers from "virtual:community-covers";
 import "./community.css";
+
+bindCardLight(document.body);
 
 type LocalText = string | Partial<Record<Locale, string>>;
 const kinds = {

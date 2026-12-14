@@ -137,8 +137,27 @@ html:lang(en) .effect-english-name { display: none; }
   :root .effect-heading-compact .effect-back,
   :root .effect-heading-compact .effect-heading-methods { align-self: start; }
   :root .effect-heading-compact .effect-heading-names { align-items: flex-start; flex-direction: column; gap: 2px; }
-  :root .effect-heading-compact .effect-heading-main { gap: 5px; }
+  :root .effect-heading-compact .effect-heading-main { display: contents; }
+  :root .effect-heading-compact .effect-heading-names { grid-column: 2; grid-row: 1; }
+  :root[data-preview-embedded="effect"] .effect-heading-compact .effect-heading-names { grid-column: 1; }
   :root .effect-heading-compact .effect-heading-names h1 { font-size: 21px; }
   :root .effect-heading-compact .effect-heading-names .effect-english-name { font-size: 11px; }
-  :root .effect-heading-compact .detail-tags { flex-basis: 100%; }
+  /* Keep the viewport on screen even with longer translated tag names. */
+  :root .effect-heading-compact .detail-tags {
+    grid-column: 1 / -1; grid-row: 2;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-padding-inline: 8px;
+    scroll-snap-type: x proximity;
+  }
+  :root .effect-heading-compact .detail-tags a {
+    flex: none;
+    padding-inline: 7px;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+  :root .effect-heading-compact .detail-tags a:focus-visible { outline-offset: -2px; }
 }

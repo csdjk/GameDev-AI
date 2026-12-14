@@ -60,6 +60,9 @@ function start() {
   light.position.set(-2, 4, 3);
   scene.add(light);
   const demo = createDemo({ THREE, scene, camera, renderer, lang });
+  const grid = new THREE.GridHelper(24, 48, 0x34465c, 0x243548);
+  grid.position.y = demo.groundY;
+  scene.add(grid);
   camera.position.copy(demo.homeOffset);
   orbit.update();
   orbit.saveState();
@@ -128,6 +131,7 @@ function start() {
       renderer.setAnimationLoop(null);
       resize.disconnect();
       orbit.dispose();
+      grid.dispose();
       demo.dispose();
       renderer.dispose();
     },

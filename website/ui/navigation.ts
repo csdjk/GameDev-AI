@@ -2,6 +2,7 @@ import { changeSiteLanguage, isLocale, localLanguage, type Locale } from "../lan
 import { managerLink, renderHeader, type Section } from "./header";
 import { motionControl } from "./preferences";
 import "./sponsor";
+import "./control-motion";
 
 export const localGalleryEditor = import.meta.env.DEV && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 
@@ -29,3 +30,24 @@ document.addEventListener("change", event => {
   if (!(select instanceof HTMLSelectElement) || !select.hasAttribute("data-site-language")) return;
   if (!isLocale(select.value) || !changeSiteLanguage(select.value)) select.value = localLanguage();
 });
+function setTheme(light: boolean) {
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+  document.querySelector(".gd-theme")?.setAttribute("aria-pressed", String(light));
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
+    meta.content = light ? "#f4f6f8" : "#060709";
+}
+
+document.addEventListener("click", event => {
+  if (!(event.target instanceof Element && event.target.closest(".gd-theme"))) return;
+  setTheme(document.documentElement.dataset.theme !== "light");
+  try { localStorage.setItem("gamedev-theme", document.documentElement.dataset.theme!); } catch {}
+});
+window.addEventListener("storage", event => {
+  if (event.key === "gamedev-theme" || event.key === null) setTheme(event.newValue === "light");
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted) {
+    try { setTheme(localStorage.getItem("gamedev-theme") === "light"); } catch {}
+  }
+});
+setTheme(document.documentElement.dataset.theme === "light");

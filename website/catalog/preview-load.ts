@@ -1,6 +1,6 @@
 // The production manifest contains only known local effects. A shader can
 // reuse a different scene, whereas a scene's own ID is encoded as true.
-import { usesNativePostReferenceImage } from "./preview-inputs";
+import { selectedPostImage } from "./post-inputs";
 import { livePreviewMedia } from "./card-media";
 
 declare const __PREVIEW_ASSETS__: Readonly<Record<string, [string, (string | true)?]>>;
@@ -18,8 +18,6 @@ export function posterURL(key: string) {
 function inputs(key: string): [string, "fetch" | "image"][] {
   const poster = posterURL(key);
   const files: [string, "fetch" | "image"][] = poster ? [[poster, "image"]] : [];
-  if (key.startsWith("skills:") && usesNativePostReferenceImage(key.slice(7)))
-    files.push([base + "media/post-process-reference.webp", "image"]);
   if (key.startsWith("unity:")) {
     files.push([base + "unity-index.json", "fetch"]);
     const scene = __PREVIEW_ASSETS__[key]?.[1];
@@ -29,7 +27,9 @@ function inputs(key: string): [string, "fetch" | "image"][] {
 }
 
 const issued = new Set<string>();
-const sourceImage = base + "media/post-process-reference.webp";
+export function preloadPostImage() {
+  resourceHint(selectedPostImage().url, "image", "preload", true);
+}
 export function resourceHint(href: string, as: "fetch" | "image", rel: "prefetch" | "preload", cors = as === "fetch") {
   if (!href || issued.has(href)) return;
   issued.add(href);
@@ -47,7 +47,7 @@ export function resourceHint(href: string, as: "fetch" | "image", rel: "prefetch
 
 /** Hint only the selected route, before its page code and styles arrive. */
 export function preloadPreview(key: string) {
-  for (const [url, as] of inputs(key)) resourceHint(url, as, "preload", as === "fetch" || url === sourceImage);
+  for (const [url, as] of inputs(key)) resourceHint(url, as, "preload", as === "fetch");
 }
 
 /** Only a sustained hover should spend bandwidth on the next page. */
@@ -58,7 +58,7 @@ export function warmPreview(anchor: HTMLAnchorElement) {
   const key = path === "effects"
     ? target.searchParams.get("collection") + ":" + target.searchParams.get("case")
     : "skills:" + path;
-  for (const [url, as] of inputs(key)) resourceHint(url, as, "prefetch", as === "fetch" || url === sourceImage);
+  for (const [url, as] of inputs(key)) resourceHint(url, as, "prefetch", as === "fetch");
   // Modal viewers load in their own browsing context. A top-level prerender
   // would spend GPU/CPU on a document the modal can never activate.
 

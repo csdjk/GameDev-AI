@@ -371,6 +371,9 @@ export async function createUnityShaderMaterial(
   put(u, "unity_OcclusionMaskSelector", [1, 0, 0, 0]);
   put(u, "unity_SpecCube0_HDR", [1, 1, 0, 0]);
   put(u, "unity_SpecCube1_HDR", [1, 1, 0, 0]);
+  // Custom reflection probes use the same Unity DecodeHDR multiplier.
+  // The studio supplies linear radiance rather than RGBM-encoded alpha.
+  put(u, "_CustomReflectTex_HDR", [1, 1, 0, 0]);
   put(u, "unity_MaxOutputValue", 65504);
   put(u, "unity_OneOverOutputBoost", 1);
   const mat = new T.RawShaderMaterial({

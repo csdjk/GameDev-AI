@@ -10,9 +10,64 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true, include: [], entries: [] },
 });
 const { createWaterShowcase } = await vite.ssrLoadModule('/unity/pool-showcase.ts');
+const { createPoolWaves } = await vite.ssrLoadModule('/unity/pool-waves.ts');
 const { loadUnityScene } = await vite.ssrLoadModule('/unity-assets/loader.ts');
 const { studyFrame } = await vite.ssrLoadModule('/unity/study-stage.ts');
 after(() => vite.close());
+
+test('pool wave passes preserve the caller target, consume each stroke once and sleep after settling', () => {
+  const outer = new T.WebGLRenderTarget(1, 1);
+  const targets = new Set(), disposed = new Set();
+  let output = outer, steps = 0, inputs = 0, draws = 0;
+  const renderer = {
+    autoClear: true, xr: { enabled: true },
+    getRenderTarget: () => output, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0,
+    setRenderTarget(target) { output = target; },
+    render(mesh) {
+      const u = mesh.material.uniforms;
+      assert.notEqual(output, outer);
+      assert.notEqual(output.texture, u.field.value, 'must not sample the current attachment');
+      if (!targets.has(output)) {
+        targets.add(output);
+        output.addEventListener('dispose', event => disposed.add(event.target));
+      }
+      if (u.advance.value) steps++;
+      inputs += u.count.value;
+      draws++;
+    },
+  };
+  const waves = createPoolWaves(renderer, { value: .22 });
+  try {
+    waves.update(1, false);
+    assert.equal(draws, 0);
+    for (let i = 0; i < 19; i++) waves.add(.2 + i / 100, .4, .7);
+    waves.update(1, true);
+    assert.equal(inputs, 19);
+    assert.equal(steps, 0);
+    const frozen = draws;
+    waves.update(1, true);
+    assert.equal(draws, frozen);
+    for (let i = 1; i <= 30; i++) waves.update(1 + i / 30, false);
+    assert.ok(Math.abs(steps - 90) <= 1);
+    assert.equal(inputs, 19);
+    assert.equal(targets.size, 2);
+    assert.equal(output, outer);
+    assert.ok(renderer.autoClear && renderer.xr.enabled);
+    const running = draws;
+    waves.update(3.1, false);
+    waves.update(4, false);
+    assert.equal(draws, running);
+    assert.equal(waves.uniforms.poolWaveMap.value, null);
+    waves.add(.5, .5, 1);
+    waves.reset();
+    waves.update(4, true);
+    assert.equal(inputs, 19);
+  } finally {
+    waves.dispose();
+    outer.dispose();
+  }
+  assert.equal(disposed.size, 2);
+});
 
 const pools = [
   ['Water_InteractionParticle', 'c0a98ebe50e106b4b80c9f737e91af2d'],

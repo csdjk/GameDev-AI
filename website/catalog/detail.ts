@@ -1,8 +1,9 @@
+import { fireControls, fireGroup } from "../../skills/instanced-grass/src/field-controls";
 import { cardMediaURL } from "./card-media";
-import { localSource } from "./local-sources";
+import { localSource, sourcePath } from "./local-sources";
 import { createTextureReplacements } from "../ui/texture-replacements";
 import { mountReproduction, replayPrompt, restoreTextures, restoreLocalModel } from "../ui/reproduction";
-import { posterURL, resourceHint } from "./preview-load";
+import { posterURL, resourceHint, preloadPostImage } from "./preview-load";
 import { usesNativePostReferenceImage, usesUrpPreviewModel } from "./preview-inputs";
 import { defaultUrpPreviewModel } from "./preview-model-policy";
 import { localized, translate, sourceLanguage, type Locale } from "../language";
@@ -23,7 +24,7 @@ import {
   readValues,
   copyText,
 } from "./data";
-import { makeEffectPrompt } from "./effect-prompt";
+import { makeEffectPrompt, previewSources, skillSourcePaths } from "./effect-prompt";
 import { mountLearningReader } from "../ui/learning-note";
 import { relatedTermStrip } from "./related-terms";
 import { showFilmNavigation } from "./film-navigation";
@@ -40,6 +41,7 @@ import { showCopyFeedback } from "../ui/feedback";
 import type { Entry, Values, Control } from "./data";
 import type * as Three from "three";
 import { tapHintFor } from "../urp/tap-hints";
+import { toneControls } from "./tonal-ranges";
 import type { UrpEntry } from "../urp/catalog";
 import { usesPostReferenceImage } from "../urp/post-input";
 import { galleryReturnURL } from "./study-route";
@@ -76,6 +78,7 @@ type Demo = {
   staticPreview?: boolean;
   setInputEnabled?: (enabled: boolean) => void;
   orbitAnchor?: Three.Object3D;
+  rotationTarget?: Three.Object3D;
   homeOffset?: Three.Vector3;
   groundY?: number;
   resetInteraction?: () => () => void;
@@ -105,11 +108,13 @@ export async function renderDetail(
   render: (markup: string) => void,
 ) {
   const urp = "sourcePath" in entry && "kernel" in entry ? entry as UrpEntry : undefined;
+  entry = { ...entry, controls: [...entry.controls, ...toneControls] };
+  let tonalRanges: import("three").Vector3 | undefined;
   const defaultsKey = urp ? "urp:" + urp.id : "skills:" + entry.slug;
   await preparePreviewDefaults(defaultsKey);
   const savedQuery = savedPreviewQuery();
   const imageReference = urp ? usesPostReferenceImage(urp.kernel) : usesNativePostReferenceImage(entry.slug);
-  if (imageReference) resourceHint(base + "media/post-process-reference.webp", "image", "preload", true);
+  if (imageReference) preloadPostImage();
   if (urp ? usesUrpPreviewModel(urp) && (defaultUrpPreviewModel(urp)==="quinn" || new URLSearchParams(location.search).get("studio.model")==="quinn") : entry.slug === "mesh-particles") {
     resourceHint(base + "models/Quinn.glb", "fetch", "preload");
     void import("three/addons/loaders/GLTFLoader.js").catch(() => {});
@@ -138,13 +143,12 @@ export async function renderDetail(
   let values = readValues(entry);
   const interactive = !urp && (Boolean(entry.interaction) || entry.category === "game-feel" || entry.category === "tool");
   const hasMouse = matchMedia("(any-pointer: fine)").matches;
-  const panHint = hasMouse ? t(" · Middle/right drag to pan", " · 中键或右键拖动平移") : "";
+  const panHint = hasMouse ? t(" · Middle drag to pan · Hold RMB to look + WASD to fly", " · 中键平移 · 按住右键环视，WASD 移动") : "";
   const orbitHint = hasMouse
     ? t("Left drag to orbit", "左键拖动环绕") + panHint + t(" · Scroll to zoom", " · 滚轮缩放")
     : t("Drag to orbit · Pinch to zoom", "单指环绕 · 双指缩放");
   const tapCopy = urp ? tapHintFor(urp.kernel, urp.variant) : undefined;
-  const tapHint = urp ? (tapCopy ? localized(tapCopy, lang) : undefined)
-    : entry.slug === "instanced-grass" ? t("Move over or tap the grass to part it", "移过或点按草地拨开草叶") : undefined;
+  const tapHint = tapCopy ? localized(tapCopy, lang) : undefined;
   const sceneHint = tapHint ? tapHint + " · " + orbitHint : orbitHint;
   const actionLabel =
     entry.interaction ? t("Interact", "交互") : entry.category === "tool" ? t("Paint", "绘制") : t("Play", "试玩");
@@ -166,6 +170,7 @@ export async function renderDetail(
   const hasModule = Boolean(modules[`../../skills/${entry.slug}/src/index.ts`]);
   const original = urp ? localSource("urp", urp.sourcePath)
     : hasModule ? localSource("skills", entry.slug) : "";
+  const modulesForReading = hasModule && !urp ? skillSourcePaths(entry.slug).slice(1) : [];
   const clip = cardMediaURL(mediaKey, "mp4");
   const references = urp ? [] : entry.sourcePaths?.filter(path => referenceURL(entry, path)) ?? [];
   const hasFiles = Boolean(original || clip || references.length);
@@ -200,6 +205,7 @@ export async function renderDetail(
         <details id="prompt-details" ${hasPrompt ? "" : "hidden"}><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details>
         <div class="resource-files">
           ${original ? `<a href="${esc(original)}">${t("View source", "查看源码")}<span class="resource-origin">GameDev-AI ↗</span></a>` : ""}
+          ${modulesForReading.map(path => `<a href="${esc(sourcePath(path + ".txt"))}">${esc(path.split("/").pop()!)}<span class="resource-origin">GLSL ↗</span></a>`).join("")}
           ${entry.sourceNote ? `<p class="prompt-note">${esc(localized(entry.sourceNote, lang))}</p>` : ""}
           ${clip ? `<a class="clip-link" href="${esc(clip)}">${t("Watch preview clip", "观看演示短片")} ↗</a>` : ""}
           ${references.length ? `<details class="sources"><summary>${t("Bundled references", "随附参考文件")}</summary><ul>${references.map((path) => `<li><a href="${esc(referenceURL(entry, path))}">${esc(path)} ↗</a></li>`).join("")}</ul></details>` : ""}
@@ -245,6 +251,16 @@ export async function renderDetail(
   }
   const groups = mountParameterGroups($("#parameter-categories"), $("#effect-parameters"), $("#scene-parameters"), lang, localizeParameters);
   localizeParameters();
+  if (urp?.kernel === "grass" || urp?.kernel === "tree") {
+    for (const [key] of fireControls) {
+      const row = document.getElementById(pid(key))?.closest<HTMLElement>(".control-row");
+      if (row) row.dataset.parameterGroup = fireGroup(key);
+    }
+    for (const key of ["strength", "speed", "glow"]) {
+      const row = document.getElementById(pid(key))?.closest<HTMLElement>(".control-row");
+      if (row) row.dataset.parameterGroup = key === "glow" ? "sunshine" : "wind";
+    }
+  }
   if (urp?.kernel === "ice") {
     const depthRow = document.getElementById(pid("strength"))?.closest<HTMLElement>(".control-row");
     if (depthRow) depthRow.dataset.parameterGroup = "appearance";
@@ -349,9 +365,11 @@ export async function renderDetail(
   }
   if (dissolve) resumeSweep();
   let userOrbit = initialURL.searchParams.has("orbit");
+  let modelRotation: ReturnType<typeof import("../ui/model-rotation").mountModelRotation> | undefined;
   const staticShowcase = !interactive && !dissolve && (urp
     ? !entry.controls.some(control=>control.key==="speed")
     : ["fresnel-rim","matcap-lookdev","triplanar-mapping"].includes(entry.slug));
+  let roam: Awaited<ReturnType<typeof import("../../skills/instanced-grass/src/roam").mountRoam>> | undefined;
   let instance: Demo | undefined, camera: Three.PerspectiveCamera | undefined;
   let focus: Three.Vector3 | undefined, trackedCenter: Three.Vector3 | undefined;
   let inspecting =
@@ -367,10 +385,7 @@ export async function renderDetail(
   function delivery() {
     const url = new URL(sync(true, false));
     writePreviewAnimationSnapshot(url.searchParams, instance?.previewModel);
-    const sources = urp
-      ? ["website/urp/effects.ts", "website/urp/surfaces.ts", "website/urp/post.ts", "website/urp/special.ts", "website/urp/recipes.json"]
-      : ["skills/" + entry.slug + "/src/index.ts"];
-    sources.push("website/catalog/detail.ts", "website/catalog/studio.ts");
+    const sources = previewSources(entry.slug, urp);
     let body = makeEffectPrompt(entry, values, lang) + studioPromptSuffix(lang) + animationPromptSuffix(lang, instance?.previewModel);
     if (urp && instance?.previewModel && urp.kernel !== "probe") {
       body += "\n\n" + t("Show one material subject at a time; preserve its companion passes and selectable material presets.", "每次只展示一个材质主体，保留其配套渲染遍和可切换的材质预设。");
@@ -434,6 +449,11 @@ export async function renderDetail(
     }
     if (pushCamera) {
       url.searchParams.set("lang", lang);
+      if (modelRotation) {
+        const yaw = modelRotation.snapshot();
+        if (yaw) url.searchParams.set("angle", yaw);
+        else url.searchParams.delete("angle");
+      }
       if (camera && focus) {
         const encode = (v: Three.Vector3) => v.toArray().map(n => n.toFixed(3)).join(",");
         url.searchParams.set("orbit", encode(camera.position));
@@ -448,6 +468,11 @@ export async function renderDetail(
     if (persist) history.replaceState(history.state, "", url);
     return url.href;
   }
+  function applySettings() {
+    const {toneShadows,toneMidtones,toneHighlights,...effect} = values;
+    tonalRanges?.set(Number(toneShadows), Number(toneMidtones), Number(toneHighlights));
+    instance?.set(effect);
+  }
   function setForm() {
     for (const c of entry.controls) {
       const input = document.getElementById(pid(c.key)) as HTMLInputElement;
@@ -455,7 +480,7 @@ export async function renderDetail(
       else input.value = String(values[c.key]);
       refreshFields.get(c.key)?.();
     }
-    instance?.set({ ...values });
+    applySettings();
     textures?.refresh();
     updateViewControls();
     updatePrompt();
@@ -532,7 +557,7 @@ export async function renderDetail(
       paused = true;
       updatePause();
     }
-    instance?.set({ ...values });
+    applySettings();
     textures?.refresh();
     updatePrompt();
   });
@@ -546,11 +571,15 @@ export async function renderDetail(
     sync();
   });
   function resetPreview() {
+    const viewKeys = ["orbit", "focus", "pan", "preview.phase"];
+    if (modelRotation) viewKeys.push("angle");
     const previous = { values: { ...values }, time, paused, userOrbit, sweepStart, sweepPhase,
       previewPhase: instance?.previewModel?.state.phase };
     const previousURL = new URL(location.href);
     const restoreCamera = rememberCamera();
     const restoreInteraction = instance?.resetInteraction?.();
+    const restoreTraveler = roam?.snapshot();
+    roam?.reset();
     instance?.previewModel?.reset();
     const restore = () => {
       values = { ...previous.values };
@@ -561,10 +590,11 @@ export async function renderDetail(
       }
       setForm();
       restoreInteraction?.();
+      restoreTraveler?.();
       restoreCamera();
       updatePause();
       const url = new URL(sync());
-      for (const key of ["orbit", "focus", "pan", "preview.phase"]) {
+      for (const key of viewKeys) {
         const value = previousURL.searchParams.get(key);
         if (value !== null) url.searchParams.set(key, value);
         else url.searchParams.delete(key);
@@ -580,11 +610,14 @@ export async function renderDetail(
     resetCamera();
     updatePause();
     const url = new URL(sync());
-    for (const key of ["orbit", "focus", "pan", "preview.phase"]) url.searchParams.delete(key);
+    for (const key of viewKeys) url.searchParams.delete(key);
     history.replaceState(history.state, "", url);
     parameterEdits.action(restore, resetPreview);
   }
-  reset.addEventListener("click", resetPreview);
+  reset.addEventListener("click", () => parameterEdits.batch(() => {
+    if (urp?.kernel === "wet") surfacePreset?.reset();
+    resetPreview();
+  }));
   $("#copy-prompt").addEventListener("click", async () => {
     writePrompt(true);
     if (!promptBody.textContent?.trim()) return;
@@ -644,7 +677,7 @@ export async function renderDetail(
   }
   try {
     if (!modulesReady) throw Error("Demo module unavailable");
-    const [THREE, orbitModule, { createStudio, createStudioCamera, configureStudioOrbit, focusStudioOrbit }, demo, { mountMaterialTextures }, referenceImages, { visibleSubjectBounds, visibleSubjectPoints, perspectiveSubjectDistance }] = await modulesReady;
+    const [THREE, orbitModule, { createStudio, createStudioCamera, configureStudioOrbit, focusStudioOrbit, includeOrbitAngle, mountOrbitFly, mountModelRotation }, demo, { mountMaterialTextures }, referenceImages, { visibleSubjectBounds, visibleSubjectPoints, perspectiveSubjectDistance }] = await modulesReady;
     const runtime = acquirePreviewRuntime({
       ...(capture ? { canvas } : { reuse: true }),
       stencil: urp?.kernel === "outline" && urp.variant === 1,
@@ -669,16 +702,27 @@ export async function renderDetail(
     camera = createStudioCamera();
     const cam = camera;
     const occlusionStudy = urp?.kernel === "hbao";
+    if (urp?.kernel === "grass" || urp?.kernel === "tree" || entry.slug === "instanced-grass")
+      scene.userData.meadowLight = new THREE.Vector2(1, 1);
     const studio = createStudio(renderer, scene, cam, occlusionStudy ? "hbao" : entry.slug);
     const historyEvents = new AbortController();
     const eventOptions = { signal: historyEvents.signal };
     let redraw = true, staticFrame = false;
+    const refreshPlayback = () => {
+      const stillMaterial = !!urp && !!instance?.previewModel && !instance.previewModel.animated &&
+        !entry.controls.some(control => control.key === "speed");
+      staticFrame = !!(instance?.staticPreview || stillMaterial) && !studio.hasTemporalEffects();
+      pause.hidden = staticFrame || entry.slug === "mesh-painter";
+      requestDraw();
+    };
     const requestDraw = () => { redraw = true; };
     // A paused stage still responds to form edits, tools, keyboard input and camera damping.
     for (const type of ["input", "change", "studiosettingschange", "studiolightchange", "click", "keydown", "pointerdown", "pointerup"])
       document.addEventListener(type, requestDraw, { capture: true, signal: historyEvents.signal });
     stage.addEventListener("pointermove", event => { if (event.buttons) requestDraw(); }, eventOptions);
-    canvas.addEventListener("previewimagechange", () => { studio.resetHistory(); requestDraw(); }, eventOptions);
+    canvas.addEventListener("previewimagechange", () => {
+      studio.resetHistory(); requestDraw(); kit.refresh(); updatePrompt();
+    }, eventOptions);
     $("#panel-parameters").addEventListener("input", studio.resetHistory, eventOptions);
     $("#panel-parameters").addEventListener("studiosettingschange", studio.resetHistory, eventOptions);
     stage.addEventListener("pointerdown", event => { if (event.target === canvas) studio.resetHistory(); }, eventOptions);
@@ -699,10 +743,13 @@ export async function renderDetail(
     orbit.addEventListener("change", requestDraw);
     orbit.autoRotateSpeed = .85;
     let mousePan = false;
-    // Play and paint modes own the primary pointer. Allow the two camera
-    // buttons through OrbitControls without diverting taps, painting or touch.
+    const flight = mountOrbitFly(canvas, orbit, () => !roam && !imageReference, () => {
+      userOrbit = true;
+    }, requestDraw);
+    historyEvents.signal.addEventListener("abort", flight.dispose);
+    // Play and paint modes own the primary pointer. Keep middle-button pan.
     canvas.addEventListener("pointerdown", event => {
-      mousePan = event.pointerType === "mouse" && (event.button === 1 || event.button === 2);
+      mousePan = event.pointerType === "mouse" && event.button === 1;
       if (!inspecting) orbit.enabled = mousePan;
     }, { capture: true, signal: historyEvents.signal });
     // Some platforms dispatch the context menu after the secondary button is
@@ -712,7 +759,7 @@ export async function renderDetail(
       mousePan = false;
       if (!inspecting && orbit.domElement === canvas) orbit.enabled = false;
     });
-    orbit.addEventListener("start", () => {
+    function startInspection() {
       userOrbit = true;
       orbit.autoRotate = false;
       if (!mousePan && !paused && !instance?.previewModel && (staticShowcase || (dissolve && values.view !== "material"))) {
@@ -720,7 +767,8 @@ export async function renderDetail(
         updatePause();
         sync();
       }
-    });
+    }
+    orbit.addEventListener("start", startInspection);
     focus = orbit.target;
     const homeTarget = new THREE.Vector3(0, occlusionStudy ? -.18 : interactive ? -.04 : 0, 0);
     const homeOffset = new THREE.Vector3();
@@ -740,7 +788,11 @@ export async function renderDetail(
       !["panini-projection", "vfx-portal", "sdf-particle-collision"].includes(entry.slug);
     let modelVersion = -1, modelAspect = 1;
     const modelBounds = new THREE.Box3();
+    // A cut stone has empty corners above and below the girdle. Fit the
+    // real outline instead of pushing the camera back for an invisible box.
+    let cutPoints: Three.Vector3[] | undefined;
     function modelDistance(bounds: Three.Box3, bearing: Three.Vector3, aspect: number) {
+      if (cutPoints) return perspectiveSubjectDistance(bounds, bearing, aspect, cam.fov, cutPoints);
       const direction = bearing.clone().normalize();
       const right = new THREE.Vector3().crossVectors(axisY, direction).normalize();
       if (right.lengthSq() < .00001) right.set(1, 0, 0);
@@ -768,10 +820,16 @@ export async function renderDetail(
       const damping = orbit.enableDamping;
       orbit.enableDamping = false;
       orbit.update();
-      const bearing = initial ? new THREE.Vector3(.14, .12, 1) : cam.position.clone().sub(orbit.target);
+      const bearing = initial
+        ? (instance?.homeOffset?.clone() ?? new THREE.Vector3(.14, model.model === "cloth" ? .3 : .12, 1))
+        : cam.position.clone().sub(orbit.target);
       const oldDistance = initial ? 1 : modelDistance(modelBounds, bearing, modelAspect);
       const zoom = initial ? 1 : bearing.length() / Math.max(.0001, oldDistance);
       const pan = initial ? new THREE.Vector3() : orbit.target.clone().sub(modelBounds.getCenter(new THREE.Vector3()));
+      if (modelVersion !== model.version) {
+        const points = () => visibleSubjectPoints(subjectRoots);
+        cutPoints = model.state.model === "gem" ? (modelRotation ? modelRotation.measure(points) : points()) : undefined;
+      }
       homeTarget.copy(next.getCenter(new THREE.Vector3()));
       orbit.target.copy(homeTarget).add(pan);
       const distance = modelDistance(next, bearing, cam.aspect);
@@ -802,18 +860,34 @@ export async function renderDetail(
           for (const y of [rain.min.y, rain.max.y])
             for (const z of [rain.min.z, rain.max.z]) subjectPoints.push(new THREE.Vector3(x, y, z));
       }
-      const padding = urp?.kernel === "grass" ? [.56, .2, .23]
-        : urp?.kernel === "tree" ? [1, .04, .04]
-        : urp?.kernel === "vat" || urp?.kernel === "skin" ? [.5, .8, .65]
+      const padding = urp?.kernel === "vat" || urp?.kernel === "skin" ? [.5, .8, .65]
         : urp?.kernel === "cloudshell" ? [.25, .25, .25]
         : urp?.kernel === "lightning" ? [.12, .25, .12]
-        : entry.slug === "instanced-grass" ? [.25, .08, .12] : undefined;
+        : undefined;
       subjectPadding.fromArray(padding ?? [0, 0, 0]);
       next.expandByVector(subjectPadding);
       return next;
     }
     function frameSubjects(reset = false) {
       if (!instance || instance.previewModel || !spatialFraming) return false;
+      const meadow = scene.userData.meadowView;
+      if (meadow) {
+        if (reset || subjectBounds.isEmpty()) {
+          homeTarget.copy(meadow.target);
+          subjectBounds.setFromCenterAndSize(homeTarget, new THREE.Vector3(1,1,1));
+          orbit.target.copy(homeTarget);
+          cam.position.copy(meadow.eye);
+          cam.fov = 53;
+          cam.near = .045;
+          cam.far = 280;
+          orbit.minDistance = 1.1;
+          orbit.maxDistance = 32;
+          cam.updateProjectionMatrix();
+          orbit.update();
+          trackedCenter = undefined;
+        }
+        return true;
+      }
       const initial = subjectBounds.isEmpty() || reset;
       const next = initial ? readSubjectBounds() : subjectBounds;
       if (next.isEmpty()) return false;
@@ -902,6 +976,9 @@ export async function renderDetail(
       cam.position.add(shift);
       trackedCenter.copy(center);
     }
+    const modelHint = hasMouse
+      ? t("Drag left or right to turn the model", "按住左键左右拖动旋转模型") + panHint + t(" · Scroll to zoom", " · 滚轮缩放")
+      : orbitHint;
     function setMode(next: boolean) {
       if (interactive && !next && instance?.orbitAnchor) moveFocus(homeTarget);
       inspecting = !interactive || next;
@@ -911,14 +988,17 @@ export async function renderDetail(
       followSubject();
       canvas.dataset.orbit = String(orbit.enabled);
       stage.dataset.mode = imageReference ? "image" : inspecting ? "orbit" : "interact";
-      if (!interactive) return;
+      if (!interactive) {
+        if (modelRotation) $("#stage-hint").textContent = tapHint ? tapHint + " · " + modelHint : modelHint;
+        return;
+      }
       overlay.classList.add("input-layer");
       overlay.inert = inspecting;
       instance?.setInputEnabled?.(!inspecting);
       $("#mode-orbit").setAttribute("aria-pressed", String(inspecting));
       $("#mode-interact").setAttribute("aria-pressed", String(!inspecting));
       $("#stage-hint").textContent = inspecting
-        ? orbitHint
+        ? modelRotation ? modelHint : orbitHint
         : entry.interaction ? localized(entry.interaction, lang) + panHint
         : entry.category === "tool"
           ? t("Drag to paint", "拖动绘制") + panHint
@@ -949,7 +1029,9 @@ export async function renderDetail(
     }
     rememberCamera = () => {
       const mode = inspecting, target = orbit.target.clone(), position = cam.position.clone();
+      const angle = modelRotation?.snapshot();
       return () => {
+        modelRotation?.restore(angle ?? null);
         setMode(mode);
         orbit.autoRotate = false;
         orbit.enableDamping = false;
@@ -961,6 +1043,7 @@ export async function renderDetail(
       };
     };
     resetCamera = () => {
+      modelRotation?.restore(savedQuery.get("angle"));
       setMode(!interactive || savedQuery.get("mode") === "orbit");
       setHome();
       restoreOrbit(savedQuery);
@@ -978,6 +1061,7 @@ export async function renderDetail(
       animationUI?.dispose();
       removeModelControl?.();
       pendingModel?.dispose();
+      roam?.dispose();
       instance?.dispose();
       referenceInput?.dispose();
       historyEvents.abort();
@@ -1009,11 +1093,25 @@ export async function renderDetail(
       focusButton.hidden = true;
       $("#stage-hint").textContent = t("Adjust the parameters to compare the image", "调整参数，观察画面变化");
     }
-    if (instance.homeOffset) setHome();
-    instance.set({ ...values });
+    if (instance.homeOffset && !instance.previewModel) setHome();
+    tonalRanges = studio.tonalRanges;
+    applySettings();
     instance.update(time, 0);
     subjectRoots.push(...scene.children.filter(object => !studioObjects.has(object)));
     if (!instance.previewModel) setHome();
+    if (scene.userData.meadowView) {
+      const { explore } = await import("./meadow");
+      if (!alive) return;
+      roam = await explore(scene.userData.meadowView, orbit, canvas, requestDraw, next => {
+        parameterEdits.batch(() => {
+          for (const [key, value] of Object.entries(next)) setValue(key, value);
+        });
+        setForm();
+        sync();
+        kit.refresh();
+      });
+      if (!alive) { roam.dispose(); return; }
+    }
     if (instance.previewModel) {
       const model = instance.previewModel;
       await restoreLocalModel(collection + ":" + effectId, model);
@@ -1021,6 +1119,7 @@ export async function renderDetail(
       const changed = () => {
         instance!.update(time, 0);
         frameModels();
+        refreshPlayback();
         animationUI?.refresh();
         updatePrompt();
         requestDraw();
@@ -1044,16 +1143,19 @@ export async function renderDetail(
     refreshGroups();
     updatePrompt();
     const subjects = scene.children.filter(object => !studioObjects.has(object));
-    textures = imageReference ? undefined : mountMaterialTextures($("#effect-parameters"), subjects, urp?.kernel ?? entry.slug, maps);
+    // Weather is a packed simulation input, not a replaceable color map.
+    // Character maps are owned and released by the selected companion.
+    textures = imageReference || roam ? undefined : mountMaterialTextures($("#effect-parameters"), subjects, urp?.kernel ?? entry.slug, maps);
     if (instance.surfacePresets) surfacePreset = mountSurfacePresets($("#effect-parameters"), instance.surfacePresets, parameterEdits, () => {
       instance!.update(time, 0); frameModels(); requestDraw(); updatePrompt(); kit.refresh();
     });
     parameterEdits.refresh();
-    if (textures) {
+    if (imageReference) maps.bindReference(canvas);
+    if (textures || imageReference) {
       await restoreTextures(collection + ":" + effectId, maps);
       parameterEdits.refresh();
       refreshGroups();
-      if (entry.slug === "mesh-painter") {
+      if (textures && entry.slug === "mesh-painter") {
         // Painting and clearing both update the canvas texture outside the inspector.
         stage.addEventListener("pointerup", textures.refresh, eventOptions);
         stage.addEventListener("click", textures.refresh, eventOptions);
@@ -1067,18 +1169,25 @@ export async function renderDetail(
       });
       historyEvents.signal.addEventListener("abort", removeComparison, { once: true });
     }
-    if (instance.staticPreview) {
-      const temporalControls = ["grain", "autoExposure", "motionBlur"].map(key =>
-        document.getElementById("studio-" + key) as HTMLInputElement | HTMLSelectElement | null);
-      const refreshPlayback = () => {
-        staticFrame = !temporalControls.some(field => field && Number(field.value) > 0);
-        pause.hidden = staticFrame;
-        requestDraw();
-      };
+    if (instance.staticPreview || (urp && instance.previewModel)) {
       $("#scene-settings").addEventListener("studiosettingschange", refreshPlayback, eventOptions);
       refreshPlayback();
     }
     studio.attachSubject(undefined, undefined, instance.groundY);
+    // These native demos put the subject first. The MatCap swatch is an
+    // independent camera-facing reference and must not rotate with it.
+    const nativeModel = !urp && ["mesh-particles", "mesh-painter", "matcap-lookdev",
+      "fresnel-rim", "triplanar-mapping", "noise-dissolve", "flow-map"].includes(entry.slug);
+    const rotationTarget = nativeModel ? subjectRoots[0] : instance.rotationTarget;
+    if (rotationTarget && !roam && !imageReference) {
+      modelRotation = mountModelRotation(canvas, orbit, rotationTarget, {
+        enabled: () => inspecting, start: startInspection,
+        invalidate() { studio.resetHistory(); requestDraw(); },
+      });
+      historyEvents.signal.addEventListener("abort", modelRotation.dispose);
+      modelRotation.restore(initialURL.searchParams.get("angle"));
+      if (interactive && hasMouse) $("#mode-orbit").textContent = t("Rotate", "旋转");
+    }
     setMode(inspecting);
     function savedVector(query: URLSearchParams, key: string) {
       const parts = query.get(key)?.split(",");
@@ -1098,6 +1207,7 @@ export async function renderDetail(
           } else orbit.target.copy(rawFocus);
         }
         shift.clampLength(orbit.minDistance, orbit.maxDistance);
+        includeOrbitAngle(orbit, shift);
         cam.position.copy(orbit.target).add(shift);
         orbit.update();
       }
@@ -1108,7 +1218,7 @@ export async function renderDetail(
     updatePrompt();
     focusButton.disabled = false;
     focusButton.addEventListener("click", () => {
-      const center = subjectCenter();
+      const center = roam?.center ?? subjectCenter();
       focusStudioOrbit(orbit, center);
       trackedCenter?.copy(center);
       studio.resetHistory();
@@ -1129,7 +1239,8 @@ export async function renderDetail(
     let lastMetrics = 0;
     const monitor = runtime.performance({ scene, camera: cam, invalidate: requestDraw,
       geometry: !imageReference && entry.category !== "game-feel" && entry.category !== "tool", buffers: studio.diagnosticBuffers });
-    function draw(dt: number, now: number, skipIdle = false) {
+    function draw(dt: number, now: number, skipIdle = false, flew = false) {
+      modelRotation?.update();
       const cycle = dissolve && values.view === "material" && !paused && !capture;
       if (cycle) {
         const threshold = Math.round(100*(.5+.5*Math.sin(sweepPhase+(time-sweepStart)*.85)))/100;
@@ -1141,7 +1252,7 @@ export async function renderDetail(
           updatePrompt();
         }
       }
-      if (orbit.enabled) {
+      if (orbit.enabled && !flew) {
         const wasTurning = orbit.autoRotate;
         orbit.autoRotate = !instance?.previewModel && !userOrbit && !capture && !paused && dt > 0 &&
           (staticShowcase || (dissolve && values.view !== "material"));
@@ -1154,6 +1265,7 @@ export async function renderDetail(
       if (skipIdle && (paused || staticFrame) && !redraw && !studio.needsSamples()) return;
       redraw = false;
       monitor.render(() => {
+        roam?.update(dt, paused);
         instance!.update(time, dt);
         if (instance!.previewModel && instance!.previewModel.version !== modelVersion) frameModels();
         followSubject();
@@ -1180,9 +1292,10 @@ export async function renderDetail(
       if (!alive) return;
       try {
         const dt = Math.min(0.06, elapsed);
+        const flew = flight.update(dt);
         const running = !paused && !staticFrame;
         if (running) time += dt;
-        draw(running ? dt : 0, now, true);
+        draw(running ? dt : 0, now, true, flew);
       } catch (error) {
         console.error(error);
         dispose();

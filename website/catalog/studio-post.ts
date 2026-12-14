@@ -37,6 +37,7 @@ const resolveFragment = /* glsl */ `
   uniform float aoRadius, aoStrength, bloomStrength;
   uniform bool displayInput;
   uniform float saturation, contrast, linearExposure;
+  uniform vec3 tonalRanges;
 
   ${sceneColor}
   vec3 readColor(vec2 p) {
@@ -103,6 +104,13 @@ const resolveFragment = /* glsl */ `
     gl_FragColor = vec4(studioGradeLut(color), 1.);
     #include <tonemapping_fragment>
     vec3 mapped = gl_FragColor.rgb;
+    if (any(notEqual(tonalRanges, vec3(0.)))) {
+      float level = dot(mapped, vec3(.2126,.7152,.0722));
+      float dark = 1.-smoothstep(.0,.22,level);
+      float light = smoothstep(.18,.85,level);
+      vec3 weights = vec3(dark, 1.-dark-light, light);
+      mapped *= exp2(1.5*dot(weights,tonalRanges));
+    }
     float y = dot(mapped, vec3(.2126, .7152, .0722));
     // Pivot contrast at middle grey without shifting hue or lifting true black.
     vec3 graded = mix(vec3(y), mapped, saturation);
@@ -155,6 +163,7 @@ export function createStudioPipeline(
   const lens = createStudioLens(authoredOutput || imageReference ? 0 : .105);
   const lut = createStudioLut();
   const whiteBalance = createStudioWhiteBalance();
+  if (!reference) scene.userData.studyLensScale = lens.uniforms.lensScale;
   const colorStudy = createStudioColorStudy(study);
   beauty.texture.name = "Studio scene color";
   beauty.texture.colorSpace = T.LinearSRGBColorSpace;
@@ -190,6 +199,7 @@ export function createStudioPipeline(
       ...colorStudy?.uniforms,
       ...optics.uniforms,
       displayInput: { value: authoredOutput },
+      tonalRanges: { value: new T.Vector3() },
       saturation: { value: 1 },
       contrast: { value: 1 },
       linearExposure: { value: 1 },
@@ -293,6 +303,7 @@ export function createStudioPipeline(
       aa.capture(camera, w, h, () => {}, scene.userData.studioPaused);
       presentScene(color, depth, w, h, renderer.getRenderTarget());
     },
+    tonalRanges: grading.tonalRanges.value as T.Vector3,
     hasPostEffect: () => !!postEffect,
     diagnosticBuffers: () => ({ color: debugColor, depth: debugDepth, bloom: debugBloom }),
     displayControls: {
@@ -335,7 +346,7 @@ export function createStudioPipeline(
         renderer.getDrawingBufferSize(drawingSize);
         aa.capture(camera, drawingSize.x, drawingSize.y, renderAuthored, scene.userData.studioPaused);
         if (!lens.active() && !lut.active() && grading.bloomStrength.value === 0 && aa.mode === AA.off && toneMode === 0 && exposureEV === 0 &&
-            grading.saturation.value === 1 && grading.contrast.value === 1 && !whiteBalance.active()) return;
+            grading.tonalRanges.value.lengthSq() === 0 && grading.saturation.value === 1 && grading.contrast.value === 1 && !whiteBalance.active()) return;
         // Preserve original gamma and stencil reads. Only after the source pipeline
         // finishes do we linearize its display pixels and apply the optional grade.
         renderer.getDrawingBufferSize(drawingSize);

@@ -117,6 +117,12 @@ async def main():
      assert abs(reloaded["x"]-persisted["x"])<3 and abs(reloaded["y"]-persisted["y"])<3,(reloaded,persisted)
      print("Drag, containment, narrow viewport and position persistence passed",flush=True)
      await choose(first_mode)
+     # Diagnostics and performance now share the same popup slot. Opening
+     # diagnostics must close the panel without losing the selected view.
+     await expect(panel).to_be_hidden()
+     await toggle.click()
+     await expect(panel).to_be_visible()
+     await expect(canvas).to_have_attribute("data-debug-view",first_mode)
     await panel.locator(".perf-close").click()
     await expect(panel).to_be_hidden()
     await expect(canvas).to_have_attribute("data-debug-view",first_mode)

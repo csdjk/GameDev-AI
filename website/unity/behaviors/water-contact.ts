@@ -4,6 +4,7 @@ import { createWaterContactField, waterImpulses } from "../../water-impulses";
 import { createWaterStroke, waterStrokeCapacity } from "../../ui/water-stroke";
 import { meshFor } from "./source-runtime";
 import { createPoolWaterAppearance } from "../pool-water";
+import { createPoolWaves, poolWaveField } from "../pool-waves";
 import type { UnityBehavior, UnityBehaviorContext } from "./types";
 
 // These two particle shaders receive a varying lifetime from Unity's emitter.
@@ -124,13 +125,22 @@ export function installWaterContact(ctx: UnityBehaviorContext): UnityBehavior | 
     material.depthWrite = true;
     material.userData.poolRefractionComposite = true;
   }
-  const impulses = waterImpulses(waterStrokeCapacity);
+  // Keep the separate normal-map lesson and standalone shaders on their original path.
+  const pool = ctx.manifest?.name === "Water_InteractionParticle" && !!appearance;
+  const waves = pool && (ctx.renderer.extensions.has("EXT_color_buffer_float") ||
+    ctx.renderer.extensions.has("EXT_color_buffer_half_float"))
+    ? createPoolWaves(ctx.renderer, material.uniforms.poolFoamRecovery) : undefined;
+  if (pool && !waves) console.warn("Pool waves: float render targets unavailable, using analytic ripples.");
+  const impulses = waves ? undefined : waterImpulses(waterStrokeCapacity);
   const clock = { value: 0 };
   const originalVertex = material.vertexShader;
   const originalFragment = material.fragmentShader;
-  material.uniforms.contactPoints = impulses.uniform;
-  material.uniforms.contactStarts = impulses.starts;
-  material.uniforms.contactBends = impulses.bends;
+  if (waves) Object.assign(material.uniforms, waves.uniforms);
+  if (impulses) {
+    material.uniforms.contactPoints = impulses.uniform;
+    material.uniforms.contactStarts = impulses.starts;
+    material.uniforms.contactBends = impulses.bends;
+  }
   material.uniforms.contactTime = clock;
   material.vertexShader = originalVertex.replace(/void main\(\)\s*\{/, `out highp vec2 contactUV;
     void main() { contactUV = uv;`);
@@ -139,7 +149,7 @@ export function installWaterContact(ctx: UnityBehaviorContext): UnityBehavior | 
     .replace(/void main\(\)\s*\{/, `
 in highp vec2 contactUV;
 uniform highp float contactTime;
-${createWaterContactField(waterStrokeCapacity, true)}
+${waves ? poolWaveField : createWaterContactField(waterStrokeCapacity, true)}
 vec3 contact;
 vec4 sampleContactNormal(sampler2D normalMap, vec2 uv) {
   vec4 base = texture(normalMap, uv);
@@ -173,15 +183,23 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
   const ray = new T.Raycaster(), pointer = new T.Vector2(), center = new T.Vector3();
   const down = new T.Vector3(0, -1, 0);
   let strokeSlot = -1;
+  let tip: { x: number; y: number } | undefined;
   const stroke = createWaterStroke((segment, replace) => {
     const { start, bend, end, amplitude } = segment;
-    if (!replace || strokeSlot < 0) {
-      strokeSlot = impulses.add(end.x, end.y, end.time, amplitude);
-      impulses.starts.value[strokeSlot].set(start.x, start.y, start.time, 0);
-    } else {
-      impulses.uniform.value[strokeSlot].set(end.x, end.y, end.time, amplitude);
+    if (waves) {
+      // Only inject the new piece. The height field already contains the rest of the stroke.
+      const from = replace && tip ? tip : start;
+      waves.add(end.x, end.y, amplitude, from.x, from.y);
+      tip = end;
+    } else if (impulses) {
+      if (!replace || strokeSlot < 0) {
+        strokeSlot = impulses.add(end.x, end.y, end.time, amplitude);
+        impulses.starts.value[strokeSlot].set(start.x, start.y, start.time, 0);
+      } else {
+        impulses.uniform.value[strokeSlot].set(end.x, end.y, end.time, amplitude);
+      }
+      if (bend) impulses.bends.value[strokeSlot].set(bend.x, bend.y, bend.time, 1);
     }
-    if (bend) impulses.bends.value[strokeSlot].set(bend.x, bend.y, bend.time, 1);
     // Pointer capture can consume the input before bubble listeners. Request a draw
     // through the same event path as numeric controls, including while paused.
     ctx.element.dispatchEvent(new Event("input", { bubbles: true }));
@@ -287,8 +305,23 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
     ray.set(center, down);
     const uv = ray.intersectObject(surface, false)[0]?.uv;
     prop.hit = clock.value;
-    if (uv) impulses.add(uv.x, uv.y, clock.value, 1.2);
+    if (uv) {
+      waves?.add(uv.x, uv.y, 1.2);
+      impulses?.add(uv.x, uv.y, clock.value, 1.2);
+    }
   });
+  function resetContacts() {
+    waves?.reset();
+    impulses?.clear();
+    stroke.break();
+    strokeSlot = -1;
+    tip = undefined;
+    for (const [object, prop] of props) {
+      prop.hit = -10;
+      object.position.y = prop.rest;
+    }
+    appearance?.update();
+  }
   function release() { cancelAll(); listeners.abort(); releaseTap(); }
   return {
     implemented: ["Water contact ripples"],
@@ -298,15 +331,13 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
       zh: "按住水面滑动可连续拨动水波，点按球体或方块让它上下浮动",
       en: "Press and drag the water to draw ripples; tap a ball or block to make it bob",
     } : { zh: "点按或按住水面滑动，沿轨迹拨动水波", en: "Tap or drag on the water to draw ripples along your path" },
-    prepareRender(time, dirty, paused) { appearance?.prepareRender(ctx.renderer, ctx.camera, time, dirty, paused); },
+    reset: pool ? resetContacts : undefined,
+    prepareRender(time, dirty, paused) {
+      waves?.update(time, paused);
+      appearance?.prepareRender(ctx.renderer, ctx.camera, time, dirty, paused);
+    },
     update(time) {
-      if (time < clock.value) {
-        // Reset/seek must not resurrect contacts when the clock reaches their old time.
-        impulses.clear();
-        stroke.break();
-        strokeSlot = -1;
-        for (const prop of props.values()) prop.hit = -10;
-      }
+      if (time < clock.value) resetContacts();
       clock.value = time;
       for (const [object, prop] of props) {
         const age = time - prop.hit;
@@ -326,6 +357,10 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
       delete material.uniforms.contactPoints;
       delete material.uniforms.contactStarts;
       delete material.uniforms.contactBends;
+      if (waves) {
+        waves.dispose();
+        for (const key of Object.keys(waves.uniforms)) delete material.uniforms[key];
+      }
       delete material.userData.waterContacts;
       if (appearance) {
         surface.renderOrder = previousSurface.renderOrder;

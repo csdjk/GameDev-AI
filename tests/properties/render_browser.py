@@ -161,6 +161,52 @@ async def film_orbit(browser, site, rng):
     print("film-orbit [b5166fd] finite HDR at 6 generated viewing angles", flush=True)
 
 
+async def pool_byte_environment(browser, site, rng):
+    key = WATER["SURFACES"]["Unity water contacts"][1]
+    context = await browser.new_context(viewport={"width": 900, "height": 620})
+    try:
+        await context.add_init_script(CAPTURE["CLOCK"])
+        await context.add_init_script("""(() => {
+            const proto = WebGL2RenderingContext.prototype, get = proto.getExtension;
+            proto.getExtension = function(name) {
+                if (/^EXT_color_buffer_(half_)?float$/i.test(name)) return null;
+                return get.call(this, name);
+            };
+            window.__THREE_DEVTOOLS__ = new EventTarget();
+            window.__THREE_DEVTOOLS__.addEventListener('observe', ({detail: scene}) => {
+                if (!scene.isScene) return;
+                const after = scene.onAfterRender;
+                scene.onAfterRender = function(renderer, ...args) {
+                    after.call(this, renderer, ...args);
+                    if (this.userData.waterShowcase) window.poolScene = this;
+                };
+            });
+        })()""")
+        page = await context.new_page()
+        float_warnings = []
+        def collect_float_warning(message):
+            if message.type == "warning" and "EXT_color_buffer_float" in message.text:
+                float_warnings.append(message.text)
+        page.on("console", collect_float_warning)
+        stage = await WATER["open_at"](page, site, "unity", key, .82)
+        before = await WATER["read"](page, stage)
+        await WATER["tap"](page, stage, .41, .55)
+        after = await WATER["read"](page, stage)
+        assert WATER["difference"](before, after).histogram()[255] >= 30, "missing interactive water"
+        result = await page.evaluate("""() => {
+            const gl = document.querySelector('#stage canvas').getContext('webgl2');
+            const env = window.poolScene.environment;
+            return {error: gl.getError(), lost: gl.isContextLost(), cube: env?.isCubeTexture,
+                filtered: env?.isPMREMTexture, levels: env?.mipmaps.length};
+        }""")
+        assert result["error"] == 0 and not result["lost"], result
+        assert result.get("cube") and result.get("filtered") and result["levels"] > 1, result
+        assert not float_warnings, float_warnings
+    finally:
+        await context.close()
+    print("pool environment stays filtered and interactive without float color attachments", flush=True)
+
+
 async def pool_lifecycle(browser, site, rng):
     key = WATER["SURFACES"]["Unity water contacts"][1]
     context = await browser.new_context(viewport={"width": 900, "height": 620}, has_touch=True)
@@ -224,7 +270,7 @@ async def screen_waves(browser, site, rng):
 async def main(site, seed):
     async with async_playwright() as driver:
         async with await driver.chromium.launch(args=["--enable-webgl", "--enable-unsafe-swiftshader"]) as browser:
-            for check in (ink_framing, hdr_properties, film_orbit, pool_lifecycle, screen_waves):
+            for check in (ink_framing, hdr_properties, film_orbit, pool_byte_environment, pool_lifecycle, screen_waves):
                 try:
                     await check(browser, site, random.Random(f"{seed}/{check.__name__}"))
                 except Exception as exc:

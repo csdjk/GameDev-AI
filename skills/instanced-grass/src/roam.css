@@ -1,0 +1,303 @@
+.meadow-roam {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  container: roam / inline-size;
+  color: #fff;
+  font:
+    500 12px/1.2 system-ui,
+    sans-serif;
+}
+.meadow-roam .roam-tools,
+.meadow-roam .roam-dial {
+  position: absolute;
+  bottom: calc(var(--roam-reserve, 0px) + 16px);
+  border: 1px solid #fff3;
+  border-radius: 40px;
+  box-shadow: 0 3px 15px #09182033;
+  background: #101924ce;
+  backdrop-filter: blur(12px);
+}
+.meadow-roam .roam-tools {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: 10px;
+}
+.meadow-roam .roam-keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 10px;
+  color: #f2f7ff;
+}
+.meadow-roam .roam-keys kbd {
+  padding: 3px 5px;
+  border: 1px solid #ffffff38;
+  border-radius: 5px;
+  background: #fff1;
+  font: 600 11px/1 system-ui;
+  letter-spacing: 0.04em;
+}
+.meadow-roam .roam-keys kbd + span + kbd {
+  margin-left: 5px;
+}
+.meadow-roam button.roam-toggle {
+  cursor: pointer;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 28px;
+  border: none;
+  color: #fff;
+  background: #ffffff14;
+  font:
+    600 12px/1.2 system-ui,
+    sans-serif;
+}
+.meadow-roam button.roam-toggle[aria-pressed="true"] {
+  background: #def6bf;
+  color: #1b3628;
+}
+.meadow-roam button.roam-toggle:hover {
+  filter: brightness(1.08);
+}
+.meadow-roam button.roam-toggle:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.meadow-roam button.roam-toggle svg {
+  height: 18px;
+  width: 18px;
+}
+.meadow-roam .roam-dial {
+  display: none;
+  left: 16px;
+  bottom: calc(var(--roam-reserve, 0px) + 100px);
+  width: clamp(68px, 22cqw, 88px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  pointer-events: auto;
+  background: #162d343d;
+  border: 1px solid #ffffff8c;
+  backdrop-filter: blur(3px);
+}
+.meadow-roam .roam-dial span {
+  width: 40%;
+  height: 40%;
+  border-radius: 50%;
+  background: #ffffffbe;
+  box-shadow: 0 2px 6px #16293340;
+}
+@media (pointer: coarse) {
+  .meadow-roam .roam-dial {
+    display: flex;
+  }
+  .meadow-roam .roam-keys {
+    display: none;
+  }
+  .meadow-roam button.roam-toggle {
+    height: 40px;
+  }
+}
+@container roam (max-width: 820px) {
+  .meadow-roam .roam-keys {
+    display: none;
+  }
+  .meadow-roam .roam-tools {
+    top: 7px;
+    bottom: auto;
+    left: 7px;
+    transform: none;
+  }
+  .meadow-roam button.roam-toggle {
+    height: 44px;
+    padding: 0 9px;
+  }
+}
+@container roam (max-width: 355px) {
+  .meadow-roam button.roam-toggle span {
+    display: none;
+  }
+  .meadow-roam button.roam-toggle {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+}
+.meadow-roam:is(.scenery, .paused) :is(.roam-dial, .roam-keys) {
+  display: none;
+}
+.capture .meadow-roam {
+  display: none;
+}
+
+.meadow-roam .roam-model,
+.meadow-roam .field-seasons {
+  pointer-events: auto;
+  color: white;
+  font: 600 12px/1.2 system-ui, sans-serif;
+}
+.meadow-roam .roam-model {
+  background: #283644;
+  border: 1px solid #ffffff2e;
+  border-radius: 30px;
+  padding: 0 9px;
+  height: 34px;
+  cursor: pointer;
+}
+.meadow-roam .field-seasons,
+.meadow-roam .roam-status:not(:empty) {
+  position: absolute;
+  display: flex;
+  left: 12px;
+  top: 12px;
+  gap: 4px;
+  background: #101924ce;
+  backdrop-filter: blur(12px);
+  padding: 5px;
+  border-radius: 16px;
+  border: 1px solid #ffffff38;
+  box-shadow: 0 4px 14px #09182030;
+}
+.meadow-roam .field-seasons a {
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  gap: 4px;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 11px;
+  transition: background-color .16s;
+}
+.meadow-roam .field-seasons img {
+  width: 66px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.meadow-roam .field-seasons a:hover { background-color:#ffffff26; }
+.meadow-roam .field-seasons a[aria-current] { color: #173627; background-color: #def6bf; }
+.meadow-roam .field-seasons span { padding-bottom: 2px; }
+.meadow-roam .roam-status:not(:empty) {
+  top: auto; bottom: 80px; left: 50%; transform:translateX(-50%); padding: 10px 16px;
+}
+@container roam (max-width:820px) {
+  .meadow-roam .roam-tools { top:auto; bottom:calc(var(--roam-reserve, 0px) + 10px); left:50%; width:max-content; transform:translateX(-50%); gap:4px; }
+  .meadow-roam .roam-model { height:44px; min-width:158px; }
+  .meadow-roam button.roam-toggle { min-width:44px; }
+}
+@container roam (max-width:520px) {
+  .meadow-roam .field-seasons { top:58px; left:7px; padding:3px; gap:2px; }
+  .meadow-roam .field-seasons img { width:50px; height:27px; }
+  .meadow-roam .field-seasons a { gap:2px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .meadow-roam .field-seasons a { transition:none; }
+}
+
+.meadow-roam .field-seasons button {
+  align-self:center; min-width:36px; height:42px; padding:0 6px;
+  border:1px solid #ffffff3b; border-radius:11px;
+  background:#ffffff10; color:inherit; font:inherit; cursor:pointer;
+}
+.meadow-roam .field-seasons button:last-child {font-size:19px;}
+.meadow-roam .field-seasons button[aria-pressed=true] {background:#def6bf;color:#173627;}
+.meadow-roam .field-seasons button:disabled {opacity:.5;cursor:default;}
+@container roam (max-width:350px) {
+  .meadow-roam .field-seasons button {min-width:34px;padding:0 4px;}
+}
+
+.meadow-roam .roam-actions {
+  display:flex;
+  gap:4px;
+  pointer-events:auto;
+}
+.meadow-roam .roam-actions button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  height:34px;
+  padding:0 12px;
+  border-radius:24px;
+  border:1px solid #ffd39b4d;
+  background:#492e27;
+  color:#ffdbaf;
+  cursor:pointer;
+  font:600 12px/1 system-ui,sans-serif;
+  touch-action:none;
+  user-select:none;
+}
+.meadow-roam .roam-actions .roam-lock {
+  min-width: 126px;
+  color:#e4ebf6;background:#ffffff10;border-color:#ffffff42;
+}
+.meadow-roam .roam-lock[aria-pressed="true"] {
+  color:#e0ffca;background:#baff8920;border-color:#bcf59c69;
+}
+.meadow-roam .roam-actions .roam-jump {
+  color:#dcf5ff;
+  background:#233f56;
+  border-color:#92d8ff55;
+}
+.meadow-roam .roam-actions .roam-strike {
+  color:#3c1a10;
+  background:linear-gradient(120deg,#ffeaaa,#ff9755);
+}
+.meadow-roam .roam-actions kbd {font:700 12px monospace;opacity:.76;}
+.meadow-roam .roam-actions button:hover {filter:brightness(1.12);}
+.meadow-roam .roam-actions button:active {filter:brightness(.86);}
+.meadow-roam .roam-actions [hidden],
+.meadow-roam:is(.scenery,.paused) .roam-actions {display:none;}
+@container roam (max-width:1110px) {
+  .meadow-roam .roam-keys {display:none;}
+}
+@container roam (max-width:760px) {
+  .meadow-roam .roam-actions .roam-lock,
+  .meadow-roam .roam-actions kbd {display:none;}
+  .meadow-roam .roam-actions {
+    position:absolute;
+    bottom:66px;
+    right:calc(50% - 50cqw + 12px);
+    padding:4px;
+    background:#101924cb;
+    border:1px solid #fff3;
+    border-radius:30px;
+  }
+  .meadow-roam .roam-actions button {height:46px;padding-inline:10px;}
+}
+@media (pointer:coarse) {
+  .meadow-roam .roam-actions .roam-lock,
+  .meadow-roam .roam-actions kbd {display:none;}
+  .meadow-roam .roam-actions button {height:46px;padding-inline:10px;}
+}
+
+/* Keep controls stationary even while the host's auto-hiding bars fade in. */
+.preview-workspace .meadow-roam {
+  --roam-reserve: calc(var(--preview-edge) + max(var(--preview-delivery-height, 0px), var(--preview-controls-height, 0px)));
+}
+@media (max-width: 700px) {
+  .preview-workspace .meadow-roam {
+    --roam-reserve: calc(2 * var(--preview-edge) + var(--preview-delivery-height, 0px) + var(--preview-controls-height, 0px));
+  }
+}
+@container roam (max-width: 760px) {
+  .meadow-roam .roam-dial {bottom:calc(var(--roam-reserve, 0px) + 74px);}
+}
+@container roam (max-width: 345px) {
+  .meadow-roam .roam-actions button {padding-inline:7px;}
+  .meadow-roam .roam-dial {left:8px;}
+}

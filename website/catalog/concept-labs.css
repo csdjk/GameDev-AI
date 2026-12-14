@@ -190,9 +190,7 @@
 .concept-lab .cl-budget-bar { height: 100%; border-radius: .4rem; background: var(--cl-color); opacity: .9; }
 .concept-lab .cl-budget-marker { position: absolute; width: 2px; height: calc(100% + .5rem); top: -.25rem; background: var(--gd-text); border-radius: 1px; }
 .concept-lab .cl-budget-scale { display: flex; justify-content: space-between; color: var(--gd-muted); font-size: .73rem; font-variant-numeric: tabular-nums; }
-@media (prefers-color-scheme: light) {
-  .concept-lab { --cl-a: #176b4f; --cl-b: #205cad; --cl-c: #a65b10; --cl-d: #82449e; color-scheme: light; }
-}
+:root[data-theme="light"] .concept-lab { --cl-a: #176b4f; --cl-b: #205cad; --cl-c: #a65b10; --cl-d: #82449e; color-scheme: light; }
 @media (max-width: 540px) {
   .concept-lab .cl-grid text { font-size: 18px; }
   .concept-lab .cl-controls { grid-template-columns: minmax(0, 1fr); gap: .65rem; }

@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { mountRoam } from "../src/roam.ts";
 import { createDemo } from "../src/index.ts";
 import entry from "../entry.json";
 const container = document.querySelector("#stage");
 const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 container.append(renderer.domElement);
 const scene = new THREE.Scene();
@@ -38,9 +40,22 @@ const demo = createDemo({
   container,
   canvas: renderer.domElement,
 });
+camera.fov = 53;
+camera.far = 280;
+camera.position.copy(demo.eye);
+center.copy(demo.target);
+orbit.target.copy(center);
+orbit.minDistance = 1.1;
+orbit.maxDistance = 32;
+orbit.maxPolarAngle = Math.PI * .477;
+orbit.update();
+camera.updateProjectionMatrix();
+const asset = new URL("../../../website/public/models/RobotExpressive.glb", import.meta.url);
+const quinn = new URL("../../../website/public/models/Quinn.glb", import.meta.url);
+const roam = await mountRoam(scene.userData.meadowView, orbit, renderer.domElement, asset.href, () => {}, {quinnModel: quinn.href});
 const focus = document.querySelector("#focus-subject");
 focus.onclick = () => {
-  if (demo.orbitAnchor) demo.orbitAnchor.getWorldPosition(center);
+  center.copy(roam.center ?? demo.target);
   const offset = camera.position.clone().sub(orbit.target);
   orbit.enableDamping = false;
   orbit.update();
@@ -64,8 +79,8 @@ function localize() {
   document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
   document.querySelector("h1").textContent = entry.title[language];
   focus.title = focus.ariaLabel = language === "zh" ? "聚焦主体" : "Focus subject";
-  const gesture = language === "zh" ? "掠过或点按草地拨动草叶，拖动可环绕观察。" :
-    "Brush over or tap the grass to part the blades. Drag to orbit.";
+  const gesture = language === "zh" ? "拖动可环绕观察。" :
+    "Drag to orbit.";
   document.querySelector("#description").textContent = entry.summary[language] + " " + gesture;
   document.querySelector("#language").textContent =
     language === "zh" ? "English" : "中文";
@@ -111,10 +126,12 @@ document.querySelector("#language").onclick = () => {
 localize();
 const history = import.meta.glob("../../../website/ui/standalone-parameters.ts", { eager: true, import: "mountExampleHistory" });
 Object.values(history)[0]?.();
-let lastRead = 0;
+let lastRead = 0, previous;
 renderer.setAnimationLoop((time) => {
-  demo.update(time / 1000);
   orbit.update();
+  roam.update(previous === undefined ? 0 : (time - previous) / 1000, false);
+  previous = time;
+  demo.update(time / 1000);
   renderer.render(scene, camera);
   if (time - lastRead > 180) {
     document.querySelector("#readout").textContent = demo.metrics?.() || "";
@@ -126,6 +143,7 @@ window.addEventListener(
   () => {
     resize.disconnect();
     renderer.setAnimationLoop(null);
+    roam.dispose();
     demo.dispose();
     orbit.dispose();
     renderer.dispose();

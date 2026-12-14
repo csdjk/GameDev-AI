@@ -1,3 +1,4 @@
+import { withPoolFoamTextures } from "../website/unity/pool-inputs.ts";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { zipSync } from "fflate";
@@ -17,14 +18,15 @@ function sourceArchive() {
   }
   for (const path of ["LICENSE", "package-lock.json", "vite.config.js", "tsconfig.json",
     "docs/quinn-preview-model.md", "docs/environment-assets.md",
-    "tools/page-start.js", "tools/gallery-retirement.mjs", "tools/effect-heat.mjs", "tools/gallery-curation.mjs",
-    "tools/reproduction-source.mjs", "tools/replay.mjs", "tools/effect-sources.mjs", "tools/unity-local.js"]) {
+    "tools/page-start.js", "tools/gallery-retirement.mjs", "tools/effect-heat.mjs", "tools/gallery-curation.mjs", "tools/preview-defaults.mjs",
+    "tools/reproduction-source.mjs", "tools/replay.mjs", "tools/effect-sources.mjs", "tools/meadow-assets.mjs", "tools/unity-local.js"]) {
     if (path !== "tools/unity-local.js" || existsSync(path)) add(path);
   }
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   pkg.scripts = { start: "node tools/replay.mjs", dev: pkg.scripts.dev, build: pkg.scripts.build };
   files["package.json"] = Buffer.from(JSON.stringify(pkg, null, 2));
   const application = file => /\.(?:js|mjs|ts|css|html|json|md|unityshader|glsl|png|webp|svg|bin|jpg|glb|woff2?|wav|txt|webm)$/i.test(file)
+    || /^website\/urp\/assets\/wet-floor\/water-(normal|ripple)\.tga$/.test(file)
     || file.endsWith("/LICENSE") || file === "website/sources/effect-references.zip";
   for (const dir of ["website", "skills", "community"]) walk(dir, application);
 
@@ -38,7 +40,7 @@ function sourceArchive() {
   const { scenes, digests } = replay || { scenes: {}, digests: {} };
   for (const entry of replay ? [] : readdirSync(pub + "unity-assets/scenes")) {
     if (!/^[a-f0-9]{32}\.json$/.test(entry)) continue;
-    const scene = JSON.parse(readFileSync(pub + "unity-assets/scenes/" + entry, "utf8"));
+    const scene = withPoolFoamTextures(JSON.parse(readFileSync(pub + "unity-assets/scenes/" + entry, "utf8")));
     const meshIds = [...scene.nodes.map(node => node.mesh), ...(scene.meshAssets || []).map(m => m.id)];
     const paths = new Set([...meshIds.filter(Boolean).map(id => geometry + id + ".bin"),
       ...scene.textures.filter(t => t.file).map(t => "unity-assets/" + t.file)]);
@@ -53,7 +55,8 @@ function sourceArchive() {
     const file = name.slice(pub.length);
     if (file === probe) return true;
     if (file.startsWith(geometry) || file.startsWith(maps)) return false;
-    if (file.startsWith("media/")) return file === "media/post-process-reference.webp";
+    if (file.startsWith("media/")) return file === "media/post-process-reference.webp"
+      || /^media\/post-inputs\/game-\d+(?:-thumb)?\.webp$/.test(file);
     if (file.startsWith("effect-covers/")) return /\.webp$/.test(file);
     return /^(?:unity-assets|unity-play|unity-thumbs|brand|environments|models|term-covers|sponsor)\//.test(file)
       || /^(?:gallery-profile.json|unity-index.json|unity-shader-notices.md|favicon.ico|brand.svg)$/.test(file);

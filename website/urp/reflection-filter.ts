@@ -303,7 +303,10 @@ export function createReflectionFilter(renderer:T.WebGLRenderer,camera:T.Perspec
       if(captureVP)common.currentVP.value.copy(captureVP);else common.currentVP.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       common.inverseVP.value.copy(common.currentVP.value).invert();
       camera.getWorldPosition(common.eye.value);camera.getWorldDirection(direction);
-      const target=raw[index],previous=raw[1-index];
+      // On resize setSize disposes both buffers. Binding the unrendered
+      // history depth texture here would allocate it at its previous size,
+      // leaving the next frame with mismatched color/depth attachments.
+      const target=raw[index],previous=history ? raw[1-index] : target;
       uniforms.rawColor.value=target.texture;uniforms.rawHeight.value=target.depthTexture;
       uniforms.oldColor.value=previous.texture;uniforms.oldHeight.value=previous.depthTexture;
       uniforms.historyReady.value=temporal&&history&&previousEye.distanceTo(common.eye.value)<.85&&previousDirection.dot(direction)>.97;

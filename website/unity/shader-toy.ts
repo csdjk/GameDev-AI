@@ -1,4 +1,5 @@
 import * as T from "three";
+import { studyUniforms } from "./study-uniforms";
 import { createUnityShaderMaterial } from "./shaders";
 import { screenSky } from "./shaders-camera";
 import type { Item, Program } from "./index-types";
@@ -33,6 +34,7 @@ export async function shaderToyDisplay(
     throw new Error("Could not load the " + program.name + " screen shader.");
   // Run the authored clip-space program on an independent quad. Its fragment coordinates and
   // resolution must describe the image itself, not the projected silhouette of a studio mesh.
+  const controls=studyUniforms(material,program.name);
   const offscreen = new T.Scene();
   const image = screenSky(offscreen, material, 16 / 9);
   const subject = new T.Group();
@@ -58,6 +60,7 @@ export async function shaderToyDisplay(
   subject.add(bezel, panel, stem, foot);
   return {
     subject,
+    controls,
     material,
     source,
     update(camera: T.Camera, renderer: T.WebGLRenderer, time: number) {

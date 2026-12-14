@@ -84,7 +84,7 @@
         "zh": "显示源网格",
         "en": "Show source mesh"
       },
-      "default": false
+      "default": true
     },
     {
       "key": "trails",

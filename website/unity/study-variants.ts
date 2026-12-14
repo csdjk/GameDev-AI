@@ -300,7 +300,7 @@ const variants: Record<string, Variant> = {
     principle: { en: "Raise absolute centered coordinates to a roundness-dependent power, varying the shape between round and rounded-square, then shape the edge softness.", zh: "在中心两侧分别计算坐标的绝对值与幂次，用圆度参数在近圆形与圆角方形之间过渡，再控制边缘软度。" },
   },
   "Water_InteractionParticle": {
-    principle: { en: "Store surface coordinates and time at each contact, then perturb the scrolling normals with the expanding wave slope. This version also samples a separate ripple texture, bending the view of the pool floor.", zh: "在接触处记录水面坐标与发生时间，由扩散波的坡度扰动流动法线。第一种方案还采样单独的波纹纹理，折射的池底随波峰改变。" },
+    principle: { en: "A tap or drag disturbs the water height. As waves spread and overlap, the slope tilts the surface normals, bending the reflected scene and the view of the pool floor.", zh: "点按或划动会改变局部水面高度。波纹向外扩散、彼此叠加，水面坡度随之改变，倒影和透过水面看到的池底也会跟着扭动。" },
   },
   "Water_InteractionParticle2": {
     principle: { en: "The surface and contact rings are shaded in separate layers. The water samples scrolling normals and the refracted background while the overlay introduces an expanding local normal disturbance.", zh: "水面着色与交互环分开叠绘。水面采样流动法线和折射背景，环形叠层在接触附近产生随半径扩张的法线变化。" },

@@ -51,6 +51,23 @@ test("surface samples cover every triangle, honor the budget, favor larger areas
   cloud.dispose(); repeat.dispose(); tiny.dispose(); source.dispose();
 });
 
+test("area sampling gives equally sized patches equal coverage despite different tessellation", () => {
+  const source = new T.BufferGeometry();
+  const vertices = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+  for (let i = 0; i < 128; i++)
+    vertices.push(2 + i / 128, 0, 0, 2 + (i + 1) / 128, 0, 0, 2, 1, 0);
+  source.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  const cloud = createGeometrySurfacePoints(source, 64, "area");
+  const points = cloud.geometry.getAttribute("position");
+  assert.equal(points.count, 64);
+  const xs = Array.from({length: points.count}, (_, i) => points.getX(i));
+  assert.equal(xs.filter(x => x < 2).length, 32);
+  source.translate(3, 0, 0);
+  cloud.update();
+  close(xs.map((_, i) => points.getX(i)), xs.map(x => x + 3), "both patches follow the pose");
+  cloud.dispose(); source.dispose();
+});
+
 test("fixed samples follow affine transforms and deformation with live interpolated unit normals", () => {
   const source = triangle();
   const cloud = createGeometrySurfacePoints(source, 257);

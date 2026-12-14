@@ -1,8 +1,9 @@
+import { slider } from "./types";
 import { seededRandom } from "../../seeded-random";
 import type { UnityNode } from "../../unity-assets/types";
 import * as THREE from "three";
-import { bindCanvasTap } from "../../ui/canvas-tap";
 import { bindUnityBuffer } from "../shaders-buffer";
+import { createMeadow } from "../../../skills/instanced-grass/src/meadow";
 import {
   numberValue,
   vectorValue,
@@ -60,6 +61,76 @@ export function cameraFor(ctx: UnityBehaviorContext, n: UnityNode | undefined) {
   return result;
 }
 
+function openGrassland(
+  ctx: UnityBehaviorContext,
+  entry: SerializedBehavior,
+  source: Native,
+  mesh: THREE.Mesh,
+  buffer: Float32Array,
+) {
+  if (!(ctx.camera instanceof THREE.PerspectiveCamera))
+    throw Error("Grassland requires a perspective camera");
+  // Reuse the terrain samples as one repeatable world tile. Shuffle the
+  // source's triangle order so that sparse LOD prefixes cover the whole tile.
+  const bounds = new THREE.Box3().setFromObject(mesh);
+  const center = bounds.getCenter(new THREE.Vector3()),
+    size = bounds.getSize(new THREE.Vector3());
+  const count = buffer.length / 20;
+  const random = seededRandom(2203),
+    roots = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const j = Math.floor(random() * (i + 1)),
+      slot = i * 20;
+    roots.copyWithin(3 * i, 3 * j, 3 * j + 3);
+    roots[j * 3] = (buffer[slot + 12] - center.x) / size.x;
+    roots[j * 3 + 1] = (-buffer[slot + 14] - center.z) / size.z;
+    roots[j * 3 + 2] = Math.atan2(buffer[slot + 2], buffer[slot]);
+  }
+  const heat = ctx.manifest?.name === "Owerdraw";
+  const sphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.46, 40, 24),
+    new THREE.MeshStandardMaterial({
+      color: 0xfcf0d8,
+      roughness: 0.26,
+      metalness: 0.14,
+    }),
+  );
+  sphere.position.set(heat ? -1.4 : 1.45, 0.4, heat ? 0.48 : 1.25);
+  const daylight = new THREE.Vector2(1, 1);
+  const meadow = createMeadow({
+    renderer: ctx.renderer,
+    camera: ctx.camera,
+    canvas: ctx.renderer.domElement,
+    season: heat ? "overdraw" : "gold",
+    source,
+    placements: roots,
+    collider: sphere,
+    daylight,
+    radius: numberValue(entry, "crashRadius", 1.3),
+    push: numberValue(entry, "pushStrength", 40),
+  });
+  const visible = ctx.scene.children.filter(
+    (node) => node.visible && !(node instanceof THREE.Light),
+  );
+  for (const node of visible) node.visible = false;
+  ctx.scene.add(meadow.root);
+  ctx.scene.userData.meadowView = meadow;
+  ctx.scene.userData.meadowLight = daylight;
+  return {
+    implemented: [entry.script, source.userData.unity.shaderPath],
+    timeDependent: true,
+    prepareRender(time: number) {
+      meadow.update(time, 0);
+    },
+    dispose() {
+      meadow.dispose();
+      delete ctx.scene.userData.meadowView;
+      delete ctx.scene.userData.meadowLight;
+      for (const node of visible) node.visible = true;
+    },
+  };
+}
+
 function grass(
   ctx: UnityBehaviorContext,
   entry: SerializedBehavior,
@@ -97,7 +168,8 @@ function grass(
     c.fromBufferAttribute(p, indices ? indices.getX(i * 3 + 2) : i * 3 + 2);
     normal.crossVectors(pos.subVectors(b, a), v.subVectors(c, a)).normalize();
     for (let j = 0; j < per; j++) {
-      const x = random(),
+      const sample = random(),
+        x = ctx.galleryPreview ? 1 - Math.sqrt(sample) : sample,
         y = random() * (1 - x);
       pos
         .copy(a)
@@ -115,6 +187,7 @@ function grass(
       buffer[k + 16] = buffer[k + 17] = 1;
     }
   }
+  if (ctx.galleryPreview) return openGrassland(ctx, entry, m, mesh, buffer);
   bindUnityBuffer(m, "_GrassInfoBuffer", buffer, 20);
   const blade = new THREE.PlaneGeometry(1, 1),
     instances = new THREE.InstancedMesh(blade, m, count);
@@ -133,8 +206,6 @@ function grass(
     0,
     numberValue(entry, "crashRadius", 0),
   ]);
-  const ray = new THREE.Raycaster(), xy = new THREE.Vector2();
-  const rest = obj?.position.clone();
   function updateContact() {
     if (!obj || !m?.uniforms._PlayerPos) return;
     obj.getWorldPosition(pos);
@@ -143,18 +214,7 @@ function grass(
     contact[2] = -pos.z;
     m.uniforms._PlayerPos.value = contact;
   }
-  const release = obj && m.uniforms._PlayerPos ? bindCanvasTap(ctx.element, ({ x, y }) => {
-    ray.layers.mask = ctx.camera.layers.mask;
-    ray.setFromCamera(xy.set(2 * x - 1, 2 * y - 1), ctx.camera);
-    const hit = ray.intersectObject(mesh, false)[0];
-    if (!hit) return;
-    const point = hit.point;
-    point.y = obj.getWorldPosition(pos).y;
-    obj.position.copy(obj.parent ? obj.parent.worldToLocal(point) : point);
-    updateContact();
-  }) : undefined;
   return {
-    interactionHint: release ? { en: "Tap the grass to move the collider", zh: "点按草地移动碰撞体，拨开草叶" } : undefined,
     implemented: [
       entry.script,
       m.userData.unity?.shaderPath ||
@@ -162,8 +222,6 @@ function grass(
     ],
     update: updateContact,
     dispose() {
-      release?.();
-      if (rest) obj!.position.copy(rest);
       instances.removeFromParent();
       instances.dispose();
       blade.dispose();
@@ -193,6 +251,7 @@ function frustum(
       3 * i,
     );
   }
+  let budget = count;
   const volume = new THREE.Frustum(),
     previous = new THREE.Matrix4(),
     vp = new THREE.Matrix4(),
@@ -208,7 +267,7 @@ function frustum(
     previous.copy(vp);
     volume.setFromProjectionMatrix(vp);
     let n = 0;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < budget; i++) {
       v.fromArray(values, i * 3);
       if (volume.planes.some((p) => p.distanceToPoint(v) + offset < 0))
         continue;
@@ -224,6 +283,9 @@ function frustum(
   return {
     implemented: [data.script],
     timeDependent: false,
+    controls: [slider("Candidate count","候选实例数",count,1,count,1,v=>{
+      budget=Math.round(v); previous.identity(); update();
+    })],
     update,
     dispose() {
       model.removeFromParent();

@@ -43,7 +43,7 @@ export async function fireTrail(u: Controls) {
       alphaMap: {value: alphaNoise}, rampMap: {value: ramp}},
     fragmentShader: `
       varying vec2 tc; varying vec3 viewWS, normalVS;
-      uniform float clock, amount;
+      uniform float clock, amount, heatWarp, flameGain, edgeWidth, starGain;
       uniform sampler2D fireMap, distMap, alphaMap, rampMap;
       void main() {
         #ifdef MIST
@@ -53,7 +53,7 @@ export async function fireTrail(u: Controls) {
           float dist = .016 * mix(2., .5, tc.y);
           vec2 noiseUV = tc * 3. + vec2(0., clock);
         #endif
-        float warp = (2. * texture2D(distMap, noiseUV).r - 1.) * dist * amount / .7;
+        float warp = (2. * texture2D(distMap, noiseUV).r - 1.) * dist * heatWarp * amount / .7;
         vec3 fire = texture2D(fireMap, tc + warp).rgb;
         float opacity = fire.g * texture2D(fireMap, tc).b;
         #ifdef MIST
@@ -68,7 +68,7 @@ export async function fireTrail(u: Controls) {
           opacity *= texture2D(alphaMap, tc * 2. + vec2(0.,clock*.5)).r;
         #endif
         // Match the source volume exposure before the studio bloom pass.
-        gl_FragColor = vec4(color * .60, clamp(opacity * amount / .7,0.,1.));
+        gl_FragColor = vec4(color * flameGain * .60, clamp(opacity * amount / .7,0.,1.));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -93,7 +93,7 @@ export async function starfieldCrack(u: Controls) {
       studioToSource: {value: new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationY(-studioYaw))}},
     fragmentShader: `
       varying vec2 tc; varying vec3 viewWS;
-      uniform float clock, amount;
+      uniform float clock, amount, heatWarp, flameGain, edgeWidth, starGain;
       uniform mat3 studioToSource;
       uniform sampler2D stars, noiseMap;
       void main() {
@@ -107,17 +107,32 @@ export async function starfieldCrack(u: Controls) {
         vec2 polar = vec2(2.*length(uv),atan(uv.x,uv.y)/6.283185) * vec2(.5,3.);
         float distortion = (texture2D(noiseMap,polar + vec2(-.3*clock,0.)).r*2.-1.) * .043 * amount/.7;
         float d = length((uv + distortion) / vec2(.8,.3));
-        float width = .016*amount/.7;
-        float inner = 1.-smoothstep(.49-width,.51-width,d);
-        float outer = 1.-smoothstep(.49+width,.51+width,d);
-        // The shared studio bloom pass has a stronger highlight response than this Unity volume.
-        vec3 rim = .36 * vec3(0.,9.30851,10.) * clamp(outer-inner,0.,1.);
-        gl_FragColor = vec4(mix(rim,galaxy,inner),outer);
+        float px = clamp(fwidth(d),.002,.022);
+        float width = edgeWidth*.011*amount/.7;
+        float smoke = texture2D(noiseMap,tc*1.6+vec2(clock*.032,-.06*clock)).r;
+        float veil = smoothstep(.31,.8,smoke+.21*sin(view.x*9.+view.y*4.+clock*.36));
+        galaxy += vec3(.095,.013,.38)*veil*veil + vec3(.0,.11,.24)*pow(1.-smoke,4.);
+        vec2 dust = (tc+view.xy*.09)*vec2(130.,89.);
+        float seed = fract(sin(dot(floor(dust),vec2(37.,51.73)))*43758.5453);
+        vec2 point = fract(dust)-.5;
+        galaxy += starGain*vec3(.87,.92,1.)*pow(seed,12.)*exp(-dot(point,point)*44.)
+          *(.84+.48*sin(clock*1.7+seed*415.));
+        float inner = 1.-smoothstep(.5-px-width,.5+px-width,d);
+        float outer = 1.-smoothstep(.5-px+width,.5+px+width,d);
+        vec3 hue=mix(vec3(.16,.87,1.),vec3(.49,.18,1.),smoothstep(.12,.85,smoke));
+        float distanceToLip = abs(d-.5);
+        vec3 rim = hue*3.1*max(0.,outer-inner);
+        galaxy += hue*(.55*exp(-distanceToLip*16.)+.25*veil)*amount;
+        gl_FragColor = vec4(rim + galaxy*inner,outer);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
-  const object = new T.Mesh(new T.PlaneGeometry(3.32,3.32),material);
+  // Fit the camera to the rift, not to the discarded top and bottom thirds.
+  const geometry = new T.PlaneGeometry(3.32,1.66);
+  const uv = geometry.getAttribute("uv");
+  for (let i=0; i<uv.count; i++) uv.setY(i,uv.getY(i)*.5+.25);
+  const object = new T.Mesh(geometry,material);
   object.rotation.y = studioYaw + .21;
   return {object, dispose: () => textures.forEach(t => t.dispose())};
 }

@@ -416,6 +416,21 @@ export function galleryScore(item: GalleryItem, query: string) {
   const weight = score(item, query);
   return item.entry ? Math.max(weight, entryScore(item.entry, query)) : weight;
 }
+// Give the first screen a range of subjects. Source loading, visibility and
+// popularity sorting still operate on the actual, curated inventory.
+const showcase = [
+  "c0a98ebe50e106b4b80c9f737e91af2d", // interactive water
+  "be6e1db7f55e03c49970d1fff643f9c1", // brilliant cut
+  "78a6f75efd6ad1946875c0a0e01c5de8", // iridescent Fresnel
+  "color-curves",
+  "vfx-portal",
+  "39f7d96091b10e646a4cbcefae891adc", // fire flipbook
+  "401f0a5809e790340a852c9f1388956e", // rain on stone
+  "0ba013f2912e71e419e2c97d8022d1a6", // iridescent cloth
+  "88d22ea66ff6f6744a03ea0ea3c07c19", // surface point cloud
+  "ab82e2835bc186f479da67793983cc03", // radial dissolve
+  "ink-slash",
+];
 const spotlight = [
   /ice2?$/i,
   /cloth$/i,
@@ -453,9 +468,11 @@ export function galleryOrder(items: GalleryItem[]) {
     if (packaged[i]) first.push(packaged[i]);
     if (featured[i]) first.push(featured[i]);
   }
-  return [
+  const ordered = [
     ...first,
     ...scenes.filter((i) => !selected.has(i)),
     ...native.filter((i) => i.kind !== "scene" && !selected.has(i)),
   ];
+  const picks = new Set(showcase.flatMap(id => ordered.filter(item => item.id === id)));
+  return [...picks, ...ordered.filter(item => !picks.has(item))];
 }

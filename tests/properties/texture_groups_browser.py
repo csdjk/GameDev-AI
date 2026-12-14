@@ -53,6 +53,9 @@ async def main():
             await check(page,"urp","665b84ea3fd46bd4caae9d4f3b7e3024","#effect-parameters",True)
             await check(page,"unity","c0a98ebe50e106b4b80c9f737e91af2d","#effect-parameters")
             await check(page,"skills","ink-slash","#ink-effect-parameters")
+            # PerlinNoiseMirror remains a scene-texture fixture but is unlisted.
+            # Use the capture harness's local-only original-case mode for it.
+            await page.add_init_script("window.__recordOriginalGalleryItem = true;")
             await CAP["open_preview"](page,BASE,"unity","53ca73ff3a320df4084e6145f8a5c48a",CAP["default_url"](BASE,"unity","53ca73ff3a320df4084e6145f8a5c48a")+"&t=0")
             await click(page.locator(".preview-scene-toggle"))
             group=page.locator("#preview-scene-parameters .texture-parameter-group")

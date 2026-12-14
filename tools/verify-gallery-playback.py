@@ -118,6 +118,9 @@ def verify_camera_sweep(page, site, case, parameter):
     page.wait_for_timeout(250)
     assert difference(frozen, snapshot(canvas)) < .25, parameter + " manual hold"
     assert abs(float(field.input_value()) - manual) < .0001
+    # The playback HUD fades while observing a full cycle. Enter the scene
+    # away from the split handle, then click the actual visible control.
+    canvas.hover(position={"x": 72, "y": 105})
     pause.click()
     expect(pause).to_have_attribute("aria-pressed", "false")
     page.wait_for_function("""([name, prior]) => Math.abs(

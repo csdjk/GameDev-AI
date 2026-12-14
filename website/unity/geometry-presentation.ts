@@ -1,7 +1,8 @@
 import * as T from "three";
+import { styleSurfaceCloud } from "./surface-cloud";
 
 /** Presentation for the three animated primitive studies; uniforms remain editable. */
-export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string) {
+export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string, standaloneCloud = false) {
   const points = kind === "GeometryShader1";
   const edges = kind === "GeometryShader2";
   const faces = kind === "GeometryShader3";
@@ -20,6 +21,13 @@ export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string)
     beforeRender.call(this, renderer, scene, camera, geometry, object, group);
     renderer.getDrawingBufferSize(viewport.value);
   };
+  material.side = T.FrontSide;
+  material.transparent = points || edges;
+  material.depthWrite = faces;
+  material.depthTest = true;
+  material.blending = T.NormalBlending;
+  material.needsUpdate = true;
+  if (points && standaloneCloud) return styleSurfaceCloud(material);
   // Keep SV_Target0 so the existing Unity Gamma-to-linear output wrapper remains active.
   material.vertexShader = /* glsl */ `
     precision highp float;
@@ -90,12 +98,4 @@ export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string)
       SV_Target0 = vec4(color, alpha);
     }
   `;
-  material.side = T.FrontSide;
-  material.transparent = points || edges;
-  material.depthWrite = faces;
-  material.depthTest = true;
-  material.blending = T.NormalBlending;
-  material.needsUpdate = true;
-
-  // Points and lines remain open primitives: no filled or depth-only shell.
 }

@@ -129,15 +129,17 @@ html[data-ui-motion="off"] :is(.gd-header, .page, .community, .contribution, .ad
     opacity:1;
   }
   html[data-ui-motion="on"] :is(.preview-debug-menu,.preview-performance)[hidden] {
-    translate: 0 7px;
+    translate: 0 var(--popup-offset, 7px);
     opacity:0;
     pointer-events:none;
     transition-duration: var(--gd-exit);
     transition-timing-function: var(--gd-in);
   }
   @starting-style {
-    html[data-ui-motion="on"] :is(.preview-debug-menu,.preview-performance):not([hidden]) { opacity:0; translate:0 7px; }
+    html[data-ui-motion="on"] :is(.preview-debug-menu,.preview-performance):not([hidden]) { opacity:0; translate:0 var(--popup-offset, 7px); }
   }
+  /* Keep the draggable panel at its saved coordinates even during a rapid reopen. */
+  html[data-ui-motion="on"] .preview-performance { --popup-offset: 0px; }
   html[data-ui-motion="on"] .preview-performance[data-dragging="true"] { transition:none; }
   @supports selector(details::details-content) and (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
     html[data-ui-motion="on"] :is(.parameter-module,.glossary-paths,.disclosure,.json-view,.learning-technical,.studio-fold)::details-content {

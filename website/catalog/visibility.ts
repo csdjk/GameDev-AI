@@ -1,3 +1,4 @@
+import { springId, autumnId } from "./field-presets";
 import state from "./curation-state";
 import removals from "../content/gallery-removals.json";
 import duplicates from "../content/gallery-duplicates.json";
@@ -9,14 +10,19 @@ import type { Collection } from "./gallery-items";
 const removed = new Set<string>(removals.removed);
 const hidden = new Set<string>([...state.hidden, ...removed]);
 const composites: Record<string, string[]> = compositions;
+// A preset keeps its native inspector and legacy deep links, but discoveries
+// (including glossary links) should lead to the shared collection entry.
+const autumn = "unity:" + autumnId;
+const meadow = "urp:" + springId;
 /** Legacy comparison pages remain replayable, but no longer occupy gallery cards. */
 export function compositionChildren(key: string): string[] { return composites[key] ?? []; }
 export function listed(collection: Collection, id: string) {
-  return !hidden.has(collection + ":" + id) && !Object.hasOwn(composites, collection + ":" + id);
+  return collection + ":" + id !== autumn && !hidden.has(collection + ":" + id) && !Object.hasOwn(composites, collection + ":" + id);
 }
 const equivalents: Record<string, string> = duplicates;
 
 export function visibleKey(key: string): string | undefined {
+  if (key === autumn) key = meadow;
   const children = compositionChildren(key);
   if (children.length) return children.find(child => !hidden.has(child));
   if (!hidden.has(key)) return key;

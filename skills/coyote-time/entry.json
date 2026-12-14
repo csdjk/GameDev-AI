@@ -50,7 +50,10 @@
       "min": 15,
       "max": 210,
       "step": 5
-    }
+    },
+    {"key": "runSpeed", "type": "range", "label": {"en": "Run speed", "zh": "水平速度"}, "default": 1.76, "min": 0.8, "max": 3, "step": 0.02},
+    {"key": "gravity", "type": "range", "label": {"en": "Gravity", "zh": "重力加速度"}, "default": 8.2, "min": 4, "max": 15, "step": 0.1},
+    {"key": "jumpSpeed", "type": "range", "label": {"en": "Jump speed", "zh": "起跳速度"}, "default": 3.32, "min": 2, "max": 5, "step": 0.02}
   ],
   "sourcePaths": []
 }
