@@ -56,11 +56,22 @@ vec3 vortex(vec2 p, float t, float twist, vec3 ice, vec3 violet) {
 }
 `;
 
+// The point sprites and the tunnel must agree on where the vanishing point is.
+export const portalProjection = /* glsl */ `
+uniform float uDepth,uRadius,uTime;
+vec2 portalShift() {
+  vec3 eye=-modelViewMatrix[3].xyz*mat3(modelViewMatrix);
+  vec2 offset=eye.xy*uDepth/(abs(eye.z)+uDepth*uRadius+.001);
+  return offset*inversesqrt(1.+1.9*dot(offset,offset))
+    +.027*vec2(sin(uTime*.84),cos(uTime*1.13));
+}
+`;
+
 /** The 3D preview looks down a tapered tunnel. The gallery banner has its own sky. */
 export const tunnelField = /* glsl */ `
 // The projected cross sections have center shift*d and radius 1-d.
 // Solve |p-shift*d| = 1-d for the first hit, with no marching or polar seam.
-vec3 tunnel(vec2 p, vec2 shift, float t, float twist, vec3 ice, vec3 violet) {
+vec3 tunnel(vec2 p, vec2 shift, float t, float distanceIn, float twist, vec3 ice, vec3 violet, float px) {
   float b=1.-dot(p,shift);
   float c=max(0.,1.-dot(p,p));
   float depth=c/(b+sqrt(max(0.,b*b-(1.-dot(shift,shift))*c)));
@@ -68,9 +79,9 @@ vec3 tunnel(vec2 p, vec2 shift, float t, float twist, vec3 ice, vec3 violet) {
   float r=max(.0001,length(hit));
   float z=-log(r);
   float angle=atan(hit.y,hit.x+.000001);
-  float phase=angle-z*twist*.46-t*1.12;
+  float phase=angle-z*twist*.46-t*.56;
   vec2 flow=vec2(cos(phase),sin(phase));
-  float travel=z-.57*t;
+  float travel=z-distanceIn;
   float gas=vortexCloud(flow*1.9+vec2(1.4,.6)*travel);
   float curl=phase+.68*(gas-.5)+.13*sin(2.*phase+travel*3.);
   float arm=.5+.5*cos(3.*curl+.42*sin(curl+travel));
@@ -81,20 +92,31 @@ vec3 tunnel(vec2 p, vec2 shift, float t, float twist, vec3 ice, vec3 violet) {
   vec3 hue=mix(violet*vec3(1.38,.65,1.),ice,.5+.46*sin(curl+z*1.3));
   float current=travel*19.+4.*sin(curl)+3.*gas;
   float filament=pow(.5+.5*sin(2.*current+7.*fiber),6.);
-  float veil=.012+.20*gas*gas+.52*ridge*ridge+.65*shimmer*arm;
-  veil+=(.12+.10*sin(current)+.42*filament)*ridge;
-  vec3 light=hue*veil*(.68+.32*r);
-  float thread=1./(1.+210.*pow(abs(1.-arm+(.5-fiber)*.28),2.));
-  light+=(hue+.23)*thread*(.055+fiber*fiber*1.6);
+  // Keep dark channels between the arms. A bright moving crest traces each fold.
+  float detail=1.-smoothstep(.23,.85,px*(19.+8.*twist)/r);
+  float crest=.5+.5*cos(9.*travel+2.*gas+.7*sin(3.*curl));
+  float veil=.006+.10*gas*gas+.38*ridge*ridge;
+  veil+=(.07+.27*crest+detail*(.52*filament+.55*shimmer))*ridge;
+  vec3 light=hue*veil*(.42+.58*r);
+  float fold=1.-arm+(.5-fiber)*.28;
+  float thread=1./(1.+680.*fold*fold);
+  light+=(hue+.12)*thread*(.08+fiber*fiber*2.2)*(.2+crest);
+  // Thin strands on the leading edges share the same spiral as the point sprites.
+  float strand=sin(3.*curl+.7*gas+.36*fiber);
+  float sharpness=38.*detail;
+  float glint=detail/(1.+strand*strand*sharpness*sharpness);
+  light+=(hue+.28)*glint*crest*crest*(.38+1.9*fiber);
   // The logarithmic path carries specks into the eye at the speed of the gas.
   vec2 stars=vec2(phase*(24./6.2831853),travel*9.);
   vec2 cell=floor(stars);
   cell.x=mod(cell.x,24.);
   vec2 dust=fract(stars)-.24-.52*vec2(vortexHash(cell),vortexHash(cell+1.));
   float spark=exp(-dot(dust,dust)*116.)*pow(vortexHash(cell+4.),5.);
-  light+=(hue+.45)*spark*1.55;
-  float eye=.081+.008*sin(2.*angle-2.*t);
-  light+=(hue+.12)*exp(-abs(r-eye)*68.)*(.46+1.25*arm);
-  return light*smoothstep(.044,.092,r)*(1.-smoothstep(.64,1.,r));
+  light+=(hue+.45)*spark*1.55*detail;
+  float eye=.135+.009*sin(2.*angle-1.12*t);
+  float lip=abs(r-eye);
+  light*=smoothstep(eye-.012,eye+.065,r);
+  light+=(hue+.18)*(.32+1.5*arm)*(.95*exp(-lip*105.)+.18*exp(-lip*23.));
+  return light*smoothstep(.085,.12,r)*(1.-smoothstep(.76,1.,r));
 }
 `;

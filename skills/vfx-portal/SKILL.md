@@ -5,7 +5,7 @@ description: "Vortex Portal: Shape a swirling portal, dissolve its aperture and 
 
 # Vortex Portal
 
-Rebuild a magic portal with a swirling aperture, a separate luminous ring and independently fading sparks. The source graph exposes Radius, RingColor, PortalColor, PortalTwirlStrength, PortalSpeed, PortalScale and PortalDissolveAmount. This implementation uses analytic polar coordinates and procedural noise rather than importing Unity graph assets. A single retained clock drives both the aperture and sparks; changing speed to zero freezes the current state.
+Rebuild a magic portal with a swirling aperture, a separate luminous ring and independently fading sparks. The source graph exposes Radius, RingColor, PortalColor, PortalTwirlStrength, PortalSpeed, PortalScale and PortalDissolveAmount. This implementation uses analytic polar coordinates and procedural noise rather than importing Unity graph assets. Integrate inward travel separately. Set `inflow` to zero to keep dust orbiting at a fixed radius, or `speed` to zero to freeze all motion.
 
 ## Integrate
 
@@ -25,7 +25,7 @@ For an opaque orbital backdrop use [createPortalPass](src/portal-webgpu.ts) with
 
 ## 中文接入说明
 
-制作带旋涡入口、独立能量环和衰减火花的传送门。入口以极坐标扭曲噪声构成，环和粒子共用半径与时间。网页改编对应原图的半径、颜色、扭曲、速度、溶解等参数，采用程序化纹理实现。速度为零时保持当前画面，溶解为一时隐藏全部能量与火花。
+制作带旋涡入口、独立能量环和衰减火花的传送门。入口以极坐标扭曲噪声构成，环和粒子共用半径与时间。网页改编对应原图的半径、颜色、扭曲、速度、溶解等参数，采用程序化纹理实现。内吸速度归零时星尘保持绕转，流动速度归零时画面静止，完全溶解时隐藏全部能量和粒子。
 
 预览、参数和销毁接口见 [src/index.ts](src/index.ts)。拖动视角时，门心相对外环移动，`depth` 控制视差深度。先绘制背景，门沿才能折射后方景物。`refraction` 为零或完全溶解时会跳过背景拷贝。
 

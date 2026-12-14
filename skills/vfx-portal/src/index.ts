@@ -1,5 +1,5 @@
 import type * as Three from "three";
-import { tunnelField, vortexField } from "./vortex";
+import { portalProjection, tunnelField, vortexField } from "./vortex";
 
 type Host = {
   THREE: typeof Three;
@@ -23,47 +23,45 @@ export function createDemo({ THREE: T, scene, camera, lang = "zh" }: Host) {
     uTime: { value: 0 }, uRadius: { value: 1.15 }, uTwirl: { value: 4 },
     uDissolve: { value: 0 }, uRing: { value: new T.Color("#61e8ff") },
     uPortal: { value: new T.Color("#8264ff") },
-    uDepth: { value: 1.2 }, uRefraction: { value: 1 },
+    uDepth: { value: 1.2 }, uRefraction: { value: 1 }, uDistanceIn: { value: 0 },
+    uSparkScale: { value: 1 }, uInflow: { value: 1 },
     uBackdrop: { value: null as Three.Texture | null },
   };
   const plane = new T.PlaneGeometry(5.6, 5.6);
   const material = new T.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, side: T.DoubleSide,
     forceSinglePass: true, premultipliedAlpha: true,
-    vertexShader: `
-      uniform float uDepth,uRadius;
+    vertexShader: portalProjection + `
       varying vec2 vPoint,vShift,vCenter;
       void main() {
         vPoint=position.xy;
-        vec3 eye=-modelViewMatrix[3].xyz*mat3(modelViewMatrix);
-        vec2 offset=eye.xy*uDepth/(abs(eye.z)+uDepth*uRadius+.001);
-        vShift=offset*inversesqrt(1.+1.9*dot(offset,offset));
+        vShift=portalShift();
         vec4 center=projectionMatrix*modelViewMatrix[3];
         vCenter=.5+.5*center.xy/max(.001,center.w);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }
     `,
     fragmentShader: vortexField + tunnelField + `
-      uniform float uTime,uRadius,uTwirl,uDissolve,uRefraction;
+      uniform float uTime,uRadius,uTwirl,uDissolve,uRefraction,uDistanceIn;
       uniform sampler2D uBackdrop;
       uniform vec3 uRing,uPortal;
       varying vec2 vPoint,vShift,vCenter;
       void main() {
         vec2 p=vPoint/uRadius;
         float r=length(p);
+        float px=length(fwidth(p));
         if (r>1.78 || uDissolve>=1.) discard;
         float n=vortexCloud(p*4.+vec2(uTime*.17,-uTime*.21));
         float threshold=.09+.66*n+.25*(1.-smoothstep(.5,1.32,r));
         float alive=smoothstep(-.035,.035,threshold-uDissolve)*(1.-smoothstep(.9,1.,uDissolve));
         float edge=1.-smoothstep(.01,.06,abs(threshold-uDissolve));
         float mask=alive*(1.-smoothstep(1.26,1.77,r));
-        vec2 drift=.027*vec2(sin(uTime*.84),cos(uTime*1.13));
-        vec3 col=vortex(p,uTime,uTwirl,uRing,uPortal);
-        if (r<1.) col+=tunnel(p,vShift+drift,uTime,uTwirl,uRing,uPortal);
+        vec3 col=vortex(p,uTime,uTwirl,uRing,uPortal)*smoothstep(.45,.91,r);
+        if (r<1.) col+=tunnel(p,vShift,uTime,uDistanceIn,uTwirl,uRing,uPortal,px);
         // The opaque throat cuts the studio floor out of the portal. Outside
         // the ring, premultiplied emission lets the scene show through.
         float throat=1.-smoothstep(.86,1.06,r);
-        col+=uPortal*vec3(.032,.028,.042)*throat*(.25+n);
+        col+=uPortal*vec3(.008,.006,.014)*throat*(.25+n);
         col+=uRing*edge*.9;
         gl_FragColor=vec4(col*mask,throat*mask);
         #include <tonemapping_fragment>
@@ -147,36 +145,68 @@ export function createDemo({ THREE: T, scene, camera, lang = "zh" }: Host) {
   particles.setDrawRange(0, 900);
   const sparkMat = new T.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    vertexShader: `
-      uniform float uTime,uRadius,uDissolve;
+    vertexShader: portalProjection + `
+      uniform float uDistanceIn,uTwirl,uDissolve,uSparkScale,uInflow;
       attribute vec4 aSeed;
       varying float vFade;
+      varying vec2 vAxis;
+      varying vec3 vTint;
+      uniform vec3 uRing,uPortal;
       void main(){
-        float age=fract(aSeed.x+uTime*(.22+aSeed.z*.2));
-        float angle=aSeed.y*6.283185+uTime*.4-age*.9;
-        float radius=uRadius*(1.+age*age*(.11+aSeed.w*.55));
-        vec3 p=vec3(cos(angle)*radius,sin(angle)*radius, .03+sin(angle*3.+aSeed.x*7.)*.52*age);
-        p.y-=age*age*.35;
-        vFade=sin(age*3.141593)*(1.-smoothstep(.02,.92,uDissolve));
+        float age, scale;
+        vec3 p;
+        vec2 tangent;
+        if(aSeed.w<.74){
+          // Invert the tunnel's log-polar coordinates to follow the gas across the rim.
+          age=fract(aSeed.x+uDistanceIn/2.48);
+          float z=age*2.48-.46;
+          float r=exp(-z);
+          float angle=aSeed.y*6.283185+uTime*.56+z*uTwirl*.46;
+          vec2 dir=vec2(cos(angle),sin(angle));
+          vec2 shift=portalShift();
+          p=vec3((dir*r+shift*max(0.,1.-r))*uRadius,0.);
+          tangent=vec2(-dir.y,dir.x)*(.56+uInflow*uTwirl*.46)
+                  +uInflow*(shift*step(0.,z)-dir);
+          scale=(.45+.65*r)*(.6+aSeed.z*aSeed.z*1.7);
+          vTint=mix(uPortal,uRing,.5+.5*sin(angle+z))+.32;
+        }else{
+          age=fract(aSeed.x+uTime*(.22+aSeed.z*.2));
+          float angle=aSeed.y*6.283185+uTime*.4-age*.9;
+          float radius=uRadius*(1.+age*age*(.11+aSeed.z*.55));
+          tangent=vec2(cos(angle),sin(angle));
+          p=vec3(tangent*radius,.03+sin(angle*3.+aSeed.x*7.)*.52*age);
+          p.y-=age*age*.35;
+          scale=.84;
+          vTint=uRing;
+        }
+        vFade=smoothstep(0.,.16,age)*(1.-smoothstep(.65,1.,age))*(1.-smoothstep(.02,.92,uDissolve));
+        vec2 axis=mat2(modelViewMatrix)*tangent;
+        vAxis=axis*inversesqrt(max(.00001,dot(axis,axis)));
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
-        gl_PointSize=clamp((2.+aSeed.z*2.2)*4./max(.5,-mv.z),1.,8.);
+        gl_PointSize=clamp(scale*uSparkScale*22./max(.5,-mv.z),1.,22.);
       }
     `,
     fragmentShader: `
-      uniform vec3 uRing;
       varying float vFade;
+      varying vec2 vAxis;
+      varying vec3 vTint;
       void main(){
-        float d=length(gl_PointCoord-.5)*2.;
-        float glow=exp(-d*d*4.)*(1.-smoothstep(.7,1.,d))*vFade;
+        vec2 q=(gl_PointCoord-.5)*vec2(2.,-2.);
+        float crossTrack=dot(q,vec2(-vAxis.y,vAxis.x));
+        float glow=exp(-dot(q,q)*3.5-crossTrack*29.*crossTrack)*vFade;
         if(glow<.003) discard;
-        gl_FragColor=vec4(uRing*1.8,glow);
+        gl_FragColor=vec4(vTint*1.8,glow);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
     `,
   });
   const sparks = new T.Points(particles, sparkMat);
+  sparks.onBeforeRender = (renderer) => {
+    const height = renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).y;
+    uniforms.uSparkScale.value = Math.sqrt(height / 675);
+  };
   sparks.frustumCulled = false;
   root.add(sparks);
   sparks.renderOrder = 1;
@@ -257,6 +287,7 @@ export function createDemo({ THREE: T, scene, camera, lang = "zh" }: Host) {
       if ("depth" in values) uniforms.uDepth.value = clamp(values.depth, uniforms.uDepth.value, 0, 2.5);
       if ("refraction" in values) refraction = clamp(values.refraction, refraction, 0, 2);
       if ("speed" in values) speed = clamp(values.speed, speed, 0, 2);
+      if ("inflow" in values) uniforms.uInflow.value = clamp(values.inflow, uniforms.uInflow.value, 0, 2);
       if ("dissolve" in values) uniforms.uDissolve.value = clamp(values.dissolve, uniforms.uDissolve.value, 0, 1);
       if ("sparks" in values) {
         count = Math.round(clamp(values.sparks, count, 0, maxCount));
@@ -267,12 +298,14 @@ export function createDemo({ THREE: T, scene, camera, lang = "zh" }: Host) {
     },
     update(time: number, delta?: number) {
       const dt = Number.isFinite(delta) ? delta! : time - last;
-      if (time < last || (last === 0 && dt === 0)) uniforms.uTime.value = time * speed;
-      else uniforms.uTime.value += Math.max(0, dt) * speed;
+      const seek = time < last || (last === 0 && dt === 0);
+      const step = (seek ? time : Math.max(0, dt)) * speed;
+      uniforms.uTime.value = (seek ? 0 : uniforms.uTime.value) + step;
+      uniforms.uDistanceIn.value = (seek ? 0 : uniforms.uDistanceIn.value) + step * uniforms.uInflow.value;
       last = time;
     },
     metrics() {
-      return lang === "zh" ? "环缘粒子 " + count + " · 极坐标扭曲" : count + " rim sparks · polar distortion";
+      return lang === "zh" ? "星尘与火花 " + count + " · 极坐标扭曲" : count + " dust and spark particles · polar distortion";
     },
     dispose() {
       scene.remove(root);

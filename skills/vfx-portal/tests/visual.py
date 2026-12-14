@@ -89,6 +89,16 @@ with sync_playwright() as pw:
     assert delta(center(frozen), center(flat)) > 4, "Missing parallax at an oblique angle"
     assert delta(flat, clear) > .1, "Missing air distortion"
     assert delta(center(flat), center(clear)) < .2, "Refraction leaked into the tunnel"
+    # Compare identical elapsed times with only the radial motion switched off.
+    portal_frame(0, speed=.8, depth=1.2, refraction=1, inflow=0)
+    orbiting = portal_frame(.75)
+    assert delta(center(first), center(orbiting)) > 4, "Orbit stopped with inward speed"
+    assert delta(center(flowing), center(orbiting)) > 4, "Inward speed had no effect"
+    # A rate edit must not rescale elapsed travel or restart the vortex.
+    changed_rate = portal_frame(.75, inflow=2)
+    assert delta(orbiting, changed_rate) < .2, "Inward speed edit displaced the flow"
+    gone = portal_frame(1, dissolve=1)
+    assert delta(gone, portal_frame(2, sparks=0, refraction=0)) < .2, "Residual light after dissolve"
     assert not errors, errors
     browser.close()
 print("VFX browser checks passed.", flush=True)
