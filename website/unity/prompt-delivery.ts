@@ -9,7 +9,7 @@ import type { TextureReplacements } from "../ui/texture-replacements";
 export function makeUnityDelivery(item: Item, study: Study | undefined, programs: ReadonlyMap<string, Program>,
     lang: Locale, url: URL, view?: View, output = "", suffix = "", replacements?: TextureReplacements, defaultPreview = false) {
   const t = (en: string, zh: string) => translate(en, zh, lang);
-  // A copied prompt still needs the source scene if WebGL is unavailable.
+  // The kit needs its scene assets even when WebGL is unavailable.
   const scene = view?.manifest?.id ?? study?.id ?? (item.kind === "shader" ? item.scenes[0] : undefined);
   const ids = item.kind === "scene" ? item.programs : [item.id, ...(study?.programs ?? [])];
   const sources = ["website/unity/viewer.ts", "website/unity/shaders.ts", "website/unity/behaviors.ts",
@@ -45,7 +45,7 @@ export function makeUnityDelivery(item: Item, study: Study | undefined, programs
     body += "\n\n" + t("Use the bundled Quinn.glb for all humanoid scene inputs; fit its idle pose to the original actor placement, preserve layers, materials and companion render passes.", "所有人形场景输入使用附带的 Quinn.glb，将默认站姿适配原角色的位置与尺寸，保留渲染层、材质和配套渲染遍。");
   }
   if (view?.previewModel) sources.push("website/catalog/preview-model.ts", "website/catalog/preview-model-policy.ts", "website/catalog/local-preview-model.ts", "website/unity/geometry-character.ts", "website/catalog/surface-presets.ts");
-  return { body, state: { key: "unity:" + item.id, url, scene, sources, parameters, maps: replacements, defaultPreview, model: view?.previewModel } };
+  return { body, sources, state: { key: "unity:" + item.id, url, scene, parameters, maps: replacements, defaultPreview, model: view?.previewModel } };
 }
 const shaderInputs = new Set(Object.keys(import.meta.glob("./shaders/programs/*.unityshader", { query: "?raw" }))
   .map(path => path.split("/").pop()!.split(".")[0]));

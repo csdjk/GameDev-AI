@@ -10,9 +10,13 @@ STORAGE = "gamedev.preview.favorites.v1"
 
 
 def recipe(text):
+    assert not re.search(r"localhost|127\.0\.0\.1|reproduce/source\.zip|recipe\.json|npm ci", text, re.I)
     match = re.search(r"```json\s*({.*?})\s*```", text, re.S)
     assert match, text[:500]
-    return json.loads(match.group(1))
+    data = json.loads(match.group(1))
+    assert "sources" not in data and "site" not in data
+    assert not urlsplit(data["route"]).netloc and not urlsplit(data["route"]).scheme
+    return data
 
 
 def keys(page):
@@ -73,7 +77,7 @@ def main():
                 text = page.evaluate("navigator.clipboard.readText()")
                 state = recipe(text)
                 assert state["key"] == key, (key, state)
-                assert state["sources"] and state["route"]
+                assert state["route"] and "Three.js" in text and "Vite" in text
                 assert "按默认预览复现" in text and "验收标准" in text and "交付内容" in text, key
                 assert not re.search(r"\{\{\s*[\w-]+\s*\}\}",text),key
                 assert page.url == original_url and page.evaluate("window.webglRequests") == 0

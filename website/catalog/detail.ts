@@ -393,7 +393,7 @@ export async function renderDetail(
     }
     const parameters = urp ? { ...values, kernel: urp.kernel, variant: urp.variant } : { ...values };
     if (instance?.previewModel) sources.push("website/catalog/preview-model.ts", "website/catalog/preview-model-policy.ts", "website/catalog/local-preview-model.ts");
-    return { body, state: { key: collection + ":" + effectId, url, sources, maps, parameters, keys: entry.controls.map(c => c.key), model: instance?.previewModel } };
+    return { body, sources, state: { key: collection + ":" + effectId, url, maps, parameters, keys: entry.controls.map(c => c.key), model: instance?.previewModel, verticalFov: camera?.fov } };
   }
   const kit = mountReproduction($("#panel-resources"), $("#copy-prompt"), lang, delivery);
   kit.refresh();
@@ -1235,7 +1235,10 @@ export async function renderDetail(
         sync();
       });
     }
-    runtime.observeSize(stage, resize);
+    runtime.observeSize(stage, () => {
+      resize();
+      updatePrompt();
+    });
     let lastMetrics = 0;
     const monitor = runtime.performance({ scene, camera: cam, invalidate: requestDraw,
       geometry: !imageReference && entry.category !== "game-feel" && entry.category !== "tool", buffers: studio.diagnosticBuffers });

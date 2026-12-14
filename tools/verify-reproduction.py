@@ -22,6 +22,7 @@ from playwright.sync_api import sync_playwright, expect
 POOL = "effects/?collection=unity&case=c0a98ebe50e106b4b80c9f737e91af2d&t=.42&lang=zh"
 SAMPLES = [
     POOL,
+    "vfx-portal/?lang=zh&focus=0,0,0&orbit=-1.442,0.657,-7.226&studio.environment=rain-night&studio.stageBrightness=0.55&paused=1&time=.42",
     "effects/?collection=urp&case=665b84ea3fd46bd4caae9d4f3b7e3024&lang=en&paused=1&time=.42",
     "ink-slash/?lang=zh&t=2.24",
     "film-grain/?lang=en&paused=1&time=.42",
@@ -45,7 +46,10 @@ def copy(page):
     fence = chr(96) * 3
     data = json.loads(text.rsplit(fence + "json\n", 1)[1].split("\n" + fence)[0])
     assert "secret-test-token" not in text
-    assert data["sources"] and data["version"] == 1 and data.get("parameters") is not None, data["key"]
+    assert data["version"] == 1 and data.get("parameters") is not None, data["key"]
+    assert "sources" not in data and "site" not in data
+    assert not any(s in text for s in ("localhost", "127.0.0.1", "reproduce/source.zip", "recipe.json", "npm ci"))
+    assert not urlsplit(data["route"]).netloc and not urlsplit(data["route"]).scheme
     return text, data
 
 
@@ -84,8 +88,11 @@ def unpack(archive, root):
 
 
 def check_files(root, recipe):
-    missing = [name for name in recipe["sources"] if not (root / name).is_file()]
-    assert not missing, (recipe["key"], missing)
+    if (root / "prompt.md").exists():
+        exported = json.loads((root / "recipe.json").read_text(encoding="utf-8"))
+        sources = exported.pop("sources")
+        assert exported == recipe
+        assert sources and all((root / name).is_file() for name in sources), (recipe["key"], sources)
     plan = json.loads((root / "replay-assets.json").read_text(encoding="utf-8"))
     for name in plan["scenes"].get(recipe.get("scene"), []):
         assert hashlib.sha256((root / "website/public" / name).read_bytes()).hexdigest() == plan["digests"][name]
@@ -141,17 +148,26 @@ def verify(site):
         for i, route in enumerate(SAMPLES):
             open_page(page, site + route + "&token=secret-test-token")
             text, recipe = copy(page)
-            if not i:
-                source_url = next(line for line in text.splitlines() if line.endswith("/reproduce/source.zip"))
-                assert source_url == site + "reproduce/source.zip"
-                with urlopen(source_url, timeout=60) as response:
-                    shared.write_bytes(response.read())
-            project = root / ("text-" + str(i))
-            unpack(shared, project)
-            (project / "recipe.json").write_text(json.dumps(recipe), encoding="utf-8")
+            if recipe["key"] == "skills:vfx-portal":
+                assert "相机位置 (-1.442, 0.657, -7.226)" in text and "注视点 (0, 0, 0)" in text
+                assert "初始暂停" in text and "0.42 s" in text and "LatheGeometry" in text
+                assert recipe["studio"]["stageBrightness"] == "0.55" and "rain-night" in recipe["route"]
+            project = root / ("kit-" + str(i))
+            with page.expect_download(timeout=90000) as download:
+                page.locator(".replay-download button").first.evaluate("button => button.click()")
+            unpack(download.value.path(), project)
+            assert (project / "prompt.md").read_text(encoding="utf-8") == text.replace("\r\n", "\n")
             assert not recipe["textures"]
-            print("Prompt only", recipe["key"], flush=True)
+            print("Standalone prompt and offline kit", recipe["key"], flush=True)
             replay(ctx, project, recipe, frame(page) if not i else None)
+            if not i:
+                # The previous format can still hydrate its scene from an explicit origin.
+                with urlopen(site + "reproduce/source.zip", timeout=60) as response:
+                    shared.write_bytes(response.read())
+                legacy = root / "legacy"
+                unpack(shared, legacy)
+                (legacy / "recipe.json").write_text(json.dumps({**recipe, "site": site}), encoding="utf-8")
+                replay(ctx, legacy, recipe)
         open_page(page, site + POOL)
         page.locator(".preview-panel-toggle").click()
         field = page.locator("#properties input[type=number]").first
@@ -177,7 +193,6 @@ def verify(site):
         project = root / "custom"
         unpack(download.value.path(), project)
         assert (project / "prompt.md").read_text(encoding="utf-8") == text.replace("\r\n", "\n")
-        assert json.loads((project / "recipe.json").read_text(encoding="utf-8")) == recipe
         assert (project / "website/public" / recipe["textures"][0]["path"]).read_bytes() == image.getvalue()
         check_files(project, recipe)
         print("Local texture and edited material", flush=True)

@@ -71,11 +71,12 @@ function sourceArchive() {
   files["replay-assets.json"] = Buffer.from(JSON.stringify({ scenes, digests }));
   files["RUN.md"] = Buffer.from("Node.js 22.12+\n\nKeep recipe.json beside package.json, then run npm ci and npm start. " +
     "The browser export includes the selected scene assets and any replacement images. " +
-    "With only a prompt, save its final JSON as recipe.json first. Missing scene files are fetched from the originating site and checked by SHA-256. " +
-    "Use the source paths in the prompt to extract the effect. Browser captures and upstream Unity installations are not required.\n\n" +
+    "Use the source paths in recipe.json to extract the effect. The standalone implementation brief is in prompt.md. " +
+    "Browser captures and upstream Unity installations are not required.\n\n" +
     "Third-party assets retain their original terms. See website/public/unity-assets/CREDITS.md, website/public/unity-shader-notices.md, " +
     "website/public/models/*md and docs/environment-assets.md for credits and conditions.\n\n" +
     "将 recipe.json 与 package.json 放在一起，依次运行 npm ci、npm start，打开终端打印的本地地址。\n" +
+    "recipe.json 中的 sources 列出源码位置。prompt.md 提供独立实现所需的效果说明。\n" +
     "第三方模型、动画、贴图和着色器沿用原有条款，项目代码许可不改变素材授权。分享前请检查本地图片及其元数据。\n");
   return zipSync(files, { level: 1, mtime: new Date(2020, 0, 1) });
 }

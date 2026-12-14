@@ -153,7 +153,8 @@ async def run(args):
                             assert (result["promptLength"]>30) == expect_prompt and not result["placeholder"], "unavailable/unresolved prompt"
                             if expect_prompt:
                                 assert recipe and recipe["version"] == 1 and recipe["key"] == target, "missing or misrouted recipe"
-                                assert recipe["sources"] and all((ROOT / f).is_file() for f in recipe["sources"]), "missing source"
+                                assert "site" not in recipe and "sources" not in recipe, "internal project metadata in prompt"
+                                assert not urlsplit(recipe["route"]).netloc and not urlsplit(recipe["route"]).scheme
                                 assert not recipe["textures"] and "tag=" not in recipe["route"], "unexpected external state"
                                 if recipe.get("scene"):
                                     assert (ROOT/"website/public/unity-assets/scenes"/(recipe["scene"]+".json")).is_file(), "missing replay scene"

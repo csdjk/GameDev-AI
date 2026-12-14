@@ -67,10 +67,9 @@ export function bindInkResources() {
       return label + " " + field.value;
     });
     const body = makeInkPrompt(template, lang, settings, combo, extra) + studioPromptSuffix(lang);
-    return { body, state: {
+    return { body, sources: ["skills/ink-slash/src/index.ts", "website/demo.ts", "website/scene.ts"], state: {
       key: "skills:ink-slash", maps: playback?.maps, parameters: { ...settings, ...Object.fromEntries(controls().map(c => [c.id, c.value])) },
       url: new URL(shareURL()), keys: [...keys, ...controls().map(field => field.id)],
-      sources: ["skills/ink-slash/src/index.ts", "website/demo.ts", "website/scene.ts"],
     } };
   }
   const kit = mountReproduction(guide, copyButton, localLanguage(), delivery);

@@ -2,7 +2,7 @@ import { base, readValues } from "./data";
 import type { GalleryItem } from "./gallery-items";
 import type { Locale } from "../language";
 import { translate } from "../language";
-import { makeEffectPrompt, previewSources, skillPromptTemplate } from "./effect-prompt";
+import { makeEffectPrompt, skillPromptTemplate } from "./effect-prompt";
 import { replayPrompt } from "../ui/reproduction";
 import { mergePreviewDefaults, type PreviewDefaultPair } from "./preview-default-state";
 import type { Archive } from "../unity/index-types";
@@ -24,7 +24,7 @@ function loadArchive() {
   return archive ??= json<Archive>("unity-index.json").catch(error => { archive = undefined; throw error; });
 }
 
-/** Copy the real replay instructions with published defaults, never mount a renderer. */
+/** Use published defaults without mounting the renderer or preparing a replay kit. */
 export async function cardPrompt(item: GalleryItem, lang: Locale) {
   const key = item.collection + ":" + item.id;
   const url = new URL(item.href, location.origin);
@@ -76,7 +76,7 @@ export async function cardPrompt(item: GalleryItem, lang: Locale) {
     ];
     const body = makeInkPrompt(skillPromptTemplate(item.id, lang), lang, settings, true, extra);
     return replayPrompt(body, { key, url, defaultPreview: true, parameters: { ...settings, ...tuning },
-      keys: [...Object.keys(settings), ...Object.keys(tuning)], sources: ["skills/ink-slash/src/index.ts", "website/demo.ts", "website/scene.ts"] }, lang);
+      keys: [...Object.keys(settings), ...Object.keys(tuning)] }, lang);
   }
   const urp = item.collection === "urp" ? (await import("../urp/catalog")).urpEntries.find(row => row.id === item.id) : undefined;
   const entry = urp ?? item.entry;
@@ -84,11 +84,9 @@ export async function cardPrompt(item: GalleryItem, lang: Locale) {
   const values = readValues(entry, url.searchParams);
   let body = makeEffectPrompt(entry, values, lang);
   if (!body.trim()) throw Error("Missing effect prompt");
-  const sources = previewSources(entry.slug, urp);
   if (urp && (await import("./preview-inputs")).usesUrpPreviewModel(urp)) {
     if (urp.kernel !== "probe") body += "\n\n" + translate("Show one material subject at a time; preserve its companion passes and selectable material presets.", "每次只展示一个材质主体，保留其配套渲染遍和可切换的材质预设。", lang);
-    sources.push("website/urp/preview-model.ts", "website/catalog/surface-presets.ts", "website/catalog/preview-model.ts", "website/catalog/preview-model-policy.ts");
   }
   const parameters = urp ? { ...values, kernel: urp.kernel, variant: urp.variant } : values;
-  return replayPrompt(body, { key, url, sources, parameters, keys: entry.controls.map(c=>c.key), defaultPreview: true }, lang);
+  return replayPrompt(body, { key, url, parameters, keys: entry.controls.map(c=>c.key), defaultPreview: true }, lang);
 }

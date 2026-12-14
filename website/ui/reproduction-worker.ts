@@ -8,7 +8,7 @@ async function bytes(url: URL) {
 
 self.onmessage = async ({ data: { recipe, prompt, files, modelFile } }) => {
   try {
-    const base = new URL(recipe.site);
+    const base = new URL(import.meta.env.BASE_URL, location.origin);
     if (base.origin !== location.origin) throw Error("Invalid asset origin");
     const content = unzipSync(await bytes(new URL("reproduce/source.zip", base)));
     const { scenes, digests } = JSON.parse(strFromU8(content["replay-assets.json"]));

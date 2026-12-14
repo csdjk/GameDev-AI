@@ -1,5 +1,14 @@
 # 效果馆开发约定
 
+## 复制提示词
+
+所有效果、语言和复制入口都以其他开发者的 Agent 为读者。假定对方只有复制的文字和一个空项目。新增效果、修改模板或复制流程时，检查最终文本，包括自动追加的说明和 JSON。
+
+| 规则 | 执行与验证 |
+| --- | --- |
+| 写清画面目标、实现方法、参数与交互、可观察的验收标准和可运行的交付物。卡片使用发布的默认值，详情使用当前参数、镜头、播放和展台设置。 | `tools/check-effect-briefs.mjs` 检查正文结构，`tests/properties/copy-prompts.test.mjs` 遍历效果和语言，`tests/properties/card_quick_actions_browser.py` 抽查实际剪贴板。 |
+| 统一用 `replayPrompt` 生成独立提示词。不得要求访问作者站点、下载源码或索取复现包。正文和 JSON 均不得包含本机地址、工程路径、`site`、`sources` 或复现包启动步骤。 | `website/ui/reproduction.ts` 将提示词状态与下载清单分开，只有下载时才加入源码路径。`npm run test:properties:unit` 和 CI 的 `npm test` 都检查最终文本，`tools/verify-reproduction.py` 验证下载包仍可运行。 |
+
 ## 预览与预设
 
 - 新增效果前先检查已有案例。相同技术或同一场景的配色、季节、强弱等变化，优先合成一张效果卡，在预览顶部用带真实缩略图的预设切换。独立教学目标、诊断模式和不同来源的参数、交互不能因合并而丢失。

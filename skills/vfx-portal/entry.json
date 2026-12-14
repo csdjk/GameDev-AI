@@ -151,8 +151,8 @@
     "Assets/Scenes/PortalEffect/PortalEffect.vfx"
   ],
   "method": {
-    "zh": "在平面门洞内渲染三维旋涡。根据相机所在的一侧确定内壁朝向，计算视线与门平面的交点，裁掉门洞以外的内壁和星尘。用深度测试遮挡远处的粒子，门沿折射避开底座。",
-    "en": "Render a 3D vortex through a planar opening. Orient the interior for each camera side. Intersect view rays with the entrance plane to clip the wall and dust to the opening. Depth-test particles against the wall and keep refraction off the pedestal."
+    "zh": "在 (0, 0.05, 0) 放置朝向 ±Z 的零厚度圆形门洞。门下是带发光刻度的深色金属圆台，地面高度约为 −1.62。用镜像相机渲染带柔和衰减的地面倒影。环境光照可用程序生成。\n\n沿 s ∈ [0, 1] 取 65 个截面，用 LatheGeometry 绕轴旋转 128 段。令 q = 2.2s，截面半径为 radius × exp(−q)，轴向距离为 1.4 × depth × s × (0.72 + 0.28s)。内壁向远离观察者的一侧延伸，背面绕 Y 轴旋转 180°。计算相机到片元的视线与门平面的交点，交点在门洞外时丢弃内壁和内部星尘。内壁写入深度，星尘做深度测试并叠加发光。正侧面用屏幕空间细光缝收尾。\n\n用程序噪声扰动三条螺旋亮带，保留暗色间隙和幽暗的喉口。每帧分别累加时间 T += dt × speed 和内吸位移 D += dt × speed × inflow。沿 q − D 推进流纹，星尘角度为初始角 + 0.56T + twirl × q × (0.4 + 0.2q)。只在门沿外圈采样背景做折射，避开底座。",
+    "en": "Center a flat circular opening at (0, 0.05, 0) facing ±Z above a dark metal plinth with luminous ticks. Place the floor near Y = −1.62 and render a softly fading reflection with a mirrored camera. Procedural environment lighting is sufficient.\n\nSample 65 sections along s ∈ [0, 1] and revolve the profile with 128 LatheGeometry segments. Set q = 2.2s, radius at s = radius × exp(−q), and axial distance = 1.4 × depth × s × (0.72 + 0.28s). Extend the wall away from the viewer, rotating it 180° around Y for the rear view. Intersect each view ray with the entrance plane. Discard wall fragments and interior dust outside the opening. Write wall depth and depth-test additive dust. Fade to a narrow screen-space glint edge-on.\n\nDistort three bright spiral arms with procedural noise, leaving dark gaps and a dark throat. Accumulate T += dt × speed and D += dt × speed × inflow separately. Advance streaks along q − D and set dust angle to initial angle + 0.56T + twirl × q × (0.4 + 0.2q). Refract the backdrop only around the outer rim, excluding the plinth."
   },
   "checks": {
     "zh": "从正反两面斜看，调节内部深度时旋涡中心相对门沿移动。正侧面只留细光缝。关闭空气扭曲后背景恢复。内吸速度归零时星尘仍绕转，流动速度归零时画面静止。完全溶解时光环、星尘、火花和折射一同消失。",

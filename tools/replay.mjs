@@ -13,8 +13,9 @@ if (recipe.version !== 1 || !/^(?:unity|urp|skills):[a-z0-9-]+$/.test(key) ||
     !/^[a-z0-9-]+\/\?[^\s#]*$/.test(route) || (scene && !Object.hasOwn(scenes, scene))) {
   throw Error("Invalid GameDev-AI recipe");
 }
-const base = new URL(site);
-if (!/^https?:$/.test(base.protocol) || base.username || base.password || base.pathname !== "/GameDev-AI/") {
+// Complete kits are self-contained. Older recipes may specify an asset host.
+const base = site === undefined ? undefined : new URL(site);
+if (base && (!/^https?:$/.test(base.protocol) || base.username || base.password || base.pathname !== "/GameDev-AI/")) {
   throw Error("Invalid source site");
 }
 const hash = data => createHash("sha256").update(data).digest("hex");
@@ -31,6 +32,7 @@ for (const asset of scenes[scene] || []) {
   if (!/^unity-assets\/(?:textures|meshes)\/[\w-]+\.[\w]+$/.test(asset)) throw Error("Invalid asset path");
   const path = "website/public/" + asset;
   if (existsSync(path) && hash(readFileSync(path)) === digests[asset]) continue;
+  if (!base) throw Error("Missing or corrupt scene asset in replay kit: " + asset);
   const response = await fetch(new URL(asset, base), { redirect: "error" });
   if (!response.ok) throw Error("Missing scene asset: " + asset);
   const data = Buffer.from(await response.arrayBuffer());

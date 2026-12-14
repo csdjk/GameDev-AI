@@ -11,7 +11,7 @@ export function skillSourcePaths(slug: string) {
   if (slug === "vfx-portal") files.push("skills/vfx-portal/src/vortex.ts");
   return files;
 }
-/** Card copy and the inspector must identify the same implementation. */
+/** Implementation files for the downloadable replay kit. */
 export function previewSources(slug: string, urp?: UrpEntry) {
   const sources = urp
     ? ["website/urp/tuning.ts", "website/urp/effects.ts", "website/urp/surfaces.ts", "website/urp/post.ts", "website/urp/special.ts", "website/urp/recipes.json"]
