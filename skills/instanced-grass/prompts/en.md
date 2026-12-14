@@ -2,7 +2,7 @@
 Compare draw calls for individual grass meshes and one instanced batch over the same field.
 
 ## Preview setup
-Frame rolling grassland with a low perspective camera, hazy mountain ridges and sunlit treetops. Let gusts propagate through the grass with fixed roots and delayed, recovering tips. Support orbit, zoom and refocus. Start with SKM_Quinn_Simple and offer RobotExpressive as an alternative. Drive the character with WASD, arrows and Shift or a touch stick. Follow the terrain, bend grass along the trail and let it recover. Keep character state identical in both modes.
+Frame rolling grassland with a low perspective camera, hazy mountain ridges and sunlit treetops. Let gusts propagate through the grass with fixed roots and delayed, recovering tips. Support orbit, zoom and refocus. Use SKM_Quinn_Simple and optional RobotExpressive when available. Otherwise use redistributable characters with idle, walk and run animations. Drive the character with WASD, arrows and Shift or a touch stick. Follow the terrain, bend grass along the trail and let it recover. Keep character state identical in both modes.
 
 ## Implementation
 Fix the random seed. Compare one Mesh per foreground clump with one InstancedMesh batch sharing identical geometry, shader, poses, visibility and time. Keep the same surrounding meadow and distance tiers in both modes. Measure whole-frame renderer.info.render.calls and rolling wall-clock interval.

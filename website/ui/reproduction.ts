@@ -55,12 +55,8 @@ function snapshot(state: PromptState, files: TextureReplacementFile[]) {
   for (const [key, value] of state.url.searchParams) {
     if (keys.has(key) || isPreviewStateKey(key)) query.append(key, value);
   }
-  const textures: LocalImage[] = files.map(({ file, ...binding }, i) => {
-    const ext = file.name.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase() || "png";
-    // Keep the selected filename out of the clipboard and exported metadata.
-    const name = i + "." + ext;
-    return { ...binding, name, type: file.type, path: "replacements/" + name };
-  });
+  const textures = files.map(({ id, material, key, colorSpace, flipY }) =>
+    ({ id, material, key, colorSpace, flipY }));
   const canvas = state.defaultPreview ? null : document.querySelector<HTMLCanvasElement>("#stage canvas, #preview-stage canvas, .preview-workspace canvas");
   const studio = Object.fromEntries((state.defaultPreview ? [] : [...document.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-studio-key]")])
     .filter(el => !el.disabled).map(el => [el.dataset.studioKey!, el.value]));
@@ -69,7 +65,7 @@ function snapshot(state: PromptState, files: TextureReplacementFile[]) {
     scene: state.scene,
     viewport: canvas ? [canvas.clientWidth, canvas.clientHeight] : undefined,
     parameters: state.parameters, studio, studioConfig: readStudioState(query), textures,
-    model: state.model?.localModelFile ? { path: "replacements/model.bin", format: "gd-mesh-v1" } satisfies LocalModel : undefined,
+    model: state.model?.localModelFile ? "custom" : undefined,
   };
   return { recipe, query, defaultPreview: state.defaultPreview, verticalFov: state.verticalFov };
 }
@@ -129,14 +125,12 @@ function describe(body: string, lang: Locale, { recipe, query, defaultPreview, v
     "",
     t("Use the JSON below as initial settings. Wire controls to the live effect, support reset and verify each acceptance check. Render the scene directly without screenshots, video or an iframe.",
       "按下方 JSON 设置初始值。将控件绑定到实际渲染或交互，支持复位，逐项验证验收标准。使用实时渲染，禁止用截图、视频或嵌入网页代替。"),
-    ...(recipe.scene || recipe.model || recipe.textures.length ? [
-      t("Use any supplied assets. For missing inputs, make redistributable substitutes and explain visible differences.",
-        "优先使用已提供的素材。缺少原始素材时，用可分发素材或程序生成的内容完成可运行版本，并说明视觉差异。"),
-    ] : []),
+    t("If an asset is unavailable, generate it procedurally or include a redistributable equivalent. Keep the demo runnable and document visible differences.",
+      "缺少原始素材时，用程序生成或选用可分发的替代素材，确保示例可以运行，并说明视觉差异。"),
     ...(recipe.textures.length ? [t("Match texture overrides by slot, including colorSpace and flipY. The image bytes are separate from this text.",
       "按材质槽应用自定义贴图，保留 colorSpace 和 flipY。文本中不含图片本身。")] : []),
-    ...(recipe.model ? [t("Use the supplied static mesh with this effect's material. The mesh data is separate from this text.",
-      "自定义模型使用当前效果材质，文本中不含网格数据。")] : []),
+    ...(recipe.model ? [t("Apply the material to the custom static mesh if supplied. Otherwise generate a UV-mapped test mesh with normals.",
+      "有自定义静态网格时，将当前材质应用到该网格。未提供时，生成带 UV 和法线的测试网格。")] : []),
     "", "```json", JSON.stringify(recipe).replaceAll("`", "\\u0060"), "```",
   ].join("\n");
 }
@@ -195,8 +189,15 @@ export function mountReproduction(panel: HTMLElement, copy: HTMLElement, lang: L
     const { state, body } = next;
     const files = state.maps?.files() ?? [];
     const preview = snapshot(state, files);
+    const textures: LocalImage[] = files.map(({ file }, i) => {
+      const ext = file.name.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase() || "png";
+      const name = i + "." + ext;
+      return { ...preview.recipe.textures[i], name, type: file.type, path: "replacements/" + name };
+    });
+    const model: LocalModel | undefined = preview.recipe.model
+      ? { path: "replacements/model.bin", format: "gd-mesh-v1" } : undefined;
     const data = {
-      recipe: { ...preview.recipe, sources: [...new Set(next.sources)] },
+      recipe: { ...preview.recipe, textures, model, sources: [...new Set(next.sources)] },
       prompt: describe(body, lang, preview),
       files: files.map(f => f.file),
       modelFile: state.model?.localModelFile,

@@ -12,7 +12,9 @@ Drop a file onto a texture row or use its upload icon to try a local image. Undo
 
 Material previews choose a suitable built-in surface by default, including a draped cloth swatch. Use the viewport model toolbar to switch surfaces, or select/drop a local GLB, GLTF, FBX or OBJ file. Select GLTF sidecar BIN files together. Imports apply the current effect to a normalized static mesh, not its original material or skeletal animation. Files are processed locally (up to 64 MiB, 300,000 vertices and 500,000 triangles); Draco-compressed GLTF is not supported.
 
-**Replay a preview** using the source URL, scene, parameters and camera settings in the copied prompt. Attach the replay kit if you changed a texture or imported a model or if the AI cannot reach your preview site. Local images stay in your browser until you export the kit, which includes their original bytes and metadata. Extract it, run `npm ci` and `npm start` with Node.js 22.12+, then open the printed URL. The kit preserves interactive behavior without recording transient brush strokes or ripples.
+**Copy a prompt** and give it directly to a coding agent working in an empty project. Gallery cards use published defaults. Detail pages include the current settings and camera. The text contains no local files. If an asset is missing, the agent can generate it or include a redistributable equivalent and describe visible differences.
+
+**Download a replay kit** to run the original implementation or transfer replacement textures and custom static meshes. Check the original images and their metadata before sharing the kit. Extract it, run `npm ci` and `npm start` with Node.js 22.12+, then open the printed URL. The kit preserves interactive behavior without recording transient brush strokes or ripples.
 
 | Live demo | GitHub |
 | --- | --- |

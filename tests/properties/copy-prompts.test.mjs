@@ -7,6 +7,8 @@ function checkCopy(text, key, lang, mode) {
   const label = `${key} (${lang}, ${mode})`;
   const dependency = text.match(/(?:https?|file):\/\/|\blocalhost\b|\b127\.0\.0\.1\b|\b(?:website|skills|Assets|Packages)[\\/]|[a-z]:[\\/]|\b(?:source\.zip|recipe\.json|replay-assets\.json|npm ci)\b|复现包|replay kit/i);
   assert(!dependency, `${label}: "${dependency?.[0]}" belongs in the download kit, not replayPrompt()`);
+  const assumedAsset = text.match(/LearnUnityShader|LearnURP|\bbundled (?:GPU-skinned )?Quinn|(?:附带的?|内置(?: GPU 蒙皮的)?)\s*Quinn/i);
+  assert(!assumedAsset, `${label}: "${assumedAsset?.[0]}" assumes unavailable assets. Describe a procedural or redistributable input.`);
   const match = text.match(/```json\s*([\s\S]*?)\s*```/);
   assert(match, label + ': missing preview settings');
   const recipe = JSON.parse(match[1]);
@@ -66,6 +68,15 @@ test('every gallery copy is usable outside the authoring project', async t => {
     querySelector: () => ({ clientWidth: 980, clientHeight: 640 }),
     querySelectorAll: () => [{ dataset: { studioKey: 'stageBrightness' }, value: '0.55' }],
   };
+  const binding = { id: 'wall', material: 'Stone', key: 'normalMap', colorSpace: 'linear', flipY: false };
+  const custom = replayPrompt('Material study', {
+    key: 'skills:material', url, model: { localModelFile: new Blob() },
+    maps: { files: () => [{ ...binding, file: new File([], 'private-canary.png') }] },
+  }, 'en');
+  assert.doesNotMatch(custom, /private-canary|replacements\/|gd-mesh-v1/);
+  const settings = JSON.parse(custom.split('```json\n')[1].split('```')[0]);
+  assert.deepEqual(settings.textures, [binding]);
+  assert.equal(settings.model, 'custom');
   for (const { id: lang } of localeOptions) {
     await loadLocale(lang);
     for (const card of cards) {

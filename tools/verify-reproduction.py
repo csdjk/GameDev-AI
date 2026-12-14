@@ -48,7 +48,7 @@ def copy(page):
     assert "secret-test-token" not in text
     assert data["version"] == 1 and data.get("parameters") is not None, data["key"]
     assert "sources" not in data and "site" not in data
-    assert not any(s in text for s in ("localhost", "127.0.0.1", "reproduce/source.zip", "recipe.json", "npm ci"))
+    assert not any(s in text for s in ("localhost", "127.0.0.1", "reproduce/source.zip", "recipe.json", "npm ci", "replacements/"))
     assert not urlsplit(data["route"]).netloc and not urlsplit(data["route"]).scheme
     return text, data
 
@@ -91,6 +91,13 @@ def check_files(root, recipe):
     if (root / "prompt.md").exists():
         exported = json.loads((root / "recipe.json").read_text(encoding="utf-8"))
         sources = exported.pop("sources")
+        for index, image in enumerate(exported["textures"]):
+            name = image.pop("name")
+            assert name.startswith(str(index) + ".") and image.pop("path") == "replacements/" + name
+            image.pop("type")
+        if "model" in exported:
+            assert exported["model"] == {"path": "replacements/model.bin", "format": "gd-mesh-v1"}
+            exported["model"] = "custom"
         assert exported == recipe
         assert sources and all((root / name).is_file() for name in sources), (recipe["key"], sources)
     plan = json.loads((root / "replay-assets.json").read_text(encoding="utf-8"))
@@ -193,7 +200,7 @@ def verify(site):
         project = root / "custom"
         unpack(download.value.path(), project)
         assert (project / "prompt.md").read_text(encoding="utf-8") == text.replace("\r\n", "\n")
-        assert (project / "website/public" / recipe["textures"][0]["path"]).read_bytes() == image.getvalue()
+        assert (project / "website/public/replacements/0.png").read_bytes() == image.getvalue()
         check_files(project, recipe)
         print("Local texture and edited material", flush=True)
         replay(ctx, project, recipe, before)
@@ -217,7 +224,7 @@ def verify(site):
             quick.evaluate("button => button.click()")
         project = root / "reference"
         unpack(download.value.path(), project)
-        assert (project / "website/public" / recipe["textures"][0]["path"]).read_bytes() == original
+        assert (project / "website/public/replacements/0.webp").read_bytes() == original
         replay(ctx, project, recipe, before)
         picker.locator('[data-image-id="default"]').click()
         expect(canvas).to_have_attribute("data-preview-image-id", "default")

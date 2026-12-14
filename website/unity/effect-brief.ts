@@ -287,8 +287,8 @@ export function makeStudyPrompt(
     goal: cleanName(item.name) + " — " + descriptor.goal,
     stage: materialPreview ? [
       modelId === "quinn" ? t(
-        "Use the bundled Quinn.glb character and its Running, Walking, Dance and Idle skeletal clips, sampled from the source Humanoid animations. Present it in a charcoal studio with soft lighting and a low-contrast checker floor.",
-        "使用附带的 Quinn.glb 角色及从原始人形动画采样的 Running、Walking、Dance、Idle 骨骼动作，在深灰展台中配置柔光和低对比度棋盘格地面。",
+        "Use Quinn.glb if available or a redistributable rigged humanoid. Include Running, Walking, Dance and Idle skeletal clips. Present it in a charcoal studio with soft lighting and a low-contrast checker floor.",
+        "优先使用 Quinn.glb，缺少时选用可分发的带骨骼人形，提供 Running、Walking、Dance、Idle 四种骨骼动作。在深灰展台中配置柔光和低对比度棋盘格地面。",
       ) : t("Use the selected preview surface: ", "使用当前选择的预览模型：") + modelName + ".",
       primitiveComparison && item.kind === "scene" ? t(
         "Place three views side by side: surface points, triangle edges and displaced faces. Feed all three from the same surface and animated pose. Points and lines must remain open primitives with no filled or depth-only shell.",
@@ -301,8 +301,8 @@ export function makeStudyPrompt(
         "将当前材质及其所有配套渲染遍应用到所选模型，保留参数值与材质预设对照。",
       ),
       t(
-        "Offer Quinn, sphere, cube, capsule, plane, cylinder, draped cloth, faceted crystal and local mesh as preview inputs. Switching inputs preserves material settings and refits the camera. Keep the camera fixed during animation; support pause, orbit, zoom and reset.",
-        "预览模型提供 Quinn、球体、立方体、胶囊体、平面、圆柱体、褶皱布料、切面晶体与本地网格。切换模型时保留材质参数并重新取景；动作播放期间镜头固定，支持暂停、环绕、缩放与复位。",
+        "Offer the humanoid, sphere, cube, capsule, plane, cylinder, draped cloth, faceted crystal and local mesh as preview inputs. Switching inputs preserves material settings and refits the camera. Keep the camera fixed during animation; support pause, orbit, zoom and reset.",
+        "预览模型提供人形角色、球体、立方体、胶囊体、平面、圆柱体、褶皱布料、切面晶体与本地网格。切换模型时保留材质参数并重新取景；动作播放期间镜头固定，支持暂停、环绕、缩放与复位。",
       ),
     ].join(" ") : item.kind === "scene" && (item.name === "Grass" || item.name === "Owerdraw")
       ? localized(meadowStage, lang) : undefined,

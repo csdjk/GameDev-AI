@@ -8,6 +8,7 @@
 | --- | --- |
 | 写清画面目标、实现方法、参数与交互、可观察的验收标准和可运行的交付物。卡片使用发布的默认值，详情使用当前参数、镜头、播放和展台设置。 | `tools/check-effect-briefs.mjs` 检查正文结构，`tests/properties/copy-prompts.test.mjs` 遍历效果和语言，`tests/properties/card_quick_actions_browser.py` 抽查实际剪贴板。 |
 | 统一用 `replayPrompt` 生成独立提示词。不得要求访问作者站点、下载源码或索取复现包。正文和 JSON 均不得包含本机地址、工程路径、`site`、`sources` 或复现包启动步骤。 | `website/ui/reproduction.ts` 将提示词状态与下载清单分开，只有下载时才加入源码路径。`npm run test:properties:unit` 和 CI 的 `npm test` 都检查最终文本，`tools/verify-reproduction.py` 验证下载包仍可运行。 |
+| 不假定对方拥有原工程贴图、模型或动画。写清素材特征、生成或合法替代的方法，说明可能的视觉差异。自定义资源只描述用途和必要绑定，不暴露文件名、包内路径或二进制格式。 | `snapshot` 只选取材质槽、色彩空间、翻转等必要信息。`copy-prompts.test.mjs` 拦截已知的素材依赖，`tools/verify-local-preview-models.py` 和 `tools/verify-reproduction.py` 验证模型与贴图。人工复核替代方案是否足以实现效果。 |
 
 ## 预览与预设
 

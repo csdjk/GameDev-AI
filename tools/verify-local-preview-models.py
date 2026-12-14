@@ -90,8 +90,8 @@ async def verify(base, fbx=None):
             await page.wait_for_function("!!window.lastCopy")
             text=await page.evaluate("window.lastCopy")
             recipe=json.loads(text.split("\x60\x60\x60json\n")[-1].split("\x60\x60\x60")[0])
-            assert recipe["model"]["path"]=="replacements/model.bin" and "studio.model=custom" in recipe["route"]
-            assert "shape.obj" not in text
+            assert recipe["model"] == "custom" and "studio.model=custom" in recipe["route"]
+            assert "shape.obj" not in text and "replacements/" not in text and "gd-mesh-v1" not in text
             print("recipe",coll,recipe["model"],flush=True)
         await ctx.close()
         mobile=await browser.new_context(viewport={"width":360,"height":720},is_mobile=True,has_touch=True)

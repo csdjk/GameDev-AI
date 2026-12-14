@@ -33,16 +33,16 @@ export function makeUnityDelivery(item: Item, study: Study | undefined, programs
     "Reproduce the tiled pool and buoyant props, pointer strokes and decaying wave packets. Perturb the normals before refraction, bend below-horizon reflection rays into the visible hemisphere, apply absorption only to transmitted light and blend in linear space with water F0 = 0.0204. Check overlapping ripples for black arcs.",
     "还原瓷砖水池和漂浮物，支持点按与连续划水、涟漪叠加和衰减。先扰动法线再折射，将低于水面的反射方向平滑修正到可见半球。仅透射光受水深吸收，以水面 F0 = 0.0204 在线性空间混合。检查波峰重叠时无黑弧。");
   if (pool) body += "\n\n" + t(
-    "Use LearnUnityShader CartoonWater's original PerlinNoise and WaterDistortion textures: scroll and distort the noise UV, normalize contact distance, multiply by the noise cutoff, then smoothstep the sampled noise. Keep the foam local and advect it with the same interaction waves.",
-    "复用 LearnUnityShader CartoonWater 原始 PerlinNoise 和 WaterDistortion 贴图：滚动并扭曲噪声 UV，将归一化交界距离乘以噪声阈值，再用 smoothstep 计算泡沫。限制接触范围，并用交互水波推动泡沫。");
+    "Generate two seamless 512×512 linear data textures with repeat wrapping and bilinear filtering. Store Perlin noise in R of one and two independent distortion channels in RG of the other. Remap RG to [−1, 1] and warp the scrolling noise UVs. Smoothstep the noise around the normalized contact distance times the cutoff. Keep the foam local and advect it with the same interaction waves.",
+    "生成两张 512×512 无缝线性数据贴图，使用重复寻址和双线性过滤。第一张的 R 通道存柏林噪声，第二张的 RG 通道存两组独立扰动。将 RG 映射到 [−1, 1]，扭曲滚动的噪声 UV。以归一化交界距离乘阈值为中心，对噪声做 smoothstep 得到泡沫。限制接触范围，并用交互水波推动泡沫。");
   if (pool) body += "\n\n" + t(
-    "Render a mirrored camera above-plane scene into a reusable linear reflection target with oblique clipping. Default to half-resolution and 30 Hz, reuse shadows, disturb projected reflection UVs with the final wave normal, and sample roughness from mip levels. Blend with environment reflection at the viewport edge. Place the bundled GPU-skinned Quinn in Idle on the far deck with a few geometric props.",
-    "以镜像摄像机与斜切近裁剪面将水面以上场景渲染到可复用的线性反射纹理。默认半分辨率、30 Hz，复用阴影，按最终水波法线扰动投影 UV，使用 Mip 层级计算反射粗糙度，边缘回退环境反射。岸边摆放内置 GPU 蒙皮的 Quinn（Idle）及少量几何道具。");
+    "Render a mirrored camera above-plane scene into a reusable linear reflection target with oblique clipping. Default to half-resolution and 30 Hz, reuse shadows, disturb projected reflection UVs with the final wave normal, and sample roughness from mip levels. Blend with environment reflection at the viewport edge. On the far deck, place a GPU-skinned humanoid playing Idle (Quinn if available) and a few geometric props.",
+    "以镜像摄像机与斜切近裁剪面将水面以上场景渲染到可复用的线性反射纹理。默认半分辨率、30 Hz，复用阴影，按最终水波法线扰动投影 UV，使用 Mip 层级计算反射粗糙度，边缘回退环境反射。在对岸放置播放待机动作的 GPU 蒙皮人形角色（有 Quinn 时优先使用）和少量几何道具。");
   const parameters = view && Object.fromEntries(Array.from(view.parameters, ([material, fields]) =>
     [material, fields.map(field => ({ label: field.label, value: field.value }))]));
   if (view?.modelCreditURL && !view.previewModel) {
     sources.push("website/unity/study-character.ts", "website/catalog/preview-model.ts", "website/public/models/Quinn.glb");
-    body += "\n\n" + t("Use the bundled Quinn.glb for all humanoid scene inputs; fit its idle pose to the original actor placement, preserve layers, materials and companion render passes.", "所有人形场景输入使用附带的 Quinn.glb，将默认站姿适配原角色的位置与尺寸，保留渲染层、材质和配套渲染遍。");
+    body += "\n\n" + t("Use Quinn.glb if available, otherwise a redistributable rigged humanoid. Fit its idle pose to the actor placement and preserve layers, materials and companion render passes.", "人形角色优先使用 Quinn.glb。缺少模型时使用可分发的带骨骼人形，按场景调整站姿位置与尺寸，保留渲染层、材质和配套渲染遍。");
   }
   if (view?.previewModel) sources.push("website/catalog/preview-model.ts", "website/catalog/preview-model-policy.ts", "website/catalog/local-preview-model.ts", "website/unity/geometry-character.ts", "website/catalog/surface-presets.ts");
   return { body, sources, state: { key: "unity:" + item.id, url, scene, parameters, maps: replacements, defaultPreview, model: view?.previewModel } };
