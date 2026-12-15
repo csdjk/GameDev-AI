@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { Values } from "./data";
 import type { PostStudyContext } from "./post-studies";
-import { bezel, block, disposeStudyGroup, mesh, surface } from "./post-study-subjects";
+import { block, disposeStudyGroup, mesh, surface } from "./post-study-subjects";
 import { setStudioEffectOverrides } from "./studio-panel";
 
 type Study = "color-grading-lut" | "auto-exposure" | "lens-flare";
@@ -57,37 +57,67 @@ function lightMeterScene(root: T.Group) {
 function flareScene(root: T.Group) {
   const plinth = surface(0x344852,.45,.46);
   block(root,[3.48,.12,1.30],plinth,0,-.90,0);
-  const buildings = [
-    [-1.42,.32,.34],[-1.09,.59,.29],[-.73,.48,.31],[-.38,.87,.28],
-    [-.05,.49,.33],[.32,.66,.30],[.66,.40,.32],[1.00,.83,.33],[1.37,.56,.34],
-  ];
-  const facade = surface(0x384c54,.33,.52);
-  const glass = surface(0x86a39e,.31,.33);
-  for (const [x,height,width] of buildings) {
-    block(root,[width,height,.34],facade,x,-.84+height/2,.10,.013);
-    for (let y=.09;y<height-.035;y+=.13) {
-      for (const dx of [-.070,.07]) block(root,[.061,.053,.006],glass,x+dx,-.84+y,.274,.003);
+  // Three rows share a single draw. Keep the skyline below the source so the
+  // foreground flag is the only occluder throughout the home-camera sweep.
+  const towers = new T.InstancedMesh(new T.BoxGeometry(), new T.ShaderMaterial({
+    vertexShader: `
+      varying vec3 p, face;
+      void main(){
+        p=(instanceMatrix*vec4(position,1.)).xyz;
+        face=normal;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader: `
+      varying vec3 p, face;
+      void main(){
+        vec2 cell=vec2(abs(face.z)>.5?p.x:p.z,p.y)*vec2(28.,21.);
+        vec2 dist=abs(fract(cell)-.5);
+        vec2 aa=max(fwidth(cell)*.5,vec2(.01));
+        vec2 pane=1.-smoothstep(vec2(.31,.23)-aa,vec2(.31,.23)+aa,dist);
+        float light=fract(sin(dot(floor(cell),vec2(15.47,43.11)))*2159.);
+        float window=pane.x*pane.y*(1.-abs(face.y));
+        vec3 color=vec3(.012,.023,.054)+vec3(.09,.045,.04)*max(0.,face.y-.6*face.x);
+        color+=window*mix(vec3(.035,.079,.13),vec3(1.6,.62,.17),step(.72,light));
+        color=mix(color,vec3(.43,.19,.22),.48*(1.-smoothstep(-.54,.38,p.z)));
+        gl_FragColor=vec4(color,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }), 90);
+  const transform = new T.Matrix4();
+  let index = 0;
+  function tower(x: number, z: number, w: number, h: number, base = -.84) {
+    towers.setMatrixAt(index++,transform.makeScale(w,h,w*.92).setPosition(x,base+h*.5,z));
+  }
+  for (let row=0;row<3;row++) {
+    for (let i=0;i<15;i++) {
+      const x=(i-7)*.214+(row-1)*.043, z=(row-1)*.39;
+      const h=.22+.21*(2-row)+.19*Math.sin(i*4.1+row*7.3)+.28*Math.sin(i*1.7+row)**2;
+      tower(x,z,.19,h);
+      tower(x,z,.11,h*.15,h-.84);
     }
   }
-  const col = new T.Float32BufferAttribute([
-    .012,.025,.051, .012,.025,.051, .15,.24,.29, .15,.24,.29,
-  ],3);
-  const sky = new T.PlaneGeometry(14,6);
-  sky.setAttribute("color",col);
-  mesh(root,sky,new T.MeshBasicMaterial({ vertexColors:true,side:T.DoubleSide }),0,1.45,-1.6)
-    .userData.previewFraming = false;
+  root.add(towers);
+  const sky = new T.PlaneGeometry(24,12,1,64);
+  const colors = [], dusk = new T.Color(0xff9868), zenith = new T.Color(0x182049);
+  for (let i=0;i<sky.attributes.position.count;i++) {
+    const y=sky.attributes.position.getY(i);
+    const color=dusk.clone().lerp(zenith,T.MathUtils.smoothstep(y,-.6,1.45));
+    colors.push(color.r,color.g,color.b);
+  }
+  sky.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  mesh(root,sky,new T.MeshBasicMaterial({vertexColors:true}),0,0,-1.6).userData.previewFraming=false;
   const lamp = new T.Group();
   root.add(lamp);
   lamp.position.set(-.9,.69,-.16);
   const emitter = mesh(lamp,new T.SphereGeometry(.14,48,32),
     new T.MeshBasicMaterial({color:new T.Color(16,10,4.8)}));
   emitter.userData.flareRadius = .14;
-  bezel(lamp,.17,.014,surface(0xb99c79,.57),0,0,-.032);
   const flag = new T.Group();
   root.add(flag);
   block(flag,[.62,.72,.05],surface(0x1a242c,.16),0,.74,.42,.018);
   block(flag,[.044,1.30,.045],plinth,0,-.20,.40,.006);
-  return { lamp, emitter, flag };
+  return { lamp, emitter, flag, towers };
 }
 
 export function createPhotographyStudy({ scene,canvas }: PostStudyContext, study: Study) {
@@ -124,6 +154,7 @@ export function createPhotographyStudy({ scene,canvas }: PostStudyContext, study
       if (lighting && setting === "cycle") updateLights();
     },
     dispose() {
+      flare?.towers.dispose();
       if (flare && scene.userData.studioFlareSource === flare.emitter) delete scene.userData.studioFlareSource;
       setStudioEffectOverrides(canvas,{});
       disposeStudyGroup(root);

@@ -5,7 +5,7 @@ import type { Item, Program, Study } from "./index-types";
 import type { View, Edit } from "./viewer";
 import { describeStudy } from "./effect-recipes";
 import { usesAnimatedGeometryCharacter, usesMaterialPreview } from "./material-preview-policy";
-import { previewModelOptions, localPreviewModelOption } from "../catalog/preview-model-options";
+import { clothSetup, previewModelOptions, localPreviewModelOption } from "../catalog/preview-model-options";
 import { defaultUnityPreviewModel } from "../catalog/preview-model-policy";
 import { coverDissolveCopy, coverDissolveControls, coverDissolveSceneKey } from "./cover-dissolve-description";
 import facts from "./prompt-passes.json";
@@ -96,6 +96,29 @@ export function makeStudyPrompt(
       : [item];
   const descriptor = describeStudy(item, lang);
   if (!descriptor) throw new Error("Missing effect description: " + item.name);
+  if (item.kind === "shader" && (item.name === "energyBallCenter" || item.name === "energyBallBack" ||
+      (item.group === "Shader2D" && item.name === "fire"))) {
+    // Standalone orb and flame presets differ from the raw ShaderLab defaults.
+    const fields = view?.parameters.get(item.name) ?? [];
+    const active = fields.filter(field => !field.hidden).map(field =>
+      settingNameValue(field.label.split(" · ")[0], round(field.read?.() ?? field.value), lang, field.hint));
+    const defaults = item.name === "fire"
+      ? "_Color=(1,0.07747,0,1), _scale=0.602, _speed=10, _len=2"
+      : item.name === "energyBallBack"
+        ? "_Color=(0.14,0.62,1), _Area=0.27, _Speed=1"
+        : "_Color=(0.07,0.21,0.57), _Color1=(0.52,0.97,1), _Area=0.449, _Speed=1.21, _GlowRange=0.334, _GlowColor=(0.649,1.126,1.721), _Strength=5";
+    return formatEffectBrief(lang, {
+      goal: descriptor.goal,
+      stage: item.name === "fire" ? t(
+        "Stand a double-sided 1.55 × 1.7 sprite above a dark reflective floor. Start facing it from 3.4° above horizontal. Keep the sprite fixed during orbit.",
+        "在深色反射地面上竖放一张 1.55 × 1.7 的双面精灵。初始镜头从正面俯视 3.4°，手动环绕时面片保持固定。")
+        : t("Center a sphere of radius 0.85 in a dark studio with a softly reflecting floor.",
+          "在深色展台中央摆放半径 0.85 的球体，地面保留柔和倒影。"),
+      method: [descriptor.method, t("Support orbit, zoom, pause, resume and reset.", "支持环绕、缩放、暂停、继续和重置。")],
+      parameters: active.length ? active : defaults,
+      checks: descriptor.checks,
+    });
+  }
   const methods: string[] = [descriptor.method],
     checks: string[] = [descriptor.checks],
     settings: string[] = [];
@@ -244,6 +267,10 @@ export function makeStudyPrompt(
     else if (!view?.activeMaterials || item.kind !== "scene" ||
       !manifest?.materials.some((mat) => mat.shaderGuid === p.id)) describeParams();
   }
+  if (!view && item.name === "cloth") {
+    settings.push(t("Weave density 1, fiber roughness 0.63, fabric sheen 1, texture tiling 1.",
+      "织纹密度 1，纤维粗糙度 0.63，绒面光泽 1，纹理平铺倍数 1。"));
+  }
   if (materialPreview && modelId === "quinn") {
     // Preview animation belongs to the shared input, not to an individual material slot.
     const fields: Edit[] = [...(view?.previewModel?.controls ?? []), ...groups.flatMap(([, fields]) => fields)];
@@ -289,7 +316,7 @@ export function makeStudyPrompt(
       modelId === "quinn" ? t(
         "Use Quinn.glb if available or a redistributable rigged humanoid. Include Running, Walking, Dance and Idle skeletal clips. Present it in a charcoal studio with soft lighting and a low-contrast checker floor.",
         "优先使用 Quinn.glb，缺少时选用可分发的带骨骼人形，提供 Running、Walking、Dance、Idle 四种骨骼动作。在深灰展台中配置柔光和低对比度棋盘格地面。",
-      ) : t("Use the selected preview surface: ", "使用当前选择的预览模型：") + modelName + ".",
+      ) : modelId === "cloth" ? localized(clothSetup, lang) : t("Use the selected preview surface: ", "使用当前选择的预览模型：") + modelName + ".",
       primitiveComparison && item.kind === "scene" ? t(
         "Place three views side by side: surface points, triangle edges and displaced faces. Feed all three from the same surface and animated pose. Points and lines must remain open primitives with no filled or depth-only shell.",
         "从左到右并排展示表面采样点、三角形边线和逐面位移，三种视图共用相同表面与动画姿态。点和线保持通透，不添加实体或仅写深度的衬底。",

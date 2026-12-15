@@ -8,7 +8,7 @@ Light a studio camera body with textured panels, metallic trim and a glass lens.
 Evaluate a soft mask from screen-space radius around the optical center. Multiply peripheral color by the attenuated transmission while preserving the center and channel ratios.
 
 ## Current settings
-Enable effect {{enabled}}, Intensity {{amount}} [0, 1].
+Enable effect {{enabled}}, Intensity {{amount}} [0, 1]. Vignette radius multiplier {{lensScale}} [0.35, 1.5]. Scale both the inner and outer radii of the falloff.
 
 ## Acceptance checks
 Zero strength matches bypass. Raising it darkens the corners while the center exposure stays essentially constant. Orbit to verify the mask stays attached to the frame.

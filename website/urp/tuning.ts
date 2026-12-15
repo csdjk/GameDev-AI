@@ -46,7 +46,11 @@ const settings: Partial<Record<UrpKernel, Slider[]>> = {
 export function tuningControls(kernel: UrpKernel, variant:number): Control[] {
   const sliders: Slider[] = kernel === "ripple" && variant === 1
     ? [["waveSpread","Edge softness","边缘柔度",1,.25,3],surface]
-    : settings[kernel] ?? [];
+    : kernel === "aniso" && variant === 0
+      ? [weave, ["fiberAngle","Fiber angle (°)","纤维方向 (°)",0,-90,90,1],
+         ["fiberRoughness","Fiber roughness","纤维粗糙度",.42,.12,1],
+         ["clothSheen","Fabric sheen","绒面光泽",1,0,2], surface]
+      : settings[kernel] ?? [];
   return sliders.map(([key,en,zh,value,min,max,step=.01])=>({
     key,type:"range",label:{en,zh},default:value,min,max,step,
   }));

@@ -1,3 +1,4 @@
+import { textileGLSL } from "../catalog/textile";
 import { brickFunctions, brickSurface } from "./brick-relief";
 import { brilliantPlanes } from "../catalog/brilliant-cut";
 import { diamondOptics, diamondSurface } from "./diamond";
@@ -41,7 +42,27 @@ vec3 sky(vec3 r){vec3 c=mix(vec3(.045,.07,.12),vec3(.24,.35,.52),r.y*.5+.5);c+=v
 float ring(vec2 p,float t){float inv=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 g=floor(p)+vec2(float(i),float(j));float seed=hash(g);vec2 d=p-g-vec2(seed,hash(g+17.));float ph=fract(t*.55+seed);float r=length(d)-ph*.9;inv+=sin(r*52.)*exp(-95.*r*r)*(1.-ph)*smoothstep(0.,.12,ph);}return inv;}
 `;
 const bodies: Partial<Record<UrpKernel, string>> = {
-  stocking: `float nv=max(dot(n,v),0.);float fabric=1.-smoothstep(.22,.7,nv);float mesh=pow(abs(sin(uv.x*490.*weaveScale)*sin(uv.y*350.*weaveScale)),5.);float mask=smoothstep(-.82,-.54,p.y);vec3 skin=vec3(.73,.38,.24)*lit;col=mix(skin,skin*mix(vec3(.42,.31,.30),vec3(.055,.034,.04),fabric)+.025*mesh,mask*amount);col+=.19*pow(nv,9.)*mask*amount;`,
+  stocking: `
+    float nv=clamp(abs(dot(n,v)),0.,1.);
+    float wrap=smoothstep(-.4,1.,dot(n,l));
+    vec3 skin=vec3(.72,.35,.20)*(.26+.8*wrap);
+    // Preview primitives stand on y=0 and extend to 2.4. Let the top of the
+    // sample show the bare base, with a ribbed welt below it.
+    float below=1.79-p.y;
+    float aa=max(.001,.65*fwidth(below));
+    float cover=smoothstep(-aa,aa,below);
+    float welt=1.-smoothstep(.21-aa,.21+aa,below);
+    float piping=1.-smoothstep(.009,.009+aa,abs(abs(below-.105)-.084));
+    vec2 threads=vec2(uv.x*64.+uv.y*42.,uv.x*64.-uv.y*42.)*weaveScale;
+    vec2 fibers=cos(threads*6.2831853)*(1.-smoothstep(.22,.56,fwidth(threads)));
+    float knit=.5*(fibers.x+fibers.y);
+    float rib=cos(uv.x*603.1858)*(1.-smoothstep(.22,.56,fwidth(uv.x)*96.));
+    float density=amount*cover*(.94+.34*knit+1.7*welt+.25*welt*rib);
+    float transmission=exp(-density/(.12+.86*nv));
+    float sheen=pow(max(dot(n,h),0.),15.)*(.12+.04*knit);
+    vec3 yarn=vec3(.021,.012,.024)*(.42+.9*wrap)
+      +vec3(.64,.69,.86)*(sheen+.043*piping+.019*pow(1.-nv,3.));
+    col=mix(yarn,skin,transmission);`,
   diamond: diamondSurface,
   glint: `if (VARIANT == 0) {
     vec3 dp1 = dFdx(w), dp2 = dFdy(w);
@@ -85,7 +106,30 @@ const bodies: Partial<Record<UrpKernel, string>> = {
   vec3 lacquer = mix(vec3(.009,.008,.027),vec3(.043,.024,.079),lit);
   col += lacquer * lit + sky(reflect(-v,n)) * vec3(.038,.055,.10) * (.24+.76*rim)
        + vec3(.042,.084,.16)*rim;`,
-  hex: `vec2 a=uv*vec2(10.,7.)/patternScale;vec2 tile=vec2(1.,1.73205);vec2 q=mod(a,tile)-tile*.5,r=mod(a-tile*.5,tile)-tile*.5;vec2 g=dot(q,q)<dot(r,r)?q:r;float d=max(abs(g.x),dot(abs(g),normalize(vec2(1.,1.73205))));float line=smoothstep(.46-.10*amount-fwidth(d),.46-.10*amount+fwidth(d),d);col=mix(vec3(.05,.15,.22)+hash(floor((a-g)*2.+.1))*.13,vec3(.24,.91,1.1),line)*lit;`,
+  hex: `
+    vec2 a=(uv-.5)*7./patternScale;
+    vec2 tile=vec2(1.,1.7320508);
+    vec2 q=mod(a,tile)-tile*.5,r=mod(a+tile*.5,tile)-tile*.5;
+    vec2 g=dot(q,q)<dot(r,r)?q:r;
+    vec2 axis=mix(vec2(1.,0.),vec2(.5,.8660254),step(abs(g.x),dot(abs(g),vec2(.5,.8660254))));
+    float edge=.5-dot(abs(g),axis);
+    float id=hash(floor((a-g)*2.+.1));
+    float aa=max(.001,.55*dot(fwidth(a),axis));
+    float gap=.009+.052*amount;
+    float plate=smoothstep(gap-aa,gap+aa,edge);
+    float bevel=1.-smoothstep(gap+.01,gap+.064+aa,edge);
+    vec3 U=normalize(iT.xyz);
+    vec3 V=cross(n,U)*iT.w;
+    vec2 tilt=axis*sign(g)*bevel*.62+g*.13;
+    vec3 facet=normalize(n+U*tilt.x+V*tilt.y);
+    float spec=pow(max(dot(facet,h),0.),38.);
+    float groove=1.-smoothstep(.005,.005+aa,abs(edge-gap-.087));
+    vec3 metal=mix(vec3(.012,.027,.058),vec3(.045,.13,.17),id);
+    metal*=.27+.82*max(0.,dot(facet,l));
+    metal+=vec3(.44,.71,.88)*(spec+.21*bevel*max(0.,dot(facet,l)));
+    metal*=1.-.61*groove;
+    vec3 cyan=vec3(.018,.75,1.15)*(.42+.74*id);
+    col=mix(cyan,metal,plate)+cyan*.18*exp(-22.*abs(edge-gap));`,
   ice: `float fres=pow(clamp(1.-abs(dot(n,v)),0.,1.),fresnelPower);
  vec3 tangent=normalize(dFdx(w)+vec3(.00001)),bitangent=normalize(cross(n,tangent)+vec3(.00001));
  vec3 viewTS=vec3(dot(v,tangent),dot(v,bitangent),dot(v,n));
@@ -132,7 +176,29 @@ const bodies: Partial<Record<UrpKernel, string>> = {
    col=mix(diffuseColor*mix(.65,1.,innerLine),vec3(1.15,.95,.73),spec);
  }else{col=mix(vec3(.06,.07,.19),VARIANT==1?vec3(1.,.74,.36):vec3(.68,.55,.88),clamp(band,0.,1.));}`,
   parallax: brickSurface,
-  flow: `uv/=patternScale;float warp=noise(uv*5.+vec2(0,-clock*.22));float f=noise(uv*vec2(10,2)+vec2(warp*2.,-clock*.8));float m=VARIANT==1?smoothstep(.23,.25,f):1.;if(m<.1)discard;float rim=1.-smoothstep(.24,.38,f);col=mix(vec3(.09,.021,.09),vec3(1.5,.27,.025),f*amount)+rim*vec3(1.6,.34,.02)*amount;`,
+  flow: `
+    vec2 sheet=uv/patternScale;
+    float warp=noise(sheet*5.+vec2(0,-clock*.22));
+    float f=noise(sheet*vec2(10,2)+vec2(warp*2.,-clock*.8));
+    float ash=noise(sheet*48.+vec2(0,-clock*.57));
+    float burn=f-.24+.105*(ash-.5);
+    // Evaluate derivatives before the cutout. The cloth grain remains in mesh
+    // UVs while the flame front moves independently across it.
+    vec2 yarn=uv*vec2(118.,102.);
+    vec2 thread=cos(yarn*6.2831853)*(1.-smoothstep(.19,.57,fwidth(yarn)));
+    float weave=1.+.09*(thread.x+thread.y);
+    float aa=min(.045,.45*fwidth(burn));
+    if(VARIANT==1 && burn<0.)discard;
+    vec3 normalSide=gl_FrontFacing?n:-n;
+    float light=.21+.86*max(0.,dot(normalSide,l));
+    float glint=pow(max(0.,dot(normalSide,h)),12.);
+    vec3 dye=mix(vec3(.13,.012,.023),vec3(.88,.118,.024),smoothstep(.18,.8,f));
+    vec3 fabric=(dye*light+vec3(.31,.09,.034)*glint)*weave*(1.-.77*folds);
+    float charred=1.-smoothstep(.068,.19,burn);
+    float ember=1.-smoothstep(.006,.034+aa,burn);
+    float heat=1.-smoothstep(.015,.115+aa,burn);
+    col=mix(fabric,vec3(.019,.005,.007)*weave,charred*amount);
+    col+=amount*(.46+ash)*(vec3(3.6,.21,.012)*heat*heat+vec3(5.,2.8,.38)*ember);`,
   face: `float azimuth = (amount - .31) * 3.769911 + clock * .36;
   float lightForward = cos(azimuth);
   float flip = sin(azimuth) < 0. ? -1. : 1.;
@@ -149,12 +215,13 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     col=mix(vec3(.05,.18,.32),vec3(.93,.49,.18),step(0.,d))*(.48+.46*cos((d-edge)*97.));
     col+=vec3(.5)*exp(-220.*abs(d-edge)/sdfSoftness);
   }`,
-  aniso: `vec3 across = cross(vec3(0,1,0),n);
-  vec3 tangent=dot(across,across)>.00001 ? normalize(across) : vec3(1,0,0);
-  vec3 bitangent=cross(n,tangent);
-  float weave = sin(uv.y*930.*weaveScale)*(1.-smoothstep(.001,.005,fwidth(uv.y)));
-  float rim=pow(1.-clamp(abs(dot(n,v)),0.,1.),3.);
-  if (VARIANT == 1) {
+  aniso: `
+  #if VARIANT == 1
+    vec3 across = cross(vec3(0,1,0),n);
+    vec3 tangent=dot(across,across)>.00001 ? normalize(across) : vec3(1,0,0);
+    vec3 bitangent=cross(n,tangent);
+    float weave = sin(uv.y*930.*weaveScale)*(1.-smoothstep(.001,.005,fwidth(uv.y)));
+    float rim=pow(1.-clamp(abs(dot(n,v)),0.,1.),3.);
     // Shift along the normal, not by scaling it before normalization
     // (which would remove all variation from the grain).
     float grain = (noise(vec2(dot(n.xz,vec2(1.65,1.12)),uv.y*148.))-.5)*.071 + .014*weave;
@@ -165,16 +232,13 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     float wrap=smoothstep(-.14,.74,dot(n,l));
     col=vec3(.125,.039,.027)*lit*(1.+weave*.12)+vec3(.38,.115,.047)*rim
       + wrap*amount*(vec3(1.9,1.11,.65)*band+vec3(.43,.16,.074)*lobe);
-  } else {
-    float flow=sin(uv.y*14.+sin(uv.x*7.))*1.1;
-    vec3 axis=normalize(tangent*cos(flow)+bitangent*sin(flow)-.2*n);
-    float tl=dot(axis,l),tv=dot(axis,v);
-    float kk=max(sqrt(max(0.,1.-tl*tl))*sqrt(max(0.,1.-tv*tv))-tl*tv,0.);
-    float sheen=pow(kk,8.)*amount;
-    vec3 silk=mix(vec3(.013,.016,.058),vec3(.045,.065,.21),lit);
-    col=(silk*lit+vec3(.23,.28,.62)*rim)*(1.+.09*weave)
-      + sheen*(.13+.87*lit)*(vec3(.27,.18,.49)+vec3(.38,.54,.72)*pow(kk,36.));
-  }`,
+  #else
+    n = gl_FrontFacing ? n : -n;
+    vec3 yarn = normalize(iT.xyz - n*dot(n,iT.xyz));
+    float flow = radians(fiberAngle) + .46*sin(uv.y*14.+sin(uv.x*7.));
+    col = fabricLight(vec3(.038,.068,.29),uv,n,yarn,v,l,flow*iT.w,amount,folds);
+  #endif
+  `,
   ripple: `vec2 a=VARIANT==0?uv-tileCenter:fract(uv*5.)-.5;
     if (VARIANT==1) a=fract((uv-tileCenter)*5.+.5)-.5;
     float r=length(a), phase=fract(clock*.45+(VARIANT==2?hash(floor(uv*5.)):.39));
@@ -197,8 +261,22 @@ const bodies: Partial<Record<UrpKernel, string>> = {
    col=mix(vec3(.035,.075,.15),vec3(.20,.47,.49),smoothstep(.05,.44,coordinate));
    col=mix(col,vec3(.97,.70,.39),smoothstep(.57,.83,coordinate));
  }else{
-   float a=noise(uv*9.),b=.5+.5*cos(30.*uv.y+12.*noise(uv*3.));
-   col=mix(vec3(.18,.30,.40)*a,vec3(.7,.32,.25)*b,pow(1.-abs(dot(n,v)),.5+amount*3.))*lit+vec3(.05);
+   // Periodic longitude keeps the mineral grain continuous across the sphere seam.
+   vec2 sampleUV=vec2(cos(uv.x*6.2831853),sin(uv.x*6.2831853))*sin(uv.y*3.1415927);
+   vec2 stone=sampleUV*3.2+uv.y*vec2(2.,7.);
+   float vein=noise(stone)+.3*noise(stone*3.9)+.085*noise(stone*17.);
+   float seam=abs(vein-.69);
+   float aa=max(.002,fwidth(vein));
+   vec3 grain=mix(vec3(.003,.023,.062),vec3(.008,.46,.46),smoothstep(.24,.87,vein));
+   grain+=vec3(.37,.84,.64)*(1.-smoothstep(.009,.009+aa,seam));
+   float phase=uv.y*104.+4.*sin(uv.y*23.+sampleUV.x*3.)+sampleUV.y*7.;
+   float stripe=.5+.5*cos(phase)*(1.-smoothstep(1.,3.14,fwidth(phase)));
+   vec3 copper=mix(vec3(.18,.033,.012),vec3(1.32,.64,.18),smoothstep(.63,.94,stripe));
+   float grazing=1.-clamp(abs(dot(n,v)),0.,1.);
+   float blend=pow(grazing,.32+amount*1.68);
+   vec3 glaze=sky(reflect(-v,n));
+   col=mix(grain,copper,smoothstep(.055,.53,blend))*lit
+       +glaze*(.038+.095*grazing*grazing)+vec3(.24)*pow(max(dot(n,h),0.),52.);
  }`,
   dither: `const float bayer[16] = float[16](1.,9.,3.,11., 13.,5.,15.,7., 4.,12.,2.,10., 16.,8.,14.,6.);
   ivec2 cell = ivec2(gl_FragCoord.xy/ditherStep) % 4;
@@ -212,7 +290,7 @@ export function surfaceMaterial(item: UrpEntry, controls: Controls) {
   const contact = item.kernel === "ripple"
     ? waterContactField + "\nuniform vec2 tileCenter; uniform float lastDrop;" : "";
   if (!body) throw Error("No URP surface program: " + item.kernel);
-  const reflective = ["diamond", "ice", "glint", "ripple"].includes(item.kernel);
+  const reflective = ["diamond", "ice", "glint", "ripple", "graph"].includes(item.kernel);
   const library = reflective
     ? shaderLibrary.replace("vec3 sky(", "vec3 authoredSky(") + studioEnvironmentGLSL + /* glsl */ `
       vec3 sky(vec3 direction) {
@@ -224,15 +302,27 @@ export function surfaceMaterial(item: UrpEntry, controls: Controls) {
         return radiance * studioEnvironmentIntensity;
       }`
     : item.kernel === "parallax" ? shaderLibrary + brickFunctions : shaderLibrary;
+  const silk = item.kernel === "aniso" && item.variant === 0;
+  const draped = silk || item.kernel === "flow";
+  const tangent = silk || item.kernel === "hex";
   const material = new T.ShaderMaterial({
     // Ripple inputs are attached after the raycastable surface exists.
     uniforms: controls,
     defines: { VARIANT: item.variant },
     side: T.DoubleSide,
-    vertexShader: `varying vec2 iUV; varying vec3 iW,iN,iP; void main(){iUV=uv;iP=position;iW=(modelMatrix*vec4(position,1.)).xyz;iN=transpose(inverse(mat3(modelMatrix)))*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform float amount,clock,weaveScale,patternScale,surfaceLight,gemIOR,faceSoftness,sdfSoftness,ditherStep,waveSpread;uniform vec3 iceTint;uniform float reflectionStrength,fresnelPower,crackIntensity,detailScale,normalStrength,refractionRatio;uniform vec2 polarCenter;uniform sampler2D dataMap,detailNormal;varying vec2 iUV;varying vec3 iW,iN,iP;${library}${contact}${item.kernel === 'diamond' ? diamondOptics : ''}
+    vertexShader: `${tangent ? "attribute vec4 tangent; varying vec4 iT;" : ""}
+    ${draped ? "attribute float foldOcclusion; varying float folds;" : ""}
+    varying vec2 iUV; varying vec3 iW,iN,iP; void main(){
+    ${draped ? "folds=foldOcclusion;" : ""}
+    ${tangent ? "iT=vec4(mat3(modelMatrix)*tangent.xyz,tangent.w);" : ""}
+    iUV=uv;iP=position;iW=(modelMatrix*vec4(position,1.)).xyz;iN=transpose(inverse(mat3(modelMatrix)))*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `${silk ? textileGLSL + "uniform float fiberAngle;" : "uniform float weaveScale;"}
+    ${draped ? "varying float folds;" : ""}
+    ${tangent ? "varying vec4 iT;" : ""}
+    uniform float amount,clock,patternScale,surfaceLight,gemIOR,faceSoftness,sdfSoftness,ditherStep,waveSpread;uniform vec3 iceTint;uniform float reflectionStrength,fresnelPower,crackIntensity,detailScale,normalStrength,refractionRatio;uniform vec2 polarCenter;uniform sampler2D dataMap,detailNormal;varying vec2 iUV;varying vec3 iW,iN,iP;${library}${contact}${item.kernel === 'diamond' ? diamondOptics : ''}
  void main(){vec2 uv=iUV;vec3 p=iP,w=iW,n=normalize(iN),v=normalize(cameraPosition-w),l=normalize(vec3(-.58,.78,.5)),h=normalize(l+v);float lit=.32+.78*max(0.,dot(n,l));float opacity=1.;vec3 col=vec3(0.);${body}gl_FragColor=vec4(max(col*surfaceLight,0.),opacity);}`,
   });
+  if (draped) Object.assign(material.defaultAttributeValues, { foldOcclusion: [0] });
   if (item.kernel === "diamond") {
     material.uniforms.cutPlanes = { value: brilliantPlanes };
     material.uniforms.brilliant = { value: false };

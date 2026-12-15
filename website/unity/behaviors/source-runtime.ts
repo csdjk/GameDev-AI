@@ -239,6 +239,28 @@ function frustum(
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff }),
     geo = new THREE.SphereGeometry(0.5, 12, 8),
     model = new THREE.InstancedMesh(geo, material, count);
+  if (ctx.galleryPreview) {
+    // Derive color from the retained transform, never the compacted index.
+    // Camera motion can reorder the batch without making survivors flicker.
+    material.onBeforeCompile = shader => {
+      shader.uniforms.fieldRadius = { value: radius };
+      shader.vertexShader = "uniform float fieldRadius; varying vec3 beadLight;\n" +
+        shader.vertexShader.replace("#include <project_vertex>", `
+          #include <project_vertex>
+          vec3 center = instanceMatrix[3].xyz / fieldRadius;
+          vec3 n = normalize(normalMatrix * normal);
+          float key = max(0., dot(n, vec3(-.48, .68, .55)));
+          float shine = max(0., dot(n, vec3(-.31, .42, .85)));
+          float band = fract(center.y * 2.3 + center.x * .65 + center.z * .3);
+          vec3 tint = mix(vec3(.035,.14,.55), vec3(.09,.93,.9), band);
+          tint = mix(tint, vec3(1.25,.45,.085), smoothstep(.78,.84,band));
+          float depthFade = 1. - .87 * smoothstep(.15,1.1,-mvPosition.z / fieldRadius);
+          beadLight = (tint * (.22 + key) + 2.8 * pow(shine, 18.)) * depthFade;
+        `);
+      shader.fragmentShader = "varying vec3 beadLight;\n" +
+        shader.fragmentShader.replace("#include <color_fragment>", "diffuseColor.rgb *= beadLight;");
+    };
+  }
   const values = new Float32Array(count * 3);
   const random = seededRandom(1);
   for (let i = 0; i < count; i++) {

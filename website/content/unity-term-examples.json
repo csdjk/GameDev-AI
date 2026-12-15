@@ -45,34 +45,6 @@
       "id": "1293db7987a8c2f4e8d21f42d946a5ed"
     }
   ],
-  "flow-map": [
-    {
-      "name": "FlowMap",
-      "id": "3db40c37c20ca9c4c910280c101dbb38"
-    }
-  ],
-  "uv-advection": [
-    {
-      "name": "FlowMap",
-      "id": "3db40c37c20ca9c4c910280c101dbb38"
-    },
-    {
-      "name": "uvAnimation",
-      "id": "ab4092e0c5c2625418f6b1f9a6386038"
-    }
-  ],
-  "triplanar-mapping": [
-    {
-      "name": "TriplanarMapping",
-      "id": "52726ddaca95e6d4abfdb1bbdc847f95"
-    }
-  ],
-  "texture-stretch": [
-    {
-      "name": "TriplanarMapping",
-      "id": "52726ddaca95e6d4abfdb1bbdc847f95"
-    }
-  ],
   "thin-film": [
     {
       "name": "SimpleFilmInterference",
@@ -81,38 +53,8 @@
   ],
   "gpu-instancing": [
     {
-      "name": "GpuInstanceExample",
-      "id": "0039eb6572c1f434697b8b83a5ccd7c9"
-    },
-    {
       "name": "Grass",
       "id": "98e86a5e8b2c4c54e85b1b38e49c1393"
-    }
-  ],
-  "draw-call": [
-    {
-      "name": "DrawCall",
-      "id": "06ac47d1ec17ddd408d0502c3c11d090"
-    },
-    {
-      "name": "GpuInstanceExample",
-      "id": "0039eb6572c1f434697b8b83a5ccd7c9"
-    }
-  ],
-  "uv-mapping": [
-    {
-      "name": "PainterBaseUV",
-      "id": "72710755992a814439295f6f8fe368f9"
-    }
-  ],
-  "texture-painting": [
-    {
-      "name": "PainterBaseUV",
-      "id": "72710755992a814439295f6f8fe368f9"
-    },
-    {
-      "name": "PainterBaseWorldPos",
-      "id": "eb0844db0d1160946b992cc6752c2e7c"
     }
   ]
 }

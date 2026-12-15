@@ -397,7 +397,11 @@ export function createStudio(
   renderer.toneMapping = imageReference ? T.NoToneMapping : filmStudio ? T.NeutralToneMapping : T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = imageReference ? 1 : filmStudio ? 1.16 : 1.02;
   const benchmark = slug === "instanced-grass";
-  renderer.shadowMap.enabled = !benchmark && !imageReference && !meadow;
+  // The 100k orbital cubes move in the vertex program. A standard depth
+  // pass would cast shadows at their start positions and the floor mirror
+  // would resubmit the entire field for a thin strip below the ring.
+  const orbitalField = slug === "GpuInstanceExample";
+  renderer.shadowMap.enabled = !benchmark && !imageReference && !meadow && !orbitalField;
   renderer.shadowMap.type = hdr ? T.VSMShadowMap : T.PCFShadowMap;
   const key = new T.DirectionalLight(0xfff2e5, 2.14);
   key.position.set(-2.6, 7.8, 3.0);
@@ -429,7 +433,7 @@ export function createStudio(
   }
   const coarse =
     typeof matchMedia !== "undefined" && matchMedia("(pointer:coarse)").matches;
-  const surface = makeFloor(slug, hdr && !coarse && !imageReference && !meadow && !ssprCourtyard && !rainFloor, geometryStudio, backdropUniforms, poolStudio);
+  const surface = makeFloor(slug, hdr && !coarse && !imageReference && !meadow && !ssprCourtyard && !rainFloor && !orbitalField, geometryStudio, backdropUniforms, poolStudio);
   const floor = surface.floor;
   const sky = makeSky(backdropUniforms);
   scene.userData.studioBackdrop = [floor, sky];

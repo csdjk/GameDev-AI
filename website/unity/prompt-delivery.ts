@@ -14,6 +14,13 @@ export function makeUnityDelivery(item: Item, study: Study | undefined, programs
   const ids = item.kind === "scene" ? item.programs : [item.id, ...(study?.programs ?? [])];
   const sources = ["website/unity/viewer.ts", "website/unity/shaders.ts", "website/unity/behaviors.ts",
     ...ids.filter(id => shaderInputs.has(id)).map(id => "website/unity/shaders/programs/" + id + ".unityshader")];
+  if (item.name === "cloth") sources.push("website/unity/program-stage.ts", "website/catalog/textile.ts");
+  if (item.kind === "shader" && (item.name === "energyBallCenter" || item.name === "energyBallBack" ||
+      (item.group === "Shader2D" && item.name === "fire"))) {
+    sources.push("website/unity/program-stage.ts", "website/unity/program-vfx.ts");
+    if (item.name === "fire") sources.push("website/unity/study-stage.ts");
+    if (item.name === "energyBallCenter") sources.push("website/unity/shaders-passes.ts");
+  }
   if (scene) sources.push("website/public/unity-assets/scenes/" + scene + ".json");
   if (item.kind === "scene" && (item.name === "Grass" || item.name === "Owerdraw"))
     sources.push("website/unity/behaviors/source-runtime.ts", ...meadowSources);

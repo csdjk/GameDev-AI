@@ -71,26 +71,24 @@ export function finishGeometry(geometry: T.BufferGeometry) {
   return geometry;
 }
 
-/** Draped swatch, baked over a rounded support. The 81×81 grid stores only
- * XYZ (signed little-endian 16-bit, in ten-thousandths of a world unit). */
+/** Cloth.FBX, baked in Y-up space. Signed fixed point preserves UVs outside
+ * [0,1]. Keep the exported normals and triangle diagonals across tight folds. */
 export function createClothGeometry() {
   const bytes = atob(clothDrape.slice(clothDrape.indexOf(",") + 1));
-  const segments = 80;
-  if (bytes.length !== (segments + 1) ** 2 * 6) throw Error("Invalid cloth grid");
-  const g = new T.PlaneGeometry(1, 1, segments, segments);
-  const points = g.getAttribute("position").array;
-  for (let i = 0; i < points.length; i++) {
-    const value = bytes.charCodeAt(i * 2) | (bytes.charCodeAt(i * 2 + 1) << 8);
-    points[i] = (value >= 32768 ? value - 65536 : value) / 10000;
+  const vertices = 6561, indices = 12800 * 3;
+  if (bytes.length !== vertices * 17 + indices * 2) throw Error("Invalid cloth mesh");
+  const view = new DataView(Uint8Array.from(bytes, c => c.charCodeAt(0)).buffer);
+  const g = new T.BufferGeometry();
+  let offset = 0;
+  for (const [name, size] of [["position", 3], ["normal", 3], ["uv", 2]] as const) {
+    const values = new Float32Array(vertices * size);
+    for (let i = 0; i < values.length; i++, offset += 2) values[i] = view.getInt16(offset, true) / 25000;
+    g.setAttribute(name, new T.BufferAttribute(values, size));
   }
-  // Reconstruct the rounded-square pattern in its flat, unstretched state.
-  // Projecting the settled surface would smear the weave along the sides.
-  const uv = g.getAttribute("uv");
-  for (let i = 0; i < uv.count; i++) {
-    const u = uv.getX(i) - .5, v = uv.getY(i) - .5;
-    uv.setXY(i, .5 + u * Math.sqrt(1 - 1.46 * v * v), .5 + v * Math.sqrt(1 - 1.46 * u * u));
-  }
-  g.computeVertexNormals();
+  const triangles = new Uint16Array(indices);
+  for (let i = 0; i < indices; i++, offset += 2) triangles[i] = view.getUint16(offset, true);
+  g.setIndex(new T.BufferAttribute(triangles, 1));
+  g.setAttribute("foldOcclusion", new T.BufferAttribute(new Uint8Array(view.buffer, offset), 1, true));
   return finishGeometry(g);
 }
 

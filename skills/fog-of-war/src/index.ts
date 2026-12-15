@@ -74,17 +74,27 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
           vec2 fog = mix(state, smoothState, min(1.,uSoftness));
           float current = clamp(fog.r, 0., 1.);
           float memory = clamp(fog.g, 0., 1.) * uMemory;
-          vec3 unknown = vec3(.007,.012,.022);
-          vec3 remembered = vec3(.035,.065,.083);
-          float bands = sin(p.x*24.)*sin(p.y*31.)*.015;
-          vec3 land = vec3(.13,.23,.22) + bands;
-          vec2 lines = abs(fract(p*16.-.5)-.5);
-          float tile = 1. - smoothstep(.015,.04,min(lines.x,lines.y));
-          land += tile*vec3(.035,.055,.06);
-          float road = 1. - smoothstep(.018,.032, min(abs(p.x-.20),abs(p.y-.80)));
-          land = mix(land,vec3(.21,.24,.22),road*.65);
-          vec3 color = mix(unknown, remembered, memory);
-          color = mix(color,land,current);
+          vec2 edge=min(p,1.-p);
+          vec2 grid=abs(fract(p*16.-.5)-.5);
+          vec2 aa=max(fwidth(p)*16.,vec2(.001));
+          vec2 lines=1.-smoothstep(vec2(0.),aa,grid);
+          float tile=max(lines.x,lines.y);
+          // A neutral survey grid is safe in unexplored cells. Terrain,
+          // contours and roads are only revealed through the visibility mask.
+          vec3 unknown=vec3(.009,.018,.041)+tile*vec3(.007,.013,.022);
+          float elevation=sin(18.*p.x+2.*sin(11.*p.y))+cos(20.*p.y+sin(25.*p.x));
+          float level=2.3*elevation+.6*sin(49.*p.x+28.*p.y);
+          float isoline=1.-smoothstep(.015,.04+fwidth(level),abs(fract(level)-.5));
+          vec3 land=mix(vec3(.025,.135,.148),vec3(.18,.37,.235),.5+.25*elevation);
+          land+=vec3(.043,.092,.056)*(isoline+.32*tile);
+          float road=min(abs(edge.x-.20),abs(edge.y-.20));
+          float paint=1.-smoothstep(.001,.004,abs(road-.021));
+          land=mix(land,vec3(.08,.14,.156)+paint*vec3(.48,.33,.14),1.-smoothstep(.025,.029,road));
+          vec3 remembered=land*vec3(.24,.31,.53)+vec3(.006,.017,.04);
+          vec3 color=mix(mix(unknown,remembered,memory),land,current);
+          color+=vec3(.035,.29,.19)*4.*current*(1.-current);
+          float border=1.-smoothstep(.002,.006,abs(min(edge.x,edge.y)-.012));
+          color+=border*vec3(.045,.18,.18);
           if(uDebug > .5) color = mix(mix(vec3(.009,.014,.027),vec3(.10,.22,.44),memory),vec3(.06,.70,.44),current);
           gl_FragColor = vec4(color,1.);
           #include <tonemapping_fragment>
@@ -111,7 +121,9 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
         wallFog = max(wallFog,texture2D(fogVisibility,mapUV+vec2(0.,offset)).rg);
         wallFog = max(wallFog,texture2D(fogVisibility,mapUV-vec2(0.,offset)).rg);
         if(max(wallFog.r,wallFog.g*fogMemory) < .05) discard;
-        outgoingLight *= mix(.16,1.,wallFog.r);
+        vec2 panels=abs(fract(mapUV*16.-.5)-.5);
+        float joint=1.-smoothstep(.015,.055,min(panels.x,panels.y));
+        outgoingLight *= mix(.16,1.,wallFog.r)*(1.-.48*joint);
         #include <opaque_fragment>
       `);
     };
@@ -156,7 +168,7 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
 
   const hud = document.createElement("div");
   hud.dataset.fogHud = "";
-  hud.style.cssText = "position:absolute;left:12px;top:12px;z-index:3;pointer-events:none;display:flex;flex-wrap:wrap;gap:10px;padding:7px 10px;max-width:calc(100% - 72px);box-sizing:border-box;border:1px solid #82989d30;border-radius:8px;background:#0c1626d9;color:#d3dce4;font:500 10px/1.4 system-ui";
+  hud.style.cssText = "position:absolute;left:12px;inset-block:var(--demo-hud-inset,12px auto);z-index:3;pointer-events:none;display:flex;flex-wrap:wrap;gap:10px;padding:7px 10px;max-width:calc(100% - 72px);box-sizing:border-box;border:1px solid #82989d30;border-radius:8px;background:#0c1626d9;color:#d3dce4;font:500 10px/1.4 system-ui";
   const legends = ["#26344b", "#6387b8", "#70e3b1"].map(color => {
     const item = document.createElement("span");
     item.style.cssText = "display:flex;align-items:center;gap:5px;white-space:nowrap";
@@ -167,7 +179,7 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
   });
   const reset = document.createElement("button");
   reset.type = "button"; reset.dataset.fogReset = "";
-  reset.style.cssText = "position:absolute;right:12px;top:12px;z-index:3;width:36px;height:36px;display:grid;place-items:center;padding:0;background:#132532e8;color:#b8ebdb;border:1px solid #83b3a54d;border-radius:9px;cursor:pointer;pointer-events:auto";
+  reset.style.cssText = "position:absolute;right:12px;inset-block:var(--demo-hud-inset,12px auto);z-index:3;width:36px;height:36px;display:grid;place-items:center;padding:0;background:#132532e8;color:#b8ebdb;border:1px solid #83b3a54d;border-radius:9px;cursor:pointer;pointer-events:auto";
   reset.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.4 7.2M4 4v6h6"/></svg>';
   container.append(hud, reset);
   let language = "";

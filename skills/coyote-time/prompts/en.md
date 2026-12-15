@@ -2,7 +2,7 @@
 A small robot crosses a platform gap. Replay a late jump to see exactly when it is still accepted after leaving the edge.
 
 ## Preview setup
-Use a charcoal studio with a perspective camera, a soft key and fill, contact shadows and a subtle filled checker floor. Frame the entire subject. Support drag to orbit, wheel or pinch to zoom, and camera reset. For image-space work, render the studio first and apply the effect to that color/depth buffer. Keep UI overlays and data displays legible.
+Build two floating islands with faceted rocks, turf and a pale running surface. Keep grass tufts behind the path. Mark takeoff with a pole and landing with a flag. Fade an oval contact shadow with height and hide it over the gap. Frame both islands in perspective and allow orbit, zoom and reset.
 
 ## Implementation
 Use a fixed physics step for gravity, autorun and ground contact. Record the physics time of departure; accept one unspent jump within the grace interval and re-arm only on landing. Support Space, tap and replay with a scheduled input delay.

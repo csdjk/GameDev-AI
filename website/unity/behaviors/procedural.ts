@@ -10,6 +10,50 @@ import {
   type UnityBehaviorContext,
 } from "./types";
 
+// The source shaders project the buffer records directly, bypassing the
+// InstancedMesh scale. Scale about the projected origin, keeping the actual
+// buffer fetches, orbit simulation and Unity color conversion intact.
+function shadeInstanceBuffer(material: THREE.ShaderMaterial, ring: boolean) {
+  const vertex = material.vertexShader, fragment = material.fragmentShader;
+  const scale = { value: 1 };
+  material.uniforms.distributionScale = scale;
+  material.vertexShader = vertex.replace(/void\s+main\s*\(\s*\)/, "void instanceVertex()") + `
+    uniform highp float distributionScale;
+    ${ring ? "" : "flat out highp vec3 cubeTint;"}
+    void main() {
+      instanceVertex();
+      gl_Position = mix(hlslcc_mtx4x4unity_MatrixVP[3], gl_Position, distributionScale);
+      ${ring ? "" : `
+        // The source vertex shader has already fetched the fourth column of
+        // the instance matrix into u_xlat4. Reuse the translation directly.
+        float band = fract(dot(u_xlat4.xyz,vec3(.42,1.,-.18)) * .018);
+        vec3 tint = mix(vec3(.12,.21,.56),vec3(.23,.93,.9),band);
+        tint = mix(tint,vec3(1.,.62,.2),step(.87,band));
+        // Shade the shell from the instance center. The native buffer pass
+        // only consumes positions, including in the reflected view.
+        float light = .76 + dot(normalize(u_xlat4.xyz),vec3(-.18,.32,-.16));
+        cubeTint = tint * light * (.7 + .32 * fract(float(gl_InstanceID) * .618034));
+      `}
+    }`;
+  if (!ring) {
+    material.fragmentShader = `
+      precision highp float;
+      flat in highp vec3 cubeTint;
+      uniform vec4 _Color;
+      layout(location = 0) out vec4 SV_Target0;
+      void main() {
+        SV_Target0 = vec4(_Color.rgb * cubeTint, _Color.a);
+      }`;
+  }
+  material.needsUpdate = true;
+  return { scale, dispose() {
+    material.vertexShader = vertex;
+    material.fragmentShader = fragment;
+    delete material.uniforms.distributionScale;
+    material.needsUpdate = true;
+  } };
+}
+
 export function releaseObject(object: THREE.Object3D) {
   object.removeFromParent();
   object.traverse((node) => {
@@ -57,8 +101,12 @@ export function installInstances(
         : "";
   const useNative =
     !!bufferName && !!native?.uniforms?.["atlasData" + bufferName];
+  const gallery = ctx.galleryPreview && variant !== 2;
+  const shading = gallery && useNative && native ? shadeInstanceBuffer(native, variant === 1) : undefined;
   const material = useNative
     ? native!
+    : gallery
+      ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .32 })
     : variant === 1
       ? new THREE.MeshLambertMaterial()
       : new THREE.MeshBasicMaterial();
@@ -73,6 +121,18 @@ export function installInstances(
     count,
   );
   mesh.name = "Unity " + name;
+  // Keep distant cubes legible at card resolution without changing their
+  // centers, density, or per-instance angular velocity.
+  const tints = gallery && !(useNative && variant === 4)
+    ? new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3) : null;
+  if (tints) mesh.geometry.setAttribute("color", tints);
+  if (gallery) {
+    const size = variant === 1 ? 3.4 : variant === 3 ? 1.58 : 1.82;
+    mesh.geometry.scale(size, size, size);
+  }
+  const cold = new THREE.Color(variant === 3 ? 0x2152ac : 0x1740a0);
+  const light = new THREE.Color(variant === 3 ? 0x7ee8ff : 0x53f1dc);
+  const gold = new THREE.Color(0xffad49);
   const orbitSize = new Float32Array(variant === 1 ? count : 0);
   for (let i = 0; i < count; i++) {
     const a = random() * Math.PI * 2;
@@ -93,6 +153,20 @@ export function installInstances(
       transform.position
         .set(xz * Math.cos(a), y, -xz * Math.sin(a))
         .multiplyScalar(variant === 3 ? 30 : numberValue(data, "radius", 100));
+    }
+    if (tints) {
+      const p = transform.position;
+      // Radial bands mark the orbital lanes. On each shell, oblique bands
+      // wrap from the near side to the far side and reveal curvature.
+      const lane = variant === 1 ? (p.x * p.x + p.z * p.z) * .00036 :
+        (p.y + .42 * p.x + .18 * p.z) * (variant === 3 ? .045 : .018);
+      const phase = lane - Math.floor(lane);
+      rgb.copy(cold).lerp(light, phase);
+      if (phase > .87) rgb.copy(gold);
+      if (useNative) rgb.convertLinearToSRGB();
+      const brightness = .68 + (i * .618034 % 1) * .42;
+      rgb.multiplyScalar(brightness);
+      tints.setXYZ(i, rgb.r, rgb.g, rgb.b);
     }
     transform.updateMatrix();
     mesh.setMatrixAt(i, transform.matrix);
@@ -144,7 +218,10 @@ export function installInstances(
     implemented: [data.script],
     controls: [
       slider("Instance count","实例数量",count,1,count,1,v=>{mesh.count=Math.round(v);}),
-      slider("Distribution scale","分布尺度",1,.3,1.5,.01,v=>{mesh.scale.setScalar(v);}),
+      slider("Distribution scale","分布尺度",1,.3,1.5,.01,v=>{
+        mesh.scale.setScalar(v);
+        if (shading) shading.scale.value = v;
+      }),
     ],
     timeDependent: variant === 1,
     update(time) {
@@ -154,6 +231,7 @@ export function installInstances(
       mesh.removeFromParent();
       mesh.dispose();
       mesh.geometry.dispose();
+      shading?.dispose();
       if (!useNative) material.dispose();
     },
   };

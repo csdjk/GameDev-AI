@@ -164,6 +164,7 @@ export async function installUnityPasses(
               if (key.startsWith("_") && primary.uniforms[key])
                 extra.uniforms[key] = primary.uniforms[key];
             }
+          primary.userData.preparePreviewPass?.(extra, p.index);
           material = extra;
           dispose.push(() => extra.dispose());
         }

@@ -33,6 +33,7 @@ const groupCategories: Record<string, string[]> = {
   rendering: ["Depth", "Graphics", "ComputeShader", "Projection", "Test", "TessellShader", "ddxddy", "TextureSamplerState"],
 };
 export function unityCategory(item: { name: string; group: string }): string {
+  if (item.group === "AnimationSimulation" && item.name === "cloth") return "material";
   if (/dissolve|energy|wave|ghost|flowmap|distortion|particle|fire|spacewarps/i.test(item.name)) return "vfx";
   return Object.entries(groupCategories).find(([, groups]) => groups.includes(item.group))?.[0] ?? "material";
 }

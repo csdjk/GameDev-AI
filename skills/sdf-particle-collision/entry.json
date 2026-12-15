@@ -156,8 +156,8 @@
     "Assets/Scenes/SDF/VolumeSDF.cs"
   ],
   "method": {
-    "zh": "通过有符号距离判断穿入深度，由距离梯度求法线，沿法线推出粒子并反射向内速度。保留原案例的发射区、可移动碰撞体与地面；网页使用解析 SDF 展示同一碰撞方法。",
-    "en": "Use signed distance for penetration depth and its gradient for the surface normal, then project particles outward and reflect inward velocity. This analytic-SDF browser adaptation retains the source emitter, movable collider and floor."
+    "zh": "通过有符号距离判断穿入深度，由距离梯度求法线，沿法线推出粒子并反射向内速度。保留发射区、可移动碰撞体与地面。将速度投影到屏幕，沿运动方向拉长光点，碰撞时根据速度变化短暂泛出暖色。",
+    "en": "Use signed distance for penetration depth and its gradient for the surface normal, then project particles outward and reflect inward velocity. Keep the emitter, movable collider and floor. Stretch sprites along projected velocity and briefly tint them amber in proportion to the change in velocity on impact."
   },
   "checks": {
     "zh": "碰撞开启时粒子不滞留于碰撞体内部；关闭后穿过模型；弹性为零不会向内继续运动；页面暂停时模拟停止。",

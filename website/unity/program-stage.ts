@@ -1,4 +1,5 @@
 import * as T from "three";
+import { textileGLSL } from "../catalog/textile";
 import { drawingSurface } from "./draw-texture";
 import { bindUnityBuffer, createUnityShaderMaterial } from "./shaders";
 import { isUvProgram } from "./uv-program";
@@ -9,6 +10,7 @@ import { finishFilmPreview, tuneFilmPreview } from "./thin-film-preview";
 import type { SceneResources } from "./viewer";
 import type { Program } from "./index-types";
 import { imageDefaults } from "./program-image-sequence";
+import { prepareFlame, prepareOrb } from "./program-vfx";
 
 // The six film methods were authored on the same jacket. Keep the scene's material and
 // UVs without downloading the other five methods, the extra models, or the full skybox.
@@ -33,7 +35,7 @@ export function filmSampleManifest(archive: UnitySceneManifest, program: Program
 
 // Geometry writers, stencil readers, and accumulated simulation passes need their companion draws.
 export function needsScene(program: Program, resources: SceneResources) {
-  if (isUvProgram(program.name)) return false;
+  if (isUvProgram(program.name) || program.name === "cloth") return false;
   // Shore depth and intersecting props drive the foam and transparency in this shader.
   if (program.name === "CartoonWater" || program.name === "PerlinNoiseMirror") return true;
   if (program.name === "PointLight" && resources.manifest.nodes.some(node => node.active && node.light?.type === "Point")) return true;
@@ -150,6 +152,51 @@ export async function programSubject(
   }
   mat.userData.unity = descriptor;
   finishFilmPreview(program, mat);
+  // Only the standalone material uses the studio swatch. The collision scene
+  // keeps its original Unity program and dynamically recomputed normals.
+  if (program.name === "cloth") {
+    mat.side = T.DoubleSide;
+    Object.assign(mat.defaultAttributeValues, { foldOcclusion: [0] });
+    Object.assign(mat.uniforms, {
+      weaveScale: { value: 1 }, fiberRoughness: { value: .63 }, clothSheen: { value: 1 },
+    });
+    mat.vertexShader = /* glsl */ `
+      precision highp float;
+      uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
+      in vec3 position, normal;
+      in vec4 tangent;
+      in float foldOcclusion;
+      out float folds;
+      in vec2 uv;
+      out vec2 tc;
+      out vec3 world, N, T;
+      void main() {
+        tc = uv;
+        folds = foldOcclusion;
+        world = (modelMatrix * vec4(position,1.)).xyz;
+        N = transpose(inverse(mat3(modelMatrix))) * normal;
+        T = mat3(modelMatrix) * tangent.xyz;
+        gl_Position = projectionMatrix * viewMatrix * vec4(world,1.);
+      }`;
+    mat.fragmentShader = /* glsl */ `
+      precision highp float;
+      uniform vec3 cameraPosition;
+      uniform vec4 _Diffuse, _MainTex_ST;
+      uniform sampler2D _MainTex;
+      in vec2 tc;
+      in float folds;
+      in vec3 world, N, T;
+      out vec4 SV_TARGET0;
+      ${textileGLSL}
+      void main() {
+        vec3 normal = normalize(gl_FrontFacing ? N : -N);
+        vec3 yarn = normalize(T-normal*dot(normal,T));
+        vec3 dye = texture(_MainTex,tc*_MainTex_ST.xy+_MainTex_ST.zw).rgb * _Diffuse.rgb;
+        vec3 light = fabricLight(dye*dye,tc,normal,yarn,normalize(cameraPosition-world),
+          normalize(vec3(-.58,.78,.5)),0.,.23,folds);
+        SV_TARGET0 = vec4(sqrt(max(light,0.)),1.);
+      }`;
+  }
   // The isolated sample is 1.7 units across. Let the probe cover most of
   // its surface and leave a narrow border for the mask falloff control.
   if (program.name === "ReflectionLocalCubemap" || program.name === "ReflectionUnity") {
@@ -196,6 +243,12 @@ export async function programSubject(
     );
     geometry.setIndex([0, 1, 2]);
     geometry.computeVertexNormals();
+  }
+  if (program.group === "Shader2D" && program.name === "fire") {
+    // The source Plane lies in XZ. Its upright rotation belonged to the scene node.
+    geometry?.dispose();
+    geometry = new T.PlaneGeometry(1.55, 1.7);
+    prepareFlame(mat);
   }
   if (program.name === "wave") {
     geometry?.dispose();
@@ -286,11 +339,8 @@ export async function programSubject(
     }
     subject = group;
   }
-  if (program.name === "energyBallBack") {
-    // _Area=1 is the intentional fully transparent end of this simplex-noise mask.
-    mat.uniforms._Area.value = 0.27;
-    mat.uniforms._Color.value = new Float32Array([0.14, 0.62, 1, 1]);
-  }
+  if (program.name === "energyBallBack" || program.name === "energyBallCenter")
+    prepareOrb(mat, program.name);
   let passMaterial: T.ShaderMaterial | null = null;
   if (inspectorPasses) {
     passMaterial = await createUnityShaderMaterial(descriptor, maps, 1);

@@ -1,42 +1,158 @@
 {
   "hidden": [
+    "skills:coyote-time",
+    "skills:shader-variant-stripping",
+    "unity:0039eb6572c1f434697b8b83a5ccd7c9",
+    "unity:03452a0487d2a2c4e962b7f9e52b97d3",
+    "unity:06ac47d1ec17ddd408d0502c3c11d090",
     "unity:07d37227230a3d940bb9bfd3aed16fed",
     "unity:091506f50705fc248ae0960e26763e43",
+    "unity:09dc973654f3487851c90dd2be8eed0e",
     "unity:0bf59114febadc7488648a168cb02e84",
     "unity:0c14fb42fced596419b6bb1741685edc",
     "unity:0c502b79403b7f1409197876b292eaa0",
+    "unity:0dfda911065832e478d9f569c7a657ff",
+    "unity:0e5f40317183814459ff88658050fcaa",
+    "unity:0ecf53bc3ace8d843a1be8af31c67dc4",
     "unity:144ce59f95534fe44a76a2e576654b7e",
+    "unity:1511fa07529edf4429aebb8355aed49b",
+    "unity:1caaa042b4acbe648ae6b6210ec31e3b",
+    "unity:209347e2e0546764a9583c09f4283853",
+    "unity:2b65297267ba26a448944eb2fbb0ff1d",
+    "unity:2e630e2777b284b40b3023bfe0747dcf",
+    "unity:2eb87c4c307767746a96f9dadfeffcd7",
     "unity:3134196a2c495ee409c6a5ffc7bca50a",
     "unity:34da533496d68fb49b93da2681e54063",
     "unity:35f734d2249e99f48899e390ae093e9d",
+    "unity:3db40c37c20ca9c4c910280c101dbb38",
+    "unity:3e6d2ebedf10c184ebd0419ecf729da9",
+    "unity:409d1fc20acb72b42ba832b1895c311c",
+    "unity:430978d35a4fae240bd5622d668f8b00",
+    "unity:4510637e870026a4a876c0a3bc3e9f0b",
+    "unity:46dad7a4314998e4f901a3377e4c1af7",
     "unity:47b77be85c963c040adaac72d55e19e8",
     "unity:50a0fa02dce8dec43a05748737751bc5",
+    "unity:52726ddaca95e6d4abfdb1bbdc847f95",
     "unity:53ca73ff3a320df4084e6145f8a5c48a",
+    "unity:569fd4d225ea6504ab07ddaf4cb5b952",
     "unity:5ab37c0af2d63a9488ee022622d6bfcc",
+    "unity:5feab5b22383a5f4c85a539e746f670b",
     "unity:6140b963ac7d55e42bf3ed4f687626db",
+    "unity:62308b1f83f14734f8489e0e2d29c3f9",
+    "unity:67458b8e697f54641b2489065bfb3590",
     "unity:6c83bdeefec4f73488b728ddbdc8b129",
     "unity:6e08e332e9a872449a04844f85f821ec",
+    "unity:6e5cfae7d8c71d545ad9a752c9d33339",
     "unity:6f81cc4b16ba63a4589cf138e0d9503e",
+    "unity:722eeb464e6e9da45b3d644d8cce637c",
+    "unity:72710755992a814439295f6f8fe368f9",
     "unity:73414bc3048fd2d438acaa375278db35",
+    "unity:73ab4c790a21d7446afa6026fa66cf66",
+    "unity:7921c1f53be4fc240ae38245a2dd2402",
     "unity:7acdff1923d2da942a140b6fcdc7b6d0",
     "unity:800af88e1e4accf4ebb6c1624cf75d94",
     "unity:8f633b623ef8b8b4e851d70be6c85ccf",
+    "unity:906cd6a48159ae24fba7efc4b605bfb0",
+    "unity:9235ee7b0f718be4ea13794c62598fc1",
+    "unity:92b6b67b1be894949a3a2985ff32bd29",
+    "unity:952612bf1368ca2498f0b2a0fecf2420",
     "unity:968ceff171fe94c4383f13ba7fd5be8f",
+    "unity:9e1d0b2d3f03f1543b2baefe230623bd",
     "unity:a02d02a6997565041bd39e34701feeb0",
     "unity:a10b4a5c69e22f7418363ee858757ffa",
     "unity:a5728b8a347d5584eace817f44137f67",
     "unity:a5d2b84bfa158f348b9f572dcb1a6699",
+    "unity:aa7da6f4ad15bfa498db434787a01df5",
+    "unity:ab4092e0c5c2625418f6b1f9a6386038",
+    "unity:ae172340f927f8e45b92dcee27d209e4",
+    "unity:b824e35efbcc45449ae6b1ca3ac6aa63",
+    "unity:bce80bdd03a81f54a9ba1c5fae3791e2",
     "unity:bd4fb2b92c2e64b45b91eb54af7c6acc",
     "unity:bdeeddffcef79a74e943b6dee605bcba",
     "unity:bfac5d8c22a38ee42a387cfd6b837d43",
     "unity:bfd8f17ff4be7a143ad4ec6c02f7f87c",
+    "unity:c0e4799647bee2e488326115bac8634e",
+    "unity:c83e4db3d746cc545be8d8db5efc032b",
     "unity:cf65039e5c487b745b819f055e5e14a6",
     "unity:d4cfb23b6ee061b498978a691ca43bae",
+    "unity:dc76b4f66844baf45a033ed41991b96f",
     "unity:dd049a70075f5eb44b860fe5f912136a",
     "unity:dfe06b06cc96f7c40a56450ec5bd9d17",
     "unity:e137425e34874804997a5bc5bb3fc342",
+    "unity:e95978149d752e0498d844261b028a8d",
+    "unity:eb0844db0d1160946b992cc6752c2e7c",
     "unity:eb8a3dc6d18940a41a353a1d6e5dbfd1",
-    "unity:ebbe265c5cd300342a5636b59441e971"
+    "unity:ebbe265c5cd300342a5636b59441e971",
+    "unity:ec2801149f561054d93aedf3f0908a0d",
+    "unity:edd44e7cd76bef64190e328d0fffd07d",
+    "unity:f6b81ff98d4395842b28c86542456534",
+    "unity:f9e720bffa7142e49a2ee04de9a1d565",
+    "unity:fccf7cd518c19954b8681795e75742fa",
+    "unity:fe88dbea6b05da941b03ef61bd7548e2",
+    "urp:01221958e8ff43cd9c078d738d67944f",
+    "urp:22fdf0b1a589e014e86530b40869c3f6",
+    "urp:3c6aecfcde515724d90e0f5f25198dec",
+    "urp:465110f319d3804439d12847cca644f1",
+    "urp:4a4619c59aff50d4fb59389e182a8bc4",
+    "urp:560dedece83f4bb28c328314bcc6142e",
+    "urp:5ea84a77c1951ff45a558f425982e706",
+    "urp:662d200f77a9a0b40af3f32a96f5bc3e",
+    "urp:77710a4e8d34c434aaa9a9248a0607d0",
+    "urp:928bcc58239dd684088d5c57680fcd8d",
+    "urp:9f3274b40f44b614e97fb65ad6bffc87",
+    "urp:9fc0d4010bbf28b4594072e72b8655ab",
+    "urp:e1141068783bd5f4abc5257e83395a98",
+    "urp:ef84a1751b717c34fbc8ba1efda67c50",
+    "urp:f1da3754749ec884db48f0a2257dce08"
   ],
-  "cards": {}
+  "cards": {
+    "unity:39f7d96091b10e646a4cbcefae891adc": {
+      "title": {
+        "zh": "火球爆炸",
+        "en": "Fireball Explosion"
+      }
+    },
+    "unity:655e5e30d2ded01438e4162447f9629e": {
+      "title": {
+        "zh": "流光能量球",
+        "en": "Flowing Energy Orb"
+      }
+    },
+    "unity:88d22ea66ff6f6744a03ea0ea3c07c19": {
+      "title": {
+        "zh": "人形点云",
+        "en": "Point Cloud Silhouette"
+      }
+    },
+    "unity:d40bd50215d9aad49a7b9084c13822f2": {
+      "title": {
+        "zh": "风景线稿叠色",
+        "en": "Ink Lines over Color"
+      }
+    },
+    "urp:243352737fc02c54490ecc4d62d13e88": {
+      "title": {
+        "zh": "丝绸流光",
+        "en": "Silk Sheen"
+      }
+    },
+    "urp:66a0f46dfbd4b07409bf876ee07f08f4": {
+      "title": {
+        "zh": "拉丝铜高光",
+        "en": "Brushed Copper Highlights"
+      }
+    },
+    "urp:67a46b1d3fc6ea141a4e0beaccf02238": {
+      "title": {
+        "zh": "矿脉与铜釉",
+        "en": "Turquoise Veins and Copper Glaze"
+      }
+    },
+    "urp:d266159a58a21cd47bc749136d9ecc91": {
+      "title": {
+        "zh": "镜面庭院倒影",
+        "en": "Courtyard Reflections"
+      }
+    }
+  }
 }

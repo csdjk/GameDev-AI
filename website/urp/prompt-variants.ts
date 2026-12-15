@@ -8,6 +8,24 @@ type Variant = [
 ];
 // A scene and its matching material can share the same visual algorithm.
 const variants: Record<string, Variant> = {
+  "stocking:0": [
+    "On an upright capsule leave the top quarter bare and add a dark ribbed welt just below it. Cross two diagonal thread patterns in UV space, filtering each with screen derivatives. Attenuate a warm base by exp(−fiber density / (0.12 + 0.86 × abs(N·V))) and light the yarn with a soft highlight.",
+    "直立胶囊上方约四分之一留出暖色底材，下接深色罗纹收边。用两组斜向 UV 纹交织成纱网，逐组用屏幕导数滤波。底材透过率取 exp(−纱线密度 / (0.12 + 0.86 × abs(N·V)))，纱线带柔和高光。",
+    "The base shows through the front and darkens at the sides. With zero coverage the weave and welt disappear together.",
+    "正面透出底色，两侧变深。覆盖率为零时，纱网和收边同时消失。",
+  ],
+  "hex:0": [
+    "Choose the nearest center in two staggered lattices with a 1 to √3 period. Use the hexagon edge distance to cut a cyan channel and an inset groove around each dark steel plate. Tilt the normal along the nearest edge for a bevel and filter the boundaries with screen derivatives.",
+    "在周期比为 1 比 √3 的交错双格网中选择最近格心。按六边形边距在深色钢板之间绘制青色发光缝，在板内压一圈细槽。将法线沿最近边的外法向偏转形成倒角，用屏幕导数平滑边界。",
+    "Increasing the effect widens the lit seams without opening gaps at three-way junctions. The bevel catches light as the camera moves.",
+    "提高强度会拓宽发光缝，三边交点保持连通。移动镜头能看到倒角上的高光变化。",
+  ],
+  "shafts:0": [
+    "Place a warm luminous sphere behind narrow slats and project its center and radius to the screen. Integrate 18 jittered brightness samples along each ray inside that disc. Reject depths in front of the sphere, apply decay and fade the rays with distance. On tap, move the light along a camera-facing plane at its current depth.",
+    "把暖色发光球放在窄栅条后，将球心和半径投影到屏幕。每条射线只在光盘范围内做 18 次带固定抖动的亮度采样，剔除球体前方的深度，按距离衰减后叠加。点按时让光源在原深度的朝向相机平面上移动。",
+    "The slats cut dark gaps in continuous shafts. Moving the source changes their direction without repeated rings around the light.",
+    "栅条在连续光束间切出暗缝，移动光源时射线方向随之改变，光源周围没有成圈的重影。",
+  ],
   "green:0": [
     "Read the rendered color texture at the current pixel and write (0,G,0).",
     "同坐标读取场景颜色，写出 (0,G,0)。",
@@ -321,8 +339,8 @@ const variants: Record<string, Variant> = {
     "冻结后轮廓完整，时间暂停时流纹也停止。",
   ],
   "flow:1": [
-    "Use the moving noise both to clip the cloth and to shade a narrow incandescent rim on surviving fragments.",
-    "将流动噪声同时用于布面裁剪与细窄余烬边，只染色阈值旁幸存的片元。",
+    "Shade draped red cloth with a fixed, filtered UV weave and darker folds. Warp scrolling noise with a slower field, add fine ash noise and clip below 0.24. On the surviving side grade the edge from yellow-hot embers through orange glow and a dark char band into the cloth.",
+    "红色垂布的经纬纹固定在网格 UV 上，用屏幕导数滤除过密织纹，并压暗褶皱深处。以慢速噪声扭曲滚动噪声，加入细碎灰烬纹理，低于 0.24 时裁剪。在保留侧从缺口向外依次绘制亮黄余烬、橙色热晕、焦黑带和布面。",
     "Holes travel through the cloth with a bright rim on the remaining side.",
     "孔洞随噪声在布面移动，亮边紧贴保留下来的那一侧。",
   ],
@@ -351,8 +369,8 @@ const variants: Record<string, Variant> = {
     "内外符号相反，各距离带围绕同一原始轮廓。",
   ],
   "aniso:0": [
-    "Rotate the tangent in the flow field and offset it along the normal. Layer wide and narrow powers of max(sin(T,L)sin(T,V)−dot(T,L)dot(T,V),0) over indigo silk with a filtered weave.",
-    "按流向旋转切线并沿法线偏移，对 max(sin(T,L)sin(T,V)−dot(T,L)dot(T,V),0) 取不同次幂，在带抗锯齿织纹的靛蓝丝绸上叠加宽窄两层高光。",
+    "Rotate the UV tangent by the local flow plus fiber angle. Use roughness to broaden the lobe, soften recessed folds and fade each yarn direction independently with screen derivatives. Layer wide and narrow powers of max(sin(T,L)sin(T,V)−dot(T,L)dot(T,V),0) over indigo silk with a filtered weave.",
+    "按流向与纤维角度旋转 UV 切线，用粗糙度控制亮带宽度，压暗褶皱凹处，按屏幕导数分别过滤经纬纹。对 max(sin(T,L)sin(T,V)−dot(T,L)dot(T,V),0) 取不同次幂，在带抗锯齿织纹的靛蓝丝绸上叠加宽窄两层高光。",
     "The highlight bends with the flow field and moves along it as the camera orbits.",
     "环绕镜头时亮带沿改变方向的纤维切线移动。",
   ],
@@ -477,8 +495,8 @@ const variants: Record<string, Variant> = {
     "正面和掠射角取到不同色带位置，增大指数会在曲面上移动过渡带。",
   ],
   "graph:1": [
-    "Use one dot-normal-view response to blend two visibly distinct surface textures; expose the falloff exponent.",
-    "用法线与视线点积响应混合两种外观有区别的表面纹理，开放衰减指数。",
+    "Generate a teal mineral grain with pale veins from layered UV noise and a copper stripe pattern from a warped cosine. Blend from grain to stripes with an adjustable power of 1 − abs(N·V). Use periodic longitude at the sphere seam and a faint environment reflection for the glaze.",
+    "用多层 UV 噪声生成青绿矿纹和浅色细脉，用扭曲余弦生成铜金条纹。以 1 − abs(N·V) 的可调幂次从矿纹过渡到条纹。将球面经度映射为周期坐标消除接缝，叠加轻微的环境反射表现釉面。",
     "The dominant texture shifts between front view and the silhouette without sliding across UVs.",
     "正面到轮廓处主导纹理切换，纹理在 UV 上不漂移。",
   ],

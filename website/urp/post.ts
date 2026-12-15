@@ -63,7 +63,27 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     }
   }`,
   ssr: `if(depth<.99999){vec3 p=pointAt(uv),n=normalAt(uv);if(VARIANT==1){outC=mix(src,n*.5+.5,amount);}else{vec3 world=(invV*vec4(p,1.)).xyz;vec3 wn=mat3(invV)*n;if(wn.y>.75&&world.y<-.39){if(SHOW_RAW==1)outC=mix(src,vec3(.025),amount);vec3 ray=reflect(normalize(p),n);vec3 hit=p+n*.055;for(int i=0;i<64;i++){hit+=ray*.041;vec4 cp=proj*vec4(hit,1.);vec2 dst=cp.xy/cp.w*.5+.5;if(any(lessThan(dst,vec2(.001)))||any(greaterThan(dst,vec2(.999))))break;float dz=pointAt(dst).z-hit.z;if(dz>.02&&dz<.18){float fade=smoothstep(0.,.09,min(min(dst.x,1.-dst.x),min(dst.y,1.-dst.y)));vec3 reflection=texture2D(beauty,dst).rgb;float fres=.22+.78*pow(1.-abs(dot(n,normalize(-p))),3.);outC=mix(outC,reflection,amount*fade*(VARIANT==2?fres:.93));break;}}}}}`,
-  shafts: `vec2 ray=(lightUV-uv)/30.;vec2 sampleUV=uv;float illumination=0.,decay=1.;for(int j=0;j<30;j++){sampleUV+=ray*.9;float d=texture2D(depthMap,sampleUV).x;float lum=dot(texture2D(beauty,sampleUV).rgb,vec3(.2126,.7152,.0722));illumination+=max(0.,lum-rayThreshold)*decay*(d>.9999?.5:1.);decay*=rayDecay;}outC=src+vec3(1.,.82,.48)*(illumination/12.)*amount;`,
+  shafts: `
+    // Only the projected emitter can contribute. Redistribute taps over
+    // the visible disc instead of undersampling it on long rays.
+    vec2 ray=uv-lightUV;
+    float radius=length(ray/max(lightRadius,vec2(.00001)));
+    float span=1./max(1.,radius);
+    float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    float decay=pow(rayDecay,30.*(1.-span));
+    float attenuation=pow(rayDecay,30.*span/18.);
+    float illumination=0.;
+    for(int j=0;j<18;j++){
+      float t=span*(1.-(float(j)+jitter)/18.);
+      vec2 tap=lightUV+ray*t;
+      float lum=dot(texture2D(beauty,tap).rgb,vec3(.2126,.7152,.0722));
+      float emitter=1.-smoothstep(.72,1.,radius*t);
+      float visible=step(lightFront,texture2D(depthMap,tap).x);
+      illumination+=max(0.,lum-rayThreshold)*emitter*visible*decay;
+      decay*=attenuation;
+    }
+    float falloff=(1.-smoothstep(2.,12.,radius))*span;
+    outC=src+vec3(1.,.66,.31)*(illumination/8.)*amount*falloff;`,
   taa: `if(historyReady>.5&&depth<.99999){vec4 old=previousVP*invV*vec4(pointAt(uv),1.);vec2 oldUV=old.xy/old.w*.5+.5;if(all(greaterThan(oldUV,vec2(0)))&&all(lessThan(oldUV,vec2(1)))){vec3 lo=src,hi=src;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec3 t=texture2D(beauty,uv+pixel*vec2(float(x),float(y))).rgb;lo=min(lo,t);hi=max(hi,t);}outC=mix(src,clamp(texture2D(aux,oldUV).rgb,lo-clipMargin,hi+clipMargin),.94*amount);}}`,
 };
 export function isPost(kernel: UrpKernel) {
@@ -116,6 +136,8 @@ export function installPost(
     tint: { value: new T.Color(0.55, 0.8, 0.62) },
     farPlane: { value: camera.far },
     lightUV: { value: new T.Vector2() },
+    lightRadius: { value: new T.Vector2() },
+    lightFront: { value: 0 },
     opticalCenter: { value: new T.Vector2(.5, .5) },
     decalCenter: { value: new T.Vector3(.03, .05, 0) },
     decalBasis: { value: new T.Matrix3() },
@@ -134,7 +156,8 @@ export function installPost(
       depthWrite: false,
       vertexShader:
         "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
-      fragmentShader: `uniform sampler2D beauty,depthMap,aux;uniform float amount,clock,historyReady,farPlane;
+      fragmentShader: `uniform sampler2D beauty,depthMap,aux;uniform float amount,clock,historyReady,farPlane,lightFront;
+ uniform vec2 lightRadius;
  uniform float blurAspect,blurVertical,fringeFalloff,rayDecay,rayThreshold,decalScale,stripeDensity,gammaPower,clipMargin,rimGain,filterGain;uniform vec2 pixel,lightUV,axis,opticalCenter;uniform vec3 decalCenter;uniform mat3 decalBasis;uniform vec3 corner[4];uniform vec3 tint;uniform mat4 invP,proj,invV,invModel,invMaskModel,previousVP,invVP;varying vec2 vUv;
  vec3 pointAt(vec2 uv){vec4 v=invP*vec4(uv*2.-1.,texture2D(depthMap,uv).r*2.-1.,1.);return v.xyz/v.w;}
  vec3 normalAt(vec2 uv){vec3 p=pointAt(uv);vec3 r=pointAt(uv+vec2(pixel.x,0.))-p,l=p-pointAt(uv-vec2(pixel.x,0.));vec3 t=pointAt(uv+vec2(0.,pixel.y))-p,b=p-pointAt(uv-vec2(0.,pixel.y));return normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b)+vec3(.0000001));}
@@ -145,7 +168,7 @@ export function installPost(
     cam = new T.Camera();
   screen.add(quad);
   const subjects = subject.parent;
-  const sun = item.kernel === "shafts" ? subjects?.getObjectByName("Shaft light source") : undefined;
+  const sun = item.kernel === "shafts" ? subjects?.getObjectByName("Shaft light source") as T.Mesh<T.SphereGeometry> : undefined;
   const picker = new T.Raycaster();
   const point = new T.Vector3(), normal = new T.Vector3(), axis = new T.Vector3(), across = new T.Vector3();
   const plane = new T.Plane();
@@ -229,7 +252,15 @@ export function installPost(
     w0 = w;
     h0 = h;
     if (sun) {
-      sun.getWorldPosition(clip).project(camera);
+      sun.getWorldPosition(clip).applyMatrix4(camera.matrixWorldInverse);
+      const radius = sun.geometry.parameters.radius * sun.matrixWorld.getMaxScaleOnAxis();
+      const projection = camera.projectionMatrix.elements;
+      const depth = -clip.z;
+      attrs.lightRadius.value.set(projection[0], projection[5]).multiplyScalar(.5 * radius / Math.max(camera.near, depth));
+      // Compare depths in the same projection as the scene depth buffer.
+      const front = Math.max(camera.near, depth - radius);
+      attrs.lightFront.value = depth <= 0 ? 2 : .5 * (1 - projection[10] + projection[14] / front) - .000001;
+      clip.applyMatrix4(camera.projectionMatrix);
       attrs.lightUV.value.set(clip.x * .5 + .5, clip.y * .5 + .5);
     }
     if (out.width !== w || out.height !== h) {

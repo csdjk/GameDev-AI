@@ -2,7 +2,7 @@
 Lens Flare. Move an HDR emitter and occlude it with a flag to study colored ghosts along the optical axis.
 
 ## Preview setup
-Place a real HDR emissive sphere above a miniature skyline, with an optional foreground flag. Allow lateral movement of the lamp and camera orbit.
+Build three staggered rows of towers from instanced boxes. Fade distant roofs into an amber and violet dusk sky. Break up the cool glass facades with warm lit windows. Move an HDR emissive sphere horizontally above the skyline, with an optional foreground flag and an orbit camera.
 
 ## Implementation
 Project the emitter into screen space and sample depth and HDR luminance around the source. Place colored ghosts along the axis connecting its projected position and the optical center. Fade the ghosts on occlusion and outside the camera view.

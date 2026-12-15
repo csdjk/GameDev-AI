@@ -8,7 +8,7 @@ Frame a rotating metal impeller with high-contrast diagonal edges and thin spoke
 Detect discontinuities in the current frame’s luminance. Choose blending samples along the local edge direction. Process each frame independently without a history buffer.
 
 ## Current settings
-Enable effect {{enabled}}, Rotation (°/s) {{speed}} [0, 65].
+Enable effect {{enabled}}, Rotation (°/s) {{speed}} [0, 65]. Tilt the entire rotor by {{tilt}}° about the horizontal axis, from −55° to 55°.
 
 ## Acceptance checks
 Switch FXAA off at the same camera pose to reveal edge steps. Compare the crossed wires, flat surfaces and fine details.

@@ -24,7 +24,7 @@ import {
   readValues,
   copyText,
 } from "./data";
-import { makeEffectPrompt, previewSources, skillSourcePaths } from "./effect-prompt";
+import { makeEffectPrompt, previewSources, skillSourcePaths, surfacePrompt } from "./effect-prompt";
 import { mountLearningReader } from "../ui/learning-note";
 import { relatedTermStrip } from "./related-terms";
 import { showFilmNavigation } from "./film-navigation";
@@ -388,7 +388,7 @@ export async function renderDetail(
     const sources = previewSources(entry.slug, urp);
     let body = makeEffectPrompt(entry, values, lang) + studioPromptSuffix(lang) + animationPromptSuffix(lang, instance?.previewModel);
     if (urp && instance?.previewModel && urp.kernel !== "probe") {
-      body += "\n\n" + t("Show one material subject at a time; preserve its companion passes and selectable material presets.", "每次只展示一个材质主体，保留其配套渲染遍和可切换的材质预设。");
+      body += surfacePrompt(instance.previewModel.model, lang);
       sources.push("website/urp/preview-model.ts", "website/catalog/surface-presets.ts");
     }
     const parameters = urp ? { ...values, kernel: urp.kernel, variant: urp.variant } : { ...values };
@@ -821,7 +821,7 @@ export async function renderDetail(
       orbit.enableDamping = false;
       orbit.update();
       const bearing = initial
-        ? (instance?.homeOffset?.clone() ?? new THREE.Vector3(.14, model.model === "cloth" ? .3 : .12, 1))
+        ? (instance?.homeOffset?.clone() ?? new THREE.Vector3(.14, model.model === "cloth" ? .92 : .12, 1))
         : cam.position.clone().sub(orbit.target);
       const oldDistance = initial ? 1 : modelDistance(modelBounds, bearing, modelAspect);
       const zoom = initial ? 1 : bearing.length() / Math.max(.0001, oldDistance);

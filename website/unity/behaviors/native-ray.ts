@@ -33,10 +33,10 @@ export function installNativeRay(
     if ((o as T.Mesh).isMesh) meshes.push(o as T.Mesh);
   });
   for (const mesh of meshes) {
-    const g = mesh.geometry,
-      p = g.attributes.position,
-      ix = g.index,
-      count = ix?.count || p.count;
+    const g = mesh.geometry, p = g.attributes.position;
+    // Studio helpers can draw procedurally without any triangle positions.
+    if (!p?.count) continue;
+    const ix = g.index, count = ix?.count ?? p.count;
     if (!count) continue;
     const object = entries.find(
       (e) =>

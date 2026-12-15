@@ -8,7 +8,7 @@ Mount a calibration board in front of a perspective camera. Include straight lin
 Sample the center and four axial neighbors in linear light. Subtract their mean from the center to obtain high-frequency detail, scale it and add it back with a limit on local overshoot.
 
 ## Current settings
-Enable effect {{enabled}}, Intensity {{amount}} [0, 1].
+Enable effect {{enabled}}, Intensity {{amount}} [0, 1]. Sample radius {{lensScale}} pixels [0.5, 4]. Use this distance for all four neighboring samples.
 
 ## Acceptance checks
 Zero strength reproduces the input. Fine lines and tonal edges gain local contrast without changing uniform patches.

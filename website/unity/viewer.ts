@@ -707,6 +707,14 @@ export async function startView(
     const playable = timeBased || !!animatedGeometry || turntable;
     const zh = document.documentElement.lang.startsWith("zh");
     if (sample && "uvControls" in sample) parameters.set(zh ? "UV 烘焙" : "UV bake", sample.uvControls);
+    if (item.name === "cloth" && sample?.material instanceof T.ShaderMaterial) {
+      const u = sample.material.uniforms;
+      parameters.set(zh ? "织物" : "Fabric", [
+        slider("Weave density","织纹密度",1,.25,2,.01,v=>{u.weaveScale.value=v;requestDraw();}),
+        slider("Fiber roughness","纤维粗糙度",.63,.12,1,.01,v=>{u.fiberRoughness.value=v;requestDraw();}),
+        slider("Fabric sheen","绒面光泽",1,0,2,.01,v=>{u.clothSheen.value=v;requestDraw();}),
+      ]);
+    }
     if (item.name === "mipmap_ddxddy" || item.name.toLowerCase() === "cloth") {
       const scales = [...active].flatMap(mat =>
         mat instanceof T.ShaderMaterial && mat.uniforms._MainTex_ST ? [mat.uniforms._MainTex_ST] : []);

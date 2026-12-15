@@ -45,10 +45,10 @@ export function createDemo({
     geometries.push(geometry);
     return geometry;
   }
-  const rock = surface(0x5c6177, true),
-    rock2 = surface(0x766774, true),
-    lip = surface(0x60978e),
-    sand = surface(0xc8ae78);
+  const rock = surface(0x384461, true),
+    rock2 = surface(0x73576a, true),
+    lip = surface(0x318473),
+    sand = surface(0xd7a768);
   const metal = surface(0xf3b844),
     dark = surface(0x263646),
     white = surface(0xffecbe);
@@ -69,26 +69,35 @@ export function createDemo({
     parent.add(mesh);
     return mesh;
   }
+  const fern = surface(0x74ba64, true);
+  const leaf = keep(new T.ConeGeometry(1, 1, 4));
+  const shard = keep(new T.DodecahedronGeometry(1, 0));
   function mesa(left: number, right: number) {
     const width = right - left,
       center = (left + right) / 2;
     box(root, center, -0.128, 0, width, 0.16, 0.75, lip);
     box(root, center, -0.024, 0, width, 0.048, 0.79, sand);
     box(root, center, -0.29, 0, width * 0.98, 0.19, 0.67, rock2);
+    // Recess the stone under the turf. Leave the exact take-off and landing
+    // edges unobstructed and keep foliage behind the player's path.
     const n = 7;
     for (let i = 0; i < n; i++) {
-      const geom = keep(
-        new T.CylinderGeometry(0.27, 0.1, 0.59 + 0.12 * Math.sin(i * 1.9), 5),
-      );
-      const stone = new T.Mesh(geom, i % 3 === 0 ? rock2 : rock);
-      stone.scale.set(width / (n * 0.38), 1, 1.22);
+      const stone = new T.Mesh(shard, i % 3 === 0 ? rock2 : rock);
+      const depth = .2 + .21 * Math.sin(Math.PI * (i + .5) / n) + .04 * Math.sin(i * 2);
+      stone.scale.set(width / (n * 1.05), depth, .41);
       stone.position.set(
-        left + ((i + 0.5) * width) / n,
-        -0.58 + 0.065 * Math.cos(i * 2),
+        left + ((i + 0.8) * width) / (n + .6),
+        -.18 - depth,
         0.01,
       );
       stone.rotation.y = 0.42 * i;
       root.add(stone);
+      if (i===0 || i===n-1 || i===2) continue;
+      const tuft = new T.Mesh(leaf,i%2 ? fern : lip);
+      tuft.scale.set(.088,.18+.065*Math.cos(i*3),.084);
+      tuft.position.set(stone.position.x,tuft.scale.y*.35,-.29);
+      tuft.rotation.z=.47*Math.sin(i*5);
+      root.add(tuft);
     }
   }
   mesa(-2.38, edge);
@@ -118,6 +127,11 @@ export function createDemo({
   }
   const actor = new T.Group();
   root.add(actor);
+  const shade = new T.MeshBasicMaterial({color:0x362332,transparent:true,opacity:.48,depthWrite:false});
+  materials.push(shade);
+  const shadow = new T.Mesh(keep(new T.CircleGeometry(1,24)),shade);
+  shadow.rotation.x=-Math.PI/2;
+  root.add(shadow);
   const body = box(actor, 0, 0.17, 0, 0.195, 0.21, 0.15, metal);
   box(actor, 0, 0.3, 0, 0.245, 0.17, 0.193, metal);
   box(actor, 0.05, 0.31, 0.094, 0.147, 0.069, 0.022, dark);
@@ -313,6 +327,11 @@ export function createDemo({
   };
   function draw() {
     actor.position.set(x, y, 0);
+    const radius = Math.min(.15, Math.max(0,edge-x,x-landing));
+    shadow.visible = y>=0 && radius>.001;
+    shadow.position.set(x,.002,0);
+    shadow.scale.set(radius,.106,1);
+    shade.opacity=.48/(1+4*y*y);
     const phase = clock * 17;
     legs[0].rotation.z = grounded ? 0.34 * Math.sin(phase) : 0.28;
     legs[1].rotation.z = grounded ? -0.34 * Math.sin(phase) : -0.4;

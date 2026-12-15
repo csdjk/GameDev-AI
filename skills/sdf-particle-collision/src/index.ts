@@ -23,7 +23,7 @@ export function createDemo({ THREE: T, scene, lang = "zh" }: Host) {
   const collider: Three.Mesh<Three.BufferGeometry, Three.MeshStandardMaterial> = new T.Mesh(geometries.torus, solid);
   collider.rotation.y = settings.angle;
   root.add(collider);
-  const wireMaterial = new T.MeshBasicMaterial({ color: 0x6bb5ca, wireframe: true, transparent: true, opacity: .12, depthWrite: false });
+  const wireMaterial = new T.MeshBasicMaterial({ color: 0x6bb5ca, wireframe: true, transparent: true, opacity: .055, depthWrite: false });
   const wire: Three.Mesh<Three.BufferGeometry, Three.MeshBasicMaterial> = new T.Mesh(geometries.torus, wireMaterial);
   wire.scale.setScalar(1.001);
   collider.add(wire);
@@ -47,41 +47,58 @@ export function createDemo({ THREE: T, scene, lang = "zh" }: Host) {
   const particleGeo = new T.BufferGeometry();
   const attribute = new T.BufferAttribute(world.positions, 3).setUsage(T.DynamicDrawUsage);
   particleGeo.setAttribute("position", attribute);
+  const motion = new T.BufferAttribute(world.motion, 4).setUsage(T.DynamicDrawUsage);
+  particleGeo.setAttribute("motion", motion);
   particleGeo.setDrawRange(0, world.count);
-  const uniforms = { uColor: { value: new T.Color("#67e4ff") } };
+  const uniforms = { uColor: { value: new T.Color("#67e4ff") }, uHeight: { value: 360 } };
   const particleMat = new T.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     vertexShader: `
-      varying float vHeight;
+      attribute vec4 motion;
+      uniform float uHeight;
+      varying vec2 axis;
+      varying float stretch, hit;
       void main() {
-        vHeight=clamp((position.y+1.6)/3.4,0.,1.);
         vec4 mv=modelViewMatrix*vec4(position,1.);
+        vec3 velocity=mat3(modelViewMatrix)*motion.xyz;
+        vec2 flow=velocity.xy+mv.xy*velocity.z/max(.5,-mv.z);
+        float speed=length(flow);
+        axis=speed>.001 ? flow/speed : vec2(0.,1.);
+        hit=motion.w;
+        stretch=1.+min(3.,speed*.82);
         gl_Position=projectionMatrix*mv;
-        gl_PointSize=clamp(14./max(.5,-mv.z),1.5,7.);
+        gl_PointSize=clamp((.051+.038*hit)*stretch*.5*uHeight*projectionMatrix[1][1]/max(.5,-mv.z),2.,80.);
       }
     `,
     fragmentShader: `
       uniform vec3 uColor;
-      varying float vHeight;
+      varying vec2 axis;
+      varying float stretch, hit;
       void main() {
-        float d=length(gl_PointCoord-.5)*2.;
-        float a=exp(-d*d*3.)*(1.-smoothstep(.7,1.,d));
-        if(a<.003) discard;
-        vec3 c=mix(uColor*1.25,vec3(1.,.7,.23),.14*(1.-vHeight));
-        gl_FragColor=vec4(c,a);
+        vec2 p=(gl_PointCoord-.5)*vec2(2.,-2.);
+        vec2 q=vec2(dot(p,vec2(-axis.y,axis.x))*stretch,dot(p,axis));
+        float r2=dot(q,q);
+        if(r2>1.) discard;
+        float a=exp2(-5.*r2)*(1.-r2);
+        vec3 c=mix(uColor,vec3(1.6,.39,.055),hit);
+        gl_FragColor=vec4(c*(.9+2.*a),a*(.8+.2*q.y));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
     `,
   });
   const particles = new T.Points(particleGeo, particleMat);
+  const viewport = new T.Vector4();
+  particles.onBeforeRender = renderer => {
+    uniforms.uHeight.value = renderer.getCurrentViewport(viewport).w;
+  };
   particles.frustumCulled = false;
   root.add(particles);
   function warmup() { for (let i = 0; i < 180; i++) world.step(1 / 120, settings); world.copyPositions(); }
   warmup();
   let last = 0, accumulator = 0;
   return {
-    homeOffset: new T.Vector3(3.0, 1.85, 5.1),
+    homeOffset: new T.Vector3(3.51, 2.16, 5.97),
     groundY: FLOOR_Y - .07,
     set(values: Values) {
       if (values.shape === "sphere" || values.shape === "box" || values.shape === "torus") settings.shape = values.shape;
@@ -98,7 +115,7 @@ export function createDemo({ THREE: T, scene, lang = "zh" }: Host) {
       collider.rotation.y = settings.angle;
       if (typeof values.color === "string" && /^#[\da-f]{6}$/i.test(values.color)) uniforms.uColor.value.set(values.color);
       world.project(settings);
-      attribute.needsUpdate = true;
+      attribute.needsUpdate = motion.needsUpdate = true;
     },
     update(time: number, delta?: number) {
       if (time < last) { world.reset(); warmup(); accumulator = 0; }
@@ -107,7 +124,7 @@ export function createDemo({ THREE: T, scene, lang = "zh" }: Host) {
       while (accumulator >= 1 / 120) { world.step(1 / 120, settings); accumulator -= 1 / 120; }
       last = time;
       world.copyPositions();
-      attribute.needsUpdate = true;
+      attribute.needsUpdate = motion.needsUpdate = true;
     },
     metrics() {
       return lang === "zh"

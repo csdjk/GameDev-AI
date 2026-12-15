@@ -437,14 +437,8 @@ const variants: Record<string, Variant> = {
   "4b449c130700e5342a37535330c60f2c": {
     principle: { en: "Draw moving contact regions into a track mask and combine with the previous frame. Mask depth, snow height noise and neighboring gradients control ground displacement and shading.", zh: "将移动物体的接触区域绘入轨迹遮罩，并与上一帧合成。地表把遮罩、积雪高度噪声和附近纹素的梯度用于位移和明暗。" },
   },
-  "energyBallCenter": {
-    principle: { en: "Time-varying noise mixes the central and glow colors. Separate draw layers let the luminous core read at a different intensity from the outer pattern.", zh: "内核按时间采样噪声并混合中心色和辉光色。独立的绘制层使亮核与周围流纹具有不同强度。" },
-  },
   "energyBallSurface": {
     principle: { en: "Moving noise controls the shell's tint and transparent coverage. With the core visible behind it, the surface pattern travels over the brighter center.", zh: "流动噪声控制球壳的颜色和半透明覆盖率；与内核同时显示时，表面的纹路会绕亮核滑动。" },
-  },
-  "energyBallBack": {
-    principle: { en: "Blend an animated transparent color layer behind the orb, adjusting the covered region and speed to frame its outer edge.", zh: "在能量球后方叠加随时间变化的透明色层，控制区域大小和速度以衬托球体外沿。" },
   },
   "energyColumn": {
     principle: { en: "Advance phase along the beam coordinates and vary alpha with a repeating pattern or noise so the outer column appears to flow along its axis.", zh: "沿柱体纹理坐标推进相位，用重复纹路或噪声改变透明度，使光柱外层看起来沿轴向流动。" },

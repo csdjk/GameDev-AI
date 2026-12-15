@@ -325,8 +325,16 @@ test("new builtin models have valid shading attributes and deterministic geometr
     assert.equal(digest(a.attributes.position.array), digest(b.attributes.position.array));
     if (id === "cloth") {
       const size = a.boundingBox.getSize(new T.Vector3());
-      assert(size.z > 2 && size.x > 2 && size.y > 2);
-      assert(a.attributes.position.count > 5000);
+      // The imported swatch is low and broad. Preserve its proportions and topology.
+      assert(Math.abs(size.x - 2.4) < 1e-4);
+      assert(Math.abs(size.y / size.x - .27547) < .0001);
+      assert(Math.abs(size.z / size.x - .92826) < .0001);
+      assert.equal(a.attributes.position.count, 6561);
+      assert.equal(a.index.count, 12800 * 3);
+      const folds = a.getAttribute("foldOcclusion");
+      assert.equal(folds.count, a.attributes.position.count);
+      assert(folds.normalized && folds.array.some(value => value > 0));
+      assert(a.attributes.uv.array.some(value => value < 0), "retain the original UV overscan");
       assert(Math.abs(a.boundingBox.min.y) < 1e-6);
       // A face folded over in UV space mirrors the fabric direction even
       // when the lighting and surface normals still look plausible.

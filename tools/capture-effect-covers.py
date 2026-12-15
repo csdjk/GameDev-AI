@@ -50,6 +50,7 @@ POOL_TAPS["0ecf53bc3ace8d843a1be8af31c67dc4"] = POOL_TAPS["c0a98ebe50e106b4b80c9
 UNITY_ANIMATED_SCENES.update(dict.fromkeys(POOL_TAPS, 4.0))
 # Slow or static single-image examples benefit from a real inspector sweep.
 CONTROLS = {
+    "lens-flare": ("control-position", .76),
     "color-curves": ("control-midtones", .24),
     "f8049aaae5cb2cd48b64b2043aa81ba0": ("parameter-slider-2", 0),  # saturation
     "d40bd50215d9aad49a7b9084c13822f2": ("parameter-slider-1", 0),  # edge composite
@@ -453,7 +454,7 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
             elif index == probe and not (compare_occlusion or taps or tool):
                 if control:
                     motion = "inspector"
-                elif path.stem == MOTION_BLUR:
+                elif path.stem in (MOTION_BLUR, "79d5895c217959d43afbd2f5731fa137"):  # Orbit the static cloth swatch.
                     motion = "drag"
                 elif peak < .45:
                     if await page.locator("#compare-original").count():
@@ -629,6 +630,7 @@ async def run(args):
                     "The served Dissolve scene does not match the selected asset edition"
                 )
         cards = await gallery_cards(initial, base) if args.verify else {}
+        compositions = read(ROOT / "website/content/gallery-compositions.json")
         await initial.close()
         if private and profile.get("unity") != "local":
             raise RuntimeError(
@@ -676,6 +678,11 @@ async def run(args):
 
                             page.on("console", console)
                             card = cards.get((source, key)) if args.verify else None
+                            # Legacy comparison pages have their own live URL and cover,
+                            # but no longer appear as cards or preset links (visibility.ts).
+                            if args.verify and not card and source + ":" + key in compositions:
+                                card = {"href": default_url(base, source, key),
+                                        "image": base + f"effect-covers/{source}/{key}.webp"}
                             if args.verify and not card:
                                 # A merged variant is reached through its representative's
                                 # preset strip. Check the actual link and served thumbnail.

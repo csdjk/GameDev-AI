@@ -134,8 +134,8 @@
     "APP/Assets/Scripts/Render/FogOfWar/FogOfWarStalker.cs"
   ],
   "method": {
-    "en": "A bounded grid stores current visibility and explored memory separately. Supercover sight lines stop at walls. Terrain uses the two-channel mask; hostile objects require current visibility. Browser adaptation of the source CPU/URP design.",
-    "zh": "网格分别保存当前可见与已探索状态。覆盖沿途格子的视线检测在墙体处停止，地形采样双通道遮罩；敌方实体只依据当前可见性显示。这是原 CPU/URP 方案的浏览器适配。"
+    "en": "Store current sight and exploration history in separate grid channels. Supercover sight lines stop at walls. Show a dark survey grid in the unknown area, trace the visible boundary in mint and reveal contour lines and roads through the mask. Dim remembered terrain and show hostiles only in current sight.",
+    "zh": "用网格双通道分别保存当前视野与探索记录。检查视线穿过的每个格子，遇墙停止。未知区域只画深色方格，沿视野边缘勾出薄荷绿光带，透过遮罩显示等高线和道路。已探索区域保留暗色地形，敌人只在当前视野内显示。"
   },
   "checks": {
     "en": "Explore, move away and compare memory on/off. Hostiles must vanish outside vision even on explored terrain. Compare occlusion on/off, click behind a wall to route around it, then reset.",

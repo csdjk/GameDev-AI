@@ -45,6 +45,8 @@ export function resolveCollision(p: Particle, settings: Settings) {
 export class ParticleWorld {
   readonly particles: Particle[] = [];
   readonly positions: Float32Array;
+  // XYZ velocity and a short-lived contact signal for the particle sprites.
+  readonly motion: Float32Array;
   count: number;
   collisions = 0;
   private seed = 78257;
@@ -53,6 +55,7 @@ export class ParticleWorld {
     this.capacity = capacity;
     this.count = Math.max(0, Math.min(capacity, count));
     this.positions = new Float32Array(capacity * 3);
+    this.motion = new Float32Array(capacity * 4);
     for (let i = 0; i < capacity; i++) {
       const p: Particle = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 1 };
       this.spawn(p, true);
@@ -77,6 +80,7 @@ export class ParticleWorld {
   reset() {
     this.seed = 78257;
     this.collisions = 0;
+    this.motion.fill(0);
     for (const p of this.particles) this.spawn(p, true);
     this.copyPositions();
   }
@@ -88,23 +92,37 @@ export class ParticleWorld {
       p.age += dt;
       p.vy -= settings.gravity * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      if (resolveCollision(p, settings)) this.collisions++;
+      const signal = i * 4 + 3;
+      this.motion[signal] = Math.max(0, this.motion[signal] - dt * 4);
+      const vx = p.vx, vy = p.vy, vz = p.vz;
+      if (resolveCollision(p, settings)) {
+        this.collisions++;
+        const impulse = Math.hypot(p.vx - vx, p.vy - vy, p.vz - vz);
+        this.motion[signal] = Math.max(this.motion[signal], Math.min(1, impulse * .55));
+      }
       if (p.y < FLOOR_Y + PARTICLE_RADIUS) {
         p.y = FLOOR_Y + PARTICLE_RADIUS;
         if (p.vy < 0) p.vy = -p.vy * settings.bounce * .68;
         p.vx *= .96; p.vz *= .96;
       }
-      if (p.age > p.life || Math.abs(p.x) > 2.5 || Math.abs(p.z) > 2.5) this.spawn(p);
+      if (p.age > p.life || Math.abs(p.x) > 2.5 || Math.abs(p.z) > 2.5) {
+        this.spawn(p);
+        this.motion[signal] = 0;
+      }
     }
   }
   project(settings: Settings) {
-    if (settings.collision) for (let i = 0; i < this.count; i++) resolveCollision(this.particles[i], settings);
+    for (let i = 0; i < this.count; i++) {
+      if (settings.collision) resolveCollision(this.particles[i], settings);
+      else this.motion[i * 4 + 3] = 0;
+    }
     this.copyPositions();
   }
   copyPositions() {
-    for (let i = 0; i < this.capacity; i++) {
+    for (let i = 0; i < this.count; i++) {
       const p = this.particles[i], j = i * 3;
       this.positions[j] = p.x; this.positions[j + 1] = p.y; this.positions[j + 2] = p.z;
+      this.motion[i * 4] = p.vx; this.motion[i * 4 + 1] = p.vy; this.motion[i * 4 + 2] = p.vz;
     }
   }
 }

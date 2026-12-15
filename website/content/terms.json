@@ -239,17 +239,12 @@
     ],
     "lab": "surface-normal",
     "examples": [
-      "unity:a1c244f88fd444c4c95f1b786eba11f7",
-      "unity:52726ddaca95e6d4abfdb1bbdc847f95"
+      "unity:a1c244f88fd444c4c95f1b786eba11f7"
     ],
     "exampleNotes": {
       "unity:a1c244f88fd444c4c95f1b786eba11f7": {
         "zh": "从侧面看时，法线与视线接近垂直，材质在模型轮廓处形成亮边。",
         "en": "At a grazing angle the normal is nearly perpendicular to the view direction, producing a bright rim."
-      },
-      "unity:52726ddaca95e6d4abfdb1bbdc847f95": {
-        "zh": "法线在三个坐标轴上的分量决定三套投影纹理的混合权重。",
-        "en": "The normal’s components along the three axes set the blend weights for three texture projections."
       }
     },
     "category": "visuals",
@@ -360,11 +355,9 @@
     "related": [
       "uv-advection"
     ],
-    "examples": [
-      "unity:3db40c37c20ca9c4c910280c101dbb38"
-    ],
     "category": "visuals",
-    "level": "intermediate"
+    "level": "intermediate",
+    "definitionOnly": true
   },
   {
     "slug": "uv-advection",
@@ -396,11 +389,9 @@
     "related": [
       "flow-map"
     ],
-    "examples": [
-      "unity:3db40c37c20ca9c4c910280c101dbb38"
-    ],
     "category": "visuals",
-    "level": "intermediate"
+    "level": "intermediate",
+    "definitionOnly": true
   },
   {
     "slug": "triplanar-mapping",
@@ -431,14 +422,12 @@
     },
     "demos": [],
     "topic": "material",
-    "examples": [
-      "unity:52726ddaca95e6d4abfdb1bbdc847f95"
-    ],
     "category": "visuals",
     "level": "intermediate",
     "areas": [
       "rendering"
-    ]
+    ],
+    "definitionOnly": true
   },
   {
     "slug": "texture-stretch",
@@ -467,11 +456,9 @@
     },
     "demos": [],
     "topic": "material",
-    "examples": [
-      "unity:52726ddaca95e6d4abfdb1bbdc847f95"
-    ],
     "category": "visuals",
-    "level": "foundation"
+    "level": "foundation",
+    "definitionOnly": true
   },
   {
     "slug": "thin-film",
@@ -579,9 +566,7 @@
       "zh": "先用零毫秒尝试离地后起跳，再打开宽限窗口，在相近延迟下重试。",
       "en": "Try jumping just after leaving the ledge with zero grace, then enable a grace window and repeat at a similar delay."
     },
-    "demos": [
-      "coyote-time"
-    ],
+    "demos": [],
     "topic": "interaction",
     "related": [
       "jump-input-buffer",
@@ -593,7 +578,8 @@
     "areas": [
       "physics"
     ],
-    "level": "foundation"
+    "level": "foundation",
+    "definitionOnly": true
   },
   {
     "slug": "gpu-instancing",
@@ -733,16 +719,14 @@
       "en": "UV mapping assigns positions on a 2D texture to points on a mesh, such as where a sleeve cuff picks up a fabric pattern."
     },
     "tryIt": {
-      "zh": "在绘制场景的模型表面画一笔，再沿 UV 接缝和转角继续绘制。比较笔迹的连续性和宽度，观察二维坐标怎样对应到三维表面。",
-      "en": "Paint a stroke on the model, then continue across UV seams and corners. Compare the continuity and width of the marks to see how two-dimensional coordinates map onto the surface."
+      "zh": "给模型贴上编号方格图，沿接缝和转角检查格子是否拉长、翻转或突然改变大小。",
+      "en": "Apply a numbered checker texture to a model. Inspect seams and corners for stretched, reversed or abruptly resized cells."
     },
     "demos": [],
     "topic": "material",
-    "examples": [
-      "unity:72710755992a814439295f6f8fe368f9"
-    ],
     "category": "visuals",
-    "level": "foundation"
+    "level": "foundation",
+    "definitionOnly": true
   },
   {
     "slug": "texture-painting",
@@ -776,14 +760,12 @@
     "related": [
       "prefab-brush"
     ],
-    "examples": [
-      "unity:72710755992a814439295f6f8fe368f9"
-    ],
     "category": "visuals",
     "level": "intermediate",
     "areas": [
       "engineering"
-    ]
+    ],
+    "definitionOnly": true
   },
   {
     "slug": "hit-stop",
@@ -1192,19 +1174,17 @@
       "en": "A signed distance field stores the distance to the nearest boundary, with opposite signs for positions inside and outside."
     },
     "tryIt": {
-      "zh": "从中间值缓慢移动「距离阈值」，观察白色笔画和字里的空洞分别怎样变化。",
-      "en": "Move Contour threshold slowly away from its midpoint. Watch both the white strokes and the holes within the letters."
+      "zh": "用距离场绘制一行小字，移动轮廓阈值，比较笔画粗细和字内空隙的变化。",
+      "en": "Render small text with a distance field. Vary the contour threshold and compare stroke thickness and the openings inside letters."
     },
     "demos": [],
-    "examples": [
-      "urp:22fdf0b1a589e014e86530b40869c3f6"
-    ],
     "topic": "material",
     "related": [
       "noise-mask"
     ],
     "category": "visuals",
-    "level": "intermediate"
+    "level": "intermediate",
+    "definitionOnly": true
   },
   {
     "slug": "cellular-noise",
@@ -1229,16 +1209,14 @@
       "en": "Cellular noise builds patterns from distances to scattered points, producing shapes such as cracked mud or irregular cells."
     },
     "tryIt": {
-      "zh": "拖动「切片深度」，盯住一块胞格，看它随切面移动变大、收缩，最后消失。",
-      "en": "Drag Slice depth and follow a single cell as the plane cuts through it. Its outline can grow, shrink and disappear."
+      "zh": "在三维细胞噪声中平移采样切面，观察同一个胞格怎样扩大、收缩和消失。",
+      "en": "Move a sample plane through 3D cellular noise and follow one cell as it grows, contracts and disappears."
     },
     "demos": [],
-    "examples": [
-      "urp:9fc0d4010bbf28b4594072e72b8655ab"
-    ],
     "topic": "material",
     "category": "visuals",
-    "level": "intermediate"
+    "level": "intermediate",
+    "definitionOnly": true
   },
   {
     "slug": "screen-space-reflections",
@@ -1565,16 +1543,14 @@
       "en": "Depth peeling separates overlapping transparent surfaces into depth-ordered layers at each pixel before combining their colors."
     },
     "tryIt": {
-      "zh": "绕着三张彩色透明片转动，再拖动「片层透明度」。盯住两片的交叉线，看前方颜色怎样随观察方向改变。",
-      "en": "Orbit the three colored sheets, then vary Layer opacity. Follow an intersection and watch which color comes to the front as the view changes."
+      "zh": "让两张半透明面片交叉，从两面观察。逐步增加剥离层数，检查交叉处是否还有缺层或颜色跳变。",
+      "en": "Intersect two translucent planes and inspect both sides. Increase the peel count and check the intersection for missing layers or sudden color changes."
     },
     "demos": [],
-    "examples": [
-      "urp:f1da3754749ec884db48f0a2257dce08"
-    ],
     "topic": "rendering",
     "category": "rendering",
-    "level": "advanced"
+    "level": "advanced",
+    "definitionOnly": true
   },
   {
     "slug": "attack-combo",
@@ -1730,20 +1706,18 @@
       "en": "Raycasting tests a line from an origin in a chosen direction to find surfaces, as when picking a 3D object with a mouse."
     },
     "tryIt": {
-      "en": "Choose Paint in the UV painting scene. Draw once across the model and once across the empty background. The stroke appears where the pointer ray hits the paintable surface.",
-      "zh": "在 UV 纹理绘制案例里点「绘制」，分别在模型和背景空白处划一下。只有射线命中可绘制模型的部分会留下颜色。"
+      "zh": "分别点击场景里的模型和背景空白处，记录射线命中的对象与位置。让两个模型重叠，检查选中的是哪一个。",
+      "en": "Click an object and then empty space. Record the hit object and position. Overlap two objects and check which one is selected."
     },
     "demos": [],
-    "examples": [
-      "unity:72710755992a814439295f6f8fe368f9"
-    ],
     "topic": "tools",
     "category": "physics",
     "level": "foundation",
     "areas": [
       "engineering",
       "ai"
-    ]
+    ],
+    "definitionOnly": true
   },
   {
     "slug": "prefab-brush",
@@ -1770,13 +1744,10 @@
       "en": "A prefab brush paints copies of prepared objects onto a surface, making it quick to lay out grass, stones or props."
     },
     "tryIt": {
-      "zh": "在场景笔刷里选「布置」，在两块空地分别用小、大笔刷点一下。先比较两簇白色胶囊占地多宽，再增加「数量」试试同样的范围能放下多少。",
-      "en": "Choose Place in Prefab Painter. Tap two clear patches with a small and then a large brush to compare the footprint of each cluster of white capsules. Increase Density to see how many fit into the same area."
+      "zh": "在两块空地用不同半径的笔刷放置同一种预制体，比较覆盖范围。固定半径，再改变密度。",
+      "en": "Paint the same prefab onto two open patches using different brush radii. Compare the footprints, then hold the radius fixed and vary density."
     },
     "demos": [],
-    "examples": [
-      "unity:dc76b4f66844baf45a033ed41991b96f"
-    ],
     "topic": "tools",
     "related": [
       "texture-painting"
@@ -1786,7 +1757,8 @@
     "areas": [
       "level-design",
       "visuals"
-    ]
+    ],
+    "definitionOnly": true
   },
   {
     "slug": "bezier-surface",
@@ -1813,19 +1785,17 @@
       "en": "A Bézier surface uses control points to shape a smooth patch, so moving one handle bends a surrounding region."
     },
     "tryIt": {
-      "en": "Select a control point in the Bézier mesh scene and move Point height. Watch which region rises. Hold its height fixed and raise Segments to compare the silhouette.",
-      "zh": "在贝塞尔曲线网格案例中选一个控制点，拖「控制点高度」观察哪里被抬起。保持高度不动，把「细分段数」从低调高，比较轮廓。"
+      "zh": "抬高贝塞尔曲面的一个控制点，观察哪些区域随之弯曲。保持控制点不动，提高细分段数，比较轮廓。",
+      "en": "Raise one control point on a Bézier surface and observe which regions bend. Keep the points fixed and increase subdivision to compare silhouettes."
     },
     "demos": [],
-    "examples": [
-      "unity:fccf7cd518c19954b8681795e75742fa"
-    ],
     "topic": "tools",
     "category": "visuals",
     "level": "advanced",
     "areas": [
       "engineering"
-    ]
+    ],
+    "definitionOnly": true
   },
   {
     "slug": "flipbook-animation",
@@ -1932,13 +1902,10 @@
       "en": "Skeletal skinning deforms a mesh with bones, blending their influences around joints such as a bending elbow."
     },
     "tryIt": {
-      "zh": "打开 GPU 蒙皮案例，先降低动作幅度，再慢慢调高。沿网格条纹观察骨骼变换如何带动连续表面弯曲。",
-      "en": "Open the GPU skinning example, lower the animation amplitude and gradually raise it. Follow the mesh stripes to see bone transforms bend a continuous surface."
+      "zh": "让角色缓慢屈肘，检查关节内侧是否塌陷。调整相邻骨骼的权重后，用同一姿势复查。",
+      "en": "Bend a character’s elbow slowly and inspect the inner joint for collapse. Adjust adjacent bone weights and compare the same pose."
     },
     "demos": [],
-    "examples": [
-      "urp:5ea84a77c1951ff45a558f425982e706"
-    ],
     "topic": "animation",
     "related": [
       "vertex-animation-texture"
@@ -1947,7 +1914,8 @@
     "level": "intermediate",
     "areas": [
       "visuals"
-    ]
+    ],
+    "definitionOnly": true
   },
   {
     "slug": "vertex-animation-texture",
@@ -1974,13 +1942,10 @@
       "en": "A vertex animation texture stores motion in advance and reads it back by time to deform a mesh or move fragments."
     },
     "tryIt": {
-      "en": "Set Motion amplitude to zero in the rigid VAT scene, then turn it all the way up. Watch the pieces move and rotate while each keeps its shape.",
-      "zh": "在 VAT 刚体案例中先把「运动幅度」调到零，再调到最大。看哪些小块平移或翻转，留意每块自身的形状。"
+      "zh": "逐帧播放烘焙到纹理中的破碎动画，检查碎块是否保持形状，再看循环接缝处是否跳帧。",
+      "en": "Step through a fracture animation baked into textures. Check that fragments retain their shape and inspect the loop boundary for jumps."
     },
     "demos": [],
-    "examples": [
-      "urp:465110f319d3804439d12847cca644f1"
-    ],
     "topic": "animation",
     "related": [
       "skeletal-skinning"
@@ -1990,7 +1955,8 @@
     "areas": [
       "performance",
       "rendering"
-    ]
+    ],
+    "definitionOnly": true
   },
   {
     "slug": "stereo-panning",
@@ -2449,7 +2415,6 @@
       "en": "Replay the default press 80 ms before landing and watch which player jumps. Move it to 150 ms before landing to put the press outside the 120 ms window."
     },
     "demos": [],
-    "examples": [],
     "lab": "jump",
     "topic": "interaction",
     "related": [
@@ -2493,7 +2458,6 @@
       "en": "Replay a 70 ms tap beside a 300 ms hold and find the apex of each dotted arc. Then set the second hold to 70 ms and compare again."
     },
     "demos": [],
-    "examples": [],
     "lab": "jump",
     "topic": "interaction",
     "related": [
@@ -2676,8 +2640,8 @@
       "en": "Film grain adds fine variations in brightness or color, easiest to see on a broad, evenly shaded area."
     },
     "tryIt": {
-      "zh": "暂停后放大灰色机身，开关颗粒，再恢复播放比较时间变化。",
-      "en": "Pause on the gray camera body and toggle grain. Resume to compare its temporal behavior."
+      "zh": "暂停在天空或墙面等平滑区域，开关颗粒，比较中间调和高光。增大颗粒后恢复播放，观察噪点的变化。",
+      "en": "Pause on a smooth area such as sky or a wall. Toggle grain and compare midtones with highlights. Increase grain size and resume playback to watch the pattern change."
     },
     "demos": [
       "film-grain"
@@ -3254,12 +3218,10 @@
       ]
     },
     "tryIt": {
-      "en": "Toggle keyword and pass exclusions, then inspect a protected character variant.",
-      "zh": "切换关键词与 Pass 裁剪，点选角色 Shader 的变体检查豁免规则。"
+      "zh": "记录构建前后的变体数量，在目标设备上切换实际使用的材质关键词，检查是否缺少必要的变体。",
+      "en": "Compare variant counts before and after stripping. Exercise the material keywords used on the target device and check for missing variants."
     },
-    "demos": [
-      "shader-variant-stripping"
-    ],
+    "demos": [],
     "topic": "systems",
     "related": [
       "frame-time"
@@ -3269,7 +3231,8 @@
     "areas": [
       "rendering",
       "performance"
-    ]
+    ],
+    "definitionOnly": true
   },
   {
     "slug": "attack-telegraph",

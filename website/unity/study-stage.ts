@@ -121,7 +121,7 @@ export async function prepareSubjects(
         !/^(?:scene\s*)?(?:plane|ground|floor)(?:\s*\(\d+\))?$/i.test(
           node.name,
         ) ||
-        node.terrain ||
+        node.terrain || item.name === "CornellBox" ||
         node.behaviours.some((v) => v.enabled && /\.cs$/i.test(v.source))
       )
         continue;
@@ -303,7 +303,8 @@ export function studyFrame(
   const filmSample = !authored && item.kind === "shader" && item.group === "FilmInterference";
   const box = scene.userData.previewModel?.model === "cube";
   const direction = (box ? new T.Vector3(.65, .48, 1) :
-    animatedCharacter ? new T.Vector3(.14, scene.userData.previewModel?.model === "cloth" ? .3 : .14, 1) :
+    item.kind === "shader" && item.group === "Shader2D" && item.name === "fire" ? new T.Vector3(0, .06, 1) :
+    animatedCharacter ? new T.Vector3(.14, scene.userData.previewModel?.model === "cloth" ? .92 : .14, 1) :
     scene.userData.waterShowcase ? new T.Vector3(2.6, 2.4, 3.7) :
     poolShowcase ? new T.Vector3(2.6, 3.1, 3.7) : filmSample ? new T.Vector3(.25, .13, 1) : new T.Vector3(2.6, 1.7, 3.4)).normalize();
   if (animatedCharacter && bearing && bearing.lengthSq() > 1e-8) direction.copy(bearing).normalize();
@@ -315,6 +316,23 @@ export function studyFrame(
   camera.userData = { ...authored?.userData };
   camera.near = Math.max(0.0001, extent / 500);
   camera.far = Math.max(40, extent * 120);
+
+  // The original cameras sit inside both instance shells and outside a
+  // Cornell side wall. Frame the shells from outside and look into the opening.
+  if (item.kind === "scene" && (item.name === "CornellBox" || /^GpuInstanceExample[34]?$/.test(item.name))) {
+    const room = item.name === "CornellBox", ring = item.name === "GpuInstanceExample";
+    camera.fov = 42;
+    const tan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+    const radius = extent / 2;
+    const distance = room ? radius * (1 + 1 / (tan * .85 * Math.min(1, aspect)))
+      : radius * Math.hypot(1, 1 / (tan * .86 * Math.min(ring ? 1.56 : 1, aspect)));
+    direction.set(room ? 0 : .4, room ? .025 : ring ? .45 : .22, room ? -1 : 1).normalize();
+    camera.position.copy(target).addScaledVector(direction, distance);
+    camera.lookAt(target);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    return { camera, target, bounds, focusBounds, objects: subjects.map(s => s.object), distance };
+  }
 
   if (sourceView && subjects.length) {
     // View-dependent shaders, outlines, and image plates need their original line of sight.

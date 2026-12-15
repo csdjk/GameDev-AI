@@ -2,7 +2,9 @@ import { base, readValues } from "./data";
 import type { GalleryItem } from "./gallery-items";
 import type { Locale } from "../language";
 import { translate } from "../language";
-import { makeEffectPrompt, skillPromptTemplate } from "./effect-prompt";
+import { defaultUrpPreviewModel } from "./preview-model-policy";
+import { previewModelFromQuery } from "./preview-model-options";
+import { makeEffectPrompt, skillPromptTemplate, surfacePrompt } from "./effect-prompt";
 import { replayPrompt } from "../ui/reproduction";
 import { mergePreviewDefaults, type PreviewDefaultPair } from "./preview-default-state";
 import type { Archive } from "../unity/index-types";
@@ -85,7 +87,7 @@ export async function cardPrompt(item: GalleryItem, lang: Locale) {
   let body = makeEffectPrompt(entry, values, lang);
   if (!body.trim()) throw Error("Missing effect prompt");
   if (urp && (await import("./preview-inputs")).usesUrpPreviewModel(urp)) {
-    if (urp.kernel !== "probe") body += "\n\n" + translate("Show one material subject at a time; preserve its companion passes and selectable material presets.", "每次只展示一个材质主体，保留其配套渲染遍和可切换的材质预设。", lang);
+    if (urp.kernel !== "probe") body += surfacePrompt(previewModelFromQuery(url.searchParams, defaultUrpPreviewModel(urp)), lang);
   }
   const parameters = urp ? { ...values, kernel: urp.kernel, variant: urp.variant } : values;
   return replayPrompt(body, { key, url, parameters, keys: entry.controls.map(c=>c.key), defaultPreview: true }, lang);
