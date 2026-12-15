@@ -82,8 +82,17 @@ export function paintCan(u: Controls) {
 }
 export function workshop(u: Controls) {
   const group = new T.Group();
-  for (let i = 0; i < 5; i++)
-    group.add(box(1.95, 0.08, 0.16, 0, 0.1, i * 0.174 - 0.35, 0x997044));
+  for (let i = 0; i < 5; i++) {
+    const board=box(1.95, 0.08, 0.16, 0, 0.1, i * 0.174 - 0.35, 0x885632);
+    board.material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`
+        #include <map_fragment>
+        vec3 wood=(vec4(-vViewPosition,1.)*viewMatrix).xyz+cameraPosition;
+        float grain=sin(wood.z*418.+4.*sin(wood.x*8.+wood.z*35.));
+        diffuseColor.rgb*=.89+.18*grain+.08*cos(wood.z*72.+wood.x*3.);`);
+    };
+    group.add(board);
+  }
   for (const x of [-0.82, 0.82])
     for (const z of [-0.34, 0.34])
       group.add(box(0.09, 0.78, 0.09, x, -0.31, z, 0x39474b, 0.49, 0.69));
@@ -110,11 +119,23 @@ export function workshop(u: Controls) {
   ]) {
     const can = mesh(
       new T.CylinderGeometry(r, r, 0.29, 32),
-      0x6c8a8a,
-      0.23,
-      0.79,
+      r>.12 ? 0x89a8b3 : 0x1c7783,
+      r>.12 ? .32 : .18,
+      r>.12 ? .88 : .07,
     );
     can.position.set(x, 0.29, z);
+    if (r>.12) {
+      can.material.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace("#include <roughnessmap_fragment>",`
+          #include <roughnessmap_fragment>
+          float height=dot(-vViewPosition,viewMatrix[1].xyz)+cameraPosition.y;
+          roughnessFactor+=.09*sin(height*688.)*(1.-smoothstep(.002,.007,fwidth(height)));`);
+      };
+    }
+    const lip=new T.Mesh(new T.TorusGeometry(r,.009,8,48),can.material);
+    lip.position.y=.145;
+    lip.rotation.x=Math.PI/2;
+    can.add(lip);
     group.add(can);
   }
   const post = box(
@@ -135,14 +156,17 @@ export function workshop(u: Controls) {
   );
   panel.position.set(-0.77, 0.96, -0.235);
   group.add(post, housing, panel);
-  const lamp = new T.PointLight(0xffd7a8, 1, 3, 2);
+  const lamp = new T.PointLight(0xffc382, 1, 1.42, 2);
   lamp.position.set(-0.69, 0.84, -0.13);
   group.add(lamp);
   return {
     object: group,
     tick: () => {
       lamp.position.y = u.lampHeight.value;
-      lamp.intensity = u.amount.value * 2.8;
+      lamp.intensity = u.amount.value * 4.2;
+      panel.position.y = housing.position.y = lamp.position.y + .12;
+      post.scale.y=(housing.position.y-.13)/.81;
+      post.position.y=(housing.position.y+.13)/2;
     },
   };
 }

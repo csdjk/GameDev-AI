@@ -24,6 +24,10 @@ export function studyUniforms(material: ShaderMaterial, lesson:string) {
     bind("corona","Corona radiance","日冕亮度",1,0,3,.05,
       "vec3(0.800000012, 0.649999976, 0.300000012)","(corona*vec3(.8,.65,.3))");
   } else if (lesson==="sea") {
+    // Separate the source camera's roll from the wave clock.
+    bind("seaRoll","Horizon roll","地平线倾角",.035,0,1,.005,
+      "u_xlat11.x = u_xlat2.x * 0.200000003 + 0.300000012;",
+      "u_xlat11.x = seaRoll * (u_xlat2.x * .2 + .3);");
     // Apply the same frequency and amplitude to marching AND normal samples.
     bind("seaFrequency","Wave frequency","海浪频率",.16,.05,.4,.005,"0.159999996","seaFrequency");
     bind("seaHeight","Wave amplitude","海浪振幅",.6,.1,1.2,.01,"0.600000024","seaHeight");

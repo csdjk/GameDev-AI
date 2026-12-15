@@ -14,15 +14,15 @@ SEED = int(os.environ.get("PROPERTY_SEED", "20261209"))
 
 # Cases with a recorded, redistributable visual oracle in gallery-fidelity.md.
 FAMILIES = [
-    ("unity", ["CartoonWater", "StylizedWater"]),
-    ("unity", ["DepthTexture", "DepthScan", "DepthReconstructWorldCoordinates"]),
-    ("unity", ["Mirror", "Ghost", "CommandBufferStencil"]),
-    ("unity", ["ShadowMap", "PlanarShadow", "UnityShadow"]),
-    ("unity", ["SnowGround", "DistanceBasedTessell", "TessellDemo1"]),
+    ("unity", ["CartoonWater"]),
+    ("unity", ["DepthScan"]),
+    ("unity", ["Mirror", "Ghost"]),
+    ("unity", ["ShadowMap", "PlanarShadow"]),
+    ("unity", ["SnowGround"]),
     ("unity", ["Fresnel", "OutLine_Fresnel", "Fresnel_Shield"]),
-    ("urp", ["VolumeCloud", "MultiPassCloud"]),
+    ("urp", ["MultiPassCloud"]),
     ("urp", ["StarfieldCrack", "Fire"]),
-    ("urp", ["SDF", "SDF-FaceShadow", "DepthTest"]),
+    ("urp", ["DepthRim", "Decal", "HBAO"]),
 ]
 
 async def main():

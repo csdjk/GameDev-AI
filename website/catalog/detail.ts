@@ -76,11 +76,13 @@ type Demo = {
   dispose: () => void;
   metrics?: () => string;
   staticPreview?: boolean;
+  timeline?: { duration: number; advance(time: number, dt: number): number };
   setInputEnabled?: (enabled: boolean) => void;
   orbitAnchor?: Three.Object3D;
   rotationTarget?: Three.Object3D;
   homeOffset?: Three.Vector3;
   groundY?: number;
+  studioBounds?: Three.Box3;
   resetInteraction?: () => () => void;
   previewModel?: PreviewModelController;
   previewBounds?: () => Three.Box3;
@@ -205,7 +207,7 @@ export async function renderDetail(
         <details id="prompt-details" ${hasPrompt ? "" : "hidden"}><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details>
         <div class="resource-files">
           ${original ? `<a href="${esc(original)}">${t("View source", "查看源码")}<span class="resource-origin">GameDev-AI ↗</span></a>` : ""}
-          ${modulesForReading.map(path => `<a href="${esc(sourcePath(path + ".txt"))}">${esc(path.split("/").pop()!)}<span class="resource-origin">GLSL ↗</span></a>`).join("")}
+          ${modulesForReading.map(path => `<a href="${esc(sourcePath(path + ".txt"))}">${esc(path.split("/").pop()!)}<span class="resource-origin">${path.endsWith("/wgsl.ts") ? "WGSL" : /\/(glsl|vortex)\.ts$/.test(path) ? "GLSL" : "TypeScript"} ↗</span></a>`).join("")}
           ${entry.sourceNote ? `<p class="prompt-note">${esc(localized(entry.sourceNote, lang))}</p>` : ""}
           ${clip ? `<a class="clip-link" href="${esc(clip)}">${t("Watch preview clip", "观看演示短片")} ↗</a>` : ""}
           ${references.length ? `<details class="sources"><summary>${t("Bundled references", "随附参考文件")}</summary><ul>${references.map((path) => `<li><a href="${esc(referenceURL(entry, path))}">${esc(path)} ↗</a></li>`).join("")}</ul></details>` : ""}
@@ -264,6 +266,18 @@ export async function renderDetail(
   if (urp?.kernel === "ice") {
     const depthRow = document.getElementById(pid("strength"))?.closest<HTMLElement>(".control-row");
     if (depthRow) depthRow.dataset.parameterGroup = "appearance";
+  }
+  if (entry.slug === "rainbow-black-hole") {
+    const byGroup = {
+      core: ["backend", "quality", "size", "tiltDeg", "coreScale"],
+      animation: ["loop", "speed", "jetIntensity", "ribbonIntensity", "flareIntensity", "finaleIntensity"],
+      lens: ["warpStrength", "warpRadius", "chromaticStrength"],
+      appearance: ["gold", "magenta", "cyan", "lime", "violet", "orange"],
+    };
+    for (const [group, keys] of Object.entries(byGroup)) for (const key of keys) {
+      const row = document.getElementById(pid(key))?.closest<HTMLElement>(".control-row");
+      if (row) row.dataset.parameterGroup = group;
+    }
   }
   groupParameterRows($("#controls"), { prefix: "effect", kind: "effect" });
   groupParameterRows($("#preview-controls"), { prefix: "preview", kind: "scene" });
@@ -356,7 +370,10 @@ export async function renderDetail(
     Math.min(86400, Number(initialURL.searchParams.get("time")) || 0),
   );
   const dissolve = entry.slug === "noise-dissolve";
-  let paused = initialURL.searchParams.get("paused") === "1" ||
+  const stillFrame = entry.slug === "rainbow-black-hole" && !capture &&
+    !initialURL.searchParams.has("paused") && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (stillFrame && !initialURL.searchParams.has("time")) time = 3.5;
+  let paused = stillFrame || initialURL.searchParams.get("paused") === "1" ||
     (dissolve && initialURL.searchParams.has("threshold") && !initialURL.searchParams.has("paused"));
   let sweepStart = time, sweepPhase = 0;
   function resumeSweep() {
@@ -564,6 +581,7 @@ export async function renderDetail(
   pause.addEventListener("click", () => {
     paused = !paused;
     if (!paused) {
+      if (instance?.timeline && time >= instance.timeline.duration) time = 0;
       if (dissolve) resumeSweep();
       userOrbit = false;
     }
@@ -1143,9 +1161,9 @@ export async function renderDetail(
     refreshGroups();
     updatePrompt();
     const subjects = scene.children.filter(object => !studioObjects.has(object));
-    // Weather is a packed simulation input, not a replaceable color map.
+    // Weather and the black hole's shared brush noise are simulation inputs.
     // Character maps are owned and released by the selected companion.
-    textures = imageReference || roam ? undefined : mountMaterialTextures($("#effect-parameters"), subjects, urp?.kernel ?? entry.slug, maps);
+    textures = imageReference || roam || entry.slug === "rainbow-black-hole" ? undefined : mountMaterialTextures($("#effect-parameters"), subjects, urp?.kernel ?? entry.slug, maps);
     if (instance.surfacePresets) surfacePreset = mountSurfacePresets($("#effect-parameters"), instance.surfacePresets, parameterEdits, () => {
       instance!.update(time, 0); frameModels(); requestDraw(); updatePrompt(); kit.refresh();
     });
@@ -1162,7 +1180,22 @@ export async function renderDetail(
         stage.addEventListener("pointercancel", textures.refresh, eventOptions);
       }
     }
-    if (studio.hasPostEffect() || (!urp && (entry.category === "post-process" || entry.slug === "msaa"))) {
+    if (instance.timeline) {
+      const replay = document.createElement("button");
+      replay.type = "button";
+      setIconAction(replay, "replay", t("Replay", "重播"));
+      replay.onclick = () => {
+        time = 0;
+        paused = false;
+        studio.resetHistory();
+        updatePause();
+        sync();
+        requestDraw();
+      };
+      pause.after(replay);
+    }
+    // A subject's internal lens pass is part of the subject, not a screen filter lesson.
+    if ((studio.hasPostEffect() && entry.slug !== "rainbow-black-hole") || (!urp && (entry.category === "post-process" || entry.slug === "msaa"))) {
       const removeComparison = mountImageComparison(stage, $(".player-actions"), split => {
         studio.setComparison(split);
         requestDraw();
@@ -1173,7 +1206,8 @@ export async function renderDetail(
       $("#scene-settings").addEventListener("studiosettingschange", refreshPlayback, eventOptions);
       refreshPlayback();
     }
-    studio.attachSubject(undefined, undefined, instance.groundY);
+    let studioBounds = instance.studioBounds;
+    studio.attachSubject(undefined, studioBounds, instance.groundY);
     // These native demos put the subject first. The MatCap swatch is an
     // independent camera-facing reference and must not rotate with it.
     const nativeModel = !urp && ["mesh-particles", "mesh-painter", "matcap-lookdev",
@@ -1270,6 +1304,12 @@ export async function renderDetail(
       monitor.render(() => {
         roam?.update(dt, paused);
         instance!.update(time, dt);
+        // Animated demos can replace their motion bounds when the user changes scale.
+        if (instance!.studioBounds !== studioBounds) {
+          studioBounds = instance!.studioBounds;
+          studio.attachSubject(undefined, studioBounds, instance!.groundY);
+          studio.resetHistory();
+        }
         if (instance!.previewModel && instance!.previewModel.version !== modelVersion) frameModels();
         followSubject();
         scene.userData.studioTime = time;
@@ -1297,7 +1337,16 @@ export async function renderDetail(
         const dt = Math.min(0.06, elapsed);
         const flew = flight.update(dt);
         const running = !paused && !staticFrame;
-        if (running) time += dt;
+        if (running) {
+          const timeline = instance?.timeline;
+          time = timeline ? timeline.advance(time, dt) : time + dt;
+          if (timeline && time >= timeline.duration) {
+            paused = true;
+            updatePause();
+            sync();
+            requestDraw();
+          }
+        }
         draw(running ? dt : 0, now, true, flew);
       } catch (error) {
         console.error(error);

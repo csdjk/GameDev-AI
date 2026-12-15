@@ -59,6 +59,27 @@ export function installSnow(
       cursor: { value: cursor },
     },
   );
+  // Seed the same deformation mask that the brush edits. Alternating soles
+  // have a rounded toe, a narrower heel and a small uncompressed arch.
+  const falling = !!ctx.scene.userData.snowRefill;
+  const trail = brush && ctx.galleryPreview ? p.pass(`
+    vec2 q = uv - .5;
+    ${falling ? "q = mat2(.8,.6,-.6,.8)*q;" : ""}
+    float stepId = floor(q.y * 11. + .5);
+    float side = mod(stepId, 2.) * 2. - 1.;
+    float y = q.y * 11. - stepId;
+    float x = (q.x - .092 * sin(.85 * stepId) - .037 * side) * 45. - y * side * .46;
+    float toe = length(vec2(x, (y-.105)*4.7));
+    float heel = length(vec2(x*1.19, (y+.184)*8.));
+    float tread = .86 + .14 * smoothstep(.32,.45,abs(fract(12.*y)-.5));
+    float depth = ${falling ? "smoothstep(-.55,.13,q.y)" : "1."};
+    return vec3(depth * tread * (1.-smoothstep(.69,1.16,min(toe,heel))),0.,0.);
+  `) : undefined;
+  const refill = trail && falling ? p.pass(`
+    float flake = fract(43758.5469 * sin(dot(floor(uv*512.),vec2(12.9898,78.233)) + tick));
+    return max(vec3(0.),sampleInput(uv) - fall * step(.58,flake));
+  `,{tick:{value:0},fall:{value:0}}) : undefined;
+  let elapsed = 0, rate = .18, untouched = true;
   const accumulate = p.pass(
     "return clamp(sampleInput(uv)+texture2D(feet,uv).rgb,0.,1.);",
     { feet: { value: footprints.texture } },
@@ -124,6 +145,7 @@ export function installSnow(
     if (!hit) return;
     // The footprint camera looks up through a narrow slab at the snow plane.
     // Sink the lower cap into that slab while the top remains above the snow.
+    untouched = false;
     hit.point.y += radius * .6;
     ball.position.copy(ball.parent ? ball.parent.worldToLocal(hit.point) : hit.point);
     ball.updateWorldMatrix(true, true);
@@ -138,11 +160,26 @@ export function installSnow(
   const zh = document.documentElement.lang.startsWith("zh");
   const size = brush ? stamp.uniforms.size : blur.uniforms.radius;
   return {
+    timeDependent: !!(refill || ball),
+    update(t,dt) {
+      if (ball && rest && untouched) {
+        ball.position.x = rest.x + 1.65 * Math.sin(t * .88);
+        ball.position.z = rest.z + .46 * Math.sin(t * 1.76);
+        ball.updateWorldMatrix(true, true);
+      }
+      if (refill && dt>0) {
+        elapsed += dt;
+        refill.uniforms.tick.value = Math.floor(t * 60);
+      }
+    },
     controls: [{
       label: brush ? (zh ? "笔刷大小" : "Brush size") : (zh ? "印记柔和度" : "Track softness"),
       value: size.value, min: .05, max: Math.max(8, size.value * 2), step: .05,
       set(next) { size.value = this.value = next; },
-    }],
+    }, ...(refill ? [{
+      label: zh ? "积雪回填速度" : "Snow refill rate", value:rate, min:0, max:.6, step:.01,
+      set(next:number) { rate=this.value=next; },
+    }] : [])],
     implemented: [data.script],
     interactionHint: brush ? { en: "Tap or drag on the snow to leave tracks", zh: "点按雪面留下印记，沿雪面拖动可画出轨迹" }
       : release ? { en: "Tap the snow to press a round imprint with the ball", zh: "点按雪面，用球压出圆形凹痕" } : undefined,
@@ -162,7 +199,18 @@ export function installSnow(
           renderer.clear();
         }
         renderer.setClearColor(c, alpha);
+        if (trail) {
+          p.draw(trail, b, a);
+          p.draw(copy, a, current);
+        }
         clear = false;
+      }
+      if (refill && elapsed>=1/30) {
+        refill.uniforms.fall.value = rate * elapsed / .42;
+        p.draw(refill,a,b);
+        p.draw(copy,b,a);
+        p.draw(copy,b,current);
+        elapsed = 0;
       }
       if (brush && stamps.length) {
         for (const uv of stamps) {

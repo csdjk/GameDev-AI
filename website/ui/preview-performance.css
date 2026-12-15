@@ -26,6 +26,11 @@
 @container roam (width > 680px) {
   .preview-workspace:has(.preview-fps) .field-seasons { top: var(--preview-edge); left: calc(var(--preview-edge) + 70px); }
 }
+/* On narrow model previews wrap the small readout, keeping the tools
+   together above the silhouette and the model picker at the left edge. */
+@media (max-width: 373px) {
+  .preview-topbar:has(> .preview-model-tools[data-preview-model]:not([hidden])) > .preview-fps { order: 1; }
+}
 @media (max-width: 700px) {
   :root .preview-workspace:has(.preview-fps) > .preview-inspector.preview-floating-inspector {
     top: calc(var(--preview-edge) + var(--preview-topbar-height, 52px) + 8px);

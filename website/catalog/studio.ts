@@ -373,13 +373,14 @@ export function createStudio(
   };
   const hdr = renderer.extensions.has("EXT_color_buffer_float");
   const imageReference = scene.userData.studioReferenceImage === true;
+  const selfLit = imageReference || !!scene.userData.scanCity;
   const meadow: T.Vector2 | undefined = scene.userData.meadowLight;
   const geometryStudio = !!scene.userData.geometryAnimation;
   const poolStudio = !!scene.userData.waterShowcase;
   const rainFloor = slug === "urp-401f0a5809e790340a852c9f1388956e";
   const ssprCourtyard = reflectionCourtyard(slug);
   let invalidateEnvironment = () => {};
-  const softbox = hdr && !imageReference && !meadow
+  const softbox = hdr && !selfLit && !meadow
     ? retainRendererResource(renderer, "studio-softbox-v3", () => createSoftboxEnvironment(renderer)) : undefined;
   const environmentResources = softbox
     ? retainRendererResource(renderer, "studio-environment-resources-v2", () => createStudioEnvironmentResources(renderer)) : undefined;
@@ -401,7 +402,7 @@ export function createStudio(
   // pass would cast shadows at their start positions and the floor mirror
   // would resubmit the entire field for a thin strip below the ring.
   const orbitalField = slug === "GpuInstanceExample";
-  renderer.shadowMap.enabled = !benchmark && !imageReference && !meadow && !orbitalField;
+  renderer.shadowMap.enabled = !benchmark && !selfLit && !meadow && !orbitalField;
   renderer.shadowMap.type = hdr ? T.VSMShadowMap : T.PCFShadowMap;
   const key = new T.DirectionalLight(0xfff2e5, 2.14);
   key.position.set(-2.6, 7.8, 3.0);
@@ -433,12 +434,12 @@ export function createStudio(
   }
   const coarse =
     typeof matchMedia !== "undefined" && matchMedia("(pointer:coarse)").matches;
-  const surface = makeFloor(slug, hdr && !coarse && !imageReference && !meadow && !ssprCourtyard && !rainFloor && !orbitalField, geometryStudio, backdropUniforms, poolStudio);
+  const surface = makeFloor(slug, hdr && !coarse && !selfLit && !meadow && !ssprCourtyard && !rainFloor && !orbitalField, geometryStudio, backdropUniforms, poolStudio);
   const floor = surface.floor;
   const sky = makeSky(backdropUniforms);
   scene.userData.studioBackdrop = [floor, sky];
   root.add(key, key.target, fill, rim, floor, sky);
-  root.visible = !imageReference;
+  root.visible = !selfLit;
   if (meadow) floor.visible = sky.visible = false;
   scene.add(root);
   const mainPipeline = createStudioPipeline(
@@ -454,7 +455,7 @@ export function createStudio(
   const pipeline = compareStudio(renderer, mainPipeline, () =>
     createStudioPipeline(renderer, scene, camera, hdr, benchmark, !sharedOutput, filmStudio, slug, true));
   invalidateEnvironment = () => pipeline.resetHistory();
-  const lightRig = !imageReference && !meadow ? createStudioLightRig(renderer, camera, root, [
+  const lightRig = !selfLit && !meadow ? createStudioLightRig(renderer, camera, root, [
     { id: "key", light: key, en: "Key light", zh: "主光 · 平行光" },
     { id: "fill", light: fill, en: "Fill light", zh: "补光 · 半球光" },
     { id: "rim", light: rim, en: "Rim light", zh: "轮廓光 · 平行光" },
@@ -490,7 +491,7 @@ export function createStudio(
       void environment.select(query.has(previewEnvironmentQueryKey) ? previewEnvironmentFromQuery(query) : authored);
     }
   }
-  registerStudioControls(renderer.domElement, sharedOutput ? { ...displayControls, ...lighting, ...environmentControls } : displayControls);
+  registerStudioControls(renderer.domElement, sharedOutput && !scene.userData.scanCity ? { ...displayControls, ...lighting, ...environmentControls } : displayControls);
   if (sharedOutput) { exposeEnvironment(); exposeLights(); }
   let y = -1;
   floor.position.y = y;
@@ -500,7 +501,7 @@ export function createStudio(
   >();
   const depthMaterials: T.Material[] = [];
   function attachSubject(objects?: T.Object3D[], framing?: T.Box3, groundY?: number) {
-    if (imageReference || meadow) return;
+    if (selfLit || meadow) return;
     const items =
       objects ??
       scene.children.filter(
@@ -553,7 +554,7 @@ export function createStudio(
       const falloff = (surface.scale.value / (.5 * span)) ** 2;
       surface.contact.value.set(1, .8 * falloff, 2.6 * falloff);
     } else {
-      const round = model === "sphere" || model === "gem" || model === "capsule";
+      const round = !scene.userData.pairedSamples && (model === "sphere" || model === "gem" || model === "capsule");
       surface.contact.value.set(round ? 1 : 0, 10, 85);
     }
     key.shadow.radius = hdr

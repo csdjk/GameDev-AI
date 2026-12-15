@@ -15,7 +15,15 @@ export function captureReflectionGeometry<TValue>(
     if (!hidden.has(object)) { hidden.set(object, object.visible); object.visible = false; }
   }
   for (const object of scene.userData.studioBackdrop ?? []) hide(object);
-  scene.traverse(object => { if (object.userData.displayOnlySky) hide(object); });
+  scene.traverse(object => {
+    if (object.userData.displayOnlySky) hide(object);
+    // A WebGPU subject is composited after the main camera pass. Its Three.js
+    // meshes still belong in the studio's WebGL mirror.
+    if (object.userData.reflectionOnly && !object.visible) {
+      hidden.set(object, false);
+      object.visible = true;
+    }
+  });
   scene.background = null;
   renderer.setClearColor(0, 0);
   renderer.autoClearColor = true;

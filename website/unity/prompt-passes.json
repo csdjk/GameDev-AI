@@ -11,18 +11,6 @@
       "mesh-topology"
     ]
   },
-  "031a26f7ed57b6e44a6f3f0ca009f084": {
-    "passes": [],
-    "needs": [
-      "mesh-topology"
-    ]
-  },
-  "03452a0487d2a2c4e962b7f9e52b97d3": {
-    "passes": [
-      "Cull=Off"
-    ],
-    "needs": []
-  },
   "07d37227230a3d940bb9bfd3aed16fed": {
     "passes": [
       "Cull=Off, ZWrite=Off, ZTest=Always"
@@ -133,32 +121,9 @@
     ],
     "needs": []
   },
-  "1ab46c920e839f5458f1f10d778df94d": {
-    "passes": [
-      "ShadowCaster · SHADOWCASTER",
-      "FORWARDBASE · Cull=Off, ZWrite=On, ZTest=On"
-    ],
-    "needs": [
-      "structured-buffer"
-    ]
-  },
   "1ad0a00fe38969245bbfd58725910786": {
     "passes": [
       "Cull=Off"
-    ],
-    "needs": []
-  },
-  "1e9b83ee8eac0ec4192ccb7eb5fb481a": {
-    "passes": [
-      "FORWARD · FORWARDBASE",
-      "FORWARD · FORWARDADD",
-      "Meta · META"
-    ],
-    "needs": []
-  },
-  "1eceae4ec61463b4a8493305a480fdad": {
-    "passes": [
-      "ZWrite=Off, ColorMask=RGB, Blend=SrcAlpha OneMinusSrcAlpha"
     ],
     "needs": []
   },
@@ -175,12 +140,6 @@
     ],
     "needs": []
   },
-  "209347e2e0546764a9583c09f4283853": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Off"
-    ],
-    "needs": []
-  },
   "2200aa4f6a7cfeb4c987e5db59908461": {
     "passes": [
       "Cull=Off, ZWrite=Off, ZTest=Always",
@@ -193,12 +152,6 @@
   "261aa692abd013045a512ba2b577a45c": {
     "passes": [
       "ZWrite=Off, ZTest=Greater, Blend=SrcAlpha One"
-    ],
-    "needs": []
-  },
-  "2850e9a3a47017542930315ffd4691e2": {
-    "passes": [
-      "Cull=[_CullMode], ZWrite=[_ZWriteMode], ZTest=[_ZTestMode], ColorMask=[_ColorMask], BlendOp=[_BlendOp], Blend=[_SrcBlend] [_DstBlend]"
     ],
     "needs": []
   },
@@ -230,21 +183,6 @@
     ],
     "needs": []
   },
-  "2b65297267ba26a448944eb2fbb0ff1d": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, Blend=SrcAlpha OneMinusSrcAlpha"
-    ],
-    "needs": [
-      "camera-texture"
-    ]
-  },
-  "2c0e9c99a77fc2e44b53b42446747448": {
-    "passes": [
-      "UniversalForward",
-      "LitTest1"
-    ],
-    "needs": []
-  },
   "2e58a13baf1036c41bfc3e3c50096c83": {
     "passes": [],
     "needs": [
@@ -257,43 +195,10 @@
     ],
     "needs": []
   },
-  "31e4cdcd14218484794a75a6ccdd85c9": {
-    "passes": [
-      "FORWARDBASE · Cull=Off",
-      "ALWAYS · Cull=Front, ZWrite=On"
-    ],
-    "needs": []
-  },
-  "32dc5193bf5fb1f49a8dc9a190ca8bf5": {
-    "passes": [],
-    "needs": [
-      "structured-buffer"
-    ]
-  },
   "33a4e66a9939f0845bcd479ff8a51e2f": {
     "passes": [],
     "needs": [
       "mesh-topology"
-    ]
-  },
-  "343ace04a9af37a4abc2c8c22a9e5fbc": {
-    "passes": [],
-    "needs": [
-      "structured-buffer"
-    ]
-  },
-  "34da533496d68fb49b93da2681e54063": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, Blend=SrcAlpha OneMinusSrcAlpha"
-    ],
-    "needs": []
-  },
-  "392f3e12e0003ab48aaa1c9d3137a353": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": [
-      "grab-pass"
     ]
   },
   "3aae79c6881b29f4fa0cb7858c1a1365": {
@@ -303,21 +208,6 @@
     ],
     "needs": []
   },
-  "3b14daa4f5ad19d448706c68f0397531": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": []
-  },
-  "3ca3ed33ddf22bf4b83dc2c6bfbc683c": {
-    "passes": [
-      "ShadowCaster · SHADOWCASTER",
-      "FORWARDBASE"
-    ],
-    "needs": [
-      "shadow-map"
-    ]
-  },
   "3e6898bfcd66b6a449efb44cf0745728": {
     "passes": [
       "FORWARDBASE"
@@ -325,21 +215,6 @@
     "needs": []
   },
   "3e6d2ebedf10c184ebd0419ecf729da9": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": []
-  },
-  "430978d35a4fae240bd5622d668f8b00": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Always",
-      "Cull=Off, ZWrite=Off, ZTest=Always",
-      "Cull=Off, ZWrite=Off, ZTest=Always",
-      "Cull=Off, ZWrite=Off, ZTest=Always"
-    ],
-    "needs": []
-  },
-  "459e8b0ae2893f643943d7cb2407c11d": {
     "passes": [
       "FORWARDBASE"
     ],
@@ -370,14 +245,6 @@
     ],
     "needs": []
   },
-  "47b77be85c963c040adaac72d55e19e8": {
-    "passes": [
-      "ZWrite=Off, ColorMask=0, stencilref=[_MaskID], stencilcomp=Always, stencilpass=Replace"
-    ],
-    "needs": [
-      "stencil"
-    ]
-  },
   "48b128b519ce75447bfc730550e4fcc1": {
     "passes": [
       "FORWARDBASE"
@@ -385,19 +252,6 @@
     "needs": [
       "grab-pass"
     ]
-  },
-  "49efea5b5de4179469208cbc6e1212e4": {
-    "passes": [
-      "FORWARDBASE · Cull=Off",
-      "ALWAYS · Cull=Front, ZWrite=On"
-    ],
-    "needs": []
-  },
-  "4a054d6be0b5bf343b2d217e9605adc9": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Always, Blend=SrcAlpha OneMinusSrcAlpha"
-    ],
-    "needs": []
   },
   "4a5e35a0962e41a4c806557617af4163": {
     "passes": [
@@ -426,43 +280,11 @@
     ],
     "needs": []
   },
-  "4eeab129457a8c64d83519e4d973aaa7": {
-    "passes": [
-      "FORWARD · FORWARDBASE",
-      "FORWARD · FORWARDADD",
-      "Meta · META"
-    ],
-    "needs": []
-  },
-  "50a0fa02dce8dec43a05748737751bc5": {
-    "passes": [
-      "FORWARDBASE · Cull=[_CullMode], ZTest=Off, Blend=One One"
-    ],
-    "needs": [
-      "camera-texture"
-    ]
-  },
   "513c78d331a39114e922356a2f7a673e": {
     "passes": [
       "Cull=Front, ZWrite=Off, Blend=SrcAlpha OneMinusSrcAlpha"
     ],
     "needs": []
-  },
-  "5243ece5e10b1ac4fa1b615a9665b152": {
-    "passes": [
-      "Blend=SrcAlpha OneMinusSrcAlpha"
-    ],
-    "needs": [
-      "camera-texture"
-    ]
-  },
-  "53ca73ff3a320df4084e6145f8a5c48a": {
-    "passes": [
-      "Cull=front, ZWrite=Off, ZTest=Always, Blend=SrcAlpha OneMinusSrcAlpha, stencilref=1, stencilcomp=Equal"
-    ],
-    "needs": [
-      "stencil"
-    ]
   },
   "544d3397a6297994a9f302032d89895f": {
     "passes": [
@@ -488,21 +310,6 @@
     ],
     "needs": []
   },
-  "5b96f2712adbfd842a45ac95334325e4": {
-    "passes": [
-      "FORWARDBASE",
-      "FORWARDADD · Blend=One One"
-    ],
-    "needs": []
-  },
-  "5d1731ca4f1b07041a5c67abc4931608": {
-    "passes": [
-      "Unlit · FORWARDBASE · Cull=Back, ZWrite=On, ZTest=LEqual, ColorMask=RGBA, Blend=Off"
-    ],
-    "needs": [
-      "camera-texture"
-    ]
-  },
   "5f9dd7d10104e6e448a7772a942d7e11": {
     "passes": [
       "Blend=SrcAlpha OneMinusSrcAlpha, stencilref=1, stencilcomp=Always, stencilpass=Replace, stencilzfail=Keep",
@@ -511,12 +318,6 @@
     "needs": [
       "stencil"
     ]
-  },
-  "5feab5b22383a5f4c85a539e746f670b": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Always"
-    ],
-    "needs": []
   },
   "60b658df2453c484c8c50bf47d29e68e": {
     "passes": [
@@ -556,12 +357,6 @@
     ],
     "needs": []
   },
-  "6e3437ba6f06ec84a94c4d9e595bedb0": {
-    "passes": [
-      "Cull=Off"
-    ],
-    "needs": []
-  },
   "6efaf2cbb0ed4a048a3c33f78382a88b": {
     "passes": [
       "FORWARDBASE · Cull=[_CullMode], ZWrite=[_ZWriteMode], Blend=SrcAlpha OneMinusSrcAlpha"
@@ -585,38 +380,6 @@
       "ZTest=Always"
     ],
     "needs": []
-  },
-  "73414bc3048fd2d438acaa375278db35": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": []
-  },
-  "73f4f055b90ed114d9988ade18338c58": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Off"
-    ],
-    "needs": [
-      "camera-texture"
-    ]
-  },
-  "74e1dd645583b3047b9d31d7602791fb": {
-    "passes": [],
-    "needs": [
-      "camera-texture"
-    ]
-  },
-  "76197ef5f8bb18b4397a545ba8a4befe": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": []
-  },
-  "76daa72f5f15b314498e238e1af4306d": {
-    "passes": [],
-    "needs": [
-      "camera-texture"
-    ]
   },
   "783d2aa33d1bfd844af5ff91301ec891": {
     "passes": [
@@ -670,12 +433,6 @@
     ],
     "needs": []
   },
-  "7d14b5f490c3f6e49b2e67f5f83183f7": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": []
-  },
   "7e1a1a3a85f059d44a557449f241a923": {
     "passes": [
       "FORWARDBASE",
@@ -689,14 +446,6 @@
       "FORWARDBASE · Cull=Off, ZWrite=Off, Blend=SrcAlpha OneMinusSrcAlpha"
     ],
     "needs": []
-  },
-  "800af88e1e4accf4ebb6c1624cf75d94": {
-    "passes": [
-      "FORWARDBASE · Cull=Front, ZTest=Off, Blend=SrcAlpha One"
-    ],
-    "needs": [
-      "camera-texture"
-    ]
   },
   "80f1f8d34c78ac643833c64492b72a33": {
     "passes": [],
@@ -729,14 +478,6 @@
     ],
     "needs": []
   },
-  "884b12ca74a26214f90246bbfeb2b803": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": [
-      "cpu-tessellation"
-    ]
-  },
   "888a8096b88cf264192afedad79b3b04": {
     "passes": [
       "Cull=Off, ZWrite=Off, ZTest=Always"
@@ -755,14 +496,6 @@
     ],
     "needs": []
   },
-  "8a38b1665c3fc1a4a828bc753fa7beab": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Off"
-    ],
-    "needs": [
-      "camera-texture"
-    ]
-  },
   "8ad598af01c07b8428d26e7dbbbb90d1": {
     "passes": [
       "Blend=SrcAlpha OneMinusSrcAlpha"
@@ -775,18 +508,6 @@
     ],
     "needs": []
   },
-  "8bae1a5767f06f84cb10806ec618c361": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Always, Blend=SrcAlpha OneMinusSrcAlpha"
-    ],
-    "needs": []
-  },
-  "8c374fe9cc44a0946b695b039af9c680": {
-    "passes": [
-      "UniversalForward"
-    ],
-    "needs": []
-  },
   "8cddd5daa4920254eaea04fc0e619f9e": {
     "passes": [
       "Cull=Off, ZWrite=Off, ZTest=Always",
@@ -794,49 +515,9 @@
     ],
     "needs": []
   },
-  "8f633b623ef8b8b4e851d70be6c85ccf": {
-    "passes": [
-      "stencilref=1, stencilcomp=Always, stencilpass=Replace"
-    ],
-    "needs": [
-      "stencil"
-    ]
-  },
-  "906cd6a48159ae24fba7efc4b605bfb0": {
-    "passes": [
-      "Cull=Off"
-    ],
-    "needs": []
-  },
-  "91178c13ef19c0b40b68b5588b9fa99b": {
-    "passes": [
-      "Cull=[_CullMode], ZWrite=[_ZWriteMode], ZTest=[_ZTestMode], ColorMask=[_ColorMask], BlendOp=[_BlendOp], Blend=[_SrcBlend] [_DstBlend], stencilref=[_Stencil], stencilcomp=[_StencilComp], stencilreadmask=[_StencilReadMask], stencilwritemask=[_StencilWriteMask], stencilpass=[_StencilPass], stencilfail=[_StencilFail], stencilzfail=[_StencilZFail]"
-    ],
-    "needs": [
-      "stencil"
-    ]
-  },
-  "9235ee7b0f718be4ea13794c62598fc1": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": []
-  },
-  "92b50c135e1d9bd45a2ca607c1319838": {
-    "passes": [
-      "ZWrite=Off, Blend=SrcAlpha OneMinusSrcAlpha"
-    ],
-    "needs": []
-  },
   "92e871ab8c21cfe4c8abbb6f248b6322": {
     "passes": [
       "FORWARDBASE"
-    ],
-    "needs": []
-  },
-  "93e81e642f2972e419397df4d653d368": {
-    "passes": [
-      "FORWARDBASE · Cull=Off, ZWrite=Off, Blend=SrcAlpha OneMinusSrcAlpha"
     ],
     "needs": []
   },
@@ -866,14 +547,6 @@
     ],
     "needs": [
       "grab-pass"
-    ]
-  },
-  "a02d02a6997565041bd39e34701feeb0": {
-    "passes": [
-      "FORWARDBASE · Cull=[_CullMode], ZTest=Off, Blend=One One"
-    ],
-    "needs": [
-      "camera-texture"
     ]
   },
   "a10b4a5c69e22f7418363ee858757ffa": {
@@ -934,12 +607,6 @@
     ],
     "needs": []
   },
-  "a72d0f31c3242d64b8981882ece8b7ea": {
-    "passes": [
-      "JFA Visualize Pass · UniversalForward · Cull=Back, ZWrite=On, ZTest=LEqual"
-    ],
-    "needs": []
-  },
   "a7cdc157fb292c04681a6ad51602a303": {
     "passes": [
       "FORWARDBASE"
@@ -959,12 +626,6 @@
     ],
     "needs": []
   },
-  "ab4e77b59a93daa4d99158c32824883a": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": []
-  },
   "ab82e2835bc186f479da67793983cc03": {
     "passes": [
       "FORWARDBASE · Cull=Off"
@@ -977,29 +638,9 @@
     ],
     "needs": []
   },
-  "ae172340f927f8e45b92dcee27d209e4": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": []
-  },
-  "ae1931b79fcd5a64e993e7bf217d8bc2": {
-    "passes": [
-      "Cull=[_CullMode], ZWrite=[_ZWriteMode], ZTest=[_ZTestMode], ColorMask=[_ColorMask], BlendOp=[_BlendOp], Blend=[_SrcBlend] [_DstBlend], stencilref=[_Stencil], stencilcomp=[_StencilComp], stencilreadmask=[_StencilReadMask], stencilwritemask=[_StencilWriteMask], stencilpass=[_StencilPass], stencilfail=[_StencilFail], stencilzfail=[_StencilZFail]"
-    ],
-    "needs": [
-      "stencil"
-    ]
-  },
   "b1dad469c1d772849a89abd8c36d93ad": {
     "passes": [
       "Cull=Off, ZWrite=Off"
-    ],
-    "needs": []
-  },
-  "b26a8d512e6c2c049b12c54125252e4a": {
-    "passes": [
-      "FORWARDBASE"
     ],
     "needs": []
   },
@@ -1021,14 +662,6 @@
     ],
     "needs": []
   },
-  "b91163aca756e884783e45445fc3afa0": {
-    "passes": [
-      "stencilref=1, stencilcomp=Equal"
-    ],
-    "needs": [
-      "stencil"
-    ]
-  },
   "bce80bdd03a81f54a9ba1c5fae3791e2": {
     "passes": [
       "ZWrite=Off, Blend=SrcAlpha OneMinusSrcAlpha"
@@ -1049,14 +682,6 @@
     ],
     "needs": []
   },
-  "bfa0b7b65c8d7ca438d4fafca04ff45a": {
-    "passes": [
-      "stencilref=1, stencilcomp=Always, stencilpass=Keep"
-    ],
-    "needs": [
-      "stencil"
-    ]
-  },
   "bfd8f17ff4be7a143ad4ec6c02f7f87c": {
     "passes": [
       "Blend=SrcAlpha OneMinusSrcAlpha, Cull=front",
@@ -1064,33 +689,11 @@
     ],
     "needs": []
   },
-  "bfe09250ca32e8c4faaa90d8ef278ff8": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Off"
-    ],
-    "needs": [
-      "camera-texture"
-    ]
-  },
   "c0e4799647bee2e488326115bac8634e": {
     "passes": [],
     "needs": [
       "camera-texture"
     ]
-  },
-  "c27f7c484682af64dbe2a6fcd01a94fe": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": [
-      "grab-pass"
-    ]
-  },
-  "c453615f756515549bec3ac847f4e0c4": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Off"
-    ],
-    "needs": []
   },
   "c5adc75e2bcdaeb4d9f5706a5fbd0262": {
     "passes": [
@@ -1113,12 +716,6 @@
   "c7eb1fc7de5e35f4c822ff244cb20462": {
     "passes": [
       "FORWARDBASE · Cull=off, Blend=SrcAlpha OneMinusSrcAlpha"
-    ],
-    "needs": []
-  },
-  "c83e4db3d746cc545be8d8db5efc032b": {
-    "passes": [
-      "Blend=SrcAlpha OneMinusSrcAlpha"
     ],
     "needs": []
   },
@@ -1170,24 +767,9 @@
     ],
     "needs": []
   },
-  "d1c0ecfa30a5de942950a7fa060daf09": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Always",
-      "Cull=Off, ZWrite=Off, ZTest=Always",
-      "Cull=Off, ZWrite=Off, ZTest=Always"
-    ],
-    "needs": []
-  },
   "d25c4c35539944241a1e1bf58cbd4440": {
     "passes": [
       "Cull=Off, ZWrite=Off, ZTest=Always"
-    ],
-    "needs": []
-  },
-  "1a8ffd7851c23a8113af6df6c680685c": {
-    "passes": [
-      "UniversalForward",
-      "LitTest1"
     ],
     "needs": []
   },
@@ -1204,12 +786,6 @@
       "Cull=Off, ZWrite=Off, ZTest=Always"
     ],
     "needs": []
-  },
-  "d8dbbb1832fc2aa47b2539a03379534c": {
-    "passes": [],
-    "needs": [
-      "camera-texture"
-    ]
   },
   "d9296ad81eb27f049b4e827099440bca": {
     "passes": [
@@ -1231,21 +807,6 @@
     ],
     "needs": []
   },
-  "daa8353008a07494daa23e6fb0597bc7": {
-    "passes": [
-      "Add_Mask",
-      "Sub_Mask",
-      "Mark",
-      "BlendColor"
-    ],
-    "needs": []
-  },
-  "dd049a70075f5eb44b860fe5f912136a": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Always"
-    ],
-    "needs": []
-  },
   "e098a8ff7a3c8764c81a7cb84f36e1dc": {
     "passes": [
       "stencilref=2, stencilcomp=Equal"
@@ -1253,12 +814,6 @@
     "needs": [
       "stencil"
     ]
-  },
-  "e0dab7c2e9dbc3947bfdd1303de858d8": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": []
   },
   "e0f8ed467964add44b0fae7d2087f8ad": {
     "passes": [
@@ -1285,42 +840,9 @@
     ],
     "needs": []
   },
-  "e34f44c7c43042f488f9f99329d436f4": {
-    "passes": [
-      "FORWARDBASE · Cull=Off",
-      "ALWAYS · Cull=Front, ZWrite=On"
-    ],
-    "needs": []
-  },
-  "e388792c551a95040851c8670f0580b6": {
-    "passes": [
-      "FORWARD · FORWARDBASE",
-      "FORWARD · FORWARDADD",
-      "Meta · META"
-    ],
-    "needs": []
-  },
   "e39a7f4453da1c1488d467032d291779": {
     "passes": [
       "FORWARDBASE"
-    ],
-    "needs": []
-  },
-  "e4be7c0073840354e98e97a59f519ee2": {
-    "passes": [],
-    "needs": [
-      "camera-texture"
-    ]
-  },
-  "e4fb7ddc277e7f74db31a242d9fcdf7c": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": []
-  },
-  "e7fdf78c61647434b8e7dd00eb6addc5": {
-    "passes": [
-      "Cull=Off"
     ],
     "needs": []
   },
@@ -1339,14 +861,6 @@
     ],
     "needs": [
       "structured-buffer"
-    ]
-  },
-  "ebbe265c5cd300342a5636b59441e971": {
-    "passes": [
-      "stencilref=[_MaskID], stencilcomp=Equal"
-    ],
-    "needs": [
-      "stencil"
     ]
   },
   "ebdeac99c90c3a144b8b215bedc3ebfa": {
@@ -1380,50 +894,10 @@
     ],
     "needs": []
   },
-  "f1550934288246c4c8d5b98ca4677f8b": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": []
-  },
   "f43139e5ece59e54b9b24515630e9def": {
     "passes": [
       "ZWrite=On, ColorMask=0",
       "FORWARDBASE · ZWrite=Off, Blend=SrcAlpha OneMinusSrcAlpha"
-    ],
-    "needs": []
-  },
-  "f4728caaceaac944d860baaf2ebbac9b": {
-    "passes": [
-      "ShadowCaster · SHADOWCASTER",
-      "FORWARDBASE · Cull=Off, ZWrite=On, ZTest=On"
-    ],
-    "needs": [
-      "structured-buffer"
-    ]
-  },
-  "faa50f18388d04d46a87b28166f3a1d3": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": [
-      "structured-buffer"
-    ]
-  },
-  "fc20c9f6a875d8940ac15483660e52e4": {
-    "passes": [
-      "FORWARDBASE"
-    ],
-    "needs": [
-      "cpu-tessellation"
-    ]
-  },
-  "fc27fae867124ae469d58f818b54f29a": {
-    "passes": [
-      "Cull=Off, ZWrite=Off, ZTest=Always",
-      "Cull=Off, ZWrite=Off, ZTest=Always",
-      "Cull=Off, ZWrite=Off, ZTest=Always",
-      "Cull=Off, ZWrite=Off, ZTest=Always"
     ],
     "needs": []
   },

@@ -10,6 +10,8 @@ const prompts = import.meta.glob<string>("../../skills/*/prompts/*.md", {
 export function skillSourcePaths(slug: string) {
   const files = ["skills/" + slug + "/src/index.ts"];
   if (slug === "vfx-portal") files.push("skills/vfx-portal/src/vortex.ts");
+  if (slug === "rainbow-black-hole")
+    for (const file of ["layers", "glsl", "gpu", "wgsl"]) files.push("skills/" + slug + "/src/" + file + ".ts");
   return files;
 }
 /** Implementation files for the downloadable replay kit. */

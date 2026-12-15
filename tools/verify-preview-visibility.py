@@ -9,7 +9,7 @@ from playwright.async_api import async_playwright
 
 CAPTURE = runpy.run_path(str(Path(__file__).with_name("capture-effect-covers.py")))
 CASES = [
-    ("skills", "coyote-time"),
+    ("skills", "sdf-particle-collision"),
     ("urp", "63196961dad9e694f855ee7003ae6361"),  # HBAO
     ("unity", "c0a98ebe50e106b4b80c9f737e91af2d"),  # interactive pool
     ("skills", "ink-slash"),

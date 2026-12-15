@@ -35,6 +35,8 @@ export function filmSampleManifest(archive: UnitySceneManifest, program: Program
 
 // Geometry writers, stencil readers, and accumulated simulation passes need their companion draws.
 export function needsScene(program: Program, resources: SceneResources) {
+  // These demonstrations depend on their source behaviours and coordinated passes.
+  if (/^(flipBook|Ghost|WaterBottle|energyColumnBlack|energyColumnCenter|energyColumnWhite)$/.test(program.name)) return true;
   if (isUvProgram(program.name) || program.name === "cloth") return false;
   // Shore depth and intersecting props drive the foam and transparency in this shader.
   if (program.name === "CartoonWater" || program.name === "PerlinNoiseMirror") return true;
@@ -450,9 +452,10 @@ export async function programSubject(
     if (!passMaterial) throw Error("XRay needs a textured surface pass");
     const opaque = new T.Mesh(geometry,passMaterial);
     subject.add(opaque);
-    obstacle = new T.Mesh(new T.BoxGeometry(2.1,.75,.12),
+    obstacle = new T.Mesh(new T.BoxGeometry(1.52,.84,.12),
       new T.MeshStandardMaterial({color:0x233248,roughness:.5}));
-    obstacle.position.set(0,-.18,1.04);
+    obstacle.position.set(-.38,-.12,1.04);
+    obstacle.rotation.set(0,.19,-.11);
     subject.add(obstacle);
     occlusion=obstacle;
     subject.renderOrder=2;

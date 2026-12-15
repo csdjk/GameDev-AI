@@ -3,6 +3,7 @@ import * as T from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { brilliantCut } from "./brilliant-cut";
+import { lotusBowl } from "./lotus-bowl";
 import clothDrape from "./assets/cloth-drape.bin?url&inline";
 import { defaultPreviewAnimation, previewAnimationNames, previewModelQueryKey, type PreviewModelId, type BuiltinPreviewModelId } from "./preview-model-options";
 
@@ -24,7 +25,8 @@ export function loadQuinn() {
     .catch(error => { assetPromise = undefined; throw error; });
   return assetPromise;
 }
-export async function createPreviewModel(options: { animation?: number; model?: BuiltinPreviewModelId } = {}) {
+type PreviewOptions = { animation?: number; model?: BuiltinPreviewModelId; tintByBone?:(name:string)=>readonly number[] };
+export async function createPreviewModel(options: PreviewOptions = {}) {
   const requested = typeof location === "undefined" ? null : new URLSearchParams(location.search).get(previewModelQueryKey);
   const initial = options.model ?? "quinn";
   if (initial === "quinn" || requested === "quinn") {
@@ -33,7 +35,7 @@ export async function createPreviewModel(options: { animation?: number; model?: 
   }
   return createPreviewModelController(undefined, options, async () => {
     const asset = await loadQuinn();
-    return createQuinnSampler(asset.scene, asset.animations);
+    return createQuinnSampler(asset.scene, asset.animations, options.tintByBone);
   });
 }
 
@@ -95,6 +97,7 @@ export function createClothGeometry() {
 export function createPreviewPrimitive(model: Exclude<BuiltinPreviewModelId, "quinn">) {
   if (model === "cloth") return createClothGeometry();
   if (model === "gem") return finishGeometry(brilliantCut());
+  if (model === "vessel") return finishGeometry(lotusBowl());
   const geometry = model === "sphere" ? new T.SphereGeometry(1.2, 64, 40)
     : model === "cube" ? new RoundedBoxGeometry(2.4, 2.4, 2.4, 5, .084)
     : model === "capsule" ? new T.CapsuleGeometry(.65, 1.1, 20, 48)
@@ -110,7 +113,7 @@ export function createPreviewPrimitive(model: Exclude<BuiltinPreviewModelId, "qu
  * The cached GLTF owns its source buffers; each controller owns its cloned rig
  * and render buffers, and never disposes cached source geometry/materials.
  */
-function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[]) {
+function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[], tintByBone?:PreviewOptions["tintByBone"]) {
   const rig = clone(source);
   const mixer = new T.AnimationMixer(rig);
   const clips = previewAnimationNames.map(name => {
@@ -158,10 +161,17 @@ function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[]) {
     const count = g.getAttribute("position").count;
     if (mesh instanceof T.SkinnedMesh) {
       const { skinWeight, skinIndex } = g.attributes;
+      const palette = tintByBone && mesh.skeleton.bones.map(bone=>tintByBone(bone.name));
       for (let i = 0; i < count; i++) for (let slot = 0; slot < 4; slot++) {
         const k = (offset + i) * 4 + slot;
         weights[k] = skinWeight.getComponent(i, slot);
         boneOffsets[k] = skinIndex.getComponent(i, slot) * 16;
+      }
+      if (palette) for (let i = 0; i < count; i++) {
+        let dominant = 0;
+        for (let j=1; j<4; j++) if (skinWeight.getComponent(i,j)>skinWeight.getComponent(i,dominant)) dominant=j;
+        const tint = palette[skinIndex.getComponent(i,dominant)];
+        color.setXYZ(offset+i,tint[0],tint[1],tint[2]);
       }
     }
     for (let i = 0; i < count; i++) uv.setXY(offset + i, sourceUV?.getX(i) ?? 0, sourceUV?.getY(i) ?? 0);
@@ -279,8 +289,8 @@ function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[]) {
 }
 
 export function createPreviewModelFromAsset(source: T.Object3D, animations: T.AnimationClip[],
-    options: { animation?: number; model?: BuiltinPreviewModelId } = {}) {
-  return createPreviewModelController(createQuinnSampler(source,animations), options);
+    options: PreviewOptions = {}) {
+  return createPreviewModelController(createQuinnSampler(source,animations,options.tintByBone), options);
 }
 
 /** Primitive previews never need a rig, skinning buffers or animation envelopes.

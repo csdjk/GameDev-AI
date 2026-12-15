@@ -6,15 +6,8 @@
   "skills/mesh-particles/Assets/Scenes/MeshToParticle/MeshToParticle.vfx",
   "skills/sdf-particle-collision/Assets/Scenes/SDF/VolumeSDF.cs",
   "skills/sdf-particle-collision/Assets/Scenes/SDF/VolumeSDF.vfx",
-  "skills/shader-variant-stripping/Editor/ShaderCollection/ShaderVariantStripper/ShaderStripper.cs",
-  "skills/shader-variant-stripping/Editor/ShaderCollection/ShaderVariantStripper/ShaderStripperAssets.cs",
   "skills/vfx-portal/Assets/Scenes/PortalEffect/PortalEffect.vfx",
-  "unity/Assets/LcL-Tools-Unity/Editor/BillboardTools/Billboard.shader",
-  "unity/Assets/LcL-Tools-Unity/Editor/BillboardTools/Billboard2.shader",
   "unity/Assets/LcL-Tools-Unity/Editor/OutlineTools/OutlineTools.compute",
-  "unity/Assets/LcL-Tools-Unity/Editor/SDFTools/SDFComputeShader.compute",
-  "unity/Assets/LcL-Tools-Unity/Utils/TexturePainter/Shader/MarkIlsands.shader",
-  "unity/Assets/LcL-Tools-Unity/Utils/TexturePainter/Shader/PaintShader.shader",
   "unity/Assets/Materials/Common/BumpedDiffuse.mat",
   "unity/Assets/Materials/Common/BumpedSpecular.mat",
   "unity/Assets/Materials/Objects/Object_0.mat",
@@ -51,14 +44,6 @@
   "unity/Assets/Scenes/CommandBuffer/CommandBuffer2/CommandBuffer2.cs",
   "unity/Assets/Scenes/CommandBuffer/CommandBuffer2/CommandBuffer2.unity",
   "unity/Assets/Scenes/CommandBuffer/CommandBuffer2/Standard2.mat",
-  "unity/Assets/Scenes/CommandBuffer/CommandBufferBakeTexture/BakeTest.mat",
-  "unity/Assets/Scenes/CommandBuffer/CommandBufferBakeTexture/CommandBufferBakeTexture.cs",
-  "unity/Assets/Scenes/CommandBuffer/CommandBufferBakeTexture/CommandBufferBakeTexture.mat",
-  "unity/Assets/Scenes/CommandBuffer/CommandBufferBakeTexture/CommandBufferBakeTexture.shader",
-  "unity/Assets/Scenes/CommandBuffer/CommandBufferBakeTexture/CommandBufferBakeTexture.unity",
-  "unity/Assets/Scenes/CommandBuffer/CommandBufferBakeTexture/FixIlsandEdges.mat",
-  "unity/Assets/Scenes/CommandBuffer/CommandBufferBakeTexture/FixIlsandEdges.shader",
-  "unity/Assets/Scenes/CommandBuffer/CommandBufferBakeTexture/FixIlsandEdges2.shader",
   "unity/Assets/Scenes/CommandBuffer/CommandBufferDepthFiled/BumpedDiffuse.mat",
   "unity/Assets/Scenes/CommandBuffer/CommandBufferDepthFiled/CommandBufferDepthFiled.cs",
   "unity/Assets/Scenes/CommandBuffer/CommandBufferDepthFiled/CommandBufferDepthFiled.unity",
@@ -86,26 +71,11 @@
   "unity/Assets/Scenes/FilmInterference/6.LaserPBR_Reflect/LaserPBR_Reflect.mat",
   "unity/Assets/Scenes/FilmInterference/6.LaserPBR_Reflect/LaserPBR_Reflect.shader",
   "unity/Assets/Scenes/FilmInterference/FilmInterference.unity",
-  "unity/Assets/Scenes/GPUInstance/Example/GpuInstanceExample.cs",
-  "unity/Assets/Scenes/GPUInstance/Example/GpuInstanceExample.mat",
-  "unity/Assets/Scenes/GPUInstance/Example/GpuInstanceExample.shader",
-  "unity/Assets/Scenes/GPUInstance/Example/GpuInstanceExample.unity",
-  "unity/Assets/Scenes/GPUInstance/Example3/GpuInstanceExample3.cs",
-  "unity/Assets/Scenes/GPUInstance/Example3/GpuInstanceExample3.mat",
-  "unity/Assets/Scenes/GPUInstance/Example3/GpuInstanceExample3.shader",
-  "unity/Assets/Scenes/GPUInstance/Example3/GpuInstanceExample3.unity",
-  "unity/Assets/Scenes/GPUInstance/Example4/GpuInstanceExample4.cs",
-  "unity/Assets/Scenes/GPUInstance/Example4/GpuInstanceExample4.mat",
-  "unity/Assets/Scenes/GPUInstance/Example4/GpuInstanceExample4.shader",
-  "unity/Assets/Scenes/GPUInstance/Example4/GpuInstanceExample4.unity",
   "unity/Assets/Scenes/GPUInstance/GrassSimulation/Grass.unity",
   "unity/Assets/Scenes/GPUInstance/GrassSimulation/Grass3.shader",
   "unity/Assets/Scenes/GPUInstance/GrassSimulation/GrassTerrian.cs",
   "unity/Assets/Scenes/GPUInstance/GrassSimulation/Materials/grass.mat",
   "unity/Assets/Scenes/GPUInstance/GrassSimulation/Materials/terrian.mat",
-  "unity/Assets/Scenes/GPUInstance/ViewFrustumCulling/GpuInstanceExample.mat",
-  "unity/Assets/Scenes/GPUInstance/ViewFrustumCulling/ViewFrustumCulling.cs",
-  "unity/Assets/Scenes/GPUInstance/ViewFrustumCulling/ViewFrustumCulling.unity",
   "unity/Assets/Scenes/GeometryShader/Base/GeometryShader.unity",
   "unity/Assets/Scenes/GeometryShader/Base/GeometryShader1.mat",
   "unity/Assets/Scenes/GeometryShader/Base/GeometryShader1.shader",
@@ -118,9 +88,6 @@
   "unity/Assets/Scenes/GeometryShader/Example/Geometry_particl.shader",
   "unity/Assets/Scenes/GeometryShader/Example/geometry_hair.mat",
   "unity/Assets/Scenes/GeometryShader/Example/geometry_particl.mat",
-  "unity/Assets/Scenes/Graphics/BezierMesh/BezierMesh.cs",
-  "unity/Assets/Scenes/Graphics/BezierMesh/BezierMesh.unity",
-  "unity/Assets/Scenes/Graphics/BezierMesh/Mat.mat",
   "unity/Assets/Scenes/IntertorMapping/InteriorMapping.mat",
   "unity/Assets/Scenes/IntertorMapping/InteriorMapping.unity",
   "unity/Assets/Scenes/IntertorMapping/InteriorMapping2DAtlas.shader",
@@ -179,9 +146,6 @@
   "unity/Assets/Scenes/LearnShader/LearnShader2/Refraction_Reflection_Fresnel/Reflection.mat",
   "unity/Assets/Scenes/LearnShader/LearnShader2/Refraction_Reflection_Fresnel/Refraction.mat",
   "unity/Assets/Scenes/LearnShader/LearnShader2/Refraction_Reflection_Fresnel/Refraction_Reflection_Fresnel.unity",
-  "unity/Assets/Scenes/LearnShader/LearnShader2/uvAnimation/008_Scrolling.mat",
-  "unity/Assets/Scenes/LearnShader/LearnShader2/uvAnimation/008_Scrolling.shader",
-  "unity/Assets/Scenes/LearnShader/LearnShader2/uvAnimation/uvAnimation.unity",
   "unity/Assets/Scenes/LearnShader/LearnShader3/001_BrightnessSaturationAndContrast.shader",
   "unity/Assets/Scenes/LearnShader/LearnShader3/002_EdgeDetection.shader",
   "unity/Assets/Scenes/LearnShader/LearnShader3/002_EdgeDetectionAdd.shader",
@@ -194,14 +158,6 @@
   "unity/Assets/Scenes/LearnShader/LearnShader3/Scripts/BrightnessSaturationAndContrast.cs",
   "unity/Assets/Scenes/LearnShader/LearnShader3/Scripts/EdgeDetection.cs",
   "unity/Assets/Scenes/LearnShader/LearnShader3/Scripts/MotionBlur.cs",
-  "unity/Assets/Scenes/Lighting/FastVolumeLight/CameraDir.cs",
-  "unity/Assets/Scenes/Lighting/FastVolumeLight/FastVolumeLight-ObjectSpace.mat",
-  "unity/Assets/Scenes/Lighting/FastVolumeLight/FastVolumeLight-ObjectSpace.shader",
-  "unity/Assets/Scenes/Lighting/FastVolumeLight/FastVolumeLight-WorldSpace.mat",
-  "unity/Assets/Scenes/Lighting/FastVolumeLight/FastVolumeLight-WorldSpace.shader",
-  "unity/Assets/Scenes/Lighting/FastVolumeLight/FastVolumeLight.shader",
-  "unity/Assets/Scenes/Lighting/FastVolumeLight/FastVolumeLight.unity",
-  "unity/Assets/Scenes/Lighting/FastVolumeLight/FastVolumeLightFull.mat",
   "unity/Assets/Scenes/Lighting/LightMap/LightMap.unity",
   "unity/Assets/Scenes/Lighting/LightMap/Materials/Dynamic-CustomPBR.mat",
   "unity/Assets/Scenes/Lighting/LightMap/Materials/Dynamic-UnityPBR.mat",
@@ -223,12 +179,6 @@
   "unity/Assets/Scenes/Mask/SphereMask/SphereMask.mat",
   "unity/Assets/Scenes/Mask/SphereMask/SphereMask.shader",
   "unity/Assets/Scenes/Mask/SphereMask/SphereMask.unity",
-  "unity/Assets/Scenes/Mask/UniversalMask2D/BoxMask2D.mat",
-  "unity/Assets/Scenes/Mask/UniversalMask2D/CircleMask2D.mat",
-  "unity/Assets/Scenes/Mask/UniversalMask2D/PrismaticMask2D.mat",
-  "unity/Assets/Scenes/Mask/UniversalMask2D/StarMask2D.mat",
-  "unity/Assets/Scenes/Mask/UniversalMask2D/UniversalMask2D.shader",
-  "unity/Assets/Scenes/Mask/UniversalMask2D/UniversalMask2D.unity",
   "unity/Assets/Scenes/Matcap/Matcap.unity",
   "unity/Assets/Scenes/Matcap/MatcapReflection.mat",
   "unity/Assets/Scenes/Matcap/MatcapReflection.shader",
@@ -236,7 +186,6 @@
   "unity/Assets/Scenes/Matcap/SimpleMatcap 2.mat",
   "unity/Assets/Scenes/Matcap/SimpleMatcap.mat",
   "unity/Assets/Scenes/Matcap/SimpleMatcap.shader",
-  "unity/Assets/Scenes/Matcap/SimpleWindow.shader",
   "unity/Assets/Scenes/OtherShader/Dissolve/Dissolve.unity",
   "unity/Assets/Scenes/OtherShader/Dissolve/Mat/Dissolve.mat",
   "unity/Assets/Scenes/OtherShader/Dissolve/Mat/DissolveEdgeColor.mat",
@@ -249,7 +198,6 @@
   "unity/Assets/Scenes/OtherShader/Dissolve/Shader/DissolveEdgeColor.shader",
   "unity/Assets/Scenes/OtherShader/Dissolve/Shader/DissolveEdgeColorBlend.shader",
   "unity/Assets/Scenes/OtherShader/Dissolve/Shader/DissolveEdgeColorBlend1.shader",
-  "unity/Assets/Scenes/OtherShader/Dissolve/Shader/DissolveEdgeColorBlendAlphaParticle.shader",
   "unity/Assets/Scenes/OtherShader/Dissolve/Shader/DissolveEdgeColorBlendFromPoint.shader",
   "unity/Assets/Scenes/OtherShader/Dithering/Dithering.mat",
   "unity/Assets/Scenes/OtherShader/Dithering/Dithering.shader",
@@ -300,27 +248,10 @@
   "unity/Assets/Scenes/OtherShader/GuiPaiQiGong/Shader/energyColumnCenter.shader",
   "unity/Assets/Scenes/OtherShader/GuiPaiQiGong/Shader/energyColumnWhite.shader",
   "unity/Assets/Scenes/OtherShader/GuiPaiQiGong/Shader/halfSphere.shader",
-  "unity/Assets/Scenes/OtherShader/Mirror/Mirror.unity",
-  "unity/Assets/Scenes/OtherShader/Mirror/MirrorGroundStencil.mat",
-  "unity/Assets/Scenes/OtherShader/Mirror/MirrorGroundStencil.shader",
-  "unity/Assets/Scenes/OtherShader/Mirror/PerlinNoiseMirror.mat",
-  "unity/Assets/Scenes/OtherShader/Mirror/PerlinNoiseMirror.shader",
-  "unity/Assets/Scenes/OtherShader/Mirror/UpdateProps.cs",
-  "unity/Assets/Scenes/OtherShader/RayMarching/RayMarching.mat",
-  "unity/Assets/Scenes/OtherShader/RayMarching/RayMarching.shader",
-  "unity/Assets/Scenes/OtherShader/RayMarching/RayMarching.unity",
   "unity/Assets/Scenes/OtherShader/ScreenCapture/ScreenCapture.unity",
   "unity/Assets/Scenes/OtherShader/ScreenCapture/ScreenCaptureSettings.lighting",
   "unity/Assets/Scenes/OtherShader/ScreenCapture/screenCaptrue.mat",
   "unity/Assets/Scenes/OtherShader/ScreenCapture/screenCaptrue.shader",
-  "unity/Assets/Scenes/OtherShader/UvAnimation/UvAnimation.unity",
-  "unity/Assets/Scenes/OtherShader/UvAnimation/uvShader.mat",
-  "unity/Assets/Scenes/OtherShader/UvAnimation/uvShader.shader",
-  "unity/Assets/Scenes/OtherShader/UvAnimation/vertexAndUvAnim.mat",
-  "unity/Assets/Scenes/OtherShader/UvAnimation/vertexAndUvAnim.shader",
-  "unity/Assets/Scenes/OtherShader/UvAnimation/vertexAnim.shader",
-  "unity/Assets/Scenes/OtherShader/UvAnimation/wave.mat",
-  "unity/Assets/Scenes/OtherShader/UvAnimation/wave.shader",
   "unity/Assets/Scenes/OtherShader/WaterBottle/WaterBottle.cs",
   "unity/Assets/Scenes/OtherShader/WaterBottle/WaterBottle.shader",
   "unity/Assets/Scenes/OtherShader/WaterBottle/WaterBottle.unity",
@@ -389,25 +320,10 @@
   "unity/Assets/Scenes/RayTracing/MyRayTracing/RayTracing.shader",
   "unity/Assets/Scenes/RayTracing/MyRayTracing/RayTracing.unity",
   "unity/Assets/Scenes/RayTracing/MyRayTracing/RayTracingManager.cs",
-  "unity/Assets/Scenes/RayTracing/RayTracingMesh/RayTracing.mat",
-  "unity/Assets/Scenes/RayTracing/RayTracingMesh/RayTracing.unity",
-  "unity/Assets/Scenes/RayTracing/RayTracingMesh/RayTracingMaster.cs",
-  "unity/Assets/Scenes/RayTracing/RayTracingMesh/RayTracingObject.cs",
-  "unity/Assets/Scenes/RayTracing/RayTracingMesh/RayTracingShader.shader",
   "unity/Assets/Scenes/Reflections/ReflectionsLocalCubemaps/ReflectionLocal.unity",
-  "unity/Assets/Scenes/Reflections/ReflectionsLocalCubemaps/ReflectionLocalCubemap.shader",
   "unity/Assets/Scenes/Reflections/ReflectionsLocalCubemaps/ReflectionUnity.mat",
   "unity/Assets/Scenes/Reflections/ReflectionsLocalCubemaps/ReflectionUnity.shader",
   "unity/Assets/Scenes/Reflections/ReflectionsLocalCubemaps/Wall.mat",
-  "unity/Assets/Scenes/SDF/JFA/JFAComputeShader.compute",
-  "unity/Assets/Scenes/SDF/Test/SDF.shader",
-  "unity/Assets/Scenes/SDF/Test/SDF.unity",
-  "unity/Assets/Scenes/SDF/Test/TextureSDF.mat",
-  "unity/Assets/Scenes/SDF/Test/TextureSDF.shader",
-  "unity/Assets/Scenes/SDF/TextureToSDF/SdfGenerate.cs",
-  "unity/Assets/Scenes/SDF/TextureToSDF/SdfGenerateCompute.cs",
-  "unity/Assets/Scenes/SDF/TextureToSDF/TextureToSDF.compute",
-  "unity/Assets/Scenes/SDF/TextureToSDF/sdfgenerate_rt.shader",
   "unity/Assets/Scenes/ScreenEffect/BadTV/GlitchArt.cs",
   "unity/Assets/Scenes/ScreenEffect/BadTV/GlitchArt.shader",
   "unity/Assets/Scenes/ScreenEffect/BadTV/GlitchArt.unity",
@@ -459,9 +375,6 @@
   "unity/Assets/Scenes/Shader2D/OutLine/outLine.unity",
   "unity/Assets/Scenes/Shader2D/OutLine/outline.mat",
   "unity/Assets/Scenes/Shader2D/OutLine/outline.shader",
-  "unity/Assets/Scenes/Shader2D/RotateUV/RotateUV.shader",
-  "unity/Assets/Scenes/Shader2D/RotateUV/RotateUV.unity",
-  "unity/Assets/Scenes/Shader2D/RotateUV/Unlit_RotateUV.mat",
   "unity/Assets/Scenes/Shader2D/UI-Disolve/UI-Disolve.mat",
   "unity/Assets/Scenes/Shader2D/UI-Disolve/UI-Disolve.shader",
   "unity/Assets/Scenes/Shader2D/UI-Disolve/UI-Disolve.unity",
@@ -486,8 +399,6 @@
   "unity/Assets/Scenes/Shadows/PlanarShadow/PlaneShadow.mat",
   "unity/Assets/Scenes/Shadows/PlanarShadow/PlaneShadow.shader",
   "unity/Assets/Scenes/Shadows/UnityShadow/ShadowCaster.shader",
-  "unity/Assets/Scenes/Stencil/3DCardMask/MaskCard.shader",
-  "unity/Assets/Scenes/Stencil/3DCardMask/MaskObject.shader",
   "unity/Assets/Scenes/Stencil/Outline/Obstacle.mat",
   "unity/Assets/Scenes/Stencil/Outline/Obstacle.shader",
   "unity/Assets/Scenes/Stencil/Outline/OutlineObject.mat",
@@ -517,24 +428,7 @@
   "unity/Assets/Scenes/TessellShader/SnowGround2/Shader/SnowGround.shader",
   "unity/Assets/Scenes/TessellShader/SnowGround2/SnowGround.cs",
   "unity/Assets/Scenes/TessellShader/SnowGround2/SnowGround.unity",
-  "unity/Assets/Scenes/Test/LOD/lod.unity",
-  "unity/Assets/Scenes/Test/Owerdraw/DrawCall.unity",
-  "unity/Assets/Scenes/Test/Owerdraw/DrawCallSettings.lighting",
   "unity/Assets/Scenes/Test/Owerdraw/Owerdraw.unity",
-  "unity/Assets/Scenes/Test/TestScene.unity",
-  "unity/Assets/Scenes/Test/rand/rand.mat",
-  "unity/Assets/Scenes/Test/rand/rand.shader",
-  "unity/Assets/Scenes/TexturePainter/PaintTest.shader",
-  "unity/Assets/Scenes/TexturePainter/PainterBaseUV/DrawShaderUV.shader",
-  "unity/Assets/Scenes/TexturePainter/PainterBaseUV/Mat.mat",
-  "unity/Assets/Scenes/TexturePainter/PainterBaseUV/PainterBaseUV.unity",
-  "unity/Assets/Scenes/TexturePainter/PainterBaseUV/TexturePainterBaseUV.cs",
-  "unity/Assets/Scenes/TexturePainter/PainterBaseWorldPos/Material/Mat.mat",
-  "unity/Assets/Scenes/TexturePainter/PainterBaseWorldPos/PainterBaseWorldPos.unity",
-  "unity/Assets/Scenes/TexturePainter/PainterBaseWorldPos/Shader/BrushShader.shader",
-  "unity/Assets/Scenes/TexturePainter/PainterBaseWorldPos/Shader/DrawShaderWorldPos.shader",
-  "unity/Assets/Scenes/TexturePainter/PainterBaseWorldPos/Shader/MarkIlsands.shader",
-  "unity/Assets/Scenes/TexturePainter/PainterBaseWorldPos/TexturePainterBaseWorldPos.cs",
   "unity/Assets/Scenes/TextureSamplerState/TextureSamplerState.mat",
   "unity/Assets/Scenes/TextureSamplerState/TextureSamplerState.shader",
   "unity/Assets/Scenes/TextureSamplerState/TextureSamplerState.unity",
@@ -591,9 +485,6 @@
   "unity/Assets/Scenes/ViewSampleTexture/ViewSampleTexture.unity",
   "unity/Assets/Scenes/ViewSampleTexture/ViewSampleTexture1.mat",
   "unity/Assets/Scenes/ViewSampleTexture/ViewSampleTexture2.mat",
-  "unity/Assets/Scenes/Water/StylizedWater/StylizedWater.mat",
-  "unity/Assets/Scenes/Water/StylizedWater/StylizedWater.shader",
-  "unity/Assets/Scenes/Water/StylizedWater/StylizedWater.unity",
   "unity/Assets/Scenes/Water/Water2/Water.unity",
   "unity/Assets/Scenes/Water/Water2/Water2.mat",
   "unity/Assets/Scenes/Water/Water2/Water2.shader",
@@ -606,9 +497,6 @@
   "unity/Assets/Scenes/Water/Water_InteractionParticle2/Materials/WaterRing2.mat",
   "unity/Assets/Scenes/Water/Water_InteractionParticle2/Shaders/WaterRing2.shader",
   "unity/Assets/Scenes/Water/Water_InteractionParticle2/Water_InteractionParticle2.unity",
-  "unity/Assets/Scenes/ddxddy/MipMap/mipmap_ddxddy.mat",
-  "unity/Assets/Scenes/ddxddy/MipMap/mipmap_ddxddy.shader",
-  "unity/Assets/Scenes/ddxddy/MipMap/mipmap_ddxddy.unity",
   "unity/Assets/Shader/Common/BumpedDiffuse.shader",
   "unity/Assets/Shader/Common/BumpedSpecular.shader",
   "unity/Assets/Shader/Common/LcLStandardPBR.shader",
@@ -621,7 +509,6 @@
   "unity/Assets/SkyBox/RealistSkbox/Night_MoonBurst.mat",
   "unity/Assets/SkyBox/RealistSkbox/Tropical_Beach.mat",
   "urp/Assets/Scenes/A_Examples/SimplePostProcess/SimplePostProcess.unity",
-  "urp/Assets/Scenes/BakeTexture/BakeTexture.unity",
   "urp/Assets/Scenes/Blur/BilateralFilter/BilateralFilterBlur.Shader",
   "urp/Assets/Scenes/Blur/GaussianBlur/GaussianBlur.Shader",
   "urp/Assets/Scenes/ChromaticDistortion/ChromaticDistortion.unity",
@@ -630,8 +517,6 @@
   "urp/Assets/Scenes/Cloud/MultiPassCloud/Shader/MultiPassCloudStylized.shader",
   "urp/Assets/Scenes/Cloud/ToonCloud/ToonCloud.shader",
   "urp/Assets/Scenes/Cloud/VolumeCloud/Shaders/VolumeCloud.shader",
-  "urp/Assets/Scenes/Cloud/VolumeCloud/VolumeCloud.unity",
-  "urp/Assets/Scenes/ColorCalibrator/ColorCalibrator.unity",
   "urp/Assets/Scenes/Decal/Decal.unity",
   "urp/Assets/Scenes/Diamond/Diamond.unity",
   "urp/Assets/Scenes/Effect/Fire/Fire.unity",
@@ -640,29 +525,21 @@
   "urp/Assets/Scenes/Effect/StarfieldCrack/StarfieldCrack.unity",
   "urp/Assets/Scenes/Fur/Fur.unity",
   "urp/Assets/Scenes/Fur/Shader/SimpleFurInstance.shader",
-  "urp/Assets/Scenes/GPU-Animation/GPU-Animation3D/GPU_Animation.unity",
   "urp/Assets/Scenes/GpuInstance/Grass/Grass.unity",
   "urp/Assets/Scenes/GpuInstance/Tree/Tree.unity",
   "urp/Assets/Scenes/HBAO/HBAO.unity",
   "urp/Assets/Scenes/HexGrid/HexGrid.unity",
   "urp/Assets/Scenes/Ice/Ice2/Ice2.unity",
   "urp/Assets/Scenes/Lightning/Lightning.unity",
-  "urp/Assets/Scenes/LookDev/LookDev.unity",
-  "urp/Assets/Scenes/OIT/OIT.unity",
-  "urp/Assets/Scenes/OIT/OIT_WeightedBlend/WeightedBlendBlit.shader",
   "urp/Assets/Scenes/Outline/SimpleOutline/SimpleOutline.unity",
   "urp/Assets/Scenes/Outline/StylizedOutline/StylizedOutline.unity",
-  "urp/Assets/Scenes/PRTGI/Shaders/PrtgiLit.shader",
   "urp/Assets/Scenes/ParallaxMapping/Parallax.unity",
   "urp/Assets/Scenes/PlanerReflection/PlanerReflection.unity",
-  "urp/Assets/Scenes/PolarCoordinates/PolarCoordinates.unity",
   "urp/Assets/Scenes/Rain/Rain.unity",
   "urp/Assets/Scenes/RainRipple/Rain.unity",
   "urp/Assets/Scenes/RenderDoc/RenderDoc.unity",
   "urp/Assets/Scenes/Rim/DepthRim.unity",
   "urp/Assets/Scenes/Rim/DepthRimMihoyo.shader",
-  "urp/Assets/Scenes/SDF/SDF-Texture/SDF.unity",
-  "urp/Assets/Scenes/SDF/SDF-Texture/UnitySDF/SDFGenerator.shader",
   "urp/Assets/Scenes/SSPR/SSPR.unity",
   "urp/Assets/Scenes/SSR/SSR.unity",
   "urp/Assets/Scenes/SSR/Shaders/ScreenSpaceReflectionLit.shader",
@@ -674,9 +551,6 @@
   "urp/Assets/Scenes/Test/Test.shadergraph",
   "urp/Assets/Scenes/Test/Test.unity",
   "urp/Assets/Scenes/Trick/Dither/Dither.unity",
-  "urp/Assets/Scenes/VAT/Shaders/VAT2_Soft.shader",
-  "urp/Assets/Scenes/VAT/Shaders/VAT3_RBD.shader",
-  "urp/Assets/Scenes/VAT/vat.unity",
   "urp/Assets/Scenes/VolumeLight/VolumeLight.unity",
   "urp/Assets/Shaders/PBR.shader",
   "urp/Assets/Shaders/Sky/CubemapBlur.shader",
@@ -684,19 +558,13 @@
  ],
  "binary": [
   "unity/Assets/Scenes/Lighting/LightMap/LightMap/LightingData.asset",
-  "unity/Assets/Textures/Caustics/caustics2.png",
-  "unity/Assets/Textures/Noise/FoamRound.png",
-  "unity/Assets/Textures/Normal/water_noise.jpg",
-  "unity/Assets/Textures/Normal/water_normal1.jpg"
+  "unity/Assets/Textures/Normal/water_noise.jpg"
  ],
  "bundled": [
   "Assets/CommonRaw/URP-Samples/ExampleAssets/Shaders/Paint1G_WAnim_Shader.shadergraph",
-  "Assets/CommonRaw/URP-Samples/Scenes/SampleScene.unity",
-  "Assets/Plugins/Simple 3D Noise/Scenes/SampleScene.unity"
+  "Assets/CommonRaw/URP-Samples/Scenes/SampleScene.unity"
  ],
- "converted": {
-  "Assets/Models/NieRAutomata/2B_Run/Materials2/NewSurfaceShader.shader": "4eeab129457a8c64d83519e4d973aaa7"
- },
+ "converted": {},
  "media": {
   "Assets/Models/Gem/Diamond.FBX": [
    "unity-assets/meshes/561b7227b5ac1b94998a9cce43880724_2401994324257950250.bin"
@@ -758,9 +626,6 @@
   "Assets/Models/Other/sphere2.FBX": [
    "unity-assets/meshes/922982b0da48aa442850f00e4d810c6c_6467769613007148272.bin"
   ],
-  "Assets/Models/WhiteModel/Spaceship.DAE": [
-   "unity-assets/meshes/fa9eff4c16797d14d9266201c78903c4_944696844918605244.bin"
-  ],
   "Assets/Scenes/AnimationSimulation/ClothSimulate/Testures/cloth4.png": [
    "unity-assets/textures/5d9b89aa12d3c394084a795522b3e586_2800000.png"
   ],
@@ -772,9 +637,6 @@
   ],
   "Assets/Scenes/CommandBuffer/BlurryRefraction/tex/GlassNormal.png": [
    "unity-assets/textures/072aa14532059487abdbe5bd788472a8_2800000.png"
-  ],
-  "Assets/Scenes/CommandBuffer/CommandBufferBakeTexture/TempBuffer 3680 1024x1024.png": [
-   "unity-assets/textures/1166eedafebb5f14291372287096070f_2800000.png"
   ],
   "Assets/Scenes/GPUInstance/GrassSimulation/Textures/cao.png": [
    "unity-assets/textures/028ae25ca6706cc4782f633ec24e9a16_2800000.png"
@@ -793,15 +655,6 @@
   ],
   "Assets/Scenes/Reflections/ReflectionsLocalCubemaps/ReflectionLocal/ReflectionProbe-0.exr": [
    "unity-assets/textures/1da76ebad5e381b45b12e68a5c5c511e_8900000.exr"
-  ],
-  "Assets/Scenes/SDF/Output/sdf2.tga": [
-   "unity-assets/textures/dc7ac749bb41b0c43b907bb79c5e7dc1_2800000.png"
-  ],
-  "Assets/Scenes/SDF/Test2.png": [
-   "unity-assets/textures/584e9bdae5e066245956bd2ddd49cab1_2800000.png"
-  ],
-  "Assets/Scenes/SDF/test.png": [
-   "unity-assets/textures/6983a4e31059d4a4bb67706e543b7d6f_2800000.png"
   ],
   "Assets/Scenes/TessellShader/SnowGround/Tex/ground.png": [
    "unity-assets/textures/f17e487bfcb3dd14e98cd6d46c028d44_2800000.png"
@@ -863,12 +716,6 @@
   "Assets/Textures/2DSprite/mask.png": [
    "unity-assets/textures/913506f0dd38f9b4fbdfebde888a567a_2800000.png"
   ],
-  "Assets/Textures/2DSprite/uvAnim1.png": [
-   "unity-assets/textures/d13fd819dae014d96bcf03cf2e248206_2800000.png"
-  ],
-  "Assets/Textures/2DSprite/uvAnim2.png": [
-   "unity-assets/textures/c119938d0b6e741b8976e978bb7f2410_2800000.png"
-  ],
   "Assets/Textures/2DSprite/window.jpg": [
    "unity-assets/textures/a009072bced57054d88fe7cf25245ffd_2800000.jpg"
   ],
@@ -886,9 +733,6 @@
   ],
   "Assets/Textures/Common/Rock_Ground_01_Nor.png": [
    "unity-assets/textures/73985ad536ee62b44a27b233862d4db9_2800000.png"
-  ],
-  "Assets/Textures/Common/fireNoise.png": [
-   "unity-assets/textures/fb351a6d74d73234aa06a51e7d682cfb_2800000.png"
   ],
   "Assets/Textures/Common/squencez.png": [
    "unity-assets/textures/5ed0e1720a6ba0d4db91f1604e2f9eca_2800000.png"
@@ -1039,9 +883,6 @@
   ],
   "Assets/Textures/ShaderToy/sun_noise.png": [
    "unity-assets/textures/57b10326d688f9e4d89f28d3444d20e0_2800000.png"
-  ],
-  "Assets/Textures/Walls/Wall03_Diffuse.jpg": [
-   "unity-assets/textures/77c0052bfe0214fb5ae5bfe242913675_2800000.jpg"
   ],
   "Assets/Textures/Walls/Wall03_Normal.jpg": [
    "unity-assets/textures/731999a1749fa4f438a684f0f96e3b14_2800000.jpg"

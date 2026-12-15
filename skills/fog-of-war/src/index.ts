@@ -193,8 +193,10 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
   }
   let radius = 2.1, softness = .8, memory = true, occlusion = true, speed = 1.25;
   let autoSetting = true, automatic = true, inputEnabled = true;
-  const start = { x: 18, y: 70 };
-  const patrol: Cell[] = [{ x: 76, y: 76 }, { x: 76, y: 18 }, { x: 20, y: 10 }, start];
+  const start = { x: 35, y: 58 };
+  const patrol: Cell[] = [
+    { x: 51, y: 52 }, { x: 76, y: 72 }, { x: 76, y: 18 }, { x: 20, y: 10 }, start,
+  ];
   let patrolIndex = 0, path: Cell[] = [], pathIndex = 0;
   let simTime = 0, previousTime: number | undefined, accumulator = 0;
   let visibleCount = 0, exploredCount = 0, enemyCount = 0;
@@ -276,7 +278,12 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
   canvas.addEventListener("pointerdown", onPointer);
   canvas.style.touchAction = "none"; canvas.style.cursor = "crosshair";
   localize(); restart();
-  const homeOffset = new T.Vector3(7.1, 10.3, 8.4);
+  // Enter partway through a patrol. Replay actual line-of-sight checks from
+  // the approach so explored cells never leak through a wall. Reset clears it.
+  const approach = findPath(grid,{x:20,y:34},start);
+  for (let i=0;i<approach.length;i+=3) reveal(grid,approach[i],radius/cellSize,occlusion);
+  refreshFog();
+  const homeOffset = new T.Vector3(.24, 9.3, 5.24);
   if (!cameraManagedByHost) { camera.position.copy(homeOffset); camera.lookAt(0, 0, 0); }
   function number(value: unknown, fallback: number, low: number, high: number) {
     const parsed = typeof value === "number" ? value : Number(value);

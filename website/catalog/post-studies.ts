@@ -19,7 +19,7 @@ export function createPostStudy({ scene, canvas, lang }: PostStudyContext, study
   root.rotation.y = study === "lens-distortion" ? .65 : study === "film-grain" ? .20 : .45;
   scene.add(root);
   let rotor: T.Group | undefined;
-  if (study === "fxaa" || study === "msaa" || study === "smaa") rotor = impeller(root, study);
+  if (study === "fxaa" || study === "msaa" || study === "smaa") rotor = impeller(root);
   else if (!scene.userData.studioReferenceImage) {
     if (study === "vignette" || study === "film-grain") cameraBody(root, study === "film-grain");
     else chart(root, study === "image-sharpening");

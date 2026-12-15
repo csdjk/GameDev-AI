@@ -25,6 +25,10 @@ export const standardStage = {
   en: "Use a charcoal studio with a perspective camera, a soft key and fill, contact shadows and a subtle filled checker floor. Frame the entire subject. Support drag to orbit, wheel or pinch to zoom, and camera reset. For image-space work, render the studio first and apply the effect to that color/depth buffer. Keep UI overlays and data displays legible.",
   zh: "在深灰摄影棚里用透视镜头完整框住主体，配置柔和主光、补光、接触阴影和低对比度的半透明棋盘格地面。支持拖动环绕、滚轮或双指缩放及镜头复位。屏幕空间效果先渲染展台，再处理其颜色或深度缓冲。界面和数据图保持清晰。",
 };
+const wetFloorStage = {
+  en: "Fill the view with a continuous stone pavement. Start close to the ground at an oblique angle with warm and cool lights reflected in the puddles. Support orbit, zoom, reset and tapping the surface. Switch between dark paving, rain rings and light cobblestones without moving the camera or restarting the rain.",
+  zh: "用连续的石板地面铺满视野，初始镜头从近处斜看积水里的冷暖灯光倒影。支持环绕、缩放、复位和点按地面。切换深色石砖、雨滴涟漪和浅色石块时保持镜头位置和雨滴的播放进度。",
+};
 export const meadowStage = {
   en: "Look across rolling grassland toward hazy mountain ridges, with low sunlight, cool skylight and moving cloud shadows. Use world-anchored tiles and blend into low-poly tufts without exposing bare slopes. Propagate gusts through the blades and treetops, pin the roots and let tips lag and settle. Walk with WASD or arrows and run with Shift. Use SKM_Quinn_Simple (Quinn.glb) and optional RobotExpressive when available. Otherwise use redistributable animated equivalents. Blend idle/walk/run, follow the terrain, leave a recovering trail and let the camera orbit, zoom and reset.",
   zh: "沿起伏的草坡望向远山，用低角度阳光、冷色天光和移动的云影区分层次。分块铺草，保持草根的世界坐标稳定，远景用简化草簇保持草坡和山脊连续覆盖。让阵风沿草地和树冠推进，根部固定，叶尖稍后跟上并回弹。用 WASD 或方向键行走、Shift 奔跑，默认使用 SKM_Quinn_Simple（Quinn.glb），可切换到 RobotExpressive。缺少模型时选用可分发、动作相近的角色。角色贴地移动并混合待机与走跑动作，身后草叶逐渐回弹。镜头跟随并支持环绕、缩放和复位。",
@@ -103,7 +107,8 @@ export function makeRecipePrompt(
   });
   return formatEffectBrief(lang, {
     goal: localized(entry.title, lang) + " — " + localized(entry.summary, lang),
-    stage: entry.kernel === "grass" || entry.kernel === "tree" ? localized(meadowStage, lang) : undefined,
+    stage: entry.kernel === "grass" || entry.kernel === "tree" ? localized(meadowStage, lang)
+      : entry.kernel === "wet" ? localized(wetFloorStage, lang) : undefined,
     method: localized(entry.method, lang),
     parameters: params.length
       ? params

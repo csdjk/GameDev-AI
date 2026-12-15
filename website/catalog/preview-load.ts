@@ -2,11 +2,13 @@
 // reuse a different scene, whereas a scene's own ID is encoded as true.
 import { selectedPostImage } from "./post-inputs";
 import { livePreviewMedia } from "./card-media";
+import { autumnId, autumnPreview } from "./field-presets";
 
 declare const __PREVIEW_ASSETS__: Readonly<Record<string, [string, (string | true)?]>>;
 const base = import.meta.env.BASE_URL;
 
 export function posterURL(key: string) {
+  if (key === "unity:" + autumnId) return autumnPreview;
   const version = livePreviewMedia(key)?.poster ?? __PREVIEW_ASSETS__[key]?.[0];
   // Detail panels occupy roughly 90% of the width and 80% of the height.
   // Use one matching source. Widescreen framing adds scenery on both sides.

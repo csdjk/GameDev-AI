@@ -89,10 +89,14 @@ def prompt(page, url, lang, collection):
     open_page(page, url, lang)
     if collection == "unity":
         page.wait_for_selector("#stage[data-ready=true]", timeout=90000)
+        if not page.locator("#tab-prompt").is_visible():
+            page.locator(".preview-panel-toggle").click()
         page.locator("#tab-prompt").click()
         expect(page.locator("#prompt")).not_to_be_empty()
         return page.locator("#prompt").inner_text()
     page.wait_for_selector("#preview-stage[data-ready=true]", timeout=90000)
+    if not page.locator("#tab-resources").is_visible():
+        page.locator(".preview-panel-toggle").click()
     page.locator("#tab-resources").click()
     details = page.locator("#prompt-details")
     if not details.evaluate("element => element.open"):
@@ -142,7 +146,7 @@ def prompts(page):
     urls = page.locator("#results > article").evaluate_all("""cards => Object.fromEntries(cards.map(
         card => [card.dataset.collection+':'+card.dataset.caseId, card.querySelector('.effect-open').href]))""")
     cases = [
-        ("native", BASE+"shader-variant-stripping/"),
+        ("native", urls["skills:sdf-particle-collision"]),
         ("unity", urls["unity:a1c244f88fd444c4c95f1b786eba11f7"]),
         ("urp", urls["urp:63196961dad9e694f855ee7003ae6361"]),
     ]
@@ -156,26 +160,16 @@ def prompts(page):
             record(lang+"-"+collection+"-prompt", details, failures)
 
 def overlays(page):
-    cases = [("shader-variant-stripping","ja"), ("fog-of-war","ru"), ("coyote-time","de"), ("msaa","ja")]
+    cases = [("sdf-particle-collision","ja"), ("fog-of-war","ru"), ("fog-of-war","de"), ("msaa","ja")]
     for slug, lang in cases:
-        page.set_viewport_size({"width":390 if slug in {"fog-of-war","coyote-time"} else 1440,"height":950})
+        page.set_viewport_size({"width":390 if slug == "fog-of-war" else 1440,"height":950})
         open_page(page, BASE+slug+"/", lang)
         page.wait_for_selector("#preview-stage[data-ready=true]",timeout=90000)
         failures, details = [], {"slug":slug, "locale":lang}
-        if slug == "shader-variant-stripping":
-            button = page.locator("#demo-layer button").filter(has_text=translated(lang,"Export report"))
-            if button.count() != 1:
-                failures.append({"kind":"missing-localized-export-button","actual":page.locator("#demo-layer").inner_text()})
-            else:
-                expected = translated(lang,"Download the sample decision report as JSON")
-                if button.get_attribute("title") != expected:
-                    failures.append({"kind":"untranslated-export-title","expected":expected,"actual":button.get_attribute("title")})
+        if slug == "sdf-particle-collision":
+            count = page.locator('#controls [data-key="count"]').input_value()
             metrics = page.locator("#metrics").inner_text()
-            counts = page.locator("#demo-layer").evaluate("""element => ({
-                retained:Number(element.dataset.variantRetained),
-                removed:Number(element.dataset.variantRemoved)})""")
-            expected = translated(lang, "{retained} / {total} sample variants retained").replace(
-                "{retained}", str(counts["retained"])).replace("{total}", str(counts["retained"]+counts["removed"]))
+            expected = translated(lang, "{count} particles · distance-field collision").replace("{count}", count)
             if normalized(metrics) != normalized(expected):
                 failures.append({"kind":"incorrect-metrics-template","actual":metrics,"expected":expected})
             details["metrics"] = metrics
@@ -192,12 +186,6 @@ def overlays(page):
             if hud and reset and hud["x"]+hud["width"] > reset["x"]:
                 failures.append({"kind":"overlapping-fog-reset","hud":hud,"reset":reset})
             details["labels"] = actual
-        elif slug == "coyote-time":
-            for action, source in [("jump","Jump"),("replay","Replay late press")]:
-                actual = page.locator("#demo-layer [data-action='"+action+"']").inner_text()
-                if actual != translated(lang, source):
-                    failures.append({"kind":"untranslated-coyote-button","action":action,"actual":actual})
-            details["buttons"] = page.locator("#demo-layer button").all_text_contents()
         else:
             metrics = page.locator("#metrics").inner_text()
             if not metrics or "Effective multisampling" in metrics or metrics.endswith("Off"):

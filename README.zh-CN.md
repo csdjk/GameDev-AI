@@ -20,12 +20,9 @@
 | --- | --- |
 | [噪声溶解](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=b0c777880bfef7648945b2a35b7d7f4e) | [实现与 Skill](skills/noise-dissolve) |
 | [菲涅尔边缘光](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=a1c244f88fd444c4c95f1b786eba11f7) | [实现与 Skill](skills/fresnel-rim) |
-| [MatCap 材质捕捉](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=1293db7987a8c2f4e8d21f42d946a5ed) | [实现与 Skill](skills/matcap-lookdev) |
-| [流向贴图](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=3db40c37c20ca9c4c910280c101dbb38) | [实现与 Skill](skills/flow-map) |
-| [三向投影](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=52726ddaca95e6d4abfdb1bbdc847f95) | [实现与 Skill](skills/triplanar-mapping) |
-| [土狼时间](https://csdjk.github.io/GameDev-AI/coyote-time/) | [实现与 Skill](skills/coyote-time) |
+| [MatCap 材质捕捉](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=e0f8ed467964add44b0fae7d2087f8ad) | [实现与 Skill](skills/matcap-lookdev) |
+| [SDF 粒子碰撞](https://csdjk.github.io/GameDev-AI/sdf-particle-collision/) | [实现与 Skill](skills/sdf-particle-collision) |
 | [实例化草场](https://csdjk.github.io/GameDev-AI/effects/?collection=urp&case=ad1a8d08174bcef4ebabbf60cfe8f8b3) | [实现与 Skill](skills/instanced-grass) |
-| [网格纹理绘制](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=72710755992a814439295f6f8fe368f9) | [实现与 Skill](skills/mesh-painter) |
 
 [交互术语图鉴](https://csdjk.github.io/GameDev-AI/terms/) · [Unity 与 WebGL 同条件对照](docs/verification/material-reference.md) · [投稿短片与 X 草稿](docs/x-posts.md) · [Unity 迁移清单](docs/unity-migration-inventory.csv)
 

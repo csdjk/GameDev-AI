@@ -21,6 +21,8 @@ export function makeUnityDelivery(item: Item, study: Study | undefined, programs
     if (item.name === "fire") sources.push("website/unity/study-stage.ts");
     if (item.name === "energyBallCenter") sources.push("website/unity/shaders-passes.ts");
   }
+  if (item.name === "DepthScan") sources.push("website/unity/scan-city.ts", "website/unity/post-playback.ts",
+    ...(item.kind === "scene" ? ["website/unity/behaviors/screen.ts", "website/unity/behaviors/city-scan.ts"] : ["website/unity/program-image.ts"]));
   if (scene) sources.push("website/public/unity-assets/scenes/" + scene + ".json");
   if (item.kind === "scene" && (item.name === "Grass" || item.name === "Owerdraw"))
     sources.push("website/unity/behaviors/source-runtime.ts", ...meadowSources);

@@ -13,7 +13,7 @@ export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string,
     else if (color.value?.set) color.value.set(tint);
     else color.value = tint;
   }
-  if (faces && material.uniforms._Power) material.uniforms._Power.value = .02;
+  if (faces && material.uniforms._Power) material.uniforms._Power.value = .084;
   const viewport = { value: new T.Vector2(1, 1) };
   material.uniforms.geometryViewport = viewport;
   const beforeRender = material.onBeforeRender;
@@ -42,7 +42,7 @@ export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string,
     ${faces ? "out vec3 geometryBarycentric; out float geometryFaceVariation;" : ""}
     void main() {
       vec3 p = position;
-      ${faces ? "p += atlasFace * _Power * atlasRandom;" : ""}
+      ${faces ? "p += atlasFace * _Power * atlasRandom * (.12 + 1.4 * smoothstep(.65, 1.55, p.y));" : ""}
       vec4 viewPosition = modelViewMatrix * vec4(p, 1.);
       geometryNormal = normalize(normalMatrix * ${faces ? "atlasFace" : "normal"});
       geometryView = -viewPosition.xyz;
@@ -79,7 +79,7 @@ export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string,
         color = _Color.rgb * (.56 + .44 * pow(facing, .45));
       ` : edges ? `
         // Keep dense front and rear triangle edges legible without an opaque silhouette.
-        alpha *= .16 + .34 * pow(facing, .65);
+        alpha *= .035 + .52 * pow(facing, .65);
         float rim = pow(1. - facing, 2.);
         color = _Color.rgb * (.66 + .24 * facing) + vec3(.12, .14, .20) * rim;
       ` : `

@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[2]
 CAP=runpy.run_path(str(ROOT/"tools/capture-effect-covers.py"))
 BASE=os.environ.get("PROPERTY_BASE_URL","http://localhost:5189/GameDev-AI/").rstrip("/")+"/"
 POOL="c0a98ebe50e106b4b80c9f737e91af2d"
-CASES=[("unity",POOL),("urp","665b84ea3fd46bd4caae9d4f3b7e3024"),("skills","coyote-time")]
+CASES=[("unity",POOL),("urp","665b84ea3fd46bd4caae9d4f3b7e3024"),("skills","sdf-particle-collision")]
 async def click(page,selector):await page.locator(selector).evaluate("e=>e.click()")
 async def step(page):await page.evaluate("galleryStep(.016)")
 async def values(page):

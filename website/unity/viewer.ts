@@ -11,7 +11,9 @@ import { usesUnityImageReference } from "./reference-input";
 import { createMaterialPreview, usesAnimatedGeometryCharacter } from "./geometry-character";
 import { registerPreviewModelControl } from "../catalog/studio-panel";
 import type { PreviewModelController } from "../catalog/preview-model";
-import type { SurfacePresetController } from "../catalog/surface-presets";
+import { createSurfacePresets, type SurfacePresetController } from "../catalog/surface-presets";
+import { bloomStandardId, bloomMobileId } from "../catalog/bloom";
+import { cardThumbnailURL } from "../catalog/card-media";
 import { uvProgramSubject, isUvProgram } from "./uv-program";
 import { filmSampleManifest, programSubject, needsScene } from "./program-stage";
 import { tonalRanges } from "../catalog/tonal-ranges";
@@ -22,6 +24,8 @@ export { unityTexturePreviews } from "./material-textures";
 import { drawnTextureGroups, type UnityTextureBinding } from "./material-textures";
 import { shaderToyDisplay, shaderToyProgram } from "./shader-toy";
 import { imageProgram, addImageSubjects, outlinePreview } from "./program-image";
+import { framePencilSketch, preparePostSubjects } from "./post-subjects";
+import { addScanCity } from "./scan-city";
 import { prepareSubjects, studyFrame, studySubjectCenter, animatedStudyDistance } from "./study-stage";
 import { createWaterShowcase } from "./pool-showcase";
 import { withPoolFoamTextures } from "./pool-inputs";
@@ -39,6 +43,7 @@ import {
 } from "./shaders";
 import { installCameraEffects } from "./camera-effects";
 import { installMotion } from "./motion";
+import { prepareEffectSample } from "./effect-samples";
 import { installCanvas } from "./canvas";
 import { installGeometryLesson } from "./geometry-lessons";
 import { installScreen } from "./behaviors/screen";
@@ -135,7 +140,8 @@ export async function startView(
     const toyProgram = shaderToyProgram(item, programs);
     // Even in standalone mode the solar disk needs its two authored texture inputs.
     const filmSample = item.kind === "shader" && item.group === "FilmInterference" ? item : undefined;
-    const assetScene = filmSample?.scenes[0] ?? study?.id ?? toyProgram?.scenes[0];
+    const scanCity = item.name === "DepthScan";
+    const assetScene = scanCity ? undefined : filmSample?.scenes[0] ?? study?.id ?? toyProgram?.scenes[0];
     const referenceImage = usesUnityImageReference(item);
     if (assetScene) {
       data = await loadUnityScene(assetScene, {
@@ -186,7 +192,7 @@ export async function startView(
     } else if (sample) {
       scene = new T.Scene();
       if (sample.image) {
-        if (!referenceImage) localDisposals.push(addImageSubjects(scene));
+        if (!referenceImage && !scanCity) localDisposals.push(addImageSubjects(scene, item.name));
       } else scene.add(sample.subject);
       standalone = {name:item.name, program:item as Program, material:sample.material};
       localDisposals.push(() => sample.dispose());
@@ -212,6 +218,7 @@ export async function startView(
       notes.push("The original scene is empty. This interactive draw-call study submits the same 42 objects separately or in one instanced draw.");
       localDisposals.push(()=>{batched.dispose(); material.dispose(); geometry.dispose();});
     }
+    if (scanCity) localDisposals.push(addScanCity(scene));
     const poolShowcase = contextData && createWaterShowcase(contextData);
     if (poolShowcase) {
       localDisposals.push(() => poolShowcase.dispose());
@@ -219,6 +226,13 @@ export async function startView(
     }
     const animatedGeometry = await createMaterialPreview(scene, item,
       sample ? [sample.material] : contextData?.materials.values() ?? []);
+    const exhibit = prepareEffectSample(scene,item,contextData,sample?.material);
+    if (exhibit) localDisposals.push(exhibit.dispose);
+    if (exhibit?.controls) parameters.set(document.documentElement.lang.startsWith("zh") ? "能量分层" : "Energy layers",exhibit.controls);
+    const postSubjects = await preparePostSubjects(scene, item, contextData?.camera,sample?.material);
+    if (postSubjects) localDisposals.push(postSubjects.dispose);
+    if (postSubjects && "controls" in postSubjects)
+      parameters.set(document.documentElement.lang.startsWith("zh") ? "模板" : "Stencil",postSubjects.controls);
     if (animatedGeometry) localDisposals.push(() => animatedGeometry.dispose());
     if (animatedGeometry?.cloud) {
       parameters.set("Point cloud", animatedGeometry.cloud.controls);
@@ -236,8 +250,13 @@ export async function startView(
     // Fit the submerged shore and log together with the surface. Framing only the flat
     // water mesh would place the studio display floor in front of the original basin.
     const frameItem = study && (poolShowcase || item.name === "CartoonWater" || item.name === "BrushShader") ? study : item;
-    const authoredCamera = animatedGeometry ? undefined : contextData?.camera;
-    const first = studyFrame(scene, frameItem, authoredCamera, aspect);
+    const authoredCamera = animatedGeometry ? undefined : postSubjects?.camera ?? contextData?.camera;
+    const studyView = (ratio:number,bearing?:T.Vector3)=>{
+      const view=studyFrame(scene,frameItem,authoredCamera,ratio,bearing);
+      if (item.name==="PencilSketch") framePencilSketch(view);
+      return view;
+    };
+    const first = studyView(aspect);
     const camera = first.camera;
     const orbit = new OrbitControls(camera, renderer.domElement);
     controls = orbit;
@@ -264,10 +283,13 @@ export async function startView(
     if (editor) localDisposals.push(() => editor.dispose());
     const effects = contextData && installCameraEffects(contextData, renderer, camera);
     if (effects) localDisposals.push(() => effects.dispose());
-    const motion = contextData && installMotion(contextData, host, camera, true);
+    const motion = exhibit?.gestures?.(host, camera) ?? (contextData && installMotion(contextData, host, camera, true));
     if (motion) localDisposals.push(() => motion.dispose());
-    if (motion?.controls.length) parameters.set(document.documentElement.lang.startsWith("zh") ? "弹簧动力学" : "Spring dynamics", motion.controls);
-    const overlay = contextData && installCanvas(contextData, renderer);
+    if (motion?.controls.length) {
+      const zh = document.documentElement.lang.startsWith("zh");
+      parameters.set(exhibit?.gestures ? (zh ? "运动" : "Motion") : (zh ? "弹簧动力学" : "Spring dynamics"), motion.controls);
+    }
+    const overlay = installCanvas(item.group === "Shader2D" ? data : contextData, renderer, { scene, item, sample: sample?.material });
     if (overlay) localDisposals.push(() => overlay.dispose());
     const cover = sceneManifest?.nodes
       .flatMap((n) => n.behaviours)
@@ -295,7 +317,7 @@ export async function startView(
     }
     // Some simulations create their geometry at start-up. Fit only after those systems are mounted.
     behavior?.update?.(0, 0);
-    let framing = studyFrame(scene, frameItem, authoredCamera, aspect);
+    let framing = studyView(aspect);
     first.camera.copy(framing.camera);
     const waterDepth = item.name === "CartoonWater" || item.name === "StylizedWater" ||
       (!!contextData && boundMaterials.some(({ material }) =>
@@ -318,7 +340,7 @@ export async function startView(
     orbit.saveState();
     const imageCenter = new T.Vector3();
     const imageDistance = camera.position.distanceTo(orbit.target);
-    const flatOutput = () => !!(overlay || behavior?.flatOutput?.());
+    const flatOutput = () => !!(toy || overlay || behavior?.flatOutput?.());
     const leftButton = orbit.mouseButtons.LEFT, oneFinger = orbit.touches.ONE, twoFingers = orbit.touches.TWO;
     function updateImageNavigation() {
       const flat = flatOutput();
@@ -328,7 +350,7 @@ export async function startView(
       if (!flat) imageView.set(0, 0, 1);
     }
     updateImageNavigation();
-    const authoredRender = effects?.render ?? behavior?.render;
+    const authoredRender = toy ? () => toy.render(renderer) : effects?.render ?? behavior?.render;
     if (effects?.render) scene.userData.studioGeometryTarget = effects.geometryTarget;
     renderer.domElement.dataset.studioSourceColor = manifest?.colorSpace === "Linear" ? "linear" : "gamma";
     if (referenceImage) preparePostReferenceImage(scene);
@@ -343,6 +365,7 @@ export async function startView(
     }
     let playback: Pick<UnityBehavior, "playbackField" | "resumePlayback"> | undefined = behavior ?? undefined;
     let imageTime = false;
+    let bloomPresets: SurfacePresetController | undefined;
     let interactionHint = behavior?.interactionHint ?? motion?.interactionHint ?? geometryLesson?.interactionHint;
     if (sample && "mountBrush" in sample && sample.mountBrush)
       interactionHint = { zh: "点按或拖动画面中的绘图板涂色", en: "Tap or drag on the drawing surface to paint" };
@@ -350,13 +373,32 @@ export async function startView(
       const pass = await imageProgram(renderer, first.camera, scene, item, sample.material, sample.maps);
       imageTime = pass.timeDependent;
       if (pass.playbackField) playback = pass;
-      if (pass.controls?.length) {
-        const label = document.documentElement.lang.startsWith("zh") ? "相机效果" : "Camera effect";
-        parameters.set(label, pass.controls);
-      }
+      const cameraGroup = document.documentElement.lang.startsWith("zh") ? "相机效果" : "Camera effect";
+      if (pass.controls?.length) parameters.set(cameraGroup, pass.controls);
       interactionHint = pass.interactionHint ?? interactionHint;
-      studio.setPostEffect(pass.render);
       localDisposals.push(() => pass.dispose());
+      if (item.id === bloomStandardId) {
+        const mobile = programs.get(bloomMobileId);
+        if (!mobile) throw Error("Missing mobile Bloom program");
+        const alternate = await programSubject(mobile);
+        if (!alternate) throw Error("Cannot load mobile Bloom");
+        localDisposals.push(() => alternate.dispose());
+        const lightweight = await imageProgram(renderer, first.camera, scene, mobile, alternate.material, alternate.maps);
+        localDisposals.push(() => lightweight.dispose());
+        if (!pass.controls?.length || !lightweight.controls?.length) throw Error("Missing Bloom controls");
+        parameters.set("Mobile Bloom", lightweight.controls);
+        const modes = [
+          { id: "standard", en: "Standard", zh: "标准泛光", group: cameraGroup, thumbnail: cardThumbnailURL("unity:" + item.id) },
+          { id: "mobile", en: "Lightweight", zh: "轻量泛光", group: "Mobile Bloom", thumbnail: cardThumbnailURL("unity:" + mobile.id) },
+        ];
+        let active = pass;
+        bloomPresets = createSurfacePresets(modes, index => {
+          active = index === 1 ? lightweight : pass;
+          studio.resetHistory();
+          requestDraw();
+        }, false);
+        studio.setPostEffect((...args) => active.render(...args));
+      } else studio.setPostEffect(pass.render);
     }
     host.dataset.program = item.kind === "shader" ? ((sample || toy) ? item.id : "context") : item.id;
     host.dataset.studio = "gallery";
@@ -370,6 +412,7 @@ export async function startView(
         studio.resetHistory();
       redraw = true;
     };
+    bloomPresets?.selectRequested();
     const events = [
       "previewimagechange",
       "studiosettingschange",
@@ -404,7 +447,7 @@ export async function startView(
     let framingVersion = animatedGeometry?.framingVersion;
     let modelRotation: ReturnType<typeof mountModelRotation> | undefined;
     function measureFrame(nextAspect: number, bearing?: T.Vector3) {
-      const read = () => studyFrame(scene, frameItem, authoredCamera, nextAspect, bearing);
+      const read = () => studyView(nextAspect,bearing);
       return modelRotation ? modelRotation.measure(read) : read();
     }
     function refreshAnimatedFraming(nextAspect: number) {
@@ -500,14 +543,14 @@ export async function startView(
     // The explosion atlas includes fully transparent frames between bursts.
     // Enter its visible phase in the gallery; an explicit timestamp is exact.
     const openingTime = (item.id === "39f7d96091b10e646a4cbcefae891adc" ||
-      item.id === "1511fa07529edf4429aebb8355aed49b") ? 1.767 : 0;
+      item.id === "1511fa07529edf4429aebb8355aed49b") ? 1.54 : scanCity ? 1.45 : item.name==="Cloth" ? .42 : 0;
     let time = frozen === null ? openingTime : Number.isFinite(Number(frozen)) ? Math.max(0, Number(frozen)) : 0,
       paused = frozen !== null,
       started = false;
     orbit.addEventListener("start", () => {
       started = true;
     });
-    if (paused && time > 0 && time <= 2) {
+    if ((paused || item.name==="Cloth") && time > 0 && time <= 2) {
       for (let t = 0; t < time;) {
         const dt = Math.min(1 / 30, time - t);
         t += dt;
@@ -526,6 +569,14 @@ export async function startView(
     };
     let driver: Edit | undefined;
     let phase = 0, phaseTime = 0;
+    // Keep a readable silhouette throughout the automatic demonstration.
+    // Direct edits and frozen snapshots still have the full parameter range.
+    const [autoMin,autoMax]=/^Dissolve/.test(item.name)
+      ? item.name.endsWith("FromPoint")?[.36,.68]:item.kind==="scene"?[.26,.53]:[.28,.66]
+      : item.name==="UI-Disolve" ? [.34,.8] : [0,1];
+    function playbackPhase(field:Edit) {
+      return T.MathUtils.clamp(((field.value-field.min)/(field.max-field.min)-autoMin)/(autoMax-autoMin),0,1);
+    }
     let manualThreshold = false;
     let notify: ((field: Edit) => void) | undefined;
     let turntable = false;
@@ -549,13 +600,6 @@ export async function startView(
       drawOriginal();
       overlay?.render(time, imageView);
     });
-    const toolbar = document.getElementById("tools");
-    if (toolbar && (drawOriginal || studio.hasPostEffect())) {
-      localDisposals.push(mountImageComparison(host, toolbar, split => {
-        studio.setComparison(split, originalWithOverlays);
-        requestDraw();
-      }));
-    }
     let commitField: ((field: Edit, before: number) => void) | undefined;
     const meadow = scene.userData.meadowView;
     const climateFields = meadow ? fieldControls.map<Edit>(([key,en,zh,,min,max,step]) => ({
@@ -617,7 +661,8 @@ export async function startView(
       const flew = flight?.update(dt);
       modelRotation?.update();
       if (!paused && turntable && dt) {
-        camera.position.sub(orbit.target).applyAxisAngle(axis, dt * 0.16).add(orbit.target);
+        const yaw = item.name === "Mirror" ? .32 * (Math.sin(time*.56) - Math.sin((time-dt*playbackRate)*.56)) : dt * .16;
+        camera.position.sub(orbit.target).applyAxisAngle(axis, yaw).add(orbit.target);
         orbit.update();
       } else if (started && !flew) orbit.update();
       if (still && !initial && !redraw && !studio.needsSamples()) return;
@@ -627,22 +672,23 @@ export async function startView(
         if (!paused || initial || behavior?.timeDependent === false) behavior?.update?.(time, paused ? 0 : dt);
         poolShowcase?.update(time);
         if (!paused || initial) motion?.update(time, paused ? 0 : dt);
+        exhibit?.update?.(time);
         effects?.update();
         initial = false;
+        scene.userData.updateMirrorCamera?.(camera);
         contextData?.update(time, renderer);
         animatedGeometry?.update(time);
         if (animatedGeometry && animatedGeometry.framingVersion !== framingVersion)
           refreshAnimatedFraming(camera.aspect);
         if (driver && !paused) {
-          const x = (phase + (time - phaseTime) * .40) % 2;
-          const fraction = 1 - Math.abs(1 - x);
+          const x = (phase + (time - phaseTime) * (book ? .32 : .285)) % 2;
+          const fraction = T.MathUtils.lerp(autoMin,autoMax,1-Math.abs(1-x));
           const next = Math.round((driver.min + fraction * (driver.max - driver.min)) / driver.step) * driver.step;
           if (next !== driver.value) { driver.set(next); notify?.(driver); }
         }
         for (const [field, value] of overrides)
           if (Math.abs((field.read?.() ?? value) - value) > 1e-6) field.set(value);
         passes.update(camera, renderer);
-        toy?.update(camera, renderer, time);
         scene.userData.studioPaused = still;
         if (flatOutput()) {
           camera.updateMatrixWorld();
@@ -650,6 +696,7 @@ export async function startView(
           const scale = imageDistance / Math.max(1e-6, camera.position.distanceTo(orbit.target)) * camera.zoom;
           imageView.set(imageCenter.x * .5, imageCenter.y * .5, scale);
         }
+        toy?.update(camera, renderer, time, imageView);
         roam?.update(dt, still);
         behavior?.prepareRender?.(time, reflectionDirty, paused);
         studio.render(composedRender);
@@ -664,6 +711,7 @@ export async function startView(
         }
       }
     };
+    const book = /^flipBook$/i.test(item.name);
     try {
       frame(0);
       // The discovery draw is internal; do not start playback before the panel
@@ -685,19 +733,21 @@ export async function startView(
       !composedRender,
     );
     if (meadow) parameters.set(document.documentElement.lang.startsWith("zh") ? "草海" : "Meadow", climateFields);
-    if (!cover && /diss?olv|disolv|burn/i.test(item.name)) {
+    if (!cover && (book || /diss?olv|disolv|burn/i.test(item.name))) {
+      const drivingField = book ? /^_Angle(?: · |$)/ : /^_(Threshold|BurnAmount|DissolveThreshold|DissolveAmount)(?: · |$)/i;
       for (const fields of parameters.values()) {
-        driver = fields.find((field) => /^_(Threshold|BurnAmount|DissolveThreshold|DissolveAmount)(?: · |$)/i.test(field.label));
+        driver = fields.find((field) => drivingField.test(field.label));
         if (!driver) continue;
         fields.splice(fields.indexOf(driver), 1);
         fields.unshift(driver);
-        phase = T.MathUtils.clamp((driver.value - driver.min) / (driver.max - driver.min), 0, 1);
+        phase = playbackPhase(driver);
+        if(item.name==="UI-Disolve")phase=2-phase;
         break;
       }
     }
     const sourceMotion = contextData && (contextData.animatedControllers > 0 ||
       contextData.manifest.nodes.some((node) => node.active && node.particles?.stream && node.particles.settings.playOnAwake));
-    const timeBased = !!(imageTime || driver || motion || sourceMotion || shaderTime || (behavior?.timeDependent ?? behavior?.update));
+    const timeBased = !!(imageTime || driver || motion || exhibit?.update || sourceMotion || shaderTime || (behavior?.timeDependent ?? behavior?.update));
     modelOnlyMotion = !!animatedGeometry && !animatedGeometry.cloud && !timeBased && !authoredRender && !toy && !editor && !overlay;
     const size = framing.bounds.getSize(new T.Vector3());
     turntable = !timeBased && !animatedGeometry && !editor && !sample?.image && !toy &&
@@ -731,17 +781,27 @@ export async function startView(
         },
       }]);
     }
-    if (sample && (item.name === "OutLine_c" || item.name === "OutLine")) {
-      const outline = outlinePreview(renderer, zh);
+    const standaloneOutline=sample && (item.name === "OutLine_c" || item.name === "OutLine");
+    if (standaloneOutline) {
+      const outline = await outlinePreview(renderer, scene, camera, item.name, sample.material);
       studio.setPostEffect(outline.render);
       localDisposals.push(outline.dispose);
       parameters.set(zh ? "屏幕描边" : "Screen outline", outline.controls);
+    }
+    const toolbar = document.getElementById("tools");
+    if (toolbar && (drawOriginal || studio.hasPostEffect())) {
+      // The midpoint divider would cover the beacon and hide half of its wave.
+      const compareByDefault = !(scanCity && item.kind === "scene") && !standaloneOutline && !/^(ShieldOutline|Bloom|BloomMobile)$/.test(item.name);
+      localDisposals.push(mountImageComparison(host, toolbar, split => {
+        studio.setComparison(split, originalWithOverlays);
+        requestDraw();
+      }, compareByDefault, item.name === "GaussianBlur_qianmo" ? 78 : 50));
     }
     if (sample && "occlusion" in sample && sample.occlusion) {
       const wall=sample.occlusion;
       parameters.set(zh ? "遮挡关系" : "Occlusion",[
         slider("Occluder height","遮挡高度",1,.15,2,.05,v=>{wall.scale.y=v;requestDraw();}),
-        slider("Occluder offset","遮挡偏移",0,-1.5,1.5,.05,v=>{wall.position.x=v;requestDraw();}),
+        slider("Occluder offset","遮挡偏移",0,-1.5,1.5,.05,v=>{wall.userData.offset=v;requestDraw();}),
       ]);
     }
     if (sample?.subject instanceof T.InstancedMesh && item.name === "GpuInstanceExample3") {
@@ -786,7 +846,7 @@ export async function startView(
       modelCreditURL: animatedGeometry?.creditURL ?? (scene.userData.gallerySceneCharacters ? import.meta.env.BASE_URL + "models/Quinn-SOURCE.md" : undefined),
       previewModel: animatedGeometry?.model,
       modelRotation,
-      surfacePresets: animatedGeometry?.presets,
+      surfacePresets: bloomPresets ?? animatedGeometry?.presets,
       interactionHint: modelRotation && matchMedia("(any-pointer: fine)").matches
         ? editor ? { zh: "绘制时拖动上色，切到「观察」后左右拖动旋转模型", en: "Drag to paint. In Orbit mode, drag horizontally to turn the model" }
           : { zh: "按住左键左右拖动旋转模型", en: "Drag left or right to turn the model" }
@@ -868,7 +928,7 @@ export async function startView(
       pause(v) {
         if (!v && driver && manualThreshold) {
           // Resume from the edited threshold instead of snapping back to the old clock.
-          phase = (driver.value - driver.min) / (driver.max - driver.min);
+          phase = playbackPhase(driver);
           phaseTime = time;
           overrides.delete(driver);
           manualThreshold = false;

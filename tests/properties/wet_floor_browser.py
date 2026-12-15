@@ -1,7 +1,8 @@
 """RainRipple presets, shared ground, authored environment and interaction."""
 import asyncio, base64, io, os, runpy, tempfile
 from pathlib import Path
-from PIL import Image, ImageChops
+import numpy as np
+from PIL import Image, ImageChops, ImageFilter
 from playwright.async_api import async_playwright, expect
 ROOT=Path(__file__).resolve().parents[2]
 CAP=runpy.run_path(str(ROOT/"tools/capture-effect-covers.py"))
@@ -12,6 +13,17 @@ PROBE="""(()=>{
  window.__wetShaders=[];
  gl.shaderSource=function(shader,source){if(source.includes('wetAtlas('))window.__wetShaders.push(source);return original.call(this,shader,source)};
 })()"""
+
+def paving_repetition(image):
+ # With an overhead camera the whole plane has the same scale. Suppress broad
+ # reflections and look for translated copies at 10–40% of the view height.
+ gray=image.convert("L").resize((round(image.width*240/image.height),240),Image.Resampling.LANCZOS)
+ detail=np.asarray(gray,dtype=np.float32)-np.asarray(gray.filter(ImageFilter.GaussianBlur(5)))
+ assert detail.std()>5, "Paving lost its surface detail"
+ def peak(axis):
+  return max(np.corrcoef(axis[:-d].ravel(),axis[d:].ravel())[0,1] for d in range(24,97))
+ return peak(detail.T),peak(detail)
+
 async def main():
  async with async_playwright() as p:
   b=await p.chromium.launch(args=["--enable-unsafe-swiftshader"])
@@ -107,6 +119,13 @@ async def main():
    await page.keyboard.press("Control+z")
    await selected("blocks")
    print("PASS preset link, reload, reset and undo",flush=True)
+   overhead=CAP["default_url"](BASE,"urp",KEY)+"&time=.4&paused=1&orbit=0,3.7,0&focus=0,-.55,0"
+   await CAP["open_preview"](page,BASE,"urp",KEY,overhead)
+   for preset in ("paving","rings","blocks"):
+    await choose(preset)
+    x,y=paving_repetition(await image())
+    assert x<.35 and y<.35,(preset,x,y)
+    print(f"PASS overhead {preset} peak horizontal/vertical correlation {x:.3f}/{y:.3f}",flush=True)
    assert not errors,errors
   finally:
    await ctx.close();await b.close()

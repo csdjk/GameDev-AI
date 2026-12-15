@@ -23,7 +23,7 @@ function fieldKey(group: string, field: Edit, index: number) {
   if (groupKey(group) === "Water appearance") return waterAppearanceKey(field.label);
   if (["Meadow","Playback","Tonal range"].includes(groupKey(group))) return String(index);
   if (groupKey(group) === "Draw submission") return "instancing";
-  if (groupKey(group) === "Camera effect" && !field.label.startsWith("_")) return String(index);
+  if ((groupKey(group) === "Camera effect" || group === "Mobile Bloom") && !field.label.startsWith("_")) return String(index);
   return field.label.split(" · ")[0];
 }
 
@@ -42,7 +42,10 @@ export function previewLink(view: View, query: URLSearchParams) {
     if (!Array.isArray(entry) || entry.length !== 3) continue;
     const [group, key, value] = entry;
     if (typeof group !== "string" || typeof key !== "string") continue;
-    const id = groupKey(group);
+    // Before consolidation both Bloom shaders stored their sliders under
+    // "Camera effect". Resolve old mobile shares against the mobile pass.
+    const id = groupKey(group) === "Camera effect" && fields.has("Mobile Bloom") &&
+      source.get("studio.surfacePreset") === "mobile" ? "Mobile Bloom" : groupKey(group);
     const field = fields.get(id)?.get(id === "Water appearance" ? waterAppearanceKey(key) : key);
     if (!field || typeof value !== "number" || !Number.isFinite(value)) continue;
     let next = Math.max(field.min, Math.min(field.max, value));
@@ -74,7 +77,10 @@ export function previewLink(view: View, query: URLSearchParams) {
       if (view.playable && time !== null) url.searchParams.set("t", String(time));
       else url.searchParams.delete("t");
       writePreviewAnimationSnapshot(url.searchParams, view.previewModel);
+      const bloom = fields.has("Mobile Bloom") ? view.surfacePresets : undefined;
       for (const [group, values] of fields) {
+        if (bloom && (group === "Camera effect" || group === "Mobile Bloom")
+          && group !== groupKey(bloom.current.group!)) continue;
         for (const [key, field] of values) {
           if (edits.has(field) || savedFields.has(field)) url.searchParams.append("edit", JSON.stringify([group, key, field.value]));
         }

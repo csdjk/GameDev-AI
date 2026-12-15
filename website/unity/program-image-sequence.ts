@@ -12,9 +12,7 @@ export function imageDefaults(name: string, material: T.ShaderMaterial) {
       (k) => Math.abs(Number(u[k]?.value) - 1) < 0.001,
     )
   ) {
-    u._Brightness.value = 1.12;
     u._Saturation.value = 0.32;
-    u._Contrast.value = 1.27;
   }
   if (name === "004_MotionBlur" && Number(u._BlurAmount?.value) >= 0.99)
     u._BlurAmount.value = 0.24;
@@ -83,8 +81,8 @@ export async function imageSequence(
   const paneGeometry = glass ? new T.BoxGeometry(1.38, 1.02, 0.11) : null;
   const pane = paneGeometry ? new T.Mesh(paneGeometry, primary) : null;
   if (pane) {
-    pane.position.set(-0.06, 0.72, 0.71);
-    pane.rotation.y = -0.14;
+    pane.position.set(0.14, 0.82, 0.71);
+    pane.rotation.set(0,-.14,-.27);
     primary.depthTest = primary.depthWrite = true;
     primary.side = T.DoubleSide;
   }
@@ -93,8 +91,7 @@ export async function imageSequence(
   const oldHook = scene.onBeforeRender;
   function positionAt(t: number) {
     if (marker && resting) {
-      marker.position.x = resting.x * 0.3 + 0.78 * Math.sin(t * 3.4 + 0.35);
-      marker.position.y = resting.y + 0.15 * Math.cos(t * 3.4 + 0.35);
+      marker.position.x = .98 * T.MathUtils.clamp(1.45 * Math.sin(t * 2.4 + .4),-1,1);
       marker.updateMatrixWorld();
     }
   }
@@ -132,6 +129,7 @@ export async function imageSequence(
   const zh = document.documentElement.lang.startsWith("zh");
   const radius: Edit = { label: zh ? "模糊半径" : "Blur radius", value: 1, min: 0, max: 4, step: .05, set(v) {this.value=v;} };
   const aspect: Edit = { label: zh ? "纵向扩散" : "Vertical spread", value: 1, min: 0, max: 3, step: .05, set(v) {this.value=v;} };
+  const axis: Edit = {label:zh?"横向 / 纵向 / 双向":"Horizontal / Vertical / Both",value:2,min:0,max:2,step:1,set(v){this.value=Math.round(v);}};
   let initialized = false,
     lastTime = -1;
   const render: StudioPostEffect = (color, _depth, width, height) => {
@@ -179,10 +177,12 @@ export async function imageSequence(
           blur.uniforms._MainTex_TexelSize.value = [1 / w, 1 / h, w, h];
           blur.uniforms._offsets.value = [scale, 0, 0, 0];
         } else blur.uniforms.offsets.value = [scale / width, 0, 0, 0];
-        draw(blur, a.texture, b);
+        if (separable && axis.value === 1) draw(identity, a.texture, b);
+        else draw(blur, a.texture, b);
         if (gaussian) blur.uniforms._offsets.value = [0, scale * aspect.value, 0, 0];
         else blur.uniforms.offsets.value = [0, scale * aspect.value / height, 0, 0];
-        draw(blur, b.texture, a);
+        if (separable && axis.value === 0) draw(identity,b.texture,a);
+        else draw(blur, b.texture, a);
       }
       if (glass && pane && final) {
         primary.uniforms._GrabBlurTexture.value = a.texture;
@@ -211,7 +211,7 @@ export async function imageSequence(
   };
   return {
     render,
-    controls: motion ? undefined : [radius,aspect],
+    controls: motion ? undefined : separable ? [radius,aspect,axis] : [radius,aspect],
     dispose() {
       if (motion) {
         scene.onBeforeRender = oldHook;

@@ -21,6 +21,8 @@ export type UrpEntry = Entry & {
 };
 const animated = new Set<UrpKernel>([
   "paintcan",
+  "taa",
+  "shafts",
   "volume",
   "cloudshell",
   "fire",
@@ -122,7 +124,8 @@ export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
       {value:"ultra",label:{en:"Ultra · 150%",zh:"超高清 · 150%"}},
     ]},
     {key:"ssrFill",type:"toggle",label:{en:"Fill small holes",zh:"孔洞修复"},default:true},
-    {key:"ssrView",type:"select",label:{en:"Reflection output",zh:"反射输出"},default:"composite",options:[
+    {key:"ssrView",type:"select",label:{en:"Reflection output",zh:"反射输出"},default:row.variant===2?"layer":"composite",options:[
+      {value:"layer",label:{en:"Isolate reflections",zh:"突出反射层"}},
       {value:"composite",label:{en:"Composite",zh:"合成画面"}},
       {value:"buffer",label:{en:"Reflection buffer",zh:"反射缓冲"}},
       {value:"coverage",label:{en:"Resolved confidence",zh:"修复后置信度"}},

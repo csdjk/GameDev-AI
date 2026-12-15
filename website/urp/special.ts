@@ -115,53 +115,43 @@ export function calibration(u: Controls) {
   };
 }
 export function outlined(item: UrpEntry, u: Controls) {
-  // SimpleOutline renders the URP Lit unit cube with the material's orange-red back-face pass.
-  // The stylized scene also contains a sphere carrying its black outline mask.
   const simple = item.variant === 0;
   const g = simple ? new T.BoxGeometry(1.18, 1.18, 1.18) : new T.SphereGeometry(.76, 52, 36);
   const group = new T.Group();
-  const fill = new T.Mesh(g, new T.ShaderMaterial({
-    uniforms: u,
-    vertexShader: `varying vec3 norm;void main(){norm=transpose(inverse(mat3(modelMatrix)))*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform float fillLight;varying vec3 norm;void main(){float light=max(dot(normalize(norm),normalize(vec3(-.62,.78,-.1))),0.);
-      gl_FragColor=vec4(vec3(.006)+vec3(1.,.956,.839)*light*fillLight,1.);}`,
-  }));
-  group.add(fill);
-  if (simple) {
-    const outer = new T.ShaderMaterial({
-      uniforms: u, side: T.BackSide, depthWrite: false,
-      vertexShader: `uniform float amount;
-        void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*(.0418*amount),1.);}`,
-      fragmentShader: "void main(){gl_FragColor=vec4(1.,.0248,0.,1.);}",
+  // Keep the neutral, non-metallic Quinn surface under the studio lights.
+  const base = new T.MeshStandardMaterial({ roughness: .7, metalness: 0 });
+  base.onBeforeRender = () => { base.color.setRGB(.34, .39, .46).multiplyScalar(u.fillLight!.value); };
+  group.add(new T.Mesh(g, base));
+
+  // Extrude back faces in projection space. Dividing by viewport height keeps
+  // the width independent of model depth and the shape of the preview pane.
+  const size = new T.Vector2();
+  const height = { value: 1 };
+  for (const mask of simple ? [false] : [true, false]) {
+    const material = new T.ShaderMaterial({
+      uniforms: { amount: u.amount, height },
+      side: T.BackSide, colorWrite: !mask, depthWrite: false, depthTest: !mask,
+      stencilWrite: !simple, stencilRef: 1,
+      stencilFunc: mask ? T.AlwaysStencilFunc : T.NotEqualStencilFunc,
+      stencilZPass: mask ? T.ReplaceStencilOp : T.KeepStencilOp,
+      vertexShader: `uniform float amount, height;
+        void main() {
+          vec4 clip=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          vec2 dir=(normalMatrix*normal).xy;
+          vec2 aspect=vec2(projectionMatrix[0][0]/projectionMatrix[1][1],1.);
+          float width=${mask ? "3." : simple ? "6." : "10."} * sqrt(amount);
+          clip.xy+=dir/max(.25,length(dir))*aspect*clip.w*(2.*width/height);
+          // Bias the expanded shell behind neighbouring front-facing plates.
+          clip.z += ${simple ? ".025" : ".008"} * sqrt(amount) * projectionMatrix[3][2] * -1.;
+          gl_Position=clip;
+        }`,
+      fragmentShader: simple ? "void main(){gl_FragColor=vec4(1.,.055,.012,1.);}"
+        : "void main(){gl_FragColor=vec4(.008,.012,.032,1.);}",
     });
-    group.add(new T.Mesh(g, outer));
-  } else {
-    // The original material first stamps a narrower hull into stencil, then
-    // draws only pixels of the outer hull that the first pass did not cover.
-    for (const mask of [true, false]) {
-      const material = new T.ShaderMaterial({
-        uniforms: u,
-        side: T.BackSide,
-        colorWrite: !mask,
-        depthWrite: false,
-        depthTest: !mask,
-        stencilWrite: true,
-        stencilRef: 1,
-        stencilFunc: mask ? T.AlwaysStencilFunc : T.NotEqualStencilFunc,
-        stencilZPass: mask ? T.ReplaceStencilOp : T.KeepStencilOp,
-        vertexShader: `uniform float amount; varying vec2 tc; ${shaderLibrary}
-          void main(){
-            tc=uv;
-            float variation=noise(uv*12.)*2.-1.;
-            float width=max(0., amount*5.+variation${mask ? "-.29" : ""});
-            gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*width*.0152,1.);
-          }`,
-        fragmentShader: "void main(){gl_FragColor=vec4(0.,0.,0.,1.);}",
-      });
-      const shell = new T.Mesh(g, material);
-      shell.renderOrder = mask ? 9 : 10;
-      group.add(shell);
-    }
+    material.onBeforeRender = renderer => { height.value = renderer.getSize(size).y; };
+    const shell = new T.Mesh(g, material);
+    shell.renderOrder = mask ? 9 : 10;
+    group.add(shell);
   }
   return group;
 }

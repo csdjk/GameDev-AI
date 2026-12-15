@@ -260,7 +260,9 @@ export function mountStudioPanel(host: HTMLElement, canvas: HTMLCanvasElement | 
     select.className = "parameter-select";
     select.dataset.previewModel = "true";
     select.dataset.initial = initial;
+    const vessel = authored === "vessel" || initial === "vessel" || requested === "vessel";
     for (const option of [...previewModelOptions, ...(binding.controller ? [localPreviewModelOption] : [])]) {
+      if (option.id === "vessel" && !vessel) continue;
       const node = translated("option", option);
       node.value = option.id;
       select.add(node);
@@ -314,7 +316,7 @@ export function mountStudioPanel(host: HTMLElement, canvas: HTMLCanvasElement | 
     const toolbarHost = targetCanvas.closest(".preview-main, #live-frame")?.querySelector<HTMLElement>(".preview-model-tools");
     if (toolbarHost) {
       toolbar = mountPreviewModelToolbar(toolbarHost, {
-        read: () => value, select: edit, missingLocal,
+        read: () => value, select: edit, missingLocal, vessel,
         hasLocal: () => !!binding.controller?.hasLocalModel,
         importFiles: binding.controller ? async files => {
           ++selectionRevision; delete targetCanvas.dataset.modelLoading;
@@ -707,7 +709,7 @@ export function mountStudioPanel(host: HTMLElement, canvas: HTMLCanvasElement | 
 export function studioPromptSuffix(lang: Locale) {
   const changed: string[] = [];
   const preset = document.querySelector<HTMLSelectElement>("[data-surface-preset]");
-  if (preset?.selectedOptions[0]) changed.push(translate("Surface preset", "材质预设", lang) + " " + preset.selectedOptions[0].textContent);
+  if (preset?.selectedOptions[0] && !preset.parentElement?.hidden) changed.push(translate("Surface preset", "材质预设", lang) + " " + preset.selectedOptions[0].textContent);
   const selectedModel = document.querySelector<HTMLSelectElement>("select[data-preview-model]")?.value;
   const model = [...previewModelOptions, localPreviewModelOption].find(option => option.id === selectedModel);
   if (model) changed.push(translate("Model", "模型", lang) + " " + localized(model, lang));

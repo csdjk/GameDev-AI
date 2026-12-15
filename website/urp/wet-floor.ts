@@ -49,6 +49,56 @@ uniform vec3 wetAdvanced; // weight, frequency, frequencyMax
 uniform vec2 wetFlowTiling;
 ${waterContactField}
 
+// Translate the paving without rotating the courses or their tangent-space normals.
+vec2 pavingOffset(vec2 id) {
+  vec3 p=fract(id.xyx*vec3(.1031,.1030,.0973));
+  p+=dot(p,p.yzx+33.33);
+  return fract((p.xx+p.yz)*p.zy);
+}
+struct Paving {
+  vec2 a,b,c,dx,dy;
+  vec3 weights;
+  float height;
+};
+Paving pavingAt(vec2 uv) {
+  // Map the plane to equilateral triangles, with the unshifted patch at its centre.
+  vec2 grid=mat2(1.,0.,-.57735027,1.15470054)*(uv-1.)*1.28;
+  vec2 cell=floor(grid), f=fract(grid);
+  float upper=step(1.,f.x+f.y);
+  vec2 d=mix(f,1.-f,upper);
+  vec3 bary=vec3(1.-d.x-d.y,d);
+  vec2 a=pavingOffset(cell+upper);
+  vec2 b=pavingOffset(cell+vec2(1.-upper,upper));
+  vec2 c=pavingOffset(cell+vec2(upper,1.-upper));
+
+  // Use the continuous gradients across grid edges for all material maps.
+  Paving p;
+  p.dx=dFdx(uv); p.dy=dFdy(uv);
+  p.a=uv+a; p.b=uv+b; p.c=uv+c;
+  vec3 h=vec3(textureGrad(wetHeightMap,p.a,p.dx,p.dy).r,
+              textureGrad(wetHeightMap,p.b,p.dx,p.dy).r,
+              textureGrad(wetHeightMap,p.c,p.dx,p.dy).r);
+  // Favour raised stones and keep the transition narrow enough to preserve joints.
+  vec3 score=bary*(1.+h);
+  float peak=max(score.x,max(score.y,score.z));
+  vec3 w=smoothstep(.72*peak,peak,score);
+  p.weights=w/dot(w,vec3(1.));
+  // The broader slope varies the waterline continuously across several stones.
+  float relief=dot(bary,vec3(a.x-a.y,b.x-b.y,c.x-c.y));
+  p.height=dot(p.weights,h)+.22*relief;
+  return p;
+}
+vec4 pavingSample(sampler2D tex,Paving p) {
+  // Outside overlaps the other two weights are exactly zero.
+  if(max(p.weights.x,max(p.weights.y,p.weights.z))==1.) {
+    vec2 uv=p.a*p.weights.x+p.b*p.weights.y+p.c*p.weights.z;
+    return textureGrad(tex,uv,p.dx,p.dy);
+  }
+  return textureGrad(tex,p.a,p.dx,p.dy)*p.weights.x
+        +textureGrad(tex,p.b,p.dx,p.dy)*p.weights.y
+        +textureGrad(tex,p.c,p.dx,p.dy)*p.weights.z;
+}
+
 float wetMask(float height) {
   float level=clamp(wetSurface.x+wetLevel,0.,1.);
   float lo=clamp(level-wetSurface.y,0.,1.),hi=clamp(level+wetSurface.y,0.,1.);
@@ -82,7 +132,7 @@ vec3 wetRain(vec2 uv,vec2 contact) {
       float wave=factor*ripple.r*sin(clamp(phase*wetAdvanced.y,0.,wetAdvanced.z)*3.141592653589793);
       n=vec3((ripple.gb*2.-1.)*wave*.35*vec2(wetMaterial.w*wetStrength,wetMotion.z*wetFlowAmount),1.);
     } else {
-      n=wetUnpack(wetAtlas(uv*4.,wetMotion.x).rg,wetMaterial.w*wetStrength);
+      n=wetUnpack(wetAtlas(uv*2.15,wetMotion.x).rg,wetMaterial.w*wetStrength);
     }
   }
   if(wetFlowEnabled>.5) {
@@ -164,8 +214,11 @@ export async function createWetFloor(root:T.Group,camera:T.Camera,canvas:HTMLCan
         .replace("#include <uv_vertex>","#include <uv_vertex>\nvWetUV=uv;");
       shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\n"+wetGLSL)
         .replace("#include <map_fragment>",`
-          #include <map_fragment>
-          float wetness=wetMask(texture2D(wetHeightMap,vMapUv).r);
+          Paving paving=pavingAt(vMapUv);
+          diffuseColor*=pavingSample(map,paving);
+          vec2 pool=(vWetUV-.5)*vec2(.77,1.08);
+          float basin=1.-smoothstep(.19,.74,length(pool));
+          float wetness=wetMask(max(0.,paving.height-.32*basin));
           // A drop briefly wets exposed peaks as well as deeper puddles.
           // Otherwise the hit can appear to jump across a dry ridge.
           vec3 impact=contactField(vWetUV*${contactScale},wetClock);
@@ -183,14 +236,22 @@ export async function createWetFloor(root:T.Group,camera:T.Camera,canvas:HTMLCan
           metalnessFactor=wetMaterial.y*wetness;
         `)
         .replace("#include <normal_fragment_maps>",`
-          vec3 dryNormal=wetUnpack(texture2D(normalMap,vMapUv).rg,wetMaterial.z*wetNormalAmount);
+          vec3 dryNormal=wetUnpack(pavingSample(normalMap,paving).rg,wetMaterial.z*wetNormalAmount);
           vec3 rainNormal=wetRain(vMapUv,impact.xy);
+          rainNormal.xy*=1.-.6*basin;
           vec3 normalTS=mix(dryNormal,rainNormal,wetness);
           normalTS=dot(normalTS,normalTS)<1.e-8?vec3(0.,0.,1.):normalTS;
           normal=normalize(tbn*normalTS);
-        `);
+        `)
+        .replace("#include <opaque_fragment>",`
+          vec3 reflected=reflect(-normalize(vViewPosition),normal);
+          float window=1.-smoothstep(.012,.044,abs(reflected.x+.27*reflected.y-.14));
+          outgoingLight+=vec3(.35,.44,.57)*window*wetness*wetSmoothness;
+          #include <opaque_fragment>`)
+        .replace("#include <aomap_fragment>",T.ShaderChunk.aomap_fragment.replace(
+          /texture2D\(\s*aoMap,\s*vAoMapUv\s*\)/,"pavingSample(aoMap,paving)"));
     };
-    floor.customProgramCacheKey=()=>"learnurp-rain-floor-v1";
+    floor.customProgramCacheKey=()=>"learnurp-rain-floor-v3";
     return floor;
   });
   // One draw group keeps all nine texture bindings available to the editor.

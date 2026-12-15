@@ -6,7 +6,7 @@ import type { Edit } from "./material-inputs";
 // The archived materials retain their original presets.
 // These values are applied to a single material on the interactive studio stage.
 const settings: Record<string, Record<string, number>> = {
-  SimpleFilmInterference: { _Distortion: 1.5, _Hue: .03, _Saturation: .51, _Brightness: .58, _Contrast: .48 },
+  SimpleFilmInterference: { _Distortion: 1.38, _Hue: .03, _Saturation: .40, _Brightness: .55, _Contrast: .46 },
   LaserMatcap: { _Blend: .78, _Distortion: 1.65, _Hue: .02, _Saturation: .56, _Brightness: .54, _Contrast: .47, _FresnelPower: 2.8 },
   LaserPBR: { _Metallic: .28, _Roughness: .39, _Distortion: 1.25, _Hue: .055, _Saturation: .62, _Brightness: .57, _FresnelPower: .30, _LaserBlend: .89, _FresnelAlpha: .96 },
   LaserPBRFilm: { _Metallic: .26, _Roughness: .39, _Tile: 5.9 },
@@ -63,6 +63,16 @@ export function tuneFilmPreview(program: Program, descriptor: Partial<UnityMater
 // highlight. A soft studio fill makes unlit folds readable when orbiting the coat.
 export function finishFilmPreview(program: Program, material: T.ShaderMaterial) {
   if (program.group !== "FilmInterference") return;
+  if (program.name === "LaserPBRFilm") {
+    // Leave a strip of the same base material visible on either side. The
+    // original color lookup, RGB mask and PBR highlights remain live.
+    material.fragmentShader = material.fragmentShader.replace(
+      "u_xlat16_3.xyz = u_xlat16_3.xyz * u_xlat1.xyz;",
+      `float strip = abs(vs_TEXCOORD0.y - .53 - .13*sin(6.2831853*vs_TEXCOORD0.x));
+    float coat = 1. - smoothstep(.103,.111,strip) + .9*(smoothstep(.124,.129,strip)-smoothstep(.141,.146,strip));
+    u_xlat16_3.xyz = mix(vec3(.38),u_xlat16_3.xyz*1.5,coat)*u_xlat1.xyz;`);
+    return;
+  }
   if (program.name === "LaserPBR_Reflect") {
     // The exported pass takes R.x from the normalized reflection, then
     // broadcasts it into dot(vec3(R.x), -V). This can exceed [-1, 1] and
@@ -95,8 +105,10 @@ export function finishFilmPreview(program: Program, material: T.ShaderMaterial) 
       rgb = max(mix(vec3(dot(rgb, vec3(.39, .59, .11))), rgb, 2. * _Saturation), 0.);
       float sky = .22 + .18 * (n.y * .5 + .5);
       float nl = max(dot(n, l), 0.);
-      float spec = pow(max(dot(reflect(-l, n), v), 0.), 25.);
-      SV_Target0 = vec4(rgb * (sky + .55 * nl) + mix(rgb, vec3(.93), .24) * spec * .68, 1.);
+      float spec = pow(max(dot(reflect(-l, n), v), 0.), 56.);
+      vec3 shadow = vec3(dot(rgb, vec3(.3, .59, .11)));
+      rgb = mix(shadow,rgb,.48+.52*smoothstep(.0,.56,nl));
+      SV_Target0 = vec4(rgb * (sky + .55 * nl) + vec3(.91,.95,1.) * spec * .95, 1.);
     }`;
 }
 

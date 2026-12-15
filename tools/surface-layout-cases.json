@@ -1,41 +1,5 @@
 [
   {
-    "id": "9457c91a0a778504481140a5f7f51081",
-    "collection": "unity",
-    "name": "GeometryShader",
-    "model": "quinn"
-  },
-  {
-    "id": "62e65432da91167458a35d2b6eb262c9",
-    "collection": "unity",
-    "name": "Geometry",
-    "model": "quinn"
-  },
-  {
-    "id": "8b22cabfc92992042b36162d67b5968a",
-    "collection": "unity",
-    "name": "InteriorMapping",
-    "model": "cube"
-  },
-  {
-    "id": "3656a3a3420154e4eb1ff07e989c6b31",
-    "collection": "unity",
-    "name": "Refraction_Reflection_Fresnel",
-    "model": "sphere"
-  },
-  {
-    "id": "ab4092e0c5c2625418f6b1f9a6386038",
-    "collection": "unity",
-    "name": "uvAnimation",
-    "model": "cylinder"
-  },
-  {
-    "id": "1293db7987a8c2f4e8d21f42d946a5ed",
-    "collection": "unity",
-    "name": "Matcap",
-    "model": "sphere"
-  },
-  {
     "id": "0b66426601daf0a4183164fc98676b8e",
     "collection": "unity",
     "name": "Dithering",
@@ -46,18 +10,6 @@
     "collection": "unity",
     "name": "Fresnel",
     "model": "sphere"
-  },
-  {
-    "id": "6fe42ac4c168fdd4fb7fb56905588994",
-    "collection": "unity",
-    "name": "Glass",
-    "model": "sphere"
-  },
-  {
-    "id": "73ab4c790a21d7446afa6026fa66cf66",
-    "collection": "unity",
-    "name": "UvAnimation",
-    "model": "cylinder"
   },
   {
     "id": "6c25323c928c4bc459bc10ae603bb70e",
@@ -102,21 +54,9 @@
     "model": "sphere"
   },
   {
-    "id": "d9111ef3a1d776b4fb066ec88bdf10d7",
-    "collection": "unity",
-    "name": "FastSubfaceScattering",
-    "model": "quinn"
-  },
-  {
     "id": "ae80de4534d85794f9709e5bdc1d4245",
     "collection": "unity",
     "name": "FastSubfaceScattering",
-    "model": "quinn"
-  },
-  {
-    "id": "31e6418651750ee4a8da744ada99be53",
-    "collection": "unity",
-    "name": "ColorGradation",
     "model": "quinn"
   },
   {
@@ -142,12 +82,6 @@
     "collection": "unity",
     "name": "ToonOutline",
     "model": "quinn"
-  },
-  {
-    "id": "52726ddaca95e6d4abfdb1bbdc847f95",
-    "collection": "unity",
-    "name": "TriplanarMapping",
-    "model": "cube"
   },
   {
     "id": "0ba013f2912e71e419e2c97d8022d1a6",
@@ -240,39 +174,9 @@
     "model": "sphere"
   },
   {
-    "id": "e137425e34874804997a5bc5bb3fc342",
-    "collection": "unity",
-    "name": "005_Fresnel",
-    "model": "sphere"
-  },
-  {
-    "id": "9235ee7b0f718be4ea13794c62598fc1",
-    "collection": "unity",
-    "name": "008_Scrolling",
-    "model": "cylinder"
-  },
-  {
-    "id": "cf65039e5c487b745b819f055e5e14a6",
-    "collection": "unity",
-    "name": "MatcapReflection",
-    "model": "sphere"
-  },
-  {
     "id": "e0f8ed467964add44b0fae7d2087f8ad",
     "collection": "unity",
     "name": "SimpleMatcap",
-    "model": "sphere"
-  },
-  {
-    "id": "73414bc3048fd2d438acaa375278db35",
-    "collection": "unity",
-    "name": "SimpleWindow",
-    "model": "plane"
-  },
-  {
-    "id": "a5728b8a347d5584eace817f44137f67",
-    "collection": "unity",
-    "name": "Fresnel1",
     "model": "sphere"
   },
   {
@@ -280,12 +184,6 @@
     "collection": "unity",
     "name": "Glass",
     "model": "sphere"
-  },
-  {
-    "id": "091506f50705fc248ae0960e26763e43",
-    "collection": "unity",
-    "name": "uvShader",
-    "model": "cylinder"
   },
   {
     "id": "790142fe5856717468bed2ab8fa1c82f",
@@ -321,18 +219,6 @@
     "id": "a7cdc157fb292c04681a6ad51602a303",
     "collection": "unity",
     "name": "PBR_Custom",
-    "model": "sphere"
-  },
-  {
-    "id": "bd4fb2b92c2e64b45b91eb54af7c6acc",
-    "collection": "unity",
-    "name": "ReflectionLocalCubemap",
-    "model": "sphere"
-  },
-  {
-    "id": "a5d2b84bfa158f348b9f572dcb1a6699",
-    "collection": "unity",
-    "name": "ReflectionUnity",
     "model": "sphere"
   },
   {
@@ -438,12 +324,6 @@
     "model": "cube"
   },
   {
-    "id": "4a4619c59aff50d4fb59389e182a8bc4",
-    "collection": "urp",
-    "name": "Material look development",
-    "model": "sphere"
-  },
-  {
     "id": "d1c3109bdb54ad54c8a2b2838528e640",
     "collection": "urp",
     "name": "Inverted-hull outline",
@@ -459,12 +339,6 @@
     "id": "e15b4e537596963418543378caf4b1b3",
     "collection": "urp",
     "name": "Parallax occlusion mapping",
-    "model": "plane"
-  },
-  {
-    "id": "77710a4e8d34c434aaa9a9248a0607d0",
-    "collection": "urp",
-    "name": "Polar UV sampling",
     "model": "plane"
   },
   {
@@ -496,12 +370,6 @@
     "collection": "urp",
     "name": "Instanced shell fur",
     "model": "capsule"
-  },
-  {
-    "id": "9f3274b40f44b614e97fb65ad6bffc87",
-    "collection": "urp",
-    "name": "Interpolated probe lighting",
-    "model": "sphere"
   },
   {
     "id": "66a0f46dfbd4b07409bf876ee07f08f4",

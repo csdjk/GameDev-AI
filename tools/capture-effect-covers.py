@@ -36,6 +36,9 @@ WIDTH, HEIGHT, FPS, CLIP_SECONDS = 640, 360, 18, 3
 POSTER_SIZES = {"standard": (1920, 1080), "wide": (2560, 1080), "mobile": (720, 1280)}
 HBAO_SCENE = "63196961dad9e694f855ee7003ae6361"
 UNITY_ANIMATED_SCENES = {
+    # Full depth scan cycle, starting partway through the sweep.
+    "d0d8a7a7a7f3f2349a187574cd2e8d1a": 3.5,
+    "c0e4799647bee2e488326115bac8634e": 3.5,
     # One complete Quinn Idle cycle; clip() samples [0, duration),
     # excluding the duplicate end pose so the last frame returns to the first.
     "9457c91a0a778504481140a5f7f51081": 4.333333492279053,
@@ -216,6 +219,9 @@ async def open_preview(page, base, source, key, href=None):
     # Capture the effect itself unless the caller explicitly tests comparison.
     target = urlsplit(href or default_url(base, source, key))
     query = parse_qsl(target.query, keep_blank_values=True)
+    if source == "skills" and key == "rainbow-black-hole":
+        # The sequence opens on an empty studio before the first rift.
+        query.append(("time", "3.5"))
     if not any(k == "compare" for k, _ in query):
         query.append(("compare", "0"))
     await page.goto(
@@ -240,6 +246,13 @@ async def open_preview(page, base, source, key, href=None):
       return document.documentElement.dataset.previewReady === 'true';
     }""", timeout=70000, polling=60)
     if key == "ink-slash":
+        # Sample the impact, then resume from the same pose for the hover loop.
+        await page.evaluate("""()=>{
+            const timeline = document.querySelector('#timeline');
+            timeline.valueAsNumber = 2.25;
+            timeline.dispatchEvent(new Event('input'));
+            document.querySelector('#pause').click();
+        }""")
         stage = "#stage"
     elif source == "unity":
         stage = "#stage[data-ready=true]"

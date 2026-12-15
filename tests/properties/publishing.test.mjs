@@ -57,14 +57,17 @@ property('a6549a0 | prompts describe current Unity and URP settings without exte
   level: rng.pick([0,1,rng.int(1,98)/100]),
 }), ({lang,urp,program,level}) => {
   const item = archiveIndex.programs[program];
-  const view = { parameters: new Map([['Runtime controls',[{label:'_Strength',value:level}]]]) };
+  // Standalone materials group their uniforms by program name in the viewer.
+  const speed = item.properties.find(p => /^_speed$/i.test(p.key));
+  const label = speed?.key ?? '_Strength';
+  const view = { parameters: new Map([[speed ? item.name : 'Runtime controls',[{label,value:level}]]]) };
   const unity = makeStudyPrompt(item,undefined,programs,lang,view);
   const recipe = makeRecipePrompt(urpEntries[urp],{strength:level},lang);
   for (const prompt of [unity,recipe]) {
     assert.deepEqual([...prompt.matchAll(/^## (.+)$/gm)].map(m=>m[1]),briefHeadings[lang]);
     assert.doesNotMatch(prompt,/https?:\/\/|(?:Assets|Packages)[\\/]|[A-Z]:[\\/]|\b[a-f0-9]{32}\b|\{\{[\w -]+\}\}|\b(?:undefined|null|NaN)\b/i);
   }
-  assert.ok(unity.includes('_Strength=' + level), 'Unity prompt omitted the live uniform');
+  assert.ok(unity.includes(label + '=' + level), item.name + ' prompt omitted the live uniform ' + label);
   assert.ok(recipe.includes('(strength) = ' + level), 'URP prompt omitted the live control');
 });
 

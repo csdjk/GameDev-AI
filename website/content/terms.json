@@ -278,13 +278,13 @@
       "en": "MatCap shades a model from a picture of an already shaded sphere, giving it a clay or metallic appearance with a single lookup."
     },
     "tryIt": {
-      "zh": "比较场景中不同的 MatCap 外观，再绕着模型观察高光。留意表面朝向如何改变它从查色图中取到的颜色。",
-      "en": "Compare the MatCap appearances in the scene, then orbit the models. Watch how surface orientation changes the color sampled from the lookup image."
+      "zh": "对比模型正面和边缘的颜色，留意不同朝向的表面分别取用了材质球图里的哪一块颜色。",
+      "en": "Compare the colors at the front and edges of the model. Find the part of the MatCap image that supplies each color."
     },
     "demos": [],
     "topic": "material",
     "examples": [
-      "unity:1293db7987a8c2f4e8d21f42d946a5ed"
+      "unity:e0f8ed467964add44b0fae7d2087f8ad"
     ],
     "category": "visuals",
     "level": "foundation"
@@ -317,7 +317,7 @@
     "demos": [],
     "topic": "material",
     "examples": [
-      "unity:1293db7987a8c2f4e8d21f42d946a5ed"
+      "unity:e0f8ed467964add44b0fae7d2087f8ad"
     ],
     "category": "visuals",
     "level": "intermediate",
@@ -1865,7 +1865,8 @@
       "zh": "在粒子场景中看一批彩点从中心向外散开。暂停后转动镜头，比较从侧面和正面看到的点群分布。"
     },
     "demos": [
-      "prismatic-black-hole"
+      "prismatic-black-hole",
+      "rainbow-black-hole"
     ],
     "examples": [
       "unity:04fafc34a6ef2864ca8074304488a2e8"
@@ -6789,7 +6790,8 @@
       "zh": "在七彩黑洞中调节喷流强度。观察光柱变亮时，下方地面是否也跟着变亮。"
     },
     "demos": [
-      "prismatic-black-hole"
+      "prismatic-black-hole",
+      "rainbow-black-hole"
     ],
     "topic": "visual-assets",
     "category": "visuals",

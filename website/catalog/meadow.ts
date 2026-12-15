@@ -5,7 +5,7 @@ import { mountRoam } from "../../skills/instanced-grass/src/roam";
 import type { Sources } from "../../skills/instanced-grass/src/companions";
 
 import { climates, fieldControls, readClimate, type FieldValues } from "../../skills/instanced-grass/src/field-controls";
-import { presets } from "./field-presets";
+import { autumnId, autumnPreview, presets } from "./field-presets";
 
 export async function explore(meadow: Parameters<typeof mountRoam>[0],
   orbit: Parameters<typeof mountRoam>[1], canvas: HTMLCanvasElement, draw: () => void, apply: (next:FieldValues) => void) {
@@ -73,7 +73,7 @@ export async function explore(meadow: Parameters<typeof mountRoam>[0],
   const links = presets.map(([collection,id],i)=>{
     const link = document.createElement("a");
     const img = document.createElement("img");
-    img.src = cardThumbnailURL(collection+":"+id);
+    img.src = id === autumnId ? autumnPreview : cardThumbnailURL(collection+":"+id);
     img.alt = "";
     link.append(img,document.createElement("span"));
     link.addEventListener("click", event=>{

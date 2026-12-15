@@ -113,6 +113,16 @@ async def main():
                 await page.goto(href+"&compare=0",wait_until="domcontentloaded")
                 await page.wait_for_function("""()=>{galleryStep(0);return document.querySelector('#compare-original')?.getAttribute('aria-pressed')==='false'}""",timeout=45000,polling=60)
                 await expect(page.locator("#image-comparison")).to_be_hidden()
+            # The radial scan opens with the full wave visible. Its reference
+            # remains available from the toolbar and from explicit links.
+            scan=CAPTURE["default_url"](BASE,"unity","d0d8a7a7a7f3f2349a187574cd2e8d1a")
+            for suffix,pressed in [("","false"),("&compare=1","true")]:
+                await page.goto(scan+suffix,wait_until="domcontentloaded")
+                await page.wait_for_function("""()=>{galleryStep(0);return document.querySelector('#stage[data-ready=true] canvas')}""",timeout=45000,polling=60)
+                button=page.locator("#compare-original")
+                await expect(button).to_have_attribute("aria-pressed",pressed)
+                await button.evaluate("b=>b.click()")
+                await expect(button).to_have_attribute("aria-pressed","true" if pressed=="false" else "false")
             # Capture/export must never accidentally show a split image.
             await page.goto(CAPTURE["default_url"](BASE,"skills","lift-gamma-gain")+"&capture=1",wait_until="domcontentloaded")
             await page.wait_for_function("""()=>{galleryStep(0);return document.querySelector('#compare-original')?.getAttribute('aria-pressed')==='false'}""",timeout=45000,polling=60)

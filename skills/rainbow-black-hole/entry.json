@@ -1,0 +1,303 @@
+{
+  "slug": "rainbow-black-hole",
+  "category": "vfx",
+  "title": {
+    "zh": "彩虹黑洞 · 超新星",
+    "en": "Rainbow Black Hole"
+  },
+  "summary": {
+    "zh": "裂隙收成一点，白光迸出，两股喷流穿过彩色吸积盘。黑核坍缩后，冲击波把星尘推向四周。",
+    "en": "A rift contracts to a point. Twin jets pierce a rainbow disk in a flash of white. As the core collapses, shockwaves sweep stardust across the scene."
+  },
+  "aliases": {
+    "zh": [
+      "彩虹黑洞",
+      "七彩黑洞",
+      "超新星",
+      "吸积盘",
+      "引力透镜",
+      "双极喷流",
+      "潮汐",
+      "00GameDevs",
+      "WebGPU",
+      "WebGL2"
+    ],
+    "en": [
+      "rainbow black hole",
+      "supernova",
+      "accretion disk",
+      "gravitational lensing",
+      "polar jets",
+      "00GameDevs",
+      "WebGPU",
+      "WebGL2"
+    ]
+  },
+  "terms": [
+    "particle-system",
+    "emission"
+  ],
+  "controls": [
+    {
+      "key": "backend",
+      "type": "select",
+      "label": {
+        "zh": "渲染后端",
+        "en": "Rendering backend"
+      },
+      "default": "webgl2",
+      "options": [
+        {
+          "value": "webgl2",
+          "label": {
+            "zh": "WebGL2",
+            "en": "WebGL2"
+          }
+        },
+        {
+          "value": "webgpu",
+          "label": {
+            "zh": "WebGPU",
+            "en": "WebGPU"
+          }
+        }
+      ]
+    },
+    {
+      "key": "quality",
+      "type": "select",
+      "label": {
+        "zh": "粒子与光带细节",
+        "en": "Particle and ribbon detail"
+      },
+      "default": "high",
+      "options": [
+        {
+          "value": "high",
+          "label": {
+            "zh": "高",
+            "en": "High"
+          }
+        },
+        {
+          "value": "medium",
+          "label": {
+            "zh": "中",
+            "en": "Medium"
+          }
+        },
+        {
+          "value": "low",
+          "label": {
+            "zh": "低",
+            "en": "Low"
+          }
+        }
+      ]
+    },
+    {
+      "key": "loop",
+      "type": "toggle",
+      "label": {
+        "zh": "循环播放",
+        "en": "Loop"
+      },
+      "default": true
+    },
+    {
+      "key": "speed",
+      "type": "range",
+      "label": {
+        "zh": "播放速度 (×)",
+        "en": "Playback speed (×)"
+      },
+      "default": 1,
+      "min": 0.25,
+      "max": 2,
+      "step": 0.01
+    },
+    {
+      "key": "size",
+      "type": "range",
+      "label": {
+        "zh": "整体大小",
+        "en": "Overall scale"
+      },
+      "default": 1,
+      "min": 0.25,
+      "max": 2,
+      "step": 0.01
+    },
+    {
+      "key": "tiltDeg",
+      "type": "range",
+      "label": {
+        "zh": "倾角 (°)",
+        "en": "Disk tilt (°)"
+      },
+      "default": 32,
+      "min": -90,
+      "max": 90,
+      "step": 1
+    },
+    {
+      "key": "coreScale",
+      "type": "range",
+      "label": {
+        "zh": "黑核大小",
+        "en": "Core scale"
+      },
+      "default": 1,
+      "min": 0.5,
+      "max": 1.8,
+      "step": 0.01
+    },
+    {
+      "key": "jetIntensity",
+      "type": "range",
+      "label": {
+        "zh": "喷流强度",
+        "en": "Jet intensity"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 2,
+      "step": 0.02
+    },
+    {
+      "key": "ribbonIntensity",
+      "type": "range",
+      "label": {
+        "zh": "吸积盘与彩带",
+        "en": "Disk and ribbons"
+      },
+      "default": 1.1,
+      "min": 0,
+      "max": 2,
+      "step": 0.02
+    },
+    {
+      "key": "flareIntensity",
+      "type": "range",
+      "label": {
+        "zh": "星芒强度",
+        "en": "Flare intensity"
+      },
+      "default": 1.2,
+      "min": 0,
+      "max": 2,
+      "step": 0.02
+    },
+    {
+      "key": "finaleIntensity",
+      "type": "range",
+      "label": {
+        "zh": "终幕爆发强度",
+        "en": "Supernova intensity"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 2,
+      "step": 0.02
+    },
+    {
+      "key": "warpStrength",
+      "type": "range",
+      "label": {
+        "zh": "引力透镜强度",
+        "en": "Lens strength"
+      },
+      "default": 0.95,
+      "min": 0,
+      "max": 2,
+      "step": 0.01
+    },
+    {
+      "key": "warpRadius",
+      "type": "range",
+      "label": {
+        "zh": "透镜半径 (×)",
+        "en": "Lens radius (×)"
+      },
+      "default": 2.25,
+      "min": 1.35,
+      "max": 3.5,
+      "step": 0.01
+    },
+    {
+      "key": "chromaticStrength",
+      "type": "range",
+      "label": {
+        "zh": "色散强度",
+        "en": "Dispersion"
+      },
+      "default": 0.45,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.01
+    },
+    {
+      "key": "gold",
+      "type": "color",
+      "label": {
+        "zh": "金黄",
+        "en": "Gold"
+      },
+      "default": "#ffca28"
+    },
+    {
+      "key": "magenta",
+      "type": "color",
+      "label": {
+        "zh": "品红",
+        "en": "Magenta"
+      },
+      "default": "#ff0099"
+    },
+    {
+      "key": "cyan",
+      "type": "color",
+      "label": {
+        "zh": "青蓝",
+        "en": "Cyan"
+      },
+      "default": "#00e5ff"
+    },
+    {
+      "key": "lime",
+      "type": "color",
+      "label": {
+        "zh": "黄绿",
+        "en": "Lime"
+      },
+      "default": "#a2ff00"
+    },
+    {
+      "key": "violet",
+      "type": "color",
+      "label": {
+        "zh": "蓝紫",
+        "en": "Violet"
+      },
+      "default": "#5c12ff"
+    },
+    {
+      "key": "orange",
+      "type": "color",
+      "label": {
+        "zh": "橙红",
+        "en": "Orange"
+      },
+      "default": "#ff5500"
+    }
+  ],
+  "sourcePaths": [],
+  "method": {
+    "zh": "用 Three.js 构建共用的三维几何和十秒时间轴，分别用 WebGL2 的 GLSL 和 WebGPU 的 WGSL 绘制。半径 1.36 的黑球写深度，倾斜盘面绕 X 轴转 0.27 弧度，再绕 Z 轴转指定角度。用四层可平铺噪声生成 256×256 笔触纹理。高细节时绘制 42 条向内加速的螺旋彩带、6 条喷流螺线、72 枚晶片和 240 道流星。用相机朝向对齐光环，按视角旋转远侧弯弧。将展台与各层先合成在线性 HDR 缓冲，再以投影黑核为中心做局部径向弯折、旋转和 RGB 分离。",
+    "en": "Share Three.js geometry and a ten-second timeline across GLSL on WebGL2 and WGSL on WebGPU. Write depth with a black sphere of radius 1.36. Pitch the disk 0.27 radians about X, then tilt about Z. Generate a 256×256 brush texture from four octaves of tiled noise. At high detail draw 42 spiraling ribbons, six jet helices, 72 crystals and 240 streaks. Face the halo toward the camera and rotate the far arcs with the view. Composite the studio and layers into a linear HDR target. Apply local radial bending, swirl and RGB separation about the projected core."
+  },
+  "checks": {
+    "zh": "以正常速度从零重播。0.56 秒点火，1.85 秒进入稳定吸积，2.25 秒起每 1.8 秒一次潮汐脉冲，7.2 秒加速，8.74 秒释放超新星，10 秒收尾。暂停在 3.5 秒切换后端，核边、彩带和喷流应对齐。环绕时黑核遮住背后的碎片，透镜随核心移动，调零后远处地面保持不变。",
+    "en": "Replay at normal speed. Ignite at 0.56 s, settle by 1.85 s, pulse every 1.8 s from 2.25 s, accelerate at 7.2 s, erupt at 8.74 s and finish at 10 s. Pause at 3.5 s and switch backends. Check that the rim, ribbons and jets align. Orbit to verify that the sphere hides rear fragments and the lens tracks the core. Turning off lensing must leave the distant floor unchanged."
+  }
+}

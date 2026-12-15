@@ -37,6 +37,12 @@ export function sourceFiles(base) {
     if (removed.has("skills:" + slug) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) continue;
     const key = "skills/" + slug + "/src/index.ts";
     if (existsSync(key)) files.set(key + ".txt", read(key));
+    if (slug === "rainbow-black-hole") {
+      for (const file of ["layers", "glsl", "gpu", "wgsl"]) {
+        const path = "skills/" + slug + "/src/" + file + ".ts";
+        files.set(path + ".txt", read(path));
+      }
+    }
     if (slug === "vfx-portal") {
       const shader = "skills/vfx-portal/src/vortex.ts";
       files.set(shader + ".txt", read(shader));
@@ -52,7 +58,7 @@ export function effectSources(base) {
     configureServer(server) {
       let sources;
       server.watcher.on("change", path => {
-        if (/(?:[\\/]sources[\\/]|[\\/]src[\\/](?:index|vortex)\.ts$|[\\/]urp[\\/]bundled\.ts$)/.test(path))
+        if (/(?:[\\/]sources[\\/]|[\\/]src[\\/](?:index|vortex|layers|glsl|gpu|wgsl)\.ts$|[\\/]urp[\\/]bundled\.ts$)/.test(path))
           sources = undefined;
       });
       server.middlewares.use((req, res, next) => {

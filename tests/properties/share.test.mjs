@@ -64,6 +64,36 @@ property('Unity shares survive a fresh locale, repeated edits, invalid fields an
   }
 });
 
+property('Bloom keeps the original mobile sliders and shares only the active algorithm', rng => ({
+  zh: rng.bool(), strength: rng.int(1,200)/100, standard: rng.int(1,200)/100,
+}), cfg => {
+  const view = scene(cfg.zh, {t:null});
+  const standard = cfg.zh ? '相机效果' : 'Camera effect';
+  const mobile = scene(!cfg.zh, {t:null}).exposure;
+  view.parameters.set('Mobile Bloom', [mobile]);
+  view.surfacePresets = { current:{group:'Mobile Bloom'} };
+  const url = new URL('https://example.test/effects/?studio.surfacePreset=mobile');
+  url.searchParams.append('edit',JSON.stringify(['Camera effect','0',cfg.strength]));
+  const previous = Object.getOwnPropertyDescriptor(globalThis,'document');
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{getElementById:()=>null}});
+  try {
+    const state = previewLink(view,url.searchParams);
+    assert.equal(mobile.value,cfg.strength);
+    assert.equal(view.exposure.value,0);
+    view.exposure.set(cfg.standard);
+    state.edited(view.exposure);
+    state.write(url);
+    assert.deepEqual(url.searchParams.getAll('edit'),[JSON.stringify(['Mobile Bloom','0',cfg.strength])]);
+    view.surfacePresets.current.group=standard;
+    url.searchParams.delete('studio.surfacePreset');
+    state.write(url);
+    assert.deepEqual(url.searchParams.getAll('edit'),[JSON.stringify(['Camera effect','0',cfg.standard])]);
+  } finally {
+    if (previous) Object.defineProperty(globalThis,'document',previous);
+    else delete globalThis.document;
+  }
+});
+
 property('Pool controls in old and new links survive a change of site language', rng => ({
   zh: rng.bool(), ripple: rng.int(1,149)/100, absorption: rng.int(1,199)/100,
 }), cfg => {

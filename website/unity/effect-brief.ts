@@ -52,6 +52,33 @@ const cleanName = (value: string) =>
     .replace(/\.(mat|shader|fbx|asset|png|jpg|exr|tga|cs)$/i, "")
     .trim();
 const round = (value: number) => Number(value.toPrecision(6));
+const referenceSamples: Record<string, [string, string]> = {
+  PBR_SSS: ["Give the left wax sample a scatter radius of 0.0001 in each channel. Let red spread farther into shadow on the right.", "左侧红蜡各通道散射半径固定为 0.0001，右侧让红光比绿光和蓝光更深入暗部。"],
+  PBR_Custom: ["Keep the left copper sample at roughness 0.13. Vary roughness on the right.", "左侧铜材粗糙度固定为 0.13，右侧可调粗糙度。"],
+  LcLStandardPBR: ["Keep metallic at zero on the left and vary it on the right.", "左侧金属度固定为 0，右侧可调金属度。"],
+  BumpedSpecular: ["Use flat normals on the left. On the right, generate wavy ridges in a tangent-space normal map.", "左侧使用平坦法线，右侧用切线空间法线贴图生成波纹浮雕。"],
+  SkyCubemapBlur: ["Use the sharp panorama on the left and the adjustable blur on the right.", "左侧展示清晰全景图，右侧可调模糊强度。"],
+};
+const lampSetup: [string,string] = [
+  "Set a warm spiral filament in a clear bulb on a dark plinth, next to two cyan luminous bars, a brass sphere and a matte white vase. The vase reflects light but emits none. Keep the filament visible with glow off.",
+  "在深色底座的透明灯泡内放暖色螺旋灯丝，旁边摆两条青色灯带、黄铜球和白瓷瓶。瓷瓶只受光，不自发光。关闭泛光后仍能看见灯丝。",
+];
+const studySetup: Record<string, [string, string]> = {
+  Bloom: lampSetup, BloomMobile: lampSetup, ACES: lampSetup, MobileACES: lampSetup,
+  WaterBottle: ["Add a cork, brass collar and curved graduation marks to a spherical flask. Counter its roll with a local liquid plane, then add a small damped wave on tap.", "给球形瓶加软木塞、黄铜箍和贴合瓶壁的刻度。用瓶内液面抵消倾斜角，点按后叠加逐渐衰减的晃动。"],
+  EnergyBall: ["Concentrate the light in the core. Scroll the shell in the opposite direction, with independent visibility for the two layers.", "将发光集中在内核，外壳纹路反向滚动。两层可以分别显示或隐藏。"],
+  airflow: ["Wrap tapered alpha streaks around a torus using the long direction as U. Show the direction of travel by fading the tail.", "沿环形风道的长轴展开 U 坐标，铺设前亮后淡的透明流线，让拖尾标明流动方向。"],
+  SnowFall: ["Start with footprints of different depths. Erode the accumulated mask with sparse, time-varying samples so that new brush marks gradually fill with snow.", "雪地上预留深浅不同的脚印，用随时间变化的稀疏采样逐步减弱累积遮罩，使新增笔迹被积雪慢慢填平。"],
+  Mirror: ["Stand a teal teapot and a smaller orange cube before a framed 4.6 × 2.5 mirror. Reflect the eye across the plane and fit an asymmetric frustum to its four corners each frame. Exclude the mirror from the capture.", "在带框的 4.6 × 2.5 镜子前摆一把青色茶壶和一个较小的橙色方块。逐帧将视点沿镜面翻转，用镜面四角确定非对称视锥，反射相机排除镜面自身。"],
+  PBR_Anisotropy: ["Light teal satin from the side. Rotate its tangent toward the bitangent from −90° to 90° to steer the highlight.", "侧光照亮青色缎面。在 −90° 到 90° 间将切线朝副切线旋转，改变高光方向。"],
+  ReflectionLocal: ["Center the probe in a 7.2 × 3.6 × 7.2 room. Move the sample along the wall and toggle box projection to compare window reflections.", "探针位于 7.2 × 3.6 × 7.2 房间中央。沿墙移动样件，开关盒投影校正，对照窗格倒影。"],
+  InteriorMappingCubeMap: ["Frame a plane with a deep window sill. Project a study with bookshelves, a lamp and a wood floor. Allow a switch to six numbered cube faces.", "给平面加窗框和有厚度的窗台，投影带书架、吊灯和木地板的书房，支持切换到六面编号图。"],
+  InteriorMapping2DAtlas: ["Build a physical window frame with a deep sill around the atlas plane. Check wall and floor parallax from an oblique angle.", "在图集平面外搭出实体窗框与窗台，从斜侧检查墙面和地板的视差。"],
+  FastSubfaceScattering3: ["Add a warm point light behind the jade. Expose its horizontal position and intensity. Attenuate by 1 / (1 + 3.6 × distance²).", "玉器后方加一盏暖色点光，开放横向位置与强度。按 1 / (1 + 3.6 × 距离²) 衰减。"],
+  Glass: ["Stand a striped ruler behind the glass. Intersect each refracted ray with the ruler plane and sample the marks there. The ticks should bend only inside the silhouette.", "在玻璃后设置条纹刻度尺。求折射光线与尺面交点，在交点采样刻度。只有玻璃轮廓内的刻度发生弯曲。"],
+  WaterRing2: ["Scroll fine diagonal ripples below the expanding ring. A click relocates its center without changing the background wave direction.", "在扩散的波环下铺一层斜向流动的细波。点击可移动波源，底层细波保持原方向。"],
+  CartoonWater: ["Trace a broken foam band around the moving objects where they cross the displaced water surface.", "沿漂浮物与起伏水面的交线生成断续的泡沫带，让泡沫随物体移动。"],
+};
 
 export function makeStudyPrompt(
   item: Item,
@@ -103,7 +130,7 @@ export function makeStudyPrompt(
     const active = fields.filter(field => !field.hidden).map(field =>
       settingNameValue(field.label.split(" · ")[0], round(field.read?.() ?? field.value), lang, field.hint));
     const defaults = item.name === "fire"
-      ? "_Color=(1,0.07747,0,1), _scale=0.602, _speed=10, _len=2"
+      ? "_Color=(1,0.07747,0,1), _scale=0.51, _speed=10, _len=2"
       : item.name === "energyBallBack"
         ? "_Color=(0.14,0.62,1), _Area=0.27, _Speed=1"
         : "_Color=(0.07,0.21,0.57), _Color1=(0.52,0.97,1), _Area=0.449, _Speed=1.21, _GlowRange=0.334, _GlowColor=(0.649,1.126,1.721), _Strength=5";
@@ -119,11 +146,55 @@ export function makeStudyPrompt(
       checks: descriptor.checks,
     });
   }
+  if (item.name === "DepthScan") {
+    const radial = item.kind === "scene";
+    const fields = [...(view?.parameters.values() ?? [])].flat();
+    const current = fields.filter(f => !f.hidden).map(f => settingNameValue(f.label, round(f.read?.() ?? f.value), lang));
+    return formatEffectBrief(lang, {
+      goal: descriptor.goal,
+      stage: t(
+        "Use a 48° perspective camera at (9, 13.6, 16) facing (0, 1.1, 0). Build a night district on a 6-unit street grid with instanced towers, blue and amber windows, two elevated roads at different heights and a floating crystal above a circular pad. Keep nearby roofs low and fade distant blocks into blue haze.",
+        "用 48° 透视镜头从 (9, 13.6, 16) 看向 (0, 1.1, 0)。按 6 个单位的街距布置夜间街区，用实例化楼群、蓝橙窗灯、两条高度不同的高架桥和圆台上的悬浮晶体构图。压低近处屋顶，远楼融入蓝雾。"),
+      method: [
+        descriptor.method,
+        radial ? t(
+          "Radius = 18 × scanValue. Set glow width to 100 × scanLineWidth, fade the grid over scanTrail units and use scanGrid cells per unit. Pulse a light shaft above the crystal as each wave launches.",
+          "半径为 18 × scanValue，光晕宽度为 100 × scanLineWidth。网格每单位有 scanGrid 个格子，在波后 scanTrail 个单位内淡出。每次发射时增强晶体上方的光柱。")
+          : t("Multiply the visible depth span by scanWidthRatio for band width.", "扫描带宽等于可见深度跨度乘以 scanWidthRatio。"),
+        t("Loop every 3.5 seconds starting at 1.45 seconds. Support orbit, zoom, pause, resume, manual scan position and reset.",
+          "每 3.5 秒循环，默认从第 1.45 秒开始。支持环绕、缩放、暂停、继续、手动定位和重置。"),
+      ],
+      parameters: current.length ? current : radial
+        ? "scanValue=0.4143, scanLineWidth=0.0036, scanLightStrength=2.4, scanLineColor=(0.055,0.83,1), scanTrail=4.5, scanGrid=2.4"
+        : "_ScanValue=lerp(nearDepth,farDepth,1.45/3.5), scanWidthRatio=0.075, scanLightStrength=6, scanLineColor=(0.2,0.91,1)",
+      checks: descriptor.checks,
+    });
+  }
   const methods: string[] = [descriptor.method],
     checks: string[] = [descriptor.checks],
     settings: string[] = [];
   const manifest = view?.manifest;
   const groups = [...(view?.parameters ?? [])];
+  const reference = referenceSamples[item.name];
+  const setup = studySetup[item.name];
+  if (setup) methods.push(t(...setup));
+  if (/^energyColumn/.test(item.name)) methods.push(t(
+    "Align three concentric open tubes between two metal collars. Scroll their noise along the axis and isolate the selected layer on demand. Use a dark outer sheath, a narrow luminous core and thin white filaments.",
+    "在两个金属束口之间对齐三层同轴圆筒，让噪声沿轴向滚动。外层吸光、中间亮芯较窄，另有一层白色细丝。允许单独查看选中层。",
+  ));
+  if (item.name === "UI-Disolve") methods.push(item.kind === "scene" ? t(
+    "Dissolve a complete blue and gold emblem card from the edges, including the frame and its backing.",
+    "从边缘开始溶解整张蓝金徽章卡，边框和底板一起消散。",
+  ) : t(
+    "Show the enlarged cutout emblem. Apply the noise threshold to opaque pixels only and preserve transparent gaps.",
+    "单独放大镂空徽章，让噪声阈值只作用在可见像素上，保留透明空隙。",
+  ));
+  if (/^(PBR_Custom_Reflect_Cube|ReflectionLocal|003_reflection|004_refraction)$/.test(item.name))
+    methods.push(t("Generate an environment panorama with an amber window frame, bright panes and a tiled floor.", "用橙色窗框、明亮的窗格和方砖地面生成环境全景图。"));
+  if (item.name === "FastSSSTutorial" || item.name === "FastSubfaceScattering" && item.kind === "scene")
+    methods.push(t("Paint high transmission near the thin lip and low transmission at the thick foot into the red channel of the thickness map.", "厚度贴图红通道存储透光权重，薄口亮、厚底暗。"));
+  else if (item.name === "FastSubfaceScattering")
+    methods.push(t("Use vertex colors for wax transmission. Give the thin lip a higher weight than the foot.", "用顶点色记录红蜡的透光权重，薄口的权重高于厚底。"));
   if (study && manifest && item.kind === "scene" && !materialPreview) {
     const objects = distinct(
       manifest.nodes
@@ -205,6 +276,10 @@ export function makeStudyPrompt(
     const describeParams = (mat?: (typeof instances)[number]) => {
       const liveKey = mat ? mat.name + " · " + mat.id.slice(0, 6) : p.name;
       const fields = view?.parameters.get(liveKey) ?? view?.parameters.get(p.name) ?? [];
+      if (setup) for (const field of fields) {
+        if (!field.hidden && !field.label.startsWith("_") && !p.properties.some(property => property.key === field.label))
+          settings.push(settingNameValue(field.label, round(field.read?.() ?? field.value), lang, field.hint));
+      }
       if (p.group === "FilmInterference" && fields.length) {
         // The studio exposes the active shader uniforms plus its own ramp controls.
         // Archived ShaderLab property sheets also contain values unused by the pass.
@@ -316,8 +391,14 @@ export function makeStudyPrompt(
       modelId === "quinn" ? t(
         "Use Quinn.glb if available or a redistributable rigged humanoid. Include Running, Walking, Dance and Idle skeletal clips. Present it in a charcoal studio with soft lighting and a low-contrast checker floor.",
         "优先使用 Quinn.glb，缺少时选用可分发的带骨骼人形，提供 Running、Walking、Dance、Idle 四种骨骼动作。在深灰展台中配置柔光和低对比度棋盘格地面。",
+      ) : modelId === "vessel" ? t(
+        "Revolve a hollow bowl profile with a thick foot, rounded lip and twelve fluted petals. Set UVs by angle and profile distance. Use side lighting for scattering.",
+        "旋转截面生成带厚圈足和圆唇的空心盏，沿周向塑造十二瓣浮雕。按周向角度和截面进度展开 UV。演示散射时从侧面打光。",
       ) : modelId === "cloth" ? localized(clothSetup, lang) : t("Use the selected preview surface: ", "使用当前选择的预览模型：") + modelName + ".",
-      primitiveComparison && item.kind === "scene" ? t(
+      reference ? t(
+        "Place two identical samples side by side. Share lighting and all parameters except the one under comparison. ",
+        "将两个相同样件并排摆放，共用灯光和除对照项之外的全部参数。",
+      ) + t(...reference) : primitiveComparison && item.kind === "scene" ? t(
         "Place three views side by side: surface points, triangle edges and displaced faces. Feed all three from the same surface and animated pose. Points and lines must remain open primitives with no filled or depth-only shell.",
         "从左到右并排展示表面采样点、三角形边线和逐面位移，三种视图共用相同表面与动画姿态。点和线保持通透，不添加实体或仅写深度的衬底。",
       ) : !Object.hasOwn(compositions, "unity:" + item.id) ? t(

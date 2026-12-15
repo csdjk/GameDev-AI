@@ -7,9 +7,32 @@ import type { Edit } from "./material-inputs";
 import { parameterSweep, visibleScanRange } from "./post-playback";
 import { bindScreenFocus, type ScreenFocus } from "./screen-focus";
 import { imageSequence } from "./program-image-sequence";
+import { nightLayer, sampleNight } from "./post-layer";
 import type { UnityMaterial } from "../unity-assets/types";
 
-export function addImageSubjects(scene: T.Scene) {
+export function addImageSubjects(scene: T.Scene, name: string) {
+  if (/^(Bloom|BloomMobile|ACES|MobileACES)$/.test(name)) return () => {};
+  if (name === "GlassWithoutGrab") {
+    const strips = new T.Group();
+    const colors = [0x1e4056,0x67b4bf,0xfde0a3,0xd25938,0x325870];
+    const materials = colors.map(color=>new T.MeshStandardMaterial({color,roughness:.42}));
+    const band = new T.BoxGeometry(.157,1.52,.055);
+    const tick = new T.BoxGeometry(.018,.09,.04);
+    for (let i=0;i<15;i++) {
+      const stripe=new T.Mesh(band,materials[i%5]);
+      stripe.position.set((i-7)*.166,.83,-.1);
+      strips.add(stripe);
+    }
+    for(let i=0;i<31;i++){
+      const mark=new T.Mesh(tick,materials[2]);
+      mark.position.set((i-15)*.078,.83,0);
+      mark.scale.y=i%5 ? 1 : 2.5;
+      strips.add(mark);
+    }
+    scene.userData.showcaseDirection=new T.Vector3(.12,.06,1);
+    scene.add(strips);
+    return ()=>{band.dispose();tick.dispose();materials.forEach(m=>m.dispose());};
+  }
   const shapes = [
     new T.Mesh(
       new T.TorusKnotGeometry(0.47, 0.15, 106, 24),
@@ -37,6 +60,15 @@ export function addImageSubjects(scene: T.Scene) {
   shapes[1].name = "Image motion subject";
   shapes[1].position.set(0.74, 0.38, 0.19);
   shapes[2].position.set(0.38, 0.44, -0.82);
+  if(name==="004_MotionBlur") {
+    shapes[0].visible=false;
+    shapes[1].position.set(0,.56,0);
+    shapes[1].scale.setScalar(.69);
+    shapes[2].position.set(0,.06,0);
+    shapes[2].scale.set(4.8,.14,1.65);
+    shapes[2].material.color.setHex(0x243448);
+    scene.userData.showcaseDirection=new T.Vector3(.02,.09,1);
+  }
   for (const shape of shapes) {
     shape.castShadow = shape.receiveShadow = true;
     scene.add(shape);
@@ -71,7 +103,9 @@ export async function imageProgram(
   const info = lookupUnityShader(program.id)!;
   const descriptor = primary.userData.unity as Partial<UnityMaterial>;
   const materials = [primary];
-  if (/^Bloom(?:Mobile)?$/i.test(program.name)) {
+  const bloom = program.name === "Bloom", mobileBloom = program.name === "BloomMobile";
+  const qianmo = program.name === "GaussianBlur_qianmo";
+  if (bloom || mobileBloom || qianmo) {
     for (const p of info.passes)
       if (p.index !== info.primary) {
         const material = await createUnityShaderMaterial(
@@ -130,16 +164,17 @@ export async function imageProgram(
       }),
   );
   const uniforms: Record<string, number | number[]> = {
-    _BloomColor: [1, 0.88, 0.72, 1],
-    _BloomAmount: 1.3,
-    _Filter: [0.65, 0.3, 1.3, 0.23],
-    _LuminanceThreshold: 0.65,
-    _Size: 0.32,
+    _BloomColor: bloom ? [1.9,1.9,1.9,1] : [1,1,1,1],
+    _BloomAmount: .94,
+    _BlurAmount: 1.35,
+    _Filter: [.65,.325,.65,.25/.325],
+    _LuminanceThreshold: .79,
+    _Size: program.name === "Zoom" ? .16 : .29,
     _Pos: [0.5, 0.5],
     _EdgeBlurLength: 0.08,
     _ZoomFactor: 0.6,
-    _EdgeFactor: 0.12,
-    _BlurFactor: 0.09,
+    _EdgeFactor: .064,
+    _BlurFactor: .02,
     _BlurCenter: [0.5, 0.5],
     _BlurRadius: 3,
     _BlurSize: 2,
@@ -149,8 +184,8 @@ export async function imageProgram(
     _HorizontalShake: 0.009,
     _ColorDrift: [0.02, 0.65],
     _waveWidth: .10,
-    _waveLength: 92.5,
-    _waveHeight: .38,
+    _waveLength: 45,
+    _waveHeight: .46,
     _startPos: [0.5, 0.5, 0, 0],
     _distanceFactor: 38,
     _totalFactor: 4.1,
@@ -193,6 +228,33 @@ export async function imageProgram(
     };
   }
   const u = primary.uniforms;
+  const layered = program.name === "MaskEffect2";
+  const night = layered || program.name === "MaskEffect1" ? await nightLayer() : null;
+  if (night) {
+    u._BaseTex.value=night;
+    u._Size.value=.29;
+    u._EdgeBlurLength.value=layered ? .17 : .085;
+    u.plateAspect={value:1};
+    // The second mask shader uses uncorrected square UVs for its distance test.
+    primary.fragmentShader = primary.fragmentShader
+      .replace("void main()", "uniform float plateAspect;\n"+sampleNight+"\nvoid main()")
+      .replace("texture(_BaseTex, vs_TEXCOORD0.xy)", "vec4(nightColor(_BaseTex,vs_TEXCOORD0.xy,plateAspect),1.)")
+      .replace("(-vs_TEXCOORD0.xy) + _Pos.xy;", "(_Pos.xy-vs_TEXCOORD0.xy)*vec2(plateAspect,1.);");
+    if (layered) primary.fragmentShader=primary.fragmentShader
+      .replace("texture(_MaskTex, vs_TEXCOORD0.xy)",`mix(
+        texture(_MaskTex,vs_TEXCOORD0.xy),
+        vec4(nightColor(_BaseTex,vs_TEXCOORD0.xy,plateAspect),1.),
+        .65*(1.-smoothstep(.46*_Size,.61*_Size,length((vs_TEXCOORD0.xy-_Pos.xy)*vec2(plateAspect,1.)))))`);
+  }
+  const glitch = program.name === "GlitchArt";
+  if (glitch) {
+    primary.fragmentShader = primary.fragmentShader.replace(/void\s+main\s*\(\s*\)/,"void displaced()")+`
+      void main(){
+        displaced();
+        float burst=.10+.9*smoothstep(.80,.99,cos(_Time.y*2.4));
+        SV_Target0=mix(texture(_MainTex,vs_TEXCOORD0.xy),SV_Target0,burst);
+      }`;
+  }
   const radius = u._curWaveDis ?? u._currentWaveDis;
   const focusKind: ScreenFocus | undefined = radius && u._startPos ? "wave" :
     u._BlurCenter ? "blur" : u._Pos ? (program.name === "Zoom" ? "zoom" : "mask") : undefined;
@@ -210,14 +272,32 @@ export async function imageProgram(
   } : undefined;
   const scan = range && scanField && parameterSweep(scanField, value => { u._ScanValue.value = value; },
     range, () => Number(scene.userData.unityTime ?? 0), "scan");
-  if (scan) {
-    u._ScanLightStrength.value = 3.2;
-    u._ScanLineColor.value = new Float32Array([.25, 1, .24]);
-  }
   // Camera scripts supply uniforms not present in ShaderLab Properties.
   // Bind every live pass, excluding source-driven or already editable values.
   const controls: Edit[] = scanField ? [scanField] : [];
+  let scanWidth = .075;
+  if (scan) {
+    u._ScanLightStrength.value = 6;
+    const color = u._ScanLineColor.value = new Float32Array([.2, .91, 1]);
+    controls.push(
+      {label:"scanWidthRatio", min:.01, max:.3, step:.001, value:scanWidth,
+        set(v){this.value = scanWidth = v;}},
+      {label:"scanLightStrength", min:0, max:12, step:.1, value:u._ScanLightStrength.value,
+        set(v){this.value = u._ScanLightStrength.value = v;}},
+      ...["r","g","b"].map((axis, i) => ({
+        label:"scanLineColor."+axis, min:0, max:1, step:.001, value:color[i],
+        set(v: number){this.value = color[i] = v;},
+      })),
+    );
+  }
   const zh = document.documentElement.lang.startsWith("zh");
+  let glowRadius = 1.4;
+  if (bloom || mobileBloom) {
+    controls.push({label:zh?"光晕半径":"Glow radius", min:.1,max:4,step:.05,value:glowRadius,
+      set(value){ glowRadius=this.value=value; }});
+    if (bloom) controls.push({label:zh?"泛光强度":"Bloom strength", min:0,max:4,step:.02,value:materials.at(-1)!.uniforms._BloomColor.value[0],
+      set(value){ this.value=value; materials.at(-1)!.uniforms._BloomColor.value.fill(value,0,3); }});
+  }
   const sliders: [string,string,string,number,number,number,number?][] = [
     ["_Size","Mask radius","遮罩半径",.02,1,.01],
     ["_ZoomFactor","Magnification","放大强度",.02,.98,.01],
@@ -253,34 +333,45 @@ export async function imageProgram(
         this.value=next;
         for (const target of targets) {
           if (axis === undefined) target.value=next;
-          else target.value[axis]=next;
+          else if(key==="_Filter") {
+            const knee=Math.max(.001,next*.5);
+            target.value=[next,next-knee,2*knee,.25/knee];
+          } else target.value[axis]=next;
         }
       },
     });
   }
   const blurStep: Edit = {label:zh?"采样间距":"Sample spacing",value:2,min:0,max:8,step:.1,set(v){this.value=v;}};
   if (materials.some(m=>m.uniforms._BlurOffset)) controls.push(blurStep);
-  let sampleRadius = 1;
-  if (program.name === "GaussianBlur_qianmo") controls.push({
-    label: zh ? "采样半径" : "Sample radius", min: 0, max: 16, step: .25, value: 1,
+  const repeat: Edit = {label:zh?"采样次数":"Iterations",value:1,min:1,max:6,step:1,set(v){this.value=Math.round(v);}};
+  const boxTarget = program.name==="BoxBlur" ? outputs[0].clone() : null;
+  if (boxTarget) controls.push(repeat);
+  let sampleRadius = 2, blurAxes = 2;
+  if (qianmo) controls.push({
+    label: zh ? "采样半径" : "Sample radius", min: 0, max: 16, step: .25, value: sampleRadius,
     set(next) { this.value = sampleRadius = next; },
+  },{
+    label:zh?"横向 / 纵向 / 双向":"Horizontal / Vertical / Both", min:0,max:2,step:1,value:blurAxes,
+    set(next){ this.value=blurAxes=Math.round(next); },
   });
   // Exposure belongs before the filmic curve, not in the final display grade.
   const aces = program.name === "ACES" || program.name === "MobileACES";
-  const input = aces ? new T.WebGLRenderTarget(1, 1, {type:T.HalfFloatType, depthBuffer:false}) : null;
-  const gain = aces ? new T.ShaderMaterial({
+  const edges = program.name.startsWith("002_EdgeDetection");
+  const input = aces || edges ? new T.WebGLRenderTarget(1, 1, {type:T.HalfFloatType, depthBuffer:false}) : null;
+  const gain = input ? new T.ShaderMaterial({
     uniforms: { src: {value: null}, gain: {value: 1} },
     vertexShader: "varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}",
     fragmentShader: "varying vec2 v; uniform sampler2D src; uniform float gain; void main(){vec4 c=texture2D(src,v); gl_FragColor=vec4(c.rgb*gain,c.a);}",
   }) : null;
-  if (gain) controls.push({
+  if (aces && gain) controls.push({
     label: zh ? "输入曝光 (EV)" : "Input exposure (EV)", min: -4, max: 4, step: .05, value: 0,
     set(next) { this.value = next; gain.uniforms.gain.value = 2 ** next; },
   });
   const render: StudioPostEffect = (color, depth, width, height) => {
     let result = color;
-    if (input && gain && gain.uniforms.gain.value !== 1) {
-      input.setSize(width, height);
+    if (night) u.plateAspect.value=width/height;
+    if (input && gain && (edges || gain.uniforms.gain.value !== 1)) {
+      input.setSize(edges ? Math.max(1,width>>1) : width, edges ? Math.max(1,height>>1) : height);
       gain.uniforms.src.value = color;
       plane.material = gain;
       renderer.setRenderTarget(input);
@@ -290,7 +381,7 @@ export async function imageProgram(
     screen.userData.unityTime = scene.userData.unityTime;
     if (scan && range) {
       const [near, far] = range();
-      u._ScanLineWidth.value = Math.max(.0001, .075 * (far - near));
+      u._ScanLineWidth.value = Math.max(.0001, scanWidth * (far - near));
       scan.update();
     }
     for (let i = 0; i < materials.length; i++) {
@@ -298,16 +389,34 @@ export async function imageProgram(
         u = m.uniforms,
         dest = outputs[i],
         composite = !!u._BlurTex;
-      const w =
-        materials.length > 1 && !composite ? Math.max(1, width >> 1) : width;
-      const h =
-        materials.length > 1 && !composite ? Math.max(1, height >> 1) : height;
+      if (qianmo && ((i === 1 && blurAxes === 1) || (i === 2 && blurAxes === 0))) continue;
+      const shift = composite || materials.length === 1 ? 0 : mobileBloom && i === 1 ? 2 : 1;
+      const w = Math.max(1,width >> shift), h = Math.max(1,height >> shift);
       if (dest.width !== w || dest.height !== h) dest.setSize(w, h);
       if (u._MainTex) u._MainTex.value = composite ? color : result;
       if (u._BlurTex) u._BlurTex.value = result;
       if (u._CameraDepthTexture) u._CameraDepthTexture.value = depth;
       if (u._MainTex_TexelSize)
-        u._MainTex_TexelSize.value = [sampleRadius / w, sampleRadius / h, w, h];
+        u._MainTex_TexelSize.value = [1 / w, 1 / h, w, h];
+      if (qianmo && u._DownSampleValue) u._DownSampleValue.value = sampleRadius;
+      if (mobileBloom && u._BlurAmount) u._BlurAmount.value = i === 0 ? .55 : glowRadius;
+      if (bloom && i === 1) {
+        // The exported pass expects a direction per draw, not the _Offsets property of other kernels.
+        plane.material = m;
+        for (const factor of [1,2,3]) {
+          const distance = factor * glowRadius;
+          u._offsets.value = [distance,0,0,0];
+          renderer.setRenderTarget(dest);
+          renderer.render(screen, screenCamera);
+          u._MainTex.value = dest.texture;
+          u._offsets.value = [0,distance,0,0];
+          renderer.setRenderTarget(outputs[0]);
+          renderer.render(screen, screenCamera);
+          u._MainTex.value = outputs[0].texture;
+        }
+        result = outputs[0].texture;
+        continue;
+      }
       if (u._BlurOffset) u._BlurOffset.value = [blurStep.value / w, blurStep.value / h, 0, 0];
       if (radius && focus) radius.value = focus.waveDistance(w / h, .72, u._waveWidth.value);
       // This variant reads _MaskTex as its source image, instead of _MainTex.
@@ -316,19 +425,31 @@ export async function imageProgram(
       renderer.setRenderTarget(dest);
       renderer.render(screen, screenCamera);
       result = dest.texture;
+      if (boxTarget && repeat.value>1) {
+        boxTarget.setSize(w,h);
+        for (let draw=1;draw<repeat.value;draw++) {
+          const out = draw%2 ? boxTarget : dest;
+          u._MainTex.value=result;
+          renderer.setRenderTarget(out);
+          renderer.render(screen,screenCamera);
+          result=out.texture;
+        }
+      }
     }
     return result;
   };
   return {
     render,
     interactionHint: focus?.interactionHint,
-    timeDependent: focusKind === "wave" || !!scan,
+    timeDependent: glitch || focusKind === "wave" || !!scan,
     controls,
     playbackField: scanField,
     resumePlayback: scan?.resume,
     dispose() {
       input?.dispose();
       gain?.dispose();
+      night?.dispose();
+      boxTarget?.dispose();
       focus?.dispose();
       outputs.forEach((t) => t.dispose());
       materials.filter((m) => m !== primary).forEach((m) => m.dispose());
@@ -337,42 +458,80 @@ export async function imageProgram(
   };
 }
 
-// In isolation only the first material pass exists: no camera command buffer
-// supplies a blurred silhouette. Composite an optional screen-space contour
-// over the actual preview, leaving the exported shader untouched at width 0.
-export function outlinePreview(renderer: T.WebGLRenderer, zh: boolean) {
-  const target = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer: false });
-  const step = new T.Vector2();
-  const material = new T.ShaderMaterial({
-    uniforms: { src: { value: null }, delta: { value: step }, strength: { value: .9 } },
-    vertexShader: "varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}",
-    fragmentShader: `varying vec2 v; uniform sampler2D src; uniform vec2 delta; uniform float strength;
-      void main(){
-        vec4 c=texture2D(src,v);
-        vec3 blur=texture2D(src,v+delta).rgb+texture2D(src,v-delta).rgb
-                 +texture2D(src,v+vec2(delta.x,-delta.y)).rgb+texture2D(src,v+vec2(-delta.x,delta.y)).rgb;
-        float edge=smoothstep(.025,.28,length(blur*.25-c.rgb));
-        gl_FragColor=vec4(mix(c.rgb,vec3(.006,.009,.016),edge*strength),c.a);
-      }`,
-  });
-  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), material);
-  quad.frustumCulled = false;
-  const camera = new T.OrthographicCamera();
+// Render the preview model into its own coverage mask. Feed its silhouette to
+// the authored Unity blur and composite passes, independently of surface detail.
+export async function outlinePreview(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
+  name: string, primary: T.ShaderMaterial) {
+  const directional = name === "OutLine_c";
+  const descriptor = primary.userData.unity as UnityMaterial;
+  const horizontal = directional ? primary : await createUnityShaderMaterial(descriptor, new Map(), 1);
+  const merge = await createUnityShaderMaterial(descriptor, new Map(), directional ? 1 : 2);
+  if (!horizontal || !merge) throw Error("Missing Unity outline filter or composite pass");
+  const root = scene.getObjectByName("Shared material preview");
+  const model = root?.getObjectByProperty("isMesh", true);
+  if (!(model instanceof T.Mesh)) throw Error("Outline preview requires a surface");
+  const mask = new T.WebGLRenderTarget(1, 1, { samples: Math.min(4,renderer.capabilities.maxSamples) });
+  const maskScene = new T.Scene();
+  maskScene.background = new T.Color(0);
+  const silhouette = new T.Mesh(model.geometry, new T.MeshBasicMaterial({toneMapped:false}));
+  silhouette.matrixAutoUpdate = false;
+  maskScene.add(silhouette);
+  const a = new T.WebGLRenderTarget(1,1,{depthBuffer:false}), b = a.clone();
+  const quad = new T.Mesh(new T.PlaneGeometry(2,2), primary);
+  const screen = new T.Scene(), ortho = new T.OrthographicCamera(-1,1,1,-1,.1,5);
+  ortho.position.z = 1;
+  screen.add(quad);
+  for (const m of [primary, horizontal, merge]) {
+    m.depthWrite = m.depthTest = false;
+    m.blending = T.NoBlending;
+    m.side = T.DoubleSide;
+  }
+  const zh = document.documentElement.lang.startsWith("zh");
   const controls: Edit[] = [
-    { label: zh ? "描边宽度 (px)" : "Outline width (px)", min: 0, max: 8, value: 0, step: .25,
+    { label: zh ? "描边宽度 (px)" : "Outline width (px)", min: 0, max: 8, value: 3, step: .25,
       set(next) { this.value = next; } },
     { label: zh ? "描边不透明度" : "Outline opacity", min: 0, max: 1, value: .9, step: .01,
-      set(next) { material.uniforms.strength.value = this.value = next; } },
+      set(next) { this.value = next; } },
   ];
-  const render: StudioPostEffect = (color, _depth, width, height) => {
-    const radius = controls[0].value;
-    if (!radius || !controls[1].value) return color;
-    step.set(radius / width, radius / height);
-    target.setSize(width, height);
-    material.uniforms.src.value = color;
-    renderer.setRenderTarget(target);
-    renderer.render(quad, camera);
-    return target.texture;
+  if (directional) controls.push({
+    label:zh?"剪影 / 柔边 / 合成":"Mask / Blur / Composite", min:0,max:2,step:1,value:2,
+    set(next) {this.value = Math.round(next);},
+  });
+  const draw = (m: T.ShaderMaterial, src: T.Texture, dst: T.WebGLRenderTarget) => {
+    m.uniforms._MainTex.value = src;
+    quad.material = m;
+    renderer.setRenderTarget(dst);
+    renderer.render(screen, ortho);
   };
-  return { controls, render, dispose() { quad.geometry.dispose(); material.dispose(); target.dispose(); } };
+  const render: StudioPostEffect = (color, _depth, width, height) => {
+    const radius = controls[0].value, strength = controls[1].value, phase = controls[2]?.value ?? 2;
+    if (phase === 2 && (!radius || !strength)) return color;
+    mask.setSize(width, height);
+    silhouette.geometry = model.geometry;
+    silhouette.matrix.copy(model.matrixWorld);
+    renderer.setRenderTarget(mask);
+    renderer.render(maskScene,camera);
+    if (phase === 0) return mask.texture;
+    a.setSize(width,height); b.setSize(width,height);
+    for (const m of [primary, horizontal]) {
+      m.uniforms._MainTex_TexelSize.value = [1/width,1/height,width,height];
+      if (!directional) m.uniforms._BlurSize.value = radius;
+    }
+    if (directional) primary.uniforms._offsets.value = [0,radius,0,0];
+    draw(primary,mask.texture,a);
+    if (directional) horizontal.uniforms._offsets.value = [radius,0,0,0];
+    draw(horizontal,a.texture,b);
+    if (phase === 1) return b.texture;
+    const u = merge.uniforms;
+    u._SrcTex.value = mask.texture;
+    u._BlurTex.value = b.texture;
+    u._OutlineColor.value = [.09*strength,2.4*strength,1.45*strength,0];
+    if (u._OutlinePower) u._OutlinePower.value=1.35;
+    draw(merge,color,a);
+    return a.texture;
+  };
+  return { controls,render,dispose(){
+    mask.dispose(); silhouette.material.dispose();
+    a.dispose(); b.dispose(); quad.geometry.dispose(); if (!directional) horizontal.dispose(); merge.dispose();
+  }};
 }

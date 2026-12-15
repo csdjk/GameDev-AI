@@ -16,7 +16,8 @@ test("Unity image filters use the reference in both their scene and standalone s
 });
 
 test("HDR, depth, temporal motion and refractive geometry retain real scene inputs", () => {
-  const sceneDependent = items.filter(item =>
+  // Some scene inputs now live only in the retained shaders' dependencies.
+  const sceneDependent = [...items, ...archive.dependencies.scenes, ...archive.dependencies.programs].filter(item =>
     /^(Depth|CommandBuffer|ToneMapping|SubsurfaceScattering)$/.test(item.group) ||
     /^(Bloom|BloomMobile|MotionBlur|004_MotionBlur|OcclusionDissolve)$/.test(item.name));
   assert(sceneDependent.length > 20, "the guard exercises the archived scene-dependent studies");

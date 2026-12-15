@@ -58,5 +58,7 @@ export const diamondSurface = /* glsl */ `
   }
   vec3 reflected = sky(reflect(-v,fn));
   col = mix(transmitted*vec3(.63,.79,.97),reflected,.10+.90*grazing)
-      + pow(max(dot(fn,h),0.),140.)*3.;
+      + pow(max(dot(fn,h),0.),140.)*1.55;
+  float peak=max(col.r,max(col.g,col.b));
+  col/=1.+.18*max(0.,peak-.88);
 `;

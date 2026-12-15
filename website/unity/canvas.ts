@@ -1,15 +1,26 @@
 import * as T from "three";
 import { sampleTexture } from "./sample-texture";
 import type { SceneResources } from "./viewer";
+import type { Item } from "./index-types";
+import { spriteStudy } from "./sprite-study";
 
 // The two UI studies use Screen Space Overlay canvases with anchored Image components.
-export function installCanvas(data: SceneResources, renderer: T.WebGLRenderer) {
+export function installCanvas(data: SceneResources | undefined, renderer: T.WebGLRenderer,
+  study?: { scene:T.Scene; item:Item; sample?:T.ShaderMaterial }) {
+  const flat = study && spriteStudy(study.item,data,study.sample);
+  if (!flat && !data) return null;
   const overlay = new T.Scene(),
     camera = new T.OrthographicCamera(0, 1, 1, 0, 0.1, 10);
   camera.position.z = 1;
   const cleanup: (() => void)[] = [],
     layout: ((w: number, h: number) => void)[] = [];
-  for (const node of data.manifest.nodes) {
+  if (flat && study) {
+    study.scene.traverse(n=>{if(n instanceof T.Mesh || n instanceof T.Sprite) n.visible=false;});
+    overlay.add(flat.panel);
+    layout.push(flat.layout);
+    cleanup.push(flat.dispose);
+  }
+  if (data && !flat) for (const node of data.manifest.nodes) {
     const sprite = node.image,
       rect = node.rect;
     if (!sprite?.enabled || !rect || !node.active) continue;

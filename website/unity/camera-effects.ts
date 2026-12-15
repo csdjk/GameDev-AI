@@ -165,8 +165,19 @@ export function installCameraEffects(
       if (b.type === "OutlineStencil") {
         const quad = new T.PlaneGeometry(2, 2);
         const mat = new T.ShaderMaterial({
+          uniforms:{diagnostic:{value:false}},
           vertexShader: quadVertex,
-          fragmentShader: "void main(){gl_FragColor=vec4(1.,0.,0.,1.);}",
+          fragmentShader: `varying vec2 v; uniform bool diagnostic;
+            void main(){
+              if(diagnostic){
+                if(v.x<.5) discard;
+                gl_FragColor=vec4(1.,0.,0.,1.);
+              } else {
+                float band=smoothstep(.4,.85,cos((gl_FragCoord.y+.28*gl_FragCoord.x)*.55));
+                gl_FragColor=vec4(.09,.81,.98,.39+.38*band);
+              }
+            }`,
+          transparent:true,
           depthTest: false,
           depthWrite: false,
           stencilWrite: true,
@@ -187,6 +198,7 @@ export function installCameraEffects(
         all.push({
           name: b.type,
           render() {
+            mat.uniforms.diagnostic.value=!!data.scene.userData.stencilDiagnostic;
             const previous = r.getRenderTarget();
             if (color.samples > 0) r.setRenderTarget(color);
             r.render(data.scene, c);

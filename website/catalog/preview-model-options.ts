@@ -7,6 +7,7 @@ export const previewModelOptions = [
   { id: "cylinder", zh: "圆柱体", en: "Cylinder" },
   { id: "cloth", zh: "褶皱布料", en: "Draped cloth" },
   { id: "gem", zh: "切面晶体", en: "Faceted crystal" },
+  { id: "vessel", zh: "莲瓣盏", en: "Lotus bowl" },
 ] as const;
 
 export type BuiltinPreviewModelId = typeof previewModelOptions[number]["id"];

@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@types/three": "latest",
+    "@webgpu/types": "^0.1.74",
     "fflate": "0.8.3",
     "prettier": "latest",
     "typescript": "latest",

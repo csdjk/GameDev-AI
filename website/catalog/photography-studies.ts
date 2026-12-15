@@ -44,12 +44,37 @@ function lightMeterScene(root: T.Group) {
   const shell = surface(0x334144,.68,.24);
   block(root,[1.60,.11,.72],shell,0,-.81,-.04);
   block(root,[.18,.30,.20],shell,0,-.68,-.12);
-  mesh(root,new T.SphereGeometry(.285,48,32),surface(0xaca59c,.94,.13),.70,-.585,.57);
-  mesh(root,new T.SphereGeometry(.205,48,32),surface(0x637d87,.21,.51),-.74,-.665,.48);
+  // Bake a fixed directional light into both references. Only the incident
+  // energy changes, so the two albedos stay comparable during adaptation.
+  const reference = () => new T.ShaderMaterial({
+    uniforms: {energy:{value:1}},
+    vertexShader: `varying vec3 n;
+      void main(){
+        n=normalMatrix*normal;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `uniform float energy; varying vec3 n;
+      void main(){
+        vec3 normal = normalize(n);
+        float diffuse = smoothstep(-.42,1.,dot(normal,normalize(vec3(-.56,.69,.47))));
+        float glint = pow(max(0.,dot(normal,normalize(vec3(-.24,.39,.92)))),35.);
+        gl_FragColor=vec4(vec3(energy*(.085+.91*diffuse+.26*glint)),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const grayBall = reference(), whiteBall = reference();
+  const sphere = new T.SphereGeometry(.225,48,32);
+  mesh(root,sphere,grayBall,-.59,-.62,.58);
+  mesh(root,sphere,whiteBall,.59,-.62,.58);
+  mesh(root,new T.SphereGeometry(.285,48,32),surface(0xaca59c,.94,.13),0,-.55,.45);
+  // Preserve a fixed albedo ratio under both lighting conditions.
   return (bright: boolean) => {
-    const level = bright ? 5 : .075;
+    const level = bright ? 2.45 : .125;
     white.color.setRGB(level*.68,level*.73,level*.77);
-    frame.color.setScalar(level*.016);
+    grayBall.uniforms.energy.value=level*.18;
+    whiteBall.uniforms.energy.value=level*.92;
+    frame.color.setScalar(level*.0035);
     chips.forEach((material,i) => material.color.setScalar(level*neutrals[i]));
   };
 }
@@ -57,8 +82,7 @@ function lightMeterScene(root: T.Group) {
 function flareScene(root: T.Group) {
   const plinth = surface(0x344852,.45,.46);
   block(root,[3.48,.12,1.30],plinth,0,-.90,0);
-  // Three rows share a single draw. Keep the skyline below the source so the
-  // foreground flag is the only occluder throughout the home-camera sweep.
+  // A single taller building crosses the emitter path on each pass.
   const towers = new T.InstancedMesh(new T.BoxGeometry(), new T.ShaderMaterial({
     vertexShader: `
       varying vec3 p, face;
@@ -92,8 +116,10 @@ function flareScene(root: T.Group) {
   for (let row=0;row<3;row++) {
     for (let i=0;i<15;i++) {
       const x=(i-7)*.214+(row-1)*.043, z=(row-1)*.39;
-      const h=.22+.21*(2-row)+.19*Math.sin(i*4.1+row*7.3)+.28*Math.sin(i*1.7+row)**2;
-      tower(x,z,.19,h);
+      const silhouette = row===1 && i===3;
+      const h=silhouette ? 1.62
+        : .22+.21*(2-row)+.19*Math.sin(i*4.1+row*7.3)+.28*Math.sin(i*1.7+row)**2;
+      tower(x,z,silhouette ? .35 : .19,h);
       tower(x,z,.11,h*.15,h-.84);
     }
   }
@@ -109,7 +135,7 @@ function flareScene(root: T.Group) {
   mesh(root,sky,new T.MeshBasicMaterial({vertexColors:true}),0,0,-1.6).userData.previewFraming=false;
   const lamp = new T.Group();
   root.add(lamp);
-  lamp.position.set(-.9,.69,-.16);
+  lamp.position.set(-.9,.58,-.16);
   const emitter = mesh(lamp,new T.SphereGeometry(.14,48,32),
     new T.MeshBasicMaterial({color:new T.Color(16,10,4.8)}));
   emitter.userData.flareRadius = .14;
@@ -128,20 +154,26 @@ export function createPhotographyStudy({ scene,canvas }: PostStudyContext, study
   const lighting = study === "auto-exposure" ? lightMeterScene(root) : undefined;
   const flare = study === "lens-flare" ? flareScene(root) : undefined;
   if (flare) scene.userData.studioFlareSource = flare.emitter;
-  let setting = "cycle", lastTime = 0;
+  let setting = "cycle", lastTime = 0, sunPosition = 0;
+  function moveSun() {
+    if (!flare) return;
+    const sweep = flare.flag.visible ? 0 : .55*(1-Math.cos(lastTime*1.36));
+    flare.lamp.position.x = sunPosition*(1.55-sweep);
+  }
   function updateLights() {
     if (lighting) lighting(setting === "bright" || (setting === "cycle" && Math.floor((lastTime+1.6)/3)%2 === 0));
   }
   return {
-    staticPreview: !lighting,
+    staticPreview: !lighting && !flare,
     set(values: Values) {
       const enabled = values.enabled !== false;
       if (study === "color-grading-lut") {
         const look = values.look === "identity" ? 3 : values.look === "cool" ? 2 : 1;
         setStudioEffectOverrides(canvas,{lut:enabled ? look : 0,lutStrength:Number(values.amount)});
       } else if (flare) {
-        flare.lamp.position.x = Number(values.position)*1.7;
+        sunPosition = Number(values.position);
         flare.flag.visible = values.occluder === true;
+        moveSun();
         setStudioEffectOverrides(canvas,{lensFlare:enabled ? Number(values.amount) : 0});
       } else {
         setting = String(values.lighting);
@@ -151,6 +183,7 @@ export function createPhotographyStudy({ scene,canvas }: PostStudyContext, study
     },
     update(time: number) {
       lastTime = time;
+      moveSun();
       if (lighting && setting === "cycle") updateLights();
     },
     dispose() {

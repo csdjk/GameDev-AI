@@ -12,7 +12,11 @@ const finite = (value: unknown, fallback: number, min: number, max: number) => {
   return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
 };
 const deformation = /* glsl */ `
-uniform float uModelDeform;
+uniform float uModelDeform, uRelease;
+float released(vec3 p) {
+  float height=mix(p.y/2.4,p.y*.4+.5,uModelDeform);
+  return smoothstep(height-.13,height+.13,uRelease);
+}
 vec3 deform(vec3 p,float t) {
   if (uModelDeform < .5) return p;
   float a=.27*sin(t*1.1+p.y*2.4);
@@ -27,7 +31,7 @@ vec3 drift(vec3 p,vec3 n,float seed,float birth,float age,float spread) {
   vec3 direction=normalize(n+vec3(.15*sin(seed*29.),.3,.15*cos(seed*17.)));
   vec3 wind=vec3(.24*sin(birth+seed*12.),.2,.24*cos(birth*.7+seed*9.));
   float scatter=fract(seed*213.07);
-  return origin+spread*(.13+1.06*scatter*scatter)*(direction*age*.32+wind*age*age*.24);
+  return origin+spread*(.04+1.33*released(p))*(.13+1.06*scatter*scatter)*(direction*age*.32+wind*age*age*.24);
 }
 `;
 
@@ -37,20 +41,22 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host)
   const source = previewModel?.geometry ?? new T.TorusKnotGeometry(.72, .22, 192, 12, 2, 3);
   if (!previewModel) source.rotateZ(Math.PI / 2);
   const uniforms = {
-    uModelDeform: { value: previewModel ? 0 : 1 },
+    uModelDeform: { value: previewModel ? 0 : 1 }, uRelease: { value: .46 },
     uTime: { value: 0 }, uLife: { value: 1.8 }, uSpread: { value: .8 },
     uColor: { value: new T.Color("#58deff") },
   };
   const surfaceMaterial = new T.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false, side: T.DoubleSide,
+    uniforms, transparent: true, depthWrite: false, side: T.FrontSide,
     vertexShader: deformation + `
       uniform float uTime;
       varying vec3 vNormal,vView;
+      varying float vRelease;
       varying vec2 vUv;
       void main() {
         vec3 p=deform(position,uTime);
         vec4 mv=modelViewMatrix*vec4(p,1.);
         vView=-mv.xyz;
+        vRelease=released(position);
         vNormal=normalize(normalMatrix*normal);
         vUv=uv;
         gl_Position=projectionMatrix*mv;
@@ -59,6 +65,7 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host)
     fragmentShader: `
       uniform vec3 uColor;
       uniform float uTime;
+      varying float vRelease;
       varying vec3 vNormal,vView;
       varying vec2 vUv;
       void main() {
@@ -67,8 +74,11 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host)
         vec2 edge=abs(fract(st)-.5)/max(fwidth(st),vec2(.001));
         float wire=1.-smoothstep(.16,1.1,min(edge.x,edge.y));
         float wave=.5+.5*cos(vView.y*8.+uTime*2.);
-        vec3 color=uColor*(.018+.72*rim+.14*wire+.17*pow(wave,12.));
-        gl_FragColor=vec4(color,.52);
+        float diffuse=.19+.69*max(0.,dot(normalize(vNormal),normalize(vec3(-.48,.62,.59))));
+        vec3 solid=mix(uColor,vec3(.67,.84,.9),.49)*diffuse;
+        vec3 coating=uColor*(.84*rim+.17*wire+.18*pow(wave,12.));
+        vec3 color=solid+coating+uColor*3.5*vRelease*(1.-vRelease);
+        gl_FragColor=vec4(color,mix(.98,.07,vRelease));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -142,6 +152,7 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host)
       float birth=uTime-age;
       vec3 p=drift(position,aNormal,aSeed,birth,age,uSpread);
       vFade=smoothstep(0.,.08,age/uLife)*(1.-smoothstep(.45,1.,age/uLife));
+      vFade*=.39+.76*released(position);
       vSpark=pow(fract(127.*aSeed),7.)*(.64+.36*sin(uTime*4.+aSeed*813.));
       vec4 mv=modelViewMatrix*vec4(p,1.);
       gl_Position=projectionMatrix*mv;
@@ -246,6 +257,9 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host)
       const dt = Number.isFinite(delta) ? Math.max(0, Math.min(.1, delta!)) : Math.max(0, Math.min(.1, time - last));
       if (time < last) { uniforms.uTime.value = 0; births.fill(NaN); }
       uniforms.uTime.value += dt * speed;
+      // A complete release and return fits one loop. Keep each particle's
+      // sampled birth pose and its lifetime independent from the moving front.
+      uniforms.uRelease.value = .5 + .68 * Math.sin(uniforms.uTime.value*1.65-.06);
       last = time;
       // Freeze the posed sample at birth; emitted particles must not be pulled
       // around by the character's later animation frames.

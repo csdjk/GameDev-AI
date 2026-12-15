@@ -32,11 +32,30 @@ function standaloneRing(ctx: UnityBehaviorContext, surface: T.Mesh, material: T.
   const normalOnly = surface.name === "WaterRing";
   // The native particle is an alpha-blended overlay. Give the standalone
   // color study a water surface to refract instead of the studio checker.
-  const substrate = normalOnly ? undefined : new T.Mesh(surface.geometry, new T.MeshStandardMaterial({
-    color: 0x407f91, roughness: .26, metalness: .16, side: T.DoubleSide,
+  const timeInput = {value:0};
+  const substrate = normalOnly ? undefined : new T.Mesh(surface.geometry, new T.ShaderMaterial({
+    side:T.DoubleSide,
+    uniforms:{clock:timeInput, strength:material.uniforms._BumpScale,
+      speedX:material.uniforms._WaveXSpeed, speedY:material.uniforms._WaveYSpeed},
+    vertexShader:`varying vec2 coord;
+      void main(){ coord=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:`varying vec2 coord;
+      uniform float clock, strength, speedX, speedY;
+      void main(){
+        vec2 p=coord+clock*vec2(speedX,speedY);
+        float diagonal=dot(p,vec2(41.,72.)) + 1.35*sin(p.x*29.-p.y*7.);
+        float slope=cos(diagonal)+.45*cos(diagonal*1.67+6.*p.y);
+        float sheen=smoothstep(.52,1.38,slope)*min(strength*.36,1.);
+        vec3 deep=vec3(.023,.17,.23),shallow=vec3(.044,.36,.42);
+        vec3 base=mix(deep,shallow,clamp(.26+.58*coord.y+.07*strength*slope,0.,1.));
+        gl_FragColor=vec4(base+vec3(.075,.15,.16)*sheen,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
     polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
   }));
   if (substrate) {
+    material.uniforms._FresnelPower.value = 1.18;
     substrate.name = "Water beneath ripple";
     substrate.layers.mask = surface.layers.mask;
     surface.add(substrate);
@@ -82,6 +101,7 @@ function standaloneRing(ctx: UnityBehaviorContext, surface: T.Mesh, material: T.
     interactionHint: { zh: "点按表面，从此处重新扩散波环", en: "Tap the surface to restart the ring here" },
     update(t) {
       time = t;
+      timeInput.value=t;
       phase.value = T.MathUtils.euclideanModulo(t - lastHit, 2.2) / 2.2;
     },
     dispose() {

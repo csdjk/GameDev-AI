@@ -67,6 +67,17 @@ export async function createSsprCourtyard(root:T.Group,technique:"sspr"|"ssr"="s
   box("Sculptural pedestal",.58,.39,.58,1.83,floorY+.195,-.46,dark);
   box("Bronze sculpture",.27,.72,.27,1.83,floorY+.75,-.46,bronze).rotation.y=.40;
   box("Sculpture light",.30,.065,.30,1.83,floorY+1.10,-.46,amber);
+  // These rails expose discontinuities at the edge of the single receiver.
+  if (!rayTrace) {
+    for (let i=0; i<9; i++) box("Baluster",.047,.71,.047,2.27,floorY+.355,-1.21+i*.36,bronze);
+    box("Handrail",.085,.08,3.01,2.27,floorY+.74,.23,teal);
+    box("Handrail light",.019,.029,3.01,2.22,floorY+.74,.23,blue);
+  }
+  // Both algorithms receive the same moving object in the source pass.
+  const beacon = new T.Mesh(new T.SphereGeometry(.255,40,24),
+    new T.MeshStandardMaterial({color:0xff542d,emissive:0xe52a0b,emissiveIntensity:.62,roughness:.21}));
+  beacon.position.set(.73,floorY+.31,.56);
+  root.add(beacon);
   // The cached built-in humanoid uses GPU skinning. It is an ordinary object
   // in the source color/depth pass, never a duplicate in the reflection.
   let character:Awaited<ReturnType<typeof createPoolCharacter>>|undefined;
@@ -77,8 +88,11 @@ export async function createSsprCourtyard(root:T.Group,technique:"sspr"|"ssr"="s
   } catch(error) { console.warn("SSPR character unavailable",error); }
   return {
     floor,
-    previewBounds:()=>new T.Box3(new T.Vector3(-2.36,-1.05,-2.08),new T.Vector3(2.36,1.99,2.30)),
-    update(time:number){character?.update(time);},
+    previewBounds:()=>new T.Box3(new T.Vector3(-2.12,-1.24,-1.92),new T.Vector3(2.12,1.67,1.97)),
+    update(time:number){
+      beacon.position.x=2.32*Math.sin(time*.71+.39);
+      character?.update(time);
+    },
     dispose(){character?.dispose();map.dispose();},
   };
 }

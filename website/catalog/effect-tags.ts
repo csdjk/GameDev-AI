@@ -364,6 +364,7 @@ const skills: TagsBySource = {
   "mesh-painter": ["painting", "mapping"],
   "vfx-portal": ["particle-system", "distortion", "dissolve"],
   "prismatic-black-hole": ["energy", "particle-system", "procedural"],
+  "rainbow-black-hole": ["energy", "particle-system", "distortion", "gpu-instancing"],
   "mesh-particles": ["particle-system", "animation", "deformation"],
   "sdf-particle-collision": ["particle-system", "distance-field", "simulation"],
   "software-rasterizer": ["fundamentals", "depth", "debugging"],

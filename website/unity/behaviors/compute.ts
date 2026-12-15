@@ -218,6 +218,11 @@ function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
       // The studio frames the CPU-side geometry at the opening pose.
       positions.set([dx * initial, dy * initial, dz * initial], o);
       colors.set([Math.max(0, x), Math.max(0, y), Math.cos(j) * 0.5 + 0.5], o);
+      if (ctx.galleryPreview) {
+        const warm = .5 + .5 * Math.sin(2.4 * j + shell * .29);
+        const intensity = .46 + .54 * dz;
+        colors.set([(.05+.95*warm)*intensity, (.82-.33*warm)*intensity, (1-.89*warm)*intensity],o);
+      }
       directions?.set([dx, dy, dz], o);
       records?.set([dx, dy, -dz, colors[o], colors[o + 1], colors[o + 2], 1], i * 7);
     }
@@ -226,7 +231,7 @@ function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.setIndex(valid);
-  const pointSize = ctx.galleryPreview ? 2 : 1;
+  const pointSize = ctx.galleryPreview ? 4 : 1;
   const originalVertex = sourceMaterial?.vertexShader;
   let fallback: THREE.PointsMaterial | undefined;
   if (sourceMaterial && records) {
@@ -245,6 +250,9 @@ function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
       void main() {
         ${sourceMaterial.vertexShader.includes("gl_PointSize") ? "" : "gl_PointSize = " + pointSize + ".0;"}
     `);
+    if (ctx.galleryPreview)
+      sourceMaterial.vertexShader = sourceMaterial.vertexShader.replace(/gl_PointSize\s*=\s*[^;]+;/,
+        "gl_PointSize = 2. + 2. * fract(float(gl_VertexID)*.618);");
     sourceMaterial.needsUpdate = true;
   } else {
     geometry.setAttribute("particleDirection", new THREE.BufferAttribute(directions!, 3));
@@ -320,9 +328,25 @@ export function installCompute(
     }
   }
   const program = new CameraPasses(ctx);
+  const outline = mode === "OutlineTools";
+  const shape = new THREE.Vector3(.28, 5, .017);
+  const rawKernel = { value: 0 };
   const pass = program.pass(
-    "vec2 p=(uv-vec2(.5)-imageView.xy)/imageView.z*viewport/min(viewport.x,viewport.y)+.5; return (any(lessThan(p,vec2(0.)))||any(greaterThan(p,vec2(1.))))?vec3(.025):texture2D(resultTexture,p).rgb;",
-    { resultTexture: { value: texture }, imageView: { value: ctx.imageView } },
+    `vec2 p=(uv-vec2(.5)-imageView.xy)/imageView.z*viewport/min(viewport.x,viewport.y);
+    ${outline ? `if(rawKernel < .5) {
+      // Evaluate the same polar input at display resolution. Derivatives
+      // convert the radial distance to screen coverage even at steep sides.
+      float d = length(p) - shape.x - .08*cos(shape.y*atan(p.y,p.x + 1e-7));
+      float px = 1./(min(viewport.x,viewport.y)*imageView.z);
+      float gradient = clamp(length(vec2(dFdx(d),dFdy(d)))/px,1.,8.);
+      d /= gradient;
+      float rim = 1.-smoothstep(shape.z-px,shape.z+px,abs(d));
+      vec3 ink=mix(vec3(.98,.32,.035),vec3(.12,.85,.65),smoothstep(-.36,.36,p.y));
+      vec3 paper=mix(vec3(.95,.98,1.),vec3(.017,.032,.062),step(0.,d));
+      return mix(paper,ink,rim);
+    }` : ""}
+    p+=.5; return (any(lessThan(p,vec2(0.)))||any(greaterThan(p,vec2(1.))))?vec3(.025):texture2D(resultTexture,p).rgb;`,
+    { resultTexture: { value: texture }, imageView: { value: ctx.imageView }, ...(outline ? {shape:{value:shape},rawKernel} : {}) },
     true,
   );
   const outputs =
@@ -339,8 +363,12 @@ export function installCompute(
   return {
     implemented,
     controls: configurable ? [
-      slider("Input radius","输入图形半径",radius,.15,.4,.01,v=>{radius=v;dirty=true;}),
-      slider("Lobes","花瓣数量",lobes,3,12,1,v=>{lobes=Math.round(v);dirty=true;}),
+      slider("Input radius","输入图形半径",radius,.15,.4,.01,v=>{shape.x=radius=v;dirty=true;}),
+      slider("Lobes","花瓣数量",lobes,3,12,1,v=>{shape.y=lobes=Math.round(v);dirty=true;}),
+      ...(outline ? [
+        slider("Outline width","描边宽度",shape.z,.003,.035,.001,v=>{shape.z=v;}),
+        slider("Original 128 px kernel","查看原始 128 像素采样",0,0,1,1,v=>{rawKernel.value=v;}),
+      ] : []),
     ] : undefined,
     outputs,
     flatOutput: () => !restoreScene || selected >= 0,

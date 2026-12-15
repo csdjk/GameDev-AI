@@ -148,9 +148,15 @@ function outline(
   const p = new CameraPasses(ctx, shield, true),
     ratio = shield ? 1 : 2 ** numberValue(entry, "downSample", 1);
   p.enableStudioMSAA();
-  const maskRT = p.buffer(ratio, true),
+  // Keep coverage at display resolution. Only the soft halo can afford a
+  // smaller buffer: subtracting a reduced mask cuts stair steps into the edge.
+  const maskRT = p.buffer(1, true),
     a = p.buffer(ratio),
     b = p.buffer(ratio);
+  if (!shield) {
+    maskRT.texture.type = THREE.UnsignedByteType;
+    maskRT.samples = Math.min(4, ctx.renderer.capabilities.maxSamples);
+  }
   const mat = shield
     ? new THREE.ShaderMaterial({
         uniforms: {
@@ -177,7 +183,7 @@ function outline(
   const composite = p.pass(
     `float src=texture2D(unblurred,uv).r;` +
       (shield ? "src=1.-step(1.,src);" : "") +
-      `float edge=sampleInput(uv).r-src;vec3 back=texture2D(tOriginal,uv).rgb;` +
+      `float edge=max(0.,sampleInput(uv).r-src);vec3 back=texture2D(tOriginal,uv).rgb;` +
       (shield ? "back*=clamp(1.-edge,0.,1.);" : "") +
       "return back+clamp(outlineColor*outlinePower*edge,0.,1.);",
     {

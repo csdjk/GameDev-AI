@@ -381,11 +381,15 @@
     "category": "material",
     "summary": {
       "zh": "用真实地面纹理和高度图恢复湿润地面与局部积水，叠加序列图雨滴与流动法线。",
-      "en": "Blend textured wet paving and puddles using the source height maps, animated raindrop atlas and flow normals."
+      "en": "Blend wet paving and puddles using height maps, animated raindrops and flow normals."
     },
     "method": {
-      "zh": "按高度图的阈值和平滑范围混合地面与积水的颜色、光滑度、金属度和切线法线。两种普通材质分别采样 8×8 序列图的 RG、BA 通道；高级材质根据 RGBA 雨滴数据、相位与频率生成波纹。使用 PBR 光照与环境反射。",
-      "en": "Blend ground and water color, smoothness, metallic and tangent normals using a smoothed height threshold. The two standard materials sample the RG and BA channels of an 8×8 flipbook; the advanced material evaluates phase and frequency from the packed RGBA raindrop map. Shade using PBR lighting and environment reflections."
+      "zh": "用错落的石块和下凹的砖缝生成可平铺的高度图，据此生成底色、切线法线和遮蔽。给地面三角网格的每个顶点分配固定的随机 UV 偏移。用原始 UV 的梯度采样三处高度，以重心权重乘以（1 + 高度），保留峰值 72% 以上的贡献并平滑归一化。所有地面贴图共用偏移和权重。用缓变的高低差打散积水轮廓，再按水位混合颜色、光滑度、金属度和法线。用连续坐标叠加雨滴、水流与点按波纹。将扩散圆环和流动法线分别打包到 8×8 序列图的 RG、BA 通道，雨滴涟漪预设用距离、方向和相位生成波环。用 PBR 光照和环境反射表现湿润表面。",
+      "en": "Build tileable height, color, tangent normal and occlusion maps from staggered stones with recessed joints. Give each vertex of a triangular grid on the ground a stable random UV offset. Sample three heights with the original UV gradients. Multiply barycentric weights by (1 + height), smoothstep from 72% of the peak to the peak and normalize. Share offsets and weights across all ground maps. Vary elevation slowly across stones and blend color, smoothness, metallic and normals at the waterline. Keep rain, flow and tap ripples in continuous coordinates. Pack expanding rings and flow normals into RG and BA of an 8×8 flipbook. For the rain rings preset, derive waves from distance, direction and phase. Use PBR lighting and environment reflections."
+    },
+    "checks": {
+      "zh": "拉远俯视时，亮砖和水洼不成排重复。推近时砖缝清楚，移动镜头时石纹保持固定。点按后只有落点附近的倒影随波环起伏。",
+      "en": "Zoom out overhead and check that bright stones and puddles do not repeat in rows. Zoom in for crisp joints and move the camera to check that the paving stays fixed. A tap should disturb reflections only around its impact."
     }
   },
   "flow": {
@@ -406,8 +410,8 @@
       "en": "Light the foreground side of depth discontinuities."
     },
     "method": {
-      "zh": "采样深度缓冲中物体外侧的邻点，将正深度差与阈值比较；方向变体按观察空间法线选择偏移。",
-      "en": "Compare the foreground depth with an offset neighbor; choose the sample direction from the view-space normal for the directional variant."
+      "zh": "在深蓝色环结上按屏幕法线偏移采样邻点深度。方向变体沿用户选择的屏幕方向取样，只点亮朝向该侧的边缘。用正深度差平滑生成遮罩，可将彩色亮边叠回物体或单看黑白遮罩。",
+      "en": "Use a dark blue torus knot. Offset a depth tap along its projected normal or, in directional mode, along the selected screen angle. Threshold positive depth differences smoothly, gate directional light by the facing normal, then add a colored rim to the shaded surface or show its grayscale mask."
     }
   },
   "face": {
@@ -472,8 +476,8 @@
       "en": "Watch fine edges stabilize as sequential frames accumulate."
     },
     "method": {
-      "zh": "用 Halton 亚像素偏移采样当前画面，将重投影历史限制在当前邻域最小最大值内，再混合进历史缓冲。",
-      "en": "Use Halton subpixel offsets, reproject previous color, clamp history to neighborhood min/max and blend into alternating history targets."
+      "zh": "用两盏路灯、倾斜细电线和栏杆搭一座桥，前景小车横移。用 Halton 亚像素偏移，重投影前帧颜色，将它限制在当前 3×3 邻域颜色范围内，再与当前帧混合，交替读写历史缓冲。",
+      "en": "Place fine sloping cables and railings between two lamps on a bridge. Move a small carriage across the foreground. Apply Halton subpixel jitter, reproject the last frame, clamp history to the current 3×3 neighborhood and blend using alternating history buffers."
     }
   },
   "ripple": {
@@ -505,8 +509,8 @@
       "en": "Inspect a 4×4 Bayer dither on a grayscale ramp."
     },
     "method": {
-      "zh": "用平面横向 UV 的幂值生成灰阶。将屏幕像素坐标对 4 取模，从 1 至 16 的 Bayer 矩阵采样，再除以 16×255 加到灰度上。指数默认 2.2。",
-      "en": "Raise horizontal plane UV to an exponent of 2.2. Wrap integer screen pixels modulo four, sample the 1–16 Bayer matrix and add its value divided by 16×255 to the gray level."
+      "zh": "同一平面横向灰阶默认指数为 2.2，纵向分三行。上排直接舍入到 8 级，中排按屏幕坐标对 4 取模查 4×4 Bayer 阈值，给乘以 7 的灰阶加上 (矩阵值−0.5)/16 再向下取整并除以 7。下排只把抖动单元放大 5 倍。",
+      "en": "Split one horizontal ramp with default exponent 2.2 into three rows. Round the top row directly to eight levels. For the middle row use pixel coordinates modulo four to fetch a 1–16 Bayer entry and compute floor(7 × gray + (entry − 0.5)/16)/7. Enlarge the dither cells fivefold on the bottom row."
     }
   },
   "vat": {
@@ -549,8 +553,8 @@
       "en": "Inspect metallic and roughness response under studio lights."
     },
     "method": {
-      "zh": "使用微表面 GGX 分布、Smith 遮蔽和 Schlick Fresnel 或等价的物理材质，将能量分配给漫反射和镜面。",
-      "en": "Use GGX distribution, Smith masking and Schlick Fresnel or an equivalent physical material to partition diffuse and specular energy."
+      "zh": "用 GGX 微表面分布、Smith 遮蔽和 Schlick 菲涅尔近似。沿纵向 UV 划分三段，交界处压暗成刻槽。三段共用金属度和光源，自上而下粗糙度基准为 0.09、0.40、0.71。",
+      "en": "Use GGX, Smith masking and Schlick Fresnel. Split the vertical UV into three bands separated by narrow dark grooves. Keep metalness and lighting constant across the bands with baseline roughness 0.09, 0.40 and 0.71 from top to bottom."
     }
   },
   "cubeblur": {
@@ -560,8 +564,8 @@
       "en": "Adjust the sharpness of environment reflections."
     },
     "method": {
-      "zh": "使用经过预过滤的立方体环境贴图，按反射方向和粗糙度采样不同宽度的镜面瓣。",
-      "en": "Sample a prefiltered cube environment by reflection direction and roughness-dependent lobe width."
+      "zh": "按反射方向和粗糙度采样预过滤环境图。用同一反射方向投影一扇四格亮窗，随粗糙度增加扩大窗格边缘的过渡带。",
+      "en": "Sample a prefiltered environment according to reflection direction and roughness. Project a four-pane bright window along the same ray and widen its edge transitions with increasing roughness."
     }
   },
   "gamma": {

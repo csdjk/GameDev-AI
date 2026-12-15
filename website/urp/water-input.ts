@@ -17,7 +17,7 @@ export function bindUrpWater(root: T.Object3D, camera: T.Camera, canvas: HTMLCan
     camera.updateMatrixWorld();
     root.updateWorldMatrix(true, true);
     ray.setFromCamera(pointer.set(point.x * 2 - 1, point.y * 2 - 1), camera);
-    const hit = ray.intersectObject(root, true)[0];
+    const hit = ray.intersectObject(root, true).find(hit => (hit.object as T.Mesh).material instanceof T.ShaderMaterial);
     if (!hit?.uv) return;
     if (item.variant === 1) {
       tileCenter.copy(hit.uv);

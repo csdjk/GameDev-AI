@@ -1,22 +1,112 @@
 {
   "version": 1,
   "defaults": {
-    "skills:color-grading-lut": [
+    "skills:channel-mixer": [
       [
         "studio.referenceImage",
         "game-01"
       ]
     ],
-    "skills:lens-distortion": [
+    "skills:color-curves": [
+      [
+        "highlights",
+        "0.77"
+      ],
+      [
+        "midtones",
+        "0.47"
+      ]
+    ],
+    "skills:color-grading-lut": [
       [
         "studio.referenceImage",
         "game-01"
+      ],
+      [
+        "look",
+        "cool"
+      ]
+    ],
+    "skills:film-grain": [
+      [
+        "studio.referenceImage",
+        "game-02"
+      ]
+    ],
+    "skills:image-sharpening": [
+      [
+        "studio.referenceImage",
+        "game-04"
+      ]
+    ],
+    "skills:lens-distortion": [
+      [
+        "studio.referenceImage",
+        "game-02"
       ]
     ],
     "skills:lift-gamma-gain": [
       [
         "studio.referenceImage",
         "game-02"
+      ],
+      [
+        "liftG",
+        "0.02"
+      ],
+      [
+        "liftB",
+        "0.105"
+      ],
+      [
+        "gammaR",
+        "1.14"
+      ],
+      [
+        "gammaG",
+        "1.01"
+      ],
+      [
+        "gammaB",
+        "0.88"
+      ],
+      [
+        "gainR",
+        "1.16"
+      ],
+      [
+        "gainG",
+        "1.03"
+      ],
+      [
+        "gainB",
+        "0.82"
+      ]
+    ],
+    "skills:mesh-particles": [
+      [
+        "focus",
+        "0.000,1.540,0.000"
+      ],
+      [
+        "orbit",
+        "0.405,1.815,3.706"
+      ]
+    ],
+    "skills:prismatic-black-hole": [
+      [
+        "studio.stageBrightness",
+        "0.21"
+      ]
+    ],
+    "skills:rainbow-black-hole": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.48"
       ]
     ],
     "skills:vfx-portal": [
@@ -46,7 +136,15 @@
     "skills:white-balance": [
       [
         "studio.referenceImage",
-        "game-01"
+        "game-02"
+      ],
+      [
+        "temperature",
+        "-0.65"
+      ],
+      [
+        "tint",
+        "0.05"
       ]
     ],
     "unity:0c82f576186221a43982ab2087a75826": [
@@ -65,23 +163,25 @@
         "game-01"
       ]
     ],
-    "unity:0ecf53bc3ace8d843a1be8af31c67dc4": [
-      [
-        "studio.environment",
-        "studio-soft"
-      ],
-      [
-        "studio.environmentIntensity",
-        "0.65"
-      ]
-    ],
     "unity:0f8178a39b4077147bdebe2790d7ba9a": [
       [
         "studio.referenceImage",
         "game-01"
       ]
     ],
+    "unity:2cd2b4ddf379feb4784549a9e9b97378": [
+      [
+        "studio.referenceImage",
+        "game-02"
+      ]
+    ],
     "unity:476185b49dd11cf47a65fdb5c70e4b82": [
+      [
+        "studio.referenceImage",
+        "game-01"
+      ]
+    ],
+    "unity:4bd894ac85a866244b464fc855130da9": [
       [
         "studio.referenceImage",
         "game-01"
@@ -111,20 +211,16 @@
         "[\"Point cloud\",\"Velocity inheritance\",0.65]"
       ]
     ],
-    "unity:b7680f069ed4be6479c2e14d594f135e": [
+    "unity:b8bd3831fb1a6574d847b52b0f984ddf": [
       [
-        "studio.environment",
-        "overcast"
-      ],
-      [
-        "studio.environmentRotation",
-        "170"
+        "studio.referenceImage",
+        "game-02"
       ]
     ],
     "unity:c0a98ebe50e106b4b80c9f737e91af2d": [
       [
         "camera",
-        "13.04060633,8.880303373,9.984336387,1.534762413,-3.089655599,-1.404877211,1,-0.2888512707,0.3656908625,0.1205089711,0.876534497"
+        "13.04060633,7.98,9.984336387,1.534762413,-3.089655599,-1.404877211,1,-0.2726220381,0.3678530392,0.1137381228,0.8817170778"
       ],
       [
         "edit",
@@ -221,10 +317,46 @@
         "game-01"
       ]
     ],
+    "urp:0aa150c000b9aae49947b763ca8fad61": [
+      [
+        "angle",
+        "-2.1653314"
+      ],
+      [
+        "focus",
+        "0.030,-0.066,-0.502"
+      ],
+      [
+        "furDensity",
+        "1.6"
+      ],
+      [
+        "furTaper",
+        "0.7"
+      ],
+      [
+        "orbit",
+        "-1.650,1.200,2.560"
+      ],
+      [
+        "strength",
+        "0.1"
+      ],
+      [
+        "studio.model",
+        "cloth"
+      ]
+    ],
     "urp:188090d34d0ac0045b77f89b9a2e5bcf": [
       [
         "studio.referenceImage",
         "game-04"
+      ]
+    ],
+    "urp:18868216aa4d9524784df7ef8823a887": [
+      [
+        "studio.referenceImage",
+        "game-02"
       ]
     ],
     "urp:5d94717d6d044c540b6e4e3d914cbd7b": [
@@ -247,6 +379,12 @@
         "studio-soft"
       ]
     ],
+    "urp:74ce1b20355dc554d9d3ae66c9aaff0a": [
+      [
+        "studio.aa",
+        "3"
+      ]
+    ],
     "urp:d1c3109bdb54ad54c8a2b2838528e640": [
       [
         "focus",
@@ -258,7 +396,11 @@
       ],
       [
         "strength",
-        "0.1"
+        "0.35"
+      ],
+      [
+        "studio.aa",
+        "3"
       ]
     ],
     "urp:da2a55c96690e364f84fa3974a1a4fe6": [

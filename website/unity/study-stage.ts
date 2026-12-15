@@ -1,8 +1,11 @@
 import * as T from "three";
 import { sampleTexture } from "./sample-texture";
 import { createStudioCamera } from "../catalog/studio";
+import { scanCityFrame } from "./scan-city";
 import { cartoonWaterFraming, cartoonWaterFramingPoints } from "./cartoon-water-framing";
 import { installSceneCharacters } from "./study-character";
+import { installMirror } from "./mirror-installation";
+import { contactFoam } from "./contact-foam";
 import type { Item } from "./index-types";
 import type { SceneResources } from "./viewer";
 import type { UnityMaterial } from "../unity-assets/types";
@@ -14,7 +17,7 @@ function materialMatches(mesh: T.Mesh, item: Item) {
     item.kind === "shader" &&
     (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).some(
       (m) =>
-        (m.userData.unity as UnityMaterial | undefined)?.shaderPath ===
+        (m.userData.referenceShader ?? (m.userData.unity as UnityMaterial | undefined)?.shaderPath) ===
         item.path,
     )
   );
@@ -167,7 +170,10 @@ export async function prepareSubjects(
     }
   }
   data.scene.userData.unityReplacedFloors = replacedFloors;
+  const mirror = item.name === "Mirror" ? installMirror(data) : undefined;
+  if (item.name==="CartoonWater") contactFoam(data);
   return () => {
+    mirror?.();
     characters.dispose();
     delete data.scene.userData.unityReplacedFloors;
     generated.forEach((g) => g.dispose());
@@ -232,6 +238,7 @@ export function studyFrame(
   bearing?: T.Vector3,
 ) {
   scene.updateMatrixWorld(true);
+  if (scene.userData.scanCity) return scanCityFrame(scene.userData.scanCity, aspect);
   const meadow = scene.userData.meadowView;
   if (meadow) {
     const camera = new T.PerspectiveCamera(53,aspect,.045,280);
@@ -244,8 +251,9 @@ export function studyFrame(
     return { camera, target, bounds, focusBounds: bounds, objects, distance: camera.position.distanceTo(target) };
   }
   const animatedCharacter = !!(scene.userData.previewModel || scene.userData.geometryAnimation);
-  const focusBounds = item.name === "CartoonWater" ? cartoonWaterFraming(scene) : undefined;
-  const focusPoints = focusBounds ? cartoonWaterFramingPoints(scene) : undefined;
+  const focusBounds = item.name === "CartoonWater" ? cartoonWaterFraming(scene) :
+    scene.userData.showcaseBounds as T.Box3 | undefined;
+  const focusPoints = item.name === "CartoonWater" ? cartoonWaterFramingPoints(scene) : undefined;
   const poolShowcase = !!scene.userData.waterShowcase || !!focusBounds;
   const completeLayout = /^(FlowMap|ToneMapping|PainterBaseWorldPos|BrushShader|PrefabPainter|WaterBottle|GuiPaiQiGong|OutlineObject)$/.test(item.name);
   const studioBackdrop = new Set<T.Object3D>(scene.userData.studioBackdrop ?? []);
@@ -261,6 +269,7 @@ export function studyFrame(
       return;
     if (
       n.name === "Unity orthographic sky" ||
+      n.userData.studyBackdrop ||
       studioBackdrop.has(n) ||
       !n.geometry?.getAttribute("position")?.count
     )
@@ -275,7 +284,8 @@ export function studyFrame(
     });
   });
   let visible = all;
-  const sourceView = !poolShowcase && (authored instanceof T.PerspectiveCamera || authored instanceof T.OrthographicCamera)
+  const showcaseDirection = scene.userData.showcaseDirection as T.Vector3 | undefined;
+  const sourceView = !showcaseDirection && !poolShowcase && (authored instanceof T.PerspectiveCamera || authored instanceof T.OrthographicCamera)
     ? authored : undefined;
   if (sourceView) {
     sourceView.updateWorldMatrix(true, false);
@@ -307,6 +317,7 @@ export function studyFrame(
     animatedCharacter ? new T.Vector3(.14, scene.userData.previewModel?.model === "cloth" ? .92 : .14, 1) :
     scene.userData.waterShowcase ? new T.Vector3(2.6, 2.4, 3.7) :
     poolShowcase ? new T.Vector3(2.6, 3.1, 3.7) : filmSample ? new T.Vector3(.25, .13, 1) : new T.Vector3(2.6, 1.7, 3.4)).normalize();
+  if (showcaseDirection) direction.copy(showcaseDirection).normalize();
   if (animatedCharacter && bearing && bearing.lengthSq() > 1e-8) direction.copy(bearing).normalize();
   const camera = createStudioCamera();
   if (sourceView instanceof T.PerspectiveCamera) camera.fov = sourceView.getEffectiveFOV();

@@ -125,7 +125,7 @@ async def main():
         try:
             await verify(context,"unity",POOL,True)
             await verify(context,"urp","9d6974a7dcdd5e14cac1cf808c3721ab")
-            await verify(context,"skills","coyote-time")
+            await verify(context,"skills","sdf-particle-collision")
         finally:
             await context.close()
             await browser.close()

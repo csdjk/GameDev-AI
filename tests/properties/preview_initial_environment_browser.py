@@ -12,7 +12,7 @@ POOL="c0a98ebe50e106b4b80c9f737e91af2d"
 CASES=[
  ("urp",WET,"rain-night","&time=0&paused=1"),
  ("unity",POOL,"studio-soft","&t=0"),
- ("skills","coyote-time","studio-strip","&time=0&paused=1&studio.environment=studio-strip"),
+ ("skills","sdf-particle-collision","studio-strip","&time=0&paused=1&studio.environment=studio-strip"),
 ]
 OBS="""(()=>{
  window.firstVisible=[];

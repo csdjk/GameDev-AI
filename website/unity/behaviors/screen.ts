@@ -3,6 +3,9 @@ import { parameterSweep, visibleScanRange } from "../post-playback";
 import { bindScreenFocus, type ScreenFocus } from "../screen-focus";
 import type { Edit } from "../material-inputs";
 import { CameraPasses, type PassUniforms } from "./renderer";
+import { slider as control } from "./types";
+import { cityWave } from "./city-scan";
+import { sampleNight } from "../post-layer";
 import {
   numberValue,
   vectorValue,
@@ -28,15 +31,17 @@ const effects: Record<string, string> = {
       float l=sourceLuma(sampleInput(uv+vec2(float(i),float(j))*texel));
       x+=float(i)*(j==0?2.:1.)*l; y+=float(j)*(i==0?2.:1.)*l;
     }
-    float e=1.-abs(x)-abs(y);
-    return mix(mix(edgeColor,sampleInput(uv),e),mix(edgeColor,backgroundColor,e),edgesOnly);`,
+    float e=1.-smoothstep(.24,1.12,abs(x)+abs(y));
+    return mix(mix(edgeColor,texture2D(tOriginal,uv).rgb,e),mix(edgeColor,backgroundColor,e),edgesOnly);`,
   GlitchArt: `float t=time*.05;
     float jitter=fract(sin(dot(vec2(uv.y,t),vec2(12.9898,78.233)))*43758.5453)*2.-1.;
     jitter*=step(clamp(1.-scanLineJitter*1.2,0.,1.),abs(jitter))*(.002+pow(scanLineJitter,3.)*.05);
     float jump=mix(uv.y,fract(uv.y+time*verticalJump*11.3),verticalJump);
     float shake=(fract(sin(dot(vec2(t,2.),vec2(12.9898,78.233)))*43758.5453)-.5)*horizontalShake*.2;
     float drift=sin(jump+time*606.11)*colorDrift*.04;
-    vec2 p=vec2(uv.x+jitter+shake,jump);
+    float burst=.1+.9*smoothstep(.80,.99,cos(time*2.4));
+    vec2 p=vec2(uv.x+(jitter+shake)*burst,mix(uv.y,jump,burst));
+    drift*=burst;
     return vec3(sampleInput(fract(p)).r,sampleInput(fract(p+vec2(drift,0.))).g,sampleInput(fract(p)).b);`,
   Mask: `float d=length((uv-pointer)*vec2(viewport.x/viewport.y,1.));
     return sampleInput(uv)*(1.-smoothstep(size,size+edgeBlurLength,d));`,
@@ -115,9 +120,11 @@ function screenControls(effect: string, uniforms: PassUniforms): Edit[] {
   }
   if (effect === "DepthScan") {
     slider("scanValue", 0, 1, .0001);
-    slider("scanLineWidth", 0, .1, .0001);
+    slider("scanLineWidth", 0, uniforms.scanTrail ? .016 : .1, .0001);
     slider("scanLightStrength", 0, 10, .01);
     tint("scanLineColor");
+    slider("scanTrail", .1, 10, .1);
+    slider("scanGrid", .5, 6, .1);
   } else if (effect === "BrightnessSaturationAndContrast") {
     for (const name of ["brightness", "saturation", "contrast"]) slider(name, 0, 3, .01);
   } else if (effect === "EdgeDetection") {
@@ -178,6 +185,30 @@ export function installScreen(
   const program = new CameraPasses(ctx, depth, true);
   program.enableStudioMSAA();
   const properties = params(data);
+  if (ctx.galleryPreview && effect === "BrightnessSaturationAndContrast") {
+    properties.brightness.value = properties.saturation.value = 1;
+    properties.contrast.value = 1.4;
+  }
+  const lineOverlay = ctx.sourcePath?.includes("OutLine_EdgeDetection");
+  if (ctx.galleryPreview && effect === "EdgeDetection" && lineOverlay) properties.edgesOnly.value = 0;
+  if (ctx.galleryPreview && effect === "WaterWaveEffect_L") {
+    properties._waveWidth.value = .105;
+    properties._waveHeight.value = .44;
+    properties._waveLength.value = 44;
+    properties.waveSpeed.value = .51;
+  }
+  if (ctx.galleryPreview && effect === "Bloom") {
+    properties.luminanceThreshold.value = .70;
+    properties.blurSpread.value = 1.65;
+  }
+  const cityScan = effect === "DepthScan" && !!ctx.scene.userData.scanCity;
+  if (cityScan) {
+    properties.scanLineColor.value.set(.055, .83, 1);
+    properties.scanLineWidth.value = .0036;
+    properties.scanLightStrength.value = 2.4;
+    properties.scanTrail = { value: 4.5 };
+    properties.scanGrid = { value: 2.4 };
+  }
   const baseTexture = effect === "Mask1" ? texture?.clone() : undefined;
   if (baseTexture) {
     baseTexture.colorSpace = THREE.NoColorSpace;
@@ -190,12 +221,21 @@ export function installScreen(
     effect === "Zoom" ? "zoom" :
     /^Mask1?$/.test(effect) ? "mask" : undefined;
   const cover = data.script.endsWith("/CoverDissolve.cs");
+  const transition = cover && ctx.scene.userData.transitionPlate;
+  if (transition) properties.nightPlate = { value: transition };
   const controls = screenControls(effect, properties);
+  if (effect === "Bloom") {
+    properties.bloomGain = {value:ctx.galleryPreview ? 7 : 1};
+    controls.push(control("Bloom strength","泛光强度",properties.bloomGain.value,0,10,.05,v=>{ properties.bloomGain.value=v; }));
+  }
   const readTime = () => Number(program.uniforms.time.value);
-  const range = effect === "DepthScan" ? visibleScanRange(ctx.scene, ctx.camera) : undefined;
-  const playbackField = ctx.galleryPreview && (cover || range) ?
+  const range = effect === "DepthScan" && !cityScan ? visibleScanRange(ctx.scene, ctx.camera) : undefined;
+  const playbackField = ctx.galleryPreview && (cover || cityScan || range) ?
     controls.find(field => field.label === (cover ? "size" : "scanValue")) : undefined;
-  const sweep = playbackField && parameterSweep(playbackField, value => { properties[playbackField.label].value = value; }, (): [number, number] => {
+  const sweep = playbackField && parameterSweep(playbackField, value => {
+    properties[playbackField.label].value = cityScan ? Math.round(value * 10000) / 10000 : value;
+  }, (): [number, number] => {
+    if (cityScan) return [0, 1];
     if (range) {
       const [near, far] = range();
       return [1 - near, 1 - far];
@@ -227,7 +267,14 @@ export function installScreen(
     },
   };
   if (effect in effects) {
-    const pass = program.pass(effects[effect], properties, true);
+    const aperture = `float a=viewport.x/viewport.y;
+      float d=length((uv-pointer)*vec2(a,1.));
+      vec3 night=pow(nightColor(nightPlate,uv,a),vec3(1./2.2));
+      return mix(sampleInput(uv),night,smoothstep(size,size+edgeBlurLength,d));`;
+    const pass = program.pass(transition ? aperture : cityScan ? cityWave : effects[effect],
+      properties,true,transition ? sampleNight : "");
+    const prefilter = effect === "EdgeDetection" && !lineOverlay ? program.buffer(2) : null;
+    const reduce = prefilter && program.pass(copy);
     return {
       ...base,
       render() {
@@ -237,21 +284,22 @@ export function installScreen(
           properties.waveDistance.value = focus.waveDistance(w / Math.max(1, h), properties.waveSpeed.value, width.value);
         }
         const target = program.capture();
-        program.draw(pass, program.original, target);
+        if (prefilter && reduce) program.draw(reduce, program.original, prefilter);
+        program.draw(pass, prefilter ?? program.original, target);
       },
     };
   }
   const copyPass = program.pass(copy);
   const output = program.pass(
     effect === "Bloom"
-      ? "return texture2D(tOriginal,uv).rgb+sampleInput(uv)*bloomColor;"
+      ? "return texture2D(tOriginal,uv).rgb+sampleInput(uv)*bloomColor*bloomGain;"
       : copy,
     properties,
     true,
   );
   if (effect === "MotionBlur") {
     let current = program.buffer(), previous = program.buffer();
-    let lastTime: number | undefined, hasPrevious = false;
+    let lastTime: number | undefined;
     const mixPass = program.pass(
       "return mix(texture2D(tOriginal,uv).rgb,sampleInput(uv),blurAmount);",
       properties,
@@ -260,19 +308,29 @@ export function installScreen(
       ...base,
       resize() {
         lastTime = undefined;
-        hasPrevious = false;
         program.resize();
       },
       render() {
-        const target = program.capture();
         const time = readTime();
-        if (lastTime === undefined || time < lastTime) hasPrevious = false;
+        if (lastTime === undefined || time < lastTime) {
+          // Seed the first exposure with a real preceding pose. This also
+          // produces a representative still when paused on the opening frame.
+          const previousTime=ctx.scene.userData.unityTime;
+          const outputTarget=ctx.renderer.getRenderTarget();
+          try {
+            ctx.scene.userData.unityTime=time-.095;
+            program.capture();
+            program.draw(copyPass,program.original,previous);
+          } finally {
+            ctx.scene.userData.unityTime=previousTime;
+            ctx.renderer.setRenderTarget(outputTarget);
+          }
+        }
         else if (time !== lastTime) {
           [previous, current] = [current, previous];
-          hasPrevious = true;
         }
-        if (hasPrevious) program.draw(mixPass, previous, current);
-        else program.draw(copyPass, program.original, current);
+        const target = program.capture();
+        program.draw(mixPass, previous, current);
         lastTime = time;
         program.draw(output, current, target);
       },

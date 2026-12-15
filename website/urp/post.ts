@@ -41,25 +41,21 @@ const bodies: Partial<Record<UrpKernel, string>> = {
    if (VARIANT != 1) pos.z = -pos.z;
    outC = mix(src, max(pos, vec3(0.)), amount);
  }`,
-  decal: `if(depth<.99999){vec3 w=(invV*vec4(pointAt(uv),1.)).xyz;vec3 pin=transpose(decalBasis)*(w-decalCenter)/decalScale;if(all(lessThan(abs(pin),vec3(.67,.85,.65)))){vec2 a=pin.xz+vec2(.17,.06)*pin.y;float r=length(a);float ring=1.-smoothstep(.005,.025,abs(r-.44));float stripe=step(.74,fract((a.x+a.y)*8.*stripeDensity));float ink=max(ring,.8*stripe*(1.-smoothstep(.32,.40,r)));outC=mix(src,vec3(1.2,.34,.028),amount*ink);}}`,
-  rim: `if (depth < .99999) {
+  decal: `if(depth<.99999){vec3 w=(invV*vec4(pointAt(uv),1.)).xyz;vec3 pin=transpose(decalBasis)*(w-decalCenter)/decalScale;if(all(lessThan(abs(pin),vec3(.67,.85,.65)))){vec2 a=pin.xz+vec2(.17,.06)*pin.y;float r=length(a);float ring=1.-smoothstep(.005,.025,abs(r-.44));float stripe=step(.74,fract((a.x+a.y)*8.*stripeDensity));float ink=max(ring,.8*stripe*(1.-smoothstep(.32,.40,r)));outC=mix(src,vec3(.025,1.75,1.25),amount*ink);}}`,
+  rim: `if (rimMask > .5) outC = vec3(0.);
+  if (depth < .99999) {
     vec3 eye = pointAt(uv);
-    vec3 wp = (invV * vec4(eye,1.)).xyz;
-    bool normalSubject = all(lessThanEqual(abs((invModel*vec4(wp,1.)).xyz), vec3(.501)));
-    bool mask = all(lessThanEqual(abs((invMaskModel*vec4(wp,1.)).xyz), vec3(.501)));
-    if (normalSubject || mask) {
-      // DepthRim uses projected normals; the second cube in the scene outputs its raw directional mask.
-      if (VARIANT == 0 && !mask) {
-        vec2 offset = normalAt(uv).xy * (.005 * amount);
-        float delta = eye.z - pointAt(clamp(uv+offset, 0., 1.)).z;
-        // The source uses dark gray albedo on the diffuse PBR body.
-        outC = src * .075 + vec3(step(.5, delta)*rimGain);
-      } else {
-        vec2 offset = vec2(.0371 * amount / (-eye.z + 3.), 0.);
-        float relativeDepth = (eye.z-pointAt(clamp(uv+offset,0.,1.)).z) / farPlane;
-        float shaped = (pow(max(relativeDepth, .000001), .015) - .82) * 12.5;
-        outC = vec3(smoothstep(.975,1.,shaped)*rimGain);
-      }
+    vec3 local = (invModel*invV*vec4(eye,1.)).xyz;
+    // Restrict the depth test to the knot, excluding the studio floor.
+    if (length(local.xy)<1.15 && abs(local.z)<.58) {
+      vec2 dir = VARIANT == 0 ? normalAt(uv).xy : vec2(cos(radians(rimAngle)),sin(radians(rimAngle)));
+      vec2 offset = dir * vec2(pixel.x/pixel.y, 1.) * .013 * amount;
+      float delta = eye.z - pointAt(clamp(uv+offset,0.,1.)).z;
+      float shaped = (pow(max(delta/farPlane,.000001),.015)-.82)*12.5;
+      float edge = VARIANT == 0 ? smoothstep(.12,.28,delta)
+        : smoothstep(.92,1.14,shaped) * smoothstep(.0,.28,dot(normalAt(uv).xy,dir));
+      vec3 tint = VARIANT == 0 ? vec3(.1,1.65,2.4) : vec3(2.5,.92,.27);
+      outC = mix(src + tint*edge*rimGain, vec3(edge*rimGain), rimMask);
     }
   }`,
   ssr: `if(depth<.99999){vec3 p=pointAt(uv),n=normalAt(uv);if(VARIANT==1){outC=mix(src,n*.5+.5,amount);}else{vec3 world=(invV*vec4(p,1.)).xyz;vec3 wn=mat3(invV)*n;if(wn.y>.75&&world.y<-.39){if(SHOW_RAW==1)outC=mix(src,vec3(.025),amount);vec3 ray=reflect(normalize(p),n);vec3 hit=p+n*.055;for(int i=0;i<64;i++){hit+=ray*.041;vec4 cp=proj*vec4(hit,1.);vec2 dst=cp.xy/cp.w*.5+.5;if(any(lessThan(dst,vec2(.001)))||any(greaterThan(dst,vec2(.999))))break;float dz=pointAt(dst).z-hit.z;if(dz>.02&&dz<.18){float fade=smoothstep(0.,.09,min(min(dst.x,1.-dst.x),min(dst.y,1.-dst.y)));vec3 reflection=texture2D(beauty,dst).rgb;float fres=.22+.78*pow(1.-abs(dot(n,normalize(-p))),3.);outC=mix(outC,reflection,amount*fade*(VARIANT==2?fres:.93));break;}}}}}`,
@@ -96,7 +92,6 @@ export function installPost(
   u: Controls,
   subject: T.Object3D,
   register: (fn?: StudioPostEffect) => void,
-  maskSubject?: T.Object3D,
 ) {
   if (item.kernel === "hbao") {
     return {
@@ -130,7 +125,6 @@ export function installPost(
     proj: { value: camera.projectionMatrix },
     invV: { value: camera.matrixWorld },
     invModel: { value: new T.Matrix4() },
-    invMaskModel: { value: new T.Matrix4() },
     previousVP: { value: new T.Matrix4() },
     historyReady: { value: 0 },
     tint: { value: new T.Color(0.55, 0.8, 0.62) },
@@ -158,7 +152,7 @@ export function installPost(
         "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
       fragmentShader: `uniform sampler2D beauty,depthMap,aux;uniform float amount,clock,historyReady,farPlane,lightFront;
  uniform vec2 lightRadius;
- uniform float blurAspect,blurVertical,fringeFalloff,rayDecay,rayThreshold,decalScale,stripeDensity,gammaPower,clipMargin,rimGain,filterGain;uniform vec2 pixel,lightUV,axis,opticalCenter;uniform vec3 decalCenter;uniform mat3 decalBasis;uniform vec3 corner[4];uniform vec3 tint;uniform mat4 invP,proj,invV,invModel,invMaskModel,previousVP,invVP;varying vec2 vUv;
+ uniform float blurAspect,blurVertical,fringeFalloff,rayDecay,rayThreshold,decalScale,stripeDensity,gammaPower,clipMargin,rimGain,rimAngle,rimMask,filterGain;uniform vec2 pixel,lightUV,axis,opticalCenter;uniform vec3 decalCenter;uniform mat3 decalBasis;uniform vec3 corner[4];uniform vec3 tint;uniform mat4 invP,proj,invV,invModel,previousVP,invVP;varying vec2 vUv;
  vec3 pointAt(vec2 uv){vec4 v=invP*vec4(uv*2.-1.,texture2D(depthMap,uv).r*2.-1.,1.);return v.xyz/v.w;}
  vec3 normalAt(vec2 uv){vec3 p=pointAt(uv);vec3 r=pointAt(uv+vec2(pixel.x,0.))-p,l=p-pointAt(uv-vec2(pixel.x,0.));vec3 t=pointAt(uv+vec2(0.,pixel.y))-p,b=p-pointAt(uv-vec2(0.,pixel.y));return normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b)+vec3(.0000001));}
  void main(){vec2 uv=vUv;float depth=texture2D(depthMap,uv).x;vec3 src=texture2D(beauty,uv).rgb,outC=src;${bodies[item.kernel]}gl_FragColor=vec4(max(outC,0.),1.);}`,
@@ -234,7 +228,6 @@ export function installPost(
     attrs.beauty.value = color;
     attrs.depthMap.value = depth;
     attrs.invModel.value.copy(subject.matrixWorld).invert();
-    if (maskSubject) attrs.invMaskModel.value.copy(maskSubject.matrixWorld).invert();
     attrs.pixel.value.set(1 / w, 1 / h);
     attrs.invVP.value.multiplyMatrices(
       camera.matrixWorld,

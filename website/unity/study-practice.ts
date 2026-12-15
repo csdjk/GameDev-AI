@@ -190,10 +190,6 @@ const observations: Record<string, [zh: string, en: string]> = {
     "选定同一半径上的两种颜色，沿圆周比较色相变化，再沿半径观察色彩浓度。",
     "Pick two colors at the same radius and follow hue around the circle. Then look outward along a radius to compare color intensity.",
   ],
-  "Depth/DepthScan": [
-    "播放时盯住前后两个距离不同的表面，比较扫描线抵达两处的先后。暂停在交界处，可以看清亮带的宽度。",
-    "During playback, follow the scanning line across surfaces at two different depths. Pause at a boundary to examine the width of the bright band.",
-  ],
   "LcL-Tools-Unity/OutlineTools": [
     "在源码里沿一段精灵的透明边界追踪一次取样。相邻像素透明度相同时梯度接近零；再看顶端和底端的颜色关键点怎样给轮廓着色。",
     "In the source, follow a sample on a sprite’s transparent boundary. Equal neighboring alpha values produce nearly zero gradient. Check the top and bottom color keys to see how the outline receives its color.",
@@ -226,8 +222,8 @@ const controls: Record<string, string[]> = {
   "OtherShader/WaterBottle": ["_FluidHeight", "_WobbleX"],
   "OtherShader/FlipBook": ["_Angle"],
   "shader/Mask/SphereMask": ["_Hardness"],
-  "shader/Depth/DepthScan": ["_ScanValue"],
-  "scene/Depth/DepthScan": ["scanValue", "scanLineWidth"],
+  "shader/Depth/DepthScan": ["_ScanValue", "scanWidthRatio"],
+  "scene/Depth/DepthScan": ["scanValue", "scanLineWidth", "scanTrail", "scanGrid"],
   "scene/ScreenEffect/Zoom": ["zoomFactor", "size"],
   "scene/ScreenEffect/RadialBlur": ["blurFactor"],
   "ScreenEffect/Mask": ["size", "edgeBlurLength"],

@@ -190,64 +190,81 @@ export function fur(item: UrpEntry, u: Controls) {
   const mesh = new T.SphereGeometry(0.69, 48, 36),
     group = new T.Group(),
     layers = 22;
-  const base = new T.Mesh(
-    mesh,
-    new T.MeshStandardMaterial({ color: 0x704b34, roughness: 0.97 }),
-  );
-  group.add(base);
-  const shader = (inst: boolean) =>
+  // Draw the opaque undercoat first, then test the outer shells before the
+  // inner ones. Both draw paths use the same roots, lighting and bend curve.
+  const shader = (inst: boolean, base = false) =>
     new T.ShaderMaterial({
       uniforms: { ...u, layer: { value: 0 } },
       side: T.DoubleSide,
       vertexShader: /* glsl */ `
-        uniform float amount,clock,layer,furSag,furSway;
+        uniform float amount,clock,layer,furSag,furSway,furSheen;
         varying vec2 tc;
         varying float height;
         varying vec3 coat;
         void main(){
-          height=${inst ? `float(gl_InstanceID+1)/${layers}.` : "layer"};
+          height=${inst ? `float(${layers}-gl_InstanceID)/${layers}.` : "layer"};
           tc=uv;
-          float tuft=sin(position.y*17.+2.2*sin(8.*position.x)+position.z*4.);
-          float strand=(.035+.22*amount)*(.92+.08*tuft);
-          vec3 p=position+normal*strand*height;
-          p.y-=height*height*.055*furSag;
-          p.x+=height*height*.035*furSway*sin(3.*position.y+clock+tuft*.18);
-          vec3 eye=-(modelViewMatrix*vec4(p,1.)).xyz;
-          vec3 N=normalize(normalMatrix*normal);
-          float rim=pow(max(0.,1.-abs(dot(normalize(eye),N))),3.);
-          float key=clamp(.36+.68*dot(normal,vec3(-.54,.75,.39)),0.,1.);
-          float fleck=smoothstep(-.92,.42,tuft);
-          vec3 pigment=mix(vec3(.13,.043,.025),vec3(.82,.34,.073),fleck);
-          float bib=smoothstep(.5,.76,normal.z-.64*(position.y-.85)+tuft*.09);
-          pigment=mix(pigment,vec3(1.,.81,.52),bib);
-          coat=pigment*(vec3(.24,.26,.39)+vec3(.95,.78,.61)*key);
-          coat+=vec3(.54,.64,.94)*rim*(.26+.74*height);
-          gl_Position=projectionMatrix*vec4(-eye,1.);
+          vec3 N=normalize(mat3(modelMatrix)*normal);
+          vec3 world=(modelMatrix*vec4(position,1.)).xyz;
+          float tuft=sin(13.*position.y+1.6*sin(5.*position.x+position.z*2.)+.7*sin(9.*position.z));
+          float reach=(.022+.215*amount)*(.94+.06*tuft);
+          float sway=sin(clock*1.6+position.y*3.4+tuft*.3);
+          float curl=sin(16.*position.x+tuft+7.*position.z);
+          vec3 groom=mat3(modelMatrix)*vec3(.16*curl,.11*tuft,.11*sin(position.y*16.+curl));
+          vec3 force=groom+vec3(.21*furSway*sway,-.52*furSag,0.);
+          vec3 bend=force-N*dot(force,N);
+          vec3 shaft=normalize(N+height*bend);
+          vec3 P=world+reach*height*shaft;
+          vec3 V=normalize(cameraPosition-P), L=normalize(vec3(-.62,.81,.54));
+          float facing=abs(dot(N,V));
+          float wrap=smoothstep(-.55,.95,dot(N,L));
+          float streak=dot(normalize(N+2.*height*bend),normalize(V+L));
+          float glint=pow(max(0.,1.-streak*streak),5.);
+          float rim=pow(max(0.,1.-facing),3.);
+          float stripe=smoothstep(-.97,-.08,tuft+.17*curl);
+          vec3 pigment=mix(vec3(.083,.023,.014),vec3(.84,.243,.037),stripe);
+          float bib=smoothstep(.52,.88,normal.z-.54*(position.y-.86)+tuft*.075);
+          pigment=mix(pigment,vec3(1.,.795,.51),bib);
+          coat=pigment*(vec3(.21,.18,.23)+vec3(.99,.91,.78)*wrap);
+          coat+=furSheen*height*(vec3(.28,.19,.12)*glint*(.25+.75*wrap)
+              +vec3(.59,.68,.84)*rim*(.74+.26*wrap));
+          gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
         }`,
       fragmentShader: /* glsl */ `
+        uniform float furDensity,furTaper,furOcclusion;
         varying vec2 tc;
         varying float height;
         varying vec3 coat;
-        ${shaderLibrary}
+        // A jittered centre, length and tint are constant along each strand.
+        vec3 strandSeed(vec2 cell){
+          vec3 q=fract(cell.xyx*vec3(.1031,.1030,.0973));
+          q+=dot(q,q.yxz+33.33);
+          return fract((q.xxy+q.yxx)*q.zyx);
+        }
         void main(){
-          vec2 st=tc*vec2(420.,180.);
-          float hair=hash(floor(st));
-          if(hair<.17+height*.76)discard;
-          float root=.18+.82*height;
-          gl_FragColor=vec4(coat*root*(.46+.82*hair),1.);
+          ${base ? "gl_FragColor=vec4(coat*(1.-.88*furOcclusion),1.);" : `
+          vec2 cells=round(vec2(404.,285.)*sqrt(furDensity));
+          vec2 grid=tc*cells+.32*sin(tc.yx*vec2(17.,24.)*6.2831853);
+          vec3 seed=strandSeed(mod(floor(grid),cells));
+          vec2 d=fract(grid)-.5-.48*(seed.xy-.5);
+          float t=height/(.52+.48*seed.z);
+          float radius=.50*(1.-furTaper*t*t);
+          if(t>1. || dot(d,d)>radius*radius)discard;
+          float ao=1.-furOcclusion*(1.-smoothstep(0.,.98,height));
+          float tone=.72+.49*seed.x+.11*seed.y;
+          gl_FragColor=vec4(coat*ao*tone,1.);`}
         }`,
     });
+  group.add(new T.Mesh(mesh, shader(false, true)));
   if (item.variant === 1) {
-    const hairs = new T.InstancedMesh(mesh, shader(true), layers);
-    let id = new T.Matrix4();
-    for (let i = 0; i < layers; i++) hairs.setMatrixAt(i, id);
-    group.add(hairs);
-  } else
-    for (let i = 1; i <= layers; i++) {
-      let mat = shader(false);
+    group.add(new T.InstancedMesh(mesh, shader(true), layers));
+  } else {
+    for (let i = layers; i > 0; i--) {
+      const mat = shader(false);
       mat.uniforms.layer.value = i / layers;
       group.add(new T.Mesh(mesh, mat));
     }
+  }
   return group;
 }
 
@@ -336,9 +353,9 @@ export function cloud(item: UrpEntry, u: Controls) {
      ${item.variant === 2 ? "stepSize=max(stepSize,(sampleVolume(q).r-.5)*.80);" : ""}
      float d=density(q)*(.6+2.8*amount),extinction=1.-exp(-d*stepSize*5.);
      if(d>.001){
-       float obscurity=0.;vec3 lightDirection=normalize(vec3(-.55,.8,.45));
+       float obscurity=0.;vec3 lightDirection=normalize(vec3(-.67,.63,-.46));
        for(int k=1;k<=3;k++)obscurity+=density(q+lightDirection*.12*float(k));
-       vec3 light=mix(vec3(.27,.34,.50),vec3(1.48,1.40,1.25),exp(-obscurity*1.7));
+       vec3 light=mix(vec3(.12,.20,.37),vec3(1.17,1.05,.90),exp(-obscurity*2.25));
        accum+=trans*extinction*light;
      }
      integral+=d*stepSize;trans*=1.-extinction;distance+=stepSize;if(trans<.015)break;
@@ -356,7 +373,7 @@ export function cloud(item: UrpEntry, u: Controls) {
   const m = material(
     u,
     `vec3 point=p+n*.075*amount*sin(9.*p.y+4.*p.z+clock*.13)*cos(p.x*7.);gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);`,
-    `float d=max(0.,dot(normalize(n),normalize(vec3(-.65,.6,.5))));d+=.13*(fb(p*5.+clock*.06)-.5);d=${item.variant === 0 ? "smoothstep(.02,.8,d)" : item.variant === 1 ? "floor(clamp(d,0.,.99)*4.)/3." : "smoothstep(.22,.27,d)"};gl_FragColor=vec4(scatterGain*mix(vec3(.26,.34,.52),vec3(1.04,1.03,.99),d),1.);`,
+    `float d=max(0.,dot(normalize(n),normalize(vec3(-.78,.62,.12))));d+=.13*(fb(p*5.+clock*.06)-.5);d=${item.variant === 0 ? "smoothstep(.02,.8,d)" : item.variant === 1 ? "floor(clamp(d,0.,.99)*4.)/3." : "smoothstep(.17,.24,d)*.70+smoothstep(.63,.69,d)*.30"};gl_FragColor=vec4(scatterGain*mix(vec3(.16,.25,.48),vec3(1.1,.95,.77),d),1.);`,
   );
   for (let i = 0; i < 22; i++) {
     const o = new T.Mesh(g, m);
@@ -370,7 +387,7 @@ export function cloud(item: UrpEntry, u: Controls) {
   }
   return group;
 }
-export function lightning(item: UrpEntry, u: Controls, end: T.Vector3) {
+export function lightning(item: UrpEntry, u: Controls, end: T.Vector3, mainCamera: T.Camera) {
   const parts = 64, forks = 5, twigs = 11;
   // One camera-facing strip per segment. The same distance field shades the
   // hot core, round joints and corona, without a full-screen blur pass.
@@ -395,15 +412,17 @@ export function lightning(item: UrpEntry, u: Controls, end: T.Vector3) {
     fragmentShader: /* glsl */ `
       varying vec2 offset;
       varying float halfLength;
-      uniform vec3 tint;
+      uniform vec3 tint; uniform float passGain;
       void main() {
         float tip = max(0.,abs(offset.y)-halfLength);
         float d2 = offset.x*offset.x+tip*tip;
         float glow = exp2(-d2*.27)*.83 + exp2(-d2*.055)*.13;
         float core = exp2(-d2*2.4);
-        gl_FragColor = vec4(tint*glow+vec3(1.8,2.15,2.85)*core,1.);
+        gl_FragColor = vec4((tint*glow+vec3(1.8,2.15,2.85)*core)*passGain,1.);
       }`,
   });
+  mat.uniforms.passGain = {value:1};
+  mat.onBeforeRender = (_renderer,_scene,camera) => { mat.uniforms.passGain.value = camera === mainCamera ? 1 : .15; };
   const rods = new T.InstancedMesh(new T.PlaneGeometry(2,1),mat,parts+forks*twigs);
   rods.instanceMatrix.setUsage(T.DynamicDrawUsage);
   rods.frustumCulled = false;
@@ -444,7 +463,7 @@ export function lightning(item: UrpEntry, u: Controls, end: T.Vector3) {
       const sign = j%2 ? 1 : -1;
       for (let k=0; k<twigs; k++) {
         next.set(.014+rand()*.044, sign*(rand()-.21)*.064, (rand()-.5)*.046).add(tip);
-        segment(tip,next,parts+j*twigs+k,radius*(.53-.033*k));
+        segment(tip,next,parts+j*twigs+k,radius*(.39-.028*k));
         tip.copy(next);
       }
     }
@@ -467,6 +486,20 @@ export function rain(u: Controls, contact: T.Vector2) {
   basin.position.y = -.83;
   roof.position.set(contact.x,.05,contact.y);
   group.add(basin,roof);
+  const timber = new T.MeshStandardMaterial({color:0x854b32,roughness:.66});
+  function plank(w:number,h:number,d:number,x:number,y:number,z:number,mat:T.Material=timber) {
+    const part = new T.Mesh(new T.BoxGeometry(w,h,d),mat);
+    part.position.set(x,y,z);
+    roof.add(part);
+  }
+  for (const x of [-.32,.32])
+    for (const z of [-.23,.23]) plank(.05,.76,.05,x,-.43,z);
+  plank(.69,.76,.05,0,-.43,-.24);
+  plank(.71,.055,.55,0,-.78,0);
+  plank(.85,.04,.66,0,-.075,0);
+  const glow = new T.MeshBasicMaterial({color: new T.Color(2.1,.94,.27)});
+  for (let i=-1; i<=1; i++) plank(.14,.28,.02,i*.17,-.36,-.205,glow);
+  plank(.58,.018,.06,0,-.36,-.20);
   // A drop and its impact share one seed. The same roof test clips streaks
   // at the actual roof height and routes each ripple to the right surface.
   const random = seededRandom(90), count = 900;
@@ -504,6 +537,8 @@ export function rain(u: Controls, contact: T.Vector2) {
         float fall=min(max(0.,y-floorY),tail*rainLength*(.055+.097*seed));
         p.y=y-fall;
         p.x-=rainDrift*(p.y+.76);
+        // Keep the foreground drizzle translucent against the open porch.
+        if (p.z>shelter.y+.36 && p.y<.1) alpha*=mix(.23,1.,smoothstep(.32,.51,abs(p.x-shelter.x)));
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       #endif
     }`;
@@ -536,13 +571,16 @@ export function rain(u: Controls, contact: T.Vector2) {
   return { object:group, tick:() => roof.position.set(contact.x,.05,contact.y) };
 }
 export function mirror(u: Controls) {
-  const o = new Reflector(new T.CircleGeometry(1.12, 64), {
-    textureWidth: 384,
-    textureHeight: 384,
+  const o = new Reflector(new T.CircleGeometry(1.12, 128), {
+    textureWidth: 1024,
+    textureHeight: 1024,
     color: 0xbbbfc4,
     clipBias: 0.002,
-    multisample: 0,
+    multisample: 4,
   });
+  const mirror = o.material as T.ShaderMaterial;
+  mirror.fragmentShader = mirror.fragmentShader.replace("blendOverlay( base.rgb, color )",
+    "blendOverlay( base.rgb, color ) + vec3(.043,.066,.096) * (1. - clamp(dot(base.rgb,vec3(.33)),0.,1.))");
   o.rotation.x = -Math.PI * 0.5;
   o.position.y = -0.66;
   return o;

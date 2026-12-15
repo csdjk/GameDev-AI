@@ -8,6 +8,7 @@ import { waterContactField } from "../water-impulses";
 import { bindStudioEnvironment, studioEnvironmentGLSL } from "../catalog/environment-sampling";
 
 export type Controls = {
+  fillLight?: {value:number};
   patchSize?: {value:number}; patchRoughness?: {value:number};
   roughnessBias?: {value:number}; metalBias?: {value:number};
   mirrorSize?: {value:number}; mirrorElevation?: {value:number};
@@ -53,11 +54,13 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     float cover=smoothstep(-aa,aa,below);
     float welt=1.-smoothstep(.21-aa,.21+aa,below);
     float piping=1.-smoothstep(.009,.009+aa,abs(abs(below-.105)-.084));
-    vec2 threads=vec2(uv.x*64.+uv.y*42.,uv.x*64.-uv.y*42.)*weaveScale;
+    float stretch=smoothstep(.18,.56,below)*(1.-smoothstep(.65,1.12,below));
+    float course=uv.y*49.+1.8*stretch;
+    vec2 threads=vec2(uv.x*52.+course,uv.x*52.-course)*weaveScale;
     vec2 fibers=cos(threads*6.2831853)*(1.-smoothstep(.22,.56,fwidth(threads)));
     float knit=.5*(fibers.x+fibers.y);
     float rib=cos(uv.x*603.1858)*(1.-smoothstep(.22,.56,fwidth(uv.x)*96.));
-    float density=amount*cover*(.94+.34*knit+1.7*welt+.25*welt*rib);
+    float density=amount*cover*(.94+(.41+.33*stretch)*knit+1.7*welt+.25*welt*rib-.21*stretch);
     float transmission=exp(-density/(.12+.86*nv));
     float sheen=pow(max(dot(n,h),0.),15.)*(.12+.04*knit);
     vec3 yarn=vec3(.021,.012,.024)*(.42+.9*wrap)
@@ -73,9 +76,13 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     vec3 facet = normalize(n + normalize(tangent*detail.x + bitangent*detail.y + n*sqrt(max(0.,1.-dot(detail,detail)))));
     float phase = (1.-dot(v,facet))*1.5;
     vec3 hue = clamp(vec3(abs(phase*6.-3.)-1.,2.-abs(phase*6.-2.),2.-abs(phase*6.-4.)),0.,1.);
-    col = pow(hue,vec3(2.2)) * pow(max(dot(facet,h),0.),32.) * amount * 2.6;
+    vec2 grain=uv*vec2(230.,128.)/patternScale;
+    float seed=hash(floor(grain));
+    float sparkle=1.-smoothstep(.05,.17+.32*seed,length(fract(grain)-.5));
+    col = pow(hue,vec3(2.2)) * pow(max(dot(facet,h),0.),46.) * amount
+        * (.18+sparkle*(1.+6.*seed*seed));
   } else {
-    vec2 cellUV = uv*60./patternScale, cell = floor(cellUV), f = fract(cellUV), side = sign(f-.5);
+    vec2 cellUV = uv*vec2(104.,72.)/patternScale, cell = floor(cellUV), f = fract(cellUV), side = sign(f-.5);
     vec3 directLight = vec3(0.,0.,1.);
     float nh = dot(n,normalize(v+directLight));
     col = vec3(0.);
@@ -86,7 +93,7 @@ const bodies: Partial<Record<UrpKernel, string>> = {
       float r = fract(fract((product*.4+sum*.6)*2611.1409+5.381)*63.780998);
       float y = fract(fract(product*sum*2611.1409+5.381)*63.780998);
       vec2 dist = (f-vec2(r,y)-offset)/max(r,.0001);
-      float mask = step(r,.702)*max(1.-4.*dot(dist,dist),0.);
+      float mask = step(r,.82)*max(1.-3.*dot(dist,dist),0.);
       float ndh = 2.*abs(fract(r*1.84+nh)-.5);
       float denom = 1.-.99*ndh*ndh;
       float spec = min(.01/(3.14159265*denom*denom),100.);
@@ -96,7 +103,8 @@ const bodies: Partial<Record<UrpKernel, string>> = {
         float hue = fract(dot(n,v)+r);
       #endif
       vec3 rgb = clamp(abs(fract(hue+vec3(0.,2./3.,1./3.))*6.-3.)-1.,0.,1.);
-      col += rgb * spec * mask;
+      float ribbon = exp(-11.*pow(abs(dot(n-h,normalize(vec3(.7,.7,.16)))),2.));
+      col += rgb * (spec + ribbon*(.11+1.8*pow(ndh,3.))) * mask;
     }
     col *= abs(dot(n,directLight)) * amount * 2.;
   }
@@ -171,9 +179,9 @@ const bodies: Partial<Record<UrpKernel, string>> = {
  if(VARIANT==2){
    float shadow=step(.20,dot(n,l));
    float spec=smoothstep(.59,.66,pow(max(dot(n,h),0.),18.));
-   vec3 diffuseColor=mix(vec3(.13,.11,.22),vec3(.73,.51,.35),clamp(band*.4+shadow*.60,0.,1.));
+   vec3 diffuseColor=mix(vec3(.18,.16,.27),vec3(.73,.51,.35),clamp(band*.4+shadow*.60,0.,1.));
    float innerLine=smoothstep(.015,.053,abs(sin(uv.y*16.+.4*sin(uv.x*15.))));
-   col=mix(diffuseColor*mix(.65,1.,innerLine),vec3(1.15,.95,.73),spec);
+   col=mix(diffuseColor*mix(.93,1.,innerLine),vec3(1.15,.95,.73),spec);
  }else{col=mix(vec3(.06,.07,.19),VARIANT==1?vec3(1.,.74,.36):vec3(.68,.55,.88),clamp(band,0.,1.));}`,
   parallax: brickSurface,
   flow: `
@@ -186,7 +194,7 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     // UVs while the flame front moves independently across it.
     vec2 yarn=uv*vec2(118.,102.);
     vec2 thread=cos(yarn*6.2831853)*(1.-smoothstep(.19,.57,fwidth(yarn)));
-    float weave=1.+.09*(thread.x+thread.y);
+    float weave=1.+.16*(thread.x+thread.y);
     float aa=min(.045,.45*fwidth(burn));
     if(VARIANT==1 && burn<0.)discard;
     vec3 normalSide=gl_FrontFacing?n:-n;
@@ -197,7 +205,7 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     float charred=1.-smoothstep(.068,.19,burn);
     float ember=1.-smoothstep(.006,.034+aa,burn);
     float heat=1.-smoothstep(.015,.115+aa,burn);
-    col=mix(fabric,vec3(.019,.005,.007)*weave,charred*amount);
+    col=mix(fabric,vec3(.006,.002,.003)*weave,charred*smoothstep(0.,.44,amount));
     col+=amount*(.46+ash)*(vec3(3.6,.21,.012)*heat*heat+vec3(5.,2.8,.38)*ember);`,
   face: `float azimuth = (amount - .31) * 3.769911 + clock * .36;
   float lightForward = cos(azimuth);
@@ -227,8 +235,8 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     float grain = (noise(vec2(dot(n.xz,vec2(1.65,1.12)),uv.y*148.))-.5)*.071 + .014*weave;
     vec3 shifted=normalize(bitangent + n*(-.52+grain));
     float th=dot(shifted,h);
-    float band=pow(max(0.,1.-th*th),200.);
-    float lobe=pow(max(0.,1.-th*th),17.);
+    float band=pow(max(0.,1.-th*th),410.);
+    float lobe=pow(max(0.,1.-th*th),36.);
     float wrap=smoothstep(-.14,.74,dot(n,l));
     col=vec3(.125,.039,.027)*lit*(1.+weave*.12)+vec3(.38,.115,.047)*rim
       + wrap*amount*(vec3(1.9,1.11,.65)*band+vec3(.43,.16,.074)*lobe);
@@ -250,12 +258,26 @@ const bodies: Partial<Record<UrpKernel, string>> = {
       envelope*(.5+.5*cos(delta*70.));
     vec3 contact=contactField(uv,clock);
     vec2 slope=contact.xy*.42 + a/max(r,.001)*envelope*sin(delta*70.)*.33;
+    if (VARIANT==2) {
+      // The neighbouring cells share their wavefronts across tile edges.
+      vec2 tile=uv*vec2(5.,4.);
+      float dx=ring(tile+vec2(.008,0.),clock)-ring(tile-vec2(.008,0.),clock);
+      float dy=ring(tile+vec2(0.,.008),clock)-ring(tile-vec2(0.,.008),clock);
+      slope=contact.xy*.42+vec2(dx,dy)*.38*waveSpread;
+      f=abs(dx)+abs(dy);
+    }
     vec3 surfaceN=normalize(n+vec3(slope.x,slope.y*n.z,-slope.y*n.y)*amount);
     float fres=pow(max(0.,1.-abs(dot(surfaceN,v))),4.);
     vec3 body=mix(vec3(.005,.026,.072),vec3(.014,.23,.32),.23+.61*uv.y);
+    vec2 pool=(uv+.053*slope*amount)*vec2(15.,11.);
+    vec2 edge=abs(fract(pool)-.5);
+    float grout=smoothstep(.45,.48,max(edge.x,edge.y));
+    body*=mix(.87,1.31,hash(floor(pool)))*(1.-.68*grout);
+    vec3 ray=reflect(-v,surfaceN);
+    float window=1.-smoothstep(.023,.066,abs(ray.x-.22*ray.z+.182));
     float crest=contact.z*amount;
     col=body*(1.+.68*min(crest,0.)) + sky(reflect(-v,surfaceN))*(.034+.45*fres)
-        + vec3(.14,.61,.71)*f*amount + vec3(.65,1.,1.)*max(0.,crest);`,
+        + vec3(.23,.38,.46)*window+vec3(.07,.32,.39)*f*amount + vec3(.65,1.,1.)*max(0.,crest);`,
   graph: `if(VARIANT==0){
    float coordinate=pow(clamp(dot(n,v),0.,1.),.25+3.5*amount);
    col=mix(vec3(.035,.075,.15),vec3(.20,.47,.49),smoothstep(.05,.44,coordinate));
@@ -279,9 +301,15 @@ const bodies: Partial<Record<UrpKernel, string>> = {
        +glaze*(.038+.095*grazing*grazing)+vec3(.24)*pow(max(dot(n,h),0.),52.);
  }`,
   dither: `const float bayer[16] = float[16](1.,9.,3.,11., 13.,5.,15.,7., 4.,12.,2.,10., 16.,8.,14.,6.);
-  ivec2 cell = ivec2(gl_FragCoord.xy/ditherStep) % 4;
+  // The same eight levels, unmodified, dithered, then with enlarged cells.
+  float row = floor(uv.y*3.);
+  float scale = row < 1. ? 5. : 1.;
+  ivec2 cell = ivec2(gl_FragCoord.xy/(ditherStep*scale)) % 4;
   float gradient = pow(max(uv.x, .000001), amount * 5.);
-  col = vec3(gradient + bayer[cell.y*4+cell.x] / (16.*255.));`,
+  float threshold = row >= 2. ? .5 : (bayer[cell.y*4+cell.x]-.5)/16.;
+  float level = floor(gradient*7.+threshold)/7.;
+  float gap = abs(abs(uv.y-.5)-1./6.);
+  col = vec3(level)*smoothstep(.0005,.0005+fwidth(uv.y),gap);`,
   dispatch: `vec2 cell=floor(uv*16.),group=floor(cell/2.);vec2 loc=mod(cell,2.);col=mix(vec3(group/8.,.36),vec3(loc*.68,.32),amount*.75);col*=smoothstep(0.,.07,min(fract(uv.x*16.),fract(uv.y*16.)));`,
   gradient: `col=mix(vec3(.026,.034,.05),vec3(.35,.48,.64),smoothstep(0.,1.,uv.y)*amount);`,
 };

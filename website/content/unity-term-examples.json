@@ -35,26 +35,20 @@
   ],
   "matcap": [
     {
-      "name": "Matcap",
-      "id": "1293db7987a8c2f4e8d21f42d946a5ed"
+      "name": "SimpleMatcap",
+      "id": "e0f8ed467964add44b0fae7d2087f8ad"
     }
   ],
   "view-space-normal": [
     {
-      "name": "Matcap",
-      "id": "1293db7987a8c2f4e8d21f42d946a5ed"
+      "name": "SimpleMatcap",
+      "id": "e0f8ed467964add44b0fae7d2087f8ad"
     }
   ],
   "thin-film": [
     {
       "name": "SimpleFilmInterference",
       "id": "d9296ad81eb27f049b4e827099440bca"
-    }
-  ],
-  "gpu-instancing": [
-    {
-      "name": "Grass",
-      "id": "98e86a5e8b2c4c54e85b1b38e49c1393"
     }
   ]
 }

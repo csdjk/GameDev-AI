@@ -36,42 +36,31 @@ export async function shaderToyDisplay(
   // resolution must describe the image itself, not the projected silhouette of a studio mesh.
   const controls=studyUniforms(material,program.name);
   const offscreen = new T.Scene();
-  const image = screenSky(offscreen, material, 16 / 9);
+  const image = screenSky(offscreen, material);
   const subject = new T.Group();
   subject.name = program.name;
-  subject.rotation.y = 0.43;
-  const trim = new T.MeshStandardMaterial({
-    color: 0x353b40,
-    metalness: 0.7,
-    roughness: 0.34,
-  });
-  const bezel = new T.Mesh(new T.BoxGeometry(3.05, 1.74, 0.068), trim);
-  bezel.position.y = 1.075;
-  const face = new T.MeshBasicMaterial({
-    map: image.texture,
-    toneMapped: false,
-  });
-  const panel = new T.Mesh(new T.PlaneGeometry(3, (3 * 9) / 16), face);
-  panel.position.set(0, bezel.position.y, 0.035);
-  const stem = new T.Mesh(new T.BoxGeometry(0.16, 0.22, 0.11), trim);
-  stem.position.y = 0.113;
-  const foot = new T.Mesh(new T.BoxGeometry(0.79, 0.055, 0.42), trim);
-  foot.position.y = 0.028;
-  subject.add(bezel, panel, stem, foot);
+  const face = new T.MeshBasicMaterial({ map: image.texture, toneMapped: false, depthTest: false, depthWrite: false });
+  const panel = new T.Mesh(new T.PlaneGeometry(2, 2), face);
+  const screen = new T.Scene();
+  const lens = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+  lens.position.z = 1;
+  screen.add(panel);
   return {
     subject,
     controls,
     material,
     source,
-    update(camera: T.Camera, renderer: T.WebGLRenderer, time: number) {
+    render(renderer: T.WebGLRenderer) { renderer.render(screen, lens); },
+    update(camera: T.Camera, renderer: T.WebGLRenderer, time: number, view: T.Vector3) {
       offscreen.userData.unityTime = time;
       image.update(camera, renderer);
+      panel.scale.set(view.z,view.z,1);
+      panel.position.set(2*view.x,2*view.y,0);
     },
     dispose() {
       image.dispose();
-      for (const part of [bezel, panel, stem, foot]) part.geometry.dispose();
+      panel.geometry.dispose();
       face.dispose();
-      trim.dispose();
     },
   };
 }

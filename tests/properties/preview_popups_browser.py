@@ -10,7 +10,7 @@ CAPTURE = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tools/captur
 CASES = [
     ("unity", "c0a98ebe50e106b4b80c9f737e91af2d"),
     ("urp", "18868216aa4d9524784df7ef8823a887"),
-    ("skills", "coyote-time"),
+    ("skills", "sdf-particle-collision"),
 ]
 
 async def verify(page, source, key):

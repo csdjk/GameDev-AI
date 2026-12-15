@@ -20,12 +20,9 @@ Material previews choose a suitable built-in surface by default, including a dra
 | --- | --- |
 | [Noise dissolve](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=b0c777880bfef7648945b2a35b7d7f4e) | [Source & skill](skills/noise-dissolve) |
 | [Fresnel rim lighting](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=a1c244f88fd444c4c95f1b786eba11f7) | [Source & skill](skills/fresnel-rim) |
-| [MatCap look development](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=1293db7987a8c2f4e8d21f42d946a5ed) | [Source & skill](skills/matcap-lookdev) |
-| [Flow mapping](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=3db40c37c20ca9c4c910280c101dbb38) | [Source & skill](skills/flow-map) |
-| [Triplanar mapping](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=52726ddaca95e6d4abfdb1bbdc847f95) | [Source & skill](skills/triplanar-mapping) |
-| [Coyote time](https://csdjk.github.io/GameDev-AI/coyote-time/) | [Source & skill](skills/coyote-time) |
+| [MatCap look development](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=e0f8ed467964add44b0fae7d2087f8ad) | [Source & skill](skills/matcap-lookdev) |
+| [SDF Particle Collision](https://csdjk.github.io/GameDev-AI/sdf-particle-collision/) | [Source & skill](skills/sdf-particle-collision) |
 | [Instanced grass](https://csdjk.github.io/GameDev-AI/effects/?collection=urp&case=ad1a8d08174bcef4ebabbf60cfe8f8b3) | [Source & skill](skills/instanced-grass) |
-| [Mesh painting](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=72710755992a814439295f6f8fe368f9) | [Source & skill](skills/mesh-painter) |
 
 [Interactive glossary](https://csdjk.github.io/GameDev-AI/terms/) · [Unity/WebGL comparison](docs/verification/material-reference.md) · [Release clips and X drafts](docs/x-posts.md) · [Unity migration inventory](docs/unity-migration-inventory.csv)
 

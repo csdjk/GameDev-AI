@@ -31,7 +31,9 @@ import {
 } from "./special";
 import { cloudShells } from "./cloud-shells";
 import { fireTrail, starfieldCrack } from "./trails";
-import { bakedCloud } from "./baked-cloud";
+import { sampleFinish } from "./sample-finish";
+import { studyBackdrop } from "./study-backdrop";
+import { postSubject } from "./post-subject";
 import { nativeSubjects } from "./specimens";
 import { installUrpPreviewModel } from "./preview-model";
 import { installPost, isPost } from "./post";
@@ -49,7 +51,7 @@ type Context = {
 const ball = () => new T.SphereGeometry(0.78, 64, 40);
 const standard = (color: number, r = 0.45, m = 0.1) =>
   new T.MeshStandardMaterial({ color, roughness: r, metalness: m });
-function subjects(host: T.Group, shafts = false) {
+function subjects(host: T.Group) {
   const a = new T.Mesh(new T.SphereGeometry(0.53, 44, 30), standard(0x38809d));
   a.position.set(-0.48, -0.09, 0.16);
   const b = new T.Mesh(
@@ -65,23 +67,6 @@ function subjects(host: T.Group, shafts = false) {
   ring.position.set(0.18, 0.13, -0.34);
   ring.rotation.y = -0.38;
   host.add(a, b, ring);
-  if (shafts) {
-    const sun = new T.Mesh(
-      new T.SphereGeometry(0.19, 24, 16),
-      new T.MeshBasicMaterial({ color: new T.Color(9, 6.8, 3.5) }),
-    );
-    sun.name = "Shaft light source";
-    sun.position.set(-0.7, 0.72, -0.4);
-    host.add(sun);
-    for (let i = 0; i < 4; i++) {
-      let slat = new T.Mesh(
-        new T.BoxGeometry(0.045, 0.74, 0.035),
-        standard(0x282e37),
-      );
-      slat.position.set(-0.92 + i * 0.16, 0.63, -0.12);
-      host.add(slat);
-    }
-  }
   return b;
 }
 export async function createUrpEffect(ctx: Context, item: UrpEntry) {
@@ -138,13 +123,14 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       const reference = await createPostReferenceImage(ctx.renderer, ctx.scene);
       cleanups.push(reference.dispose);
     } else {
-      const native = nativeSubjects(root, item);
+      const native = postSubject(root, item.kernel, tickers, uniforms.clock) ?? nativeSubjects(root, item);
       // Unity's Floor is at the layout origin. Several primitives intentionally
       // extend below it, so the lowest vertex is not the supporting plane.
+      if (kernel === "rim") groundY = -1.35;
       if (kernel === "hbao" && native?.parent) {
         groundY = native.parent.getWorldPosition(new T.Vector3()).y;
       }
-      sample = native ?? subjects(root, kernel === "shafts");
+      sample = native ?? subjects(root);
       if (kernel === "coords" && item.variant === 0) {
         sample.rotation.y = 0.72;
         sample.updateMatrixWorld(true);
@@ -157,7 +143,6 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       uniforms,
       sample,
       ctx.setPostEffect,
-      root.getObjectByName("Cube (1)"),
     );
     tickers.push(post.tick);
     cleanups.push(post.dispose);
@@ -172,6 +157,10 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       season: kernel === "tree" ? "grove" : "spring",
       daylight: ctx.scene.userData.meadowLight,
     });
+    if (kernel === "tree") {
+      meadow.eye.set(-1.3,1.38,5.4);
+      meadow.target.set(-.37,1.92,-.6);
+    }
     root.add(meadow.root);
     ctx.scene.userData.meadowView = meadow;
     cleanups.push(() => {
@@ -182,13 +171,12 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   else if (kernel === "volume" || kernel === "cloudshell") {
     const object = kernel === "cloudshell" && item.variant < 2
       ? await cloudShells(item, uniforms)
-      : kernel === "volume" && item.variant === 1
-        ? await bakedCloud(uniforms) : cloud(item, uniforms);
+      : cloud(item, uniforms);
     root.add(object);
     if (uniforms.dataMap.value)
       cleanups.push(() => uniforms.dataMap.value?.dispose());
   } else if (kernel === "lightning") {
-    const sample = lightning(item, uniforms, boltEnd);
+    const sample = lightning(item, uniforms, boltEnd, ctx.camera);
     root.add(sample.object);
     tickers.push(sample.tick);
   } else if (kernel === "rain") {
@@ -221,7 +209,13 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     root.add(s.object);
     tickers.push(s.tick);
   } else if (kernel === "planar") {
-    subjects(root);
+    const lock = subjects(root);
+    const keyhole = new T.Mesh(new T.CircleGeometry(.09,32), standard(0x142739));
+    keyhole.position.set(.09,.12,.306);
+    lock.add(keyhole);
+    const slot = new T.Mesh(new T.BoxGeometry(.071,.17,.01),keyhole.material);
+    slot.position.set(.09,.01,.306);
+    lock.add(slot);
     const patch = mirror(uniforms);
     root.add(patch);
     const color = (patch.material as T.ShaderMaterial).uniforms.color
@@ -242,6 +236,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     for (let i = 0; i < count; i++) {
       const r = count === 5 ? 0.24 : 0.4,
         m = standard([0xd49c5b, 0x6297bc, 0xddcfb1, 0xaa816c, 0xa7bbb6][i]);
+      if (kernel !== "lookdev") sampleFinish(m, kernel);
       samples.push(m);
       const geo =
         kernel === "lookdev" && item.variant === 2 && i % 2
@@ -272,7 +267,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
           kernel === "cubeblur"
             ? Math.max(0.015, a * (0.4 + 0.6 * t))
             : kernel === "pbr" && item.variant === 0
-              ? 0.08 + 0.77 * t
+              ? .40
               : Math.max(0.02, a * (1 - 0.68 * t));
         m.color.multiply(sampleTint);
         if (uniforms.roughnessBias) m.roughness=T.MathUtils.clamp(m.roughness+uniforms.roughnessBias.value,.015,1);
@@ -285,14 +280,12 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     groundY = -.55;
   } else {
     const textureURL = kernel === "ice" && item.variant === 1 ? new URL("./assets/ice-cracks.webp", import.meta.url)
-      : kernel === "sdf" && item.variant === 0 ? new URL("./assets/mask-distance.png", import.meta.url)
       : kernel === "glint" && item.variant === 0 ? new URL("./assets/sparkle-normal.webp", import.meta.url)
       : undefined;
     if (textureURL) {
       const texture = await new T.TextureLoader().loadAsync(textureURL.href);
       texture.wrapS = texture.wrapT = T.RepeatWrapping;
-      texture.colorSpace = kernel === "sdf" || kernel === "ice" ? T.SRGBColorSpace : T.NoColorSpace;
-      if (kernel === "sdf") { texture.generateMipmaps = false; texture.minFilter = T.LinearFilter; }
+      texture.colorSpace = kernel === "ice" ? T.SRGBColorSpace : T.NoColorSpace;
       uniforms.dataMap.value = texture;
       if (kernel === "ice") {
         const normal = await new T.TextureLoader().loadAsync(new URL("./assets/ice-normal.webp", import.meta.url).href);
@@ -343,7 +336,15 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
               ? new T.CapsuleGeometry(0.33, 0.95, 16, 64)
               : ball();
       const obj = new T.Mesh(geo, mat);
-      if (["polar", "hex", "ripple", "dispatch"].includes(kernel))
+      if (kernel === "ripple") {
+        obj.rotation.x = -Math.PI/2;
+        obj.scale.set(1.64,1.33,1);
+        const edge = standard(0x516776,.39,.23);
+        const ledge = new T.Mesh(new RoundedBoxGeometry(3.20,.14,2.31,3,.025),edge);
+        ledge.position.y=-.081;
+        root.add(ledge);
+      }
+      else if (["polar", "hex", "dispatch"].includes(kernel))
         obj.rotation.x = -0.8;
       else if (kernel === "face") obj.rotation.x = -0.187;
       else if (kernel === "dither") {
@@ -364,7 +365,14 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     }
   }
   const preview = await installUrpPreviewModel(root, item);
+  const studyBounds = kernel === "workshop"
+    ? new T.Box3(new T.Vector3(-.98,-.07,-.42),new T.Vector3(.98,1.06,.43))
+    : kernel === "cloudshell" || kernel === "volume"
+      ? new T.Box3().setFromObject(root).expandByScalar(kernel === "cloudshell" ? -.18 : -.095)
+      : undefined;
   if (preview) { ctx.scene.userData.previewModel = preview.model.state; groundY = 0; }
+  if (kernel === "cloudshell" || kernel === "volume" || (kernel === "outline" && item.variant === 1))
+    cleanups.push(studyBackdrop(ctx.scene,kernel !== "outline"));
   const water = kernel === "ripple"
     ? bindUrpWater(root, ctx.camera, ctx.renderer.domElement, item, uniforms) : undefined;
   if (water) cleanups.push(water.dispose);
@@ -471,8 +479,16 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     if (kernel === "diamond") return new T.Vector3(.29,.83,1);
     if (kernel === "lightning") return new T.Vector3(.3,.26,1);
     if (kernel === "ice") return new T.Vector3(.61,.45,1);
-    if (kernel === "parallax") return new T.Vector3(-.72,.38,1);
-    if (courtyard) return ssr ? new T.Vector3(1.85,1.65,6.4) : new T.Vector3(1.15,1.55,6.4);
+    if (kernel === "parallax") return new T.Vector3(-.49,.23,1);
+    if (kernel === "ripple") return new T.Vector3(.18,.83,1);
+    if (kernel === "workshop") return new T.Vector3(.22,.53,1);
+    if (kernel === "cloudshell" || kernel === "volume") return new T.Vector3(.21,.06,1);
+    if (kernel === "hex" || kernel === "dither") return new T.Vector3(0,0,1);
+    if (kernel === "paintcan") return new T.Vector3(.38,.83,1);
+    if (kernel === "rain") return new T.Vector3(.39,.21,1);
+    if (kernel === "planar") return new T.Vector3(.36,.51,1);
+    if (kernel === "shafts" || kernel === "taa") return new T.Vector3(.08,.075,1);
+    if (courtyard) return ssr ? new T.Vector3(.55,1.77,6.4) : new T.Vector3(-3.1,1.72,6.4);
     if (wetFloor) return new T.Vector3(-.8,.61,-.26);
   }
   // A probe layout compares several spatially separated samples. Other
@@ -481,7 +497,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   return { set, update, dispose, orbitAnchor: root, groundY, staticPreview: imageReference,
     rotationTarget: singleModel ? root : undefined,
     homeOffset: openingView(),
-    previewModel: preview?.model, surfacePresets: wetFloor?.presets ?? preview?.presets, previewBounds: preview ? () => preview.bounds : courtyard?.previewBounds ?? wetFloor?.previewBounds,
+    previewModel: preview?.model, surfacePresets: wetFloor?.presets ?? preview?.presets, previewBounds: preview ? () => preview.bounds : courtyard?.previewBounds ?? wetFloor?.previewBounds ?? (studyBounds ? () => studyBounds : undefined),
     resetInteraction() {
       const undo = rememberInteraction();
       restoreDefaults();

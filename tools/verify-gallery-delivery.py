@@ -13,6 +13,8 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+# 金秋只保留为草海预设。旧分享需要在原 Unity 路径上重放参数。
+AUTUMN_PRESET = "unity:98e86a5e8b2c4c54e85b1b38e49c1393"
 
 
 def data(file):
@@ -46,7 +48,8 @@ async def run(args):
     base = args.site.rstrip("/") + "/"
     known, hidden, aliases, packages = inventory()
     tasks = [(key, lang, mode) for key in sorted(known) for lang in ("zh", "en")
-             for mode in (["redirect", "saved-exercise"] if key.startswith("skills:") and key in aliases and key in hidden
+             for mode in (["preset"] if key == AUTUMN_PRESET
+                          else ["redirect", "saved-exercise"] if key.startswith("skills:") and key in aliases and key in hidden
                           else ["redirect"] if key in hidden else ["listed"])]
     if args.keys:
         tasks = [x for x in tasks if x[0] in args.keys]
@@ -79,8 +82,8 @@ async def run(args):
                 while not queue.empty():
                     key, lang, mode = queue.get_nowait()
                     source, slug = key.split(":", 1)
-                    target = aliases.get(key) if key in hidden else key
-                    if target in hidden:
+                    target = aliases.get(key) if key in hidden and mode != "preset" else key
+                    if target in hidden and mode != "preset":
                         target = None
                     row = dict(key=key, lang=lang, mode=mode, target=target)
                     errors.clear()

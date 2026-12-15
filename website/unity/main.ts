@@ -10,7 +10,8 @@ import { registerPreviewAdapter, type PreviewAdapter } from "../ui/preview-adapt
 import { markPreviewReady } from "../ui/preview-ready";
 import { observeMoreCards } from "../ui/more-cards";
 import { autumnId, grassTitle } from "../catalog/field-presets";
-import { listed, redirectUnlisted, compositionChildren, effectURL } from "../catalog/visibility";
+import { listed, redirectUnlisted, compositionChildren, effectURL, visibleKey } from "../catalog/visibility";
+import { bloomStandardId, bloomMobileId } from "../catalog/bloom";
 import { mountSurfacePresets } from "../catalog/surface-presets";
 import { showEffectActions } from "../ui/effect-actions";
 import { makeUnityDelivery } from "./prompt-delivery";
@@ -398,6 +399,15 @@ let replacements: TextureReplacements | undefined;
 let kit: ReturnType<typeof mountReproduction> | undefined;
 function delivery(item: Item, study?: Study) {
   const output = document.querySelector<HTMLSelectElement>("#render-output")?.value ?? "";
+  if (item.id === bloomStandardId && view?.surfacePresets) {
+    const { current, options } = view.surfacePresets;
+    const inactive = options.find(mode => mode !== current)!;
+    const parameters = new Map(view.parameters);
+    parameters.delete(inactive.group!);
+    const selected = current.id === "mobile" ? programs.get(bloomMobileId)! : item;
+    return makeUnityDelivery(selected, selected === item ? study : undefined, programs, lang, currentURL(),
+      { ...view, parameters }, output, studioPromptSuffix(lang), replacements);
+  }
   return makeUnityDelivery(item, study, programs, lang, currentURL(), view, output, studioPromptSuffix(lang), replacements);
 }
 function writePrompt(item: Item, study?: Study, resetFeedback = true) {
@@ -698,6 +708,10 @@ async function detail(item: Item, seq: number) {
       }
       const english = namesFor("en"), chinese = namesFor("zh");
       const captions = new Map(fields.map(([raw], i) => [raw, { en: english[i], zh: chinese[i] }]));
+      if (item.id === bloomStandardId) {
+        for (const option of opened.surfacePresets!.options)
+          captions.set(option.group!, { en:option.en + " Bloom", zh:option.zh });
+      }
       const editable = fields.filter(([, values]) => values.length);
       if (editable.length) {
         const controls = document.createElement("div");
@@ -734,9 +748,10 @@ async function detail(item: Item, seq: number) {
       }
     }
     const surfacePreset = opened.surfacePresets && mountSurfacePresets(el("properties"), opened.surfacePresets, edits, () => {
+      if (item.id === bloomStandardId) history.replaceState(history.state, "", currentURL());
       el("pane-parameters").dispatchEvent(new Event("parameterreplay", { bubbles: true }));
       kit?.refresh(); currentPrompt?.();
-    });
+    }, item.id === bloomStandardId);
     if (opened.referenceImage) {
       maps.bindReference(mount.querySelector("canvas")!);
       mount.addEventListener("previewimagechange", refreshVisiblePrompt, { signal: sceneEvents.signal });
@@ -766,7 +781,13 @@ async function detail(item: Item, seq: number) {
     opened.restoreCamera(query.get("camera"));
     removeActions = mountParameterActions(el("parameter-categories"), edits, {
       canReset: () => Boolean(surfacePreset?.canReset()) || maps.canReset() || edits.canResetTools() || scopeFields(false).some(field => linkState.has(field)),
-      reset() { surfacePreset?.reset(); maps.reset(); resetFields(false); edits.resetTools(); },
+      reset() {
+        surfacePreset?.reset(); maps.reset(); resetFields(false); edits.resetTools();
+        if (item.id === bloomStandardId) {
+          history.replaceState(history.state, "", currentURL());
+          kit?.refresh(); currentPrompt?.();
+        }
+      },
       showReset: () => parameterGroups.active === "effect",
       scene: sceneSettings,
     });
@@ -782,6 +803,7 @@ async function detail(item: Item, seq: number) {
     if (seq !== ticket) return;
     el("stage").dataset.ready = "true";
     markPreviewReady();
+    if (item.id === autumnId) return;
     const removeDefaultsAdmin = mountPreviewDefaultsAdmin(document.querySelector<HTMLElement>(".preview-inspector")!,
       "unity:" + item.id, lang, currentURL, [], () => maps.files().length > 0 || Boolean(opened.previewModel?.localModelFile) || mount.querySelector("canvas")?.dataset.previewImageId === "local");
     const previousDispose = disposeParameterHistory;
@@ -810,6 +832,7 @@ async function detail(item: Item, seq: number) {
 }
 function resetViewSession() {
   previewWorkspace.reset();
+  el("live-frame").querySelector(".bloom-algorithms")?.remove();
   delete document.documentElement.dataset.previewReady;
   const seq = ++ticket;
   kit?.dispose();
@@ -831,7 +854,7 @@ function route() {
   const requested = new URLSearchParams(location.search).get("case");
   if (redirectUnlisted("unity", requested)) return;
   const q = new URLSearchParams(location.search), id = q.get("case");
-  current = id ? byId.get(id) : undefined;
+  current = id === autumnId ? sourceStudies.get(id) : id ? byId.get(id) : undefined;
   el("error").textContent =
     id && !current ? t("Unknown case ID.", "找不到这个案例。") : "";
   el("library").hidden = !!current;
@@ -887,7 +910,8 @@ el("copy").onclick = async () => {
   const text = el("prompt").textContent;
   if (!text?.trim()) return;
   const copied = await copyText(text);
-  if (copied) recordEffectCopy("unity:" + item.id);
+  const galleryKey = visibleKey("unity:" + item.id);
+  if (copied && galleryKey) recordEffectCopy(galleryKey);
   if (current !== item) return;
   showCopyFeedback(el("copy"), copied, el("copy-status"));
   if (!copied) {

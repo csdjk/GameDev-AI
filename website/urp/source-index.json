@@ -13,17 +13,6 @@
       }
     },
     {
-      "id": "ef84a1751b717c34fbc8ba1efda67c50",
-      "sourcePath": "Assets/Scenes/BakeTexture/BakeTexture.unity",
-      "kind": "scene",
-      "kernel": "bake",
-      "variant": 0,
-      "title": {
-        "en": "UV-space texture bake",
-        "zh": "UV 空间纹理烘焙"
-      }
-    },
-    {
       "id": "e2c97506e0884f34082db6810ececbf2",
       "sourcePath": "Assets/Scenes/ChromaticDistortion/ChromaticDistortion.unity",
       "kind": "scene",
@@ -54,28 +43,6 @@
       "title": {
         "en": "Layered cloud lighting",
         "zh": "多层云体光照"
-      }
-    },
-    {
-      "id": "e1141068783bd5f4abc5257e83395a98",
-      "sourcePath": "Assets/Scenes/Cloud/VolumeCloud/VolumeCloud.unity",
-      "kind": "scene",
-      "kernel": "volume",
-      "variant": 1,
-      "title": {
-        "en": "Baked cloud transmittance",
-        "zh": "云体透射率烘焙"
-      }
-    },
-    {
-      "id": "928bcc58239dd684088d5c57680fcd8d",
-      "sourcePath": "Assets/Scenes/ColorCalibrator/ColorCalibrator.unity",
-      "kind": "scene",
-      "kernel": "calibrator",
-      "variant": 0,
-      "title": {
-        "en": "Color calibration chart",
-        "zh": "标准色卡校准"
       }
     },
     {
@@ -156,17 +123,6 @@
       }
     },
     {
-      "id": "5ea84a77c1951ff45a558f425982e706",
-      "sourcePath": "Assets/Scenes/GPU-Animation/GPU-Animation3D/GPU_Animation.unity",
-      "kind": "scene",
-      "kernel": "skin",
-      "variant": 4,
-      "title": {
-        "en": "Matrix texture skinning",
-        "zh": "矩阵纹理蒙皮"
-      }
-    },
-    {
       "id": "ad1a8d08174bcef4ebabbf60cfe8f8b3",
       "sourcePath": "Assets/Scenes/GpuInstance/Grass/Grass.unity",
       "kind": "scene",
@@ -233,28 +189,6 @@
       }
     },
     {
-      "id": "4a4619c59aff50d4fb59389e182a8bc4",
-      "sourcePath": "Assets/Scenes/LookDev/LookDev.unity",
-      "kind": "scene",
-      "kernel": "lookdev",
-      "variant": 0,
-      "title": {
-        "en": "Material look development",
-        "zh": "材质灯光评估"
-      }
-    },
-    {
-      "id": "f1da3754749ec884db48f0a2257dce08",
-      "sourcePath": "Assets/Scenes/OIT/OIT.unity",
-      "kind": "scene",
-      "kernel": "oit",
-      "variant": 0,
-      "title": {
-        "en": "Depth peel compositing",
-        "zh": "深度剥离合成"
-      }
-    },
-    {
       "id": "d1c3109bdb54ad54c8a2b2838528e640",
       "sourcePath": "Assets/Scenes/Outline/SimpleOutline/SimpleOutline.unity",
       "kind": "scene",
@@ -299,17 +233,6 @@
       }
     },
     {
-      "id": "77710a4e8d34c434aaa9a9248a0607d0",
-      "sourcePath": "Assets/Scenes/PolarCoordinates/PolarCoordinates.unity",
-      "kind": "scene",
-      "kernel": "polar",
-      "variant": 0,
-      "title": {
-        "en": "Polar UV sampling",
-        "zh": "极坐标 UV 采样"
-      }
-    },
-    {
       "id": "f9debf2a1f80e9f4fbfe2e28d391e11a",
       "sourcePath": "Assets/Scenes/Rain/Rain.unity",
       "kind": "scene",
@@ -351,17 +274,6 @@
       "title": {
         "en": "Depth threshold rim",
         "zh": "深度差边缘光"
-      }
-    },
-    {
-      "id": "22fdf0b1a589e014e86530b40869c3f6",
-      "sourcePath": "Assets/Scenes/SDF/SDF-Texture/SDF.unity",
-      "kind": "scene",
-      "kernel": "sdf",
-      "variant": 0,
-      "title": {
-        "en": "Signed-distance mask display",
-        "zh": "有符号距离场显示"
       }
     },
     {
@@ -442,17 +354,6 @@
       }
     },
     {
-      "id": "465110f319d3804439d12847cca644f1",
-      "sourcePath": "Assets/Scenes/VAT/vat.unity",
-      "kind": "scene",
-      "kernel": "vat",
-      "variant": 0,
-      "title": {
-        "en": "Rigid VAT 2 position and rotation",
-        "zh": "VAT 2 刚体位置与旋转"
-      }
-    },
-    {
       "id": "6e77dca55894f6a44bda5c1f0b8e2da6",
       "sourcePath": "Assets/Scenes/VolumeLight/VolumeLight.unity",
       "kind": "scene",
@@ -530,28 +431,6 @@
       }
     },
     {
-      "id": "560dedece83f4bb28c328314bcc6142e",
-      "sourcePath": "Assets/Scenes/OIT/OIT_WeightedBlend/WeightedBlendBlit.shader",
-      "kind": "shader",
-      "kernel": "oit",
-      "variant": 4,
-      "title": {
-        "en": "Weighted transparency resolve",
-        "zh": "加权透明合成"
-      }
-    },
-    {
-      "id": "9f3274b40f44b614e97fb65ad6bffc87",
-      "sourcePath": "Assets/Scenes/PRTGI/Shaders/PrtgiLit.shader",
-      "kind": "shader",
-      "kernel": "probe",
-      "variant": 2,
-      "title": {
-        "en": "Interpolated probe lighting",
-        "zh": "探针插值间接光"
-      }
-    },
-    {
       "id": "c74139dce29e8764eab5360e9ae0e6c4",
       "sourcePath": "Assets/Scenes/Rim/DepthRimMihoyo.shader",
       "kind": "shader",
@@ -560,17 +439,6 @@
       "title": {
         "en": "Directional depth rim",
         "zh": "方向性深度边缘光"
-      }
-    },
-    {
-      "id": "662d200f77a9a0b40af3f32a96f5bc3e",
-      "sourcePath": "Assets/Scenes/SDF/SDF-Texture/UnitySDF/SDFGenerator.shader",
-      "kind": "shader",
-      "kernel": "sdf",
-      "variant": 1,
-      "title": {
-        "en": "Generate mask distance field",
-        "zh": "生成遮罩距离场"
       }
     },
     {
@@ -615,28 +483,6 @@
       "title": {
         "en": "View-driven texture blend",
         "zh": "视向纹理混合"
-      }
-    },
-    {
-      "id": "01221958e8ff43cd9c078d738d67944f",
-      "sourcePath": "Assets/Scenes/VAT/Shaders/VAT2_Soft.shader",
-      "kind": "shader",
-      "kernel": "vat",
-      "variant": 1,
-      "title": {
-        "en": "Soft-body VAT 2",
-        "zh": "VAT 2 软体变形"
-      }
-    },
-    {
-      "id": "3c6aecfcde515724d90e0f5f25198dec",
-      "sourcePath": "Assets/Scenes/VAT/Shaders/VAT3_RBD.shader",
-      "kind": "shader",
-      "kernel": "vat",
-      "variant": 2,
-      "title": {
-        "en": "Pivot-packed rigid VAT 3",
-        "zh": "VAT 3 轴心刚体"
       }
     },
     {
@@ -692,17 +538,6 @@
       "title": {
         "en": "Workshop lighting · bundled URP sample",
         "zh": "工作坊布光 · 随附 URP 示例"
-      }
-    },
-    {
-      "id": "9fc0d4010bbf28b4594072e72b8655ab",
-      "sourcePath": "Assets/Plugins/Simple 3D Noise/Scenes/SampleScene.unity",
-      "kind": "scene",
-      "kernel": "worley",
-      "variant": 0,
-      "title": {
-        "en": "3D Worley slices · bundled noise example",
-        "zh": "三维 Worley 切片 · 随附噪声示例"
       }
     }
   ]

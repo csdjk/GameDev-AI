@@ -1,3 +1,4 @@
+import { bloomMobileId, bloomSceneId, bloomStandardId, uiDissolveShaderId } from "./bloom";
 import { springId, autumnId } from "./field-presets";
 import state from "./curation-state";
 import removals from "../content/gallery-removals.json";
@@ -38,7 +39,8 @@ export function effectURL(key: string, lang = localLanguage()) {
 }
 
 export function redirectUnlisted(collection: Collection, id: string | null, beforeViewer = false) {
-  if (!id || !hidden.has(collection + ":" + id)) return false;
+  // The autumn preset replays its original Unity parameters on old shares.
+  if (!id || collection + ":" + id === autumn || !hidden.has(collection + ":" + id)) return false;
   // A local cover recording needs the original model, even when its card is unlisted.
   if (!removed.has(collection + ":" + id) &&
       ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
@@ -47,6 +49,16 @@ export function redirectUnlisted(collection: Collection, id: string | null, befo
   if (replacement) {
     const source = replacement.split(":")[0];
     const initial = new URL(location.href);
+    // Existing scene edits and custom emblem edits belong to their original
+    // inspectors. Keep those links replayable without listing another card.
+    if (collection === "unity" && (id === bloomSceneId || id === uiDissolveShaderId)
+      && initial.searchParams.has("edit")) return false;
+    if (collection === "unity" && id === bloomMobileId && replacement === "unity:" + bloomStandardId) {
+      initial.searchParams.set("case", bloomStandardId);
+      initial.searchParams.set("studio.surfacePreset", "mobile");
+      history.replaceState(history.state, "", initial);
+      return false;
+    }
     if (collection === "unity") clearLegacyUnityView(initial.searchParams);
     const target = new URL(effectURL(replacement), location.origin);
     copyGalleryFilters(initial, target);

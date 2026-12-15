@@ -306,6 +306,7 @@ export function bindDrawnInputs(
     }
     if (standalone && program?.group === "FilmInterference" && program.name === "SimpleColorRamp")
       fields.unshift(...filmRampFields(material));
+    if (custom.studyFields) fields.unshift(...custom.studyFields);
     if (!fields.length) continue;
     const group = groups.get(name) ?? new Map<string, Edit[]>();
     groups.set(name, group);

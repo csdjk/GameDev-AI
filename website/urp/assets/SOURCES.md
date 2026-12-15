@@ -4,11 +4,9 @@ The gallery uses the following assets from [csdjk/LearnURP, revision 413a9334](h
 
 | Gallery asset | Unity source | Conversion |
 | --- | --- | --- |
-| mask-distance.png | `Assets/Scenes/SDF/SDF-Texture/Texture/SDF_PS.tga` | Original red channel, sampled with the source sRGB import setting |
 | sparkle-normal.webp | `Assets/CommonRaw/Textures/Normal/sparkle_normal.tga` | Lossless WebP, sampled as linear data |
 | cloud-shell.json | `Assets/CommonRaw/Models/Other/cloud.fbx` | Source geometry with shared vertices and signed normalized normals |
 | cloud-shell-noise.bin | `Assets/CommonRaw/Textures/Noise3D/Noise3D.asset` | Original red channel of the first 32³ mip for the stylized shell |
-| cloud-pig.webp | `Assets/Scenes/Cloud/VolumeCloud/Resources/CloudPig.tga` | Lossless 64-slice volume strip with distance, density and baked light channels |
 | ice-cracks.webp | `Assets/CommonRaw/Textures/Ice/IceSurface2.jpg` | Red channel, downsampled to 512 px |
 | ice-normal.webp | `Assets/CommonRaw/Models/Crystal/TranslucentCrystal01_Normal.png` | Tangent normals, downsampled to 512 px |
 | ice-crystal.json | `Assets/CommonRaw/Models/Crystal/TranslucentCrystal01.fbx` | Positions, smooth normals and UVs in source centimeters |

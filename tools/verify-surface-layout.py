@@ -1,12 +1,12 @@
 """Verify visible render subjects, composition links, presets and replay URLs."""
-import asyncio, json, argparse, runpy, os
+import asyncio, json, argparse
+from urllib.parse import parse_qs, urlsplit
 from pathlib import Path
 from playwright.async_api import async_playwright, expect
 from PIL import Image, ImageStat, ImageChops
 from io import BytesIO
 
 ROOT=Path(__file__).resolve().parents[1]
-ARCHIVE=json.loads((ROOT/"website/content/gallery-compositions.json").read_text(encoding="utf-8"))
 PROBE="""(() => {
  window.__THREE_DEVTOOLS__=new EventTarget();
  let scene;
@@ -60,9 +60,9 @@ async def verify(base,log,jobs):
           try:
             await open_page(page,base,c,id)
             layout=await read(page)
-            row.update(layout=layout,archived=key in ARCHIVE)
+            row["layout"]=layout
             assert layout["subjects"]>=1,(key,layout)
-            if key not in ARCHIVE and not layout.get("spatial"):
+            if not layout.get("spatial"):
               assert layout["subjects"]==1,(key,layout)
             row["presets"]=await page.locator("[data-surface-preset] option").count()
             assert not errors,errors
@@ -78,16 +78,19 @@ async def verify(base,log,jobs):
       await ctx.add_init_script(PROBE)
       await ctx.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>window.lastCopy=v}})")
       page=await ctx.new_page()
-      for id,zh,adapter in [("88d22ea66ff6f6744a03ea0ea3c07c19","表面点云","GeometryShader1"),("287ab6c93209500428ae55d7bd2a4152","三角网格线框","GeometryShader2"),("0d77c30e3ea3a634c877bbf2474137ca","三角面爆散","GeometryShader3")]:
+      for id,zh,adapter in [("88d22ea66ff6f6744a03ea0ea3c07c19","人形点云","GeometryShader1"),("287ab6c93209500428ae55d7bd2a4152","三角网格线框","GeometryShader2"),("0d77c30e3ea3a634c877bbf2474137ca","三角面爆散","GeometryShader3")]:
         await open_page(page,base,"unity",id)
         layout=await read(page)
         assert layout["subjects"]==1 and {a for d in layout["draws"] for a in d["adapter"]}=={adapter},layout
         assert zh in await page.title(),await page.title()
         print("individual geometry",zh,layout["subjects"],flush=True)
       await open_page(page,base,"unity","9457c91a0a778504481140a5f7f51081")
-      assert "case=9457c91a" in page.url
-      assert await page.locator("#case-methods nav a").count()==3
-      print("legacy composite preserved with 3 independent links",flush=True)
+      query=parse_qs(urlsplit(page.url).query)
+      assert query.get("collection")==["unity"] and query.get("case")==["88d22ea66ff6f6744a03ea0ea3c07c19"],page.url
+      assert "人形点云" in await page.title(),await page.title()
+      layout=await read(page)
+      assert layout["subjects"]==1 and {a for draw in layout["draws"] for a in draw["adapter"]}=={"GeometryShader1"},layout
+      print("retired geometry comparison opens the point cloud",flush=True)
       await open_page(page,base,"urp","665b84ea3fd46bd4caae9d4f3b7e3024")
       assert (await read(page))["subjects"]==1
       assert not await page.locator("[data-surface-preset]").count()
@@ -122,7 +125,7 @@ async def verify(base,log,jobs):
         print("preset switch, reload, replay recipe",c,sample["name"],flush=True)
       await ctx.close();await browser.close()
     failed=[r for r in rows if r.get("error")]
-    print("audit summary",len(rows),"failed",len(failed),"changed",sum(r.get("layout",{}).get("sourceCount",1)>1 and not r.get("archived") and not r.get("layout",{}).get("spatial") for r in rows),flush=True)
+    print("audit summary",len(rows),"failed",len(failed),"changed",sum(r.get("layout",{}).get("sourceCount",1)>1 and not r.get("layout",{}).get("spatial") for r in rows),flush=True)
     assert not failed,failed
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("site");p.add_argument("--jobs",type=int,default=5);p.add_argument("--log",type=Path,default=ROOT/"Temp/effect-library-20261210/audit.json")

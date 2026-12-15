@@ -170,9 +170,6 @@ const variants: Record<string, Variant> = {
   "DepthTexture": {
     principle: { en: "Sample the camera depth texture in screen coordinates and linearize it with the camera parameters before displaying it as grayscale.", zh: "在屏幕坐标采样相机深度纹理，以相机的近远裁剪参数线性化深度，再把结果写为灰度。" },
   },
-  "DepthScan": {
-    principle: { en: "Linearize scene depth and compare it with a moving scan distance. Tint only the pixels that fall within the chosen band.", zh: "将屏幕深度线性化，取它与随时间移动的扫描距离之差。只对差值落入指定宽度的像素叠加颜色。" },
-  },
   "ReconstructPositionInvMatrix": {
     principle: { en: "Combine screen UV and depth into homogeneous clip coordinates. Apply the inverse view-projection matrix and divide by w to recover the world position.", zh: "重建时把屏幕 UV 与深度补成齐次裁剪坐标，乘逆观察投影矩阵，再除以 w 回到三维世界位置。" },
   },

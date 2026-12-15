@@ -43,7 +43,7 @@ export async function fireTrail(u: Controls) {
       alphaMap: {value: alphaNoise}, rampMap: {value: ramp}},
     fragmentShader: `
       varying vec2 tc; varying vec3 viewWS, normalVS;
-      uniform float clock, amount, heatWarp, flameGain, edgeWidth, starGain;
+      uniform float clock, amount, heatWarp, flameGain, rainbowRamp;
       uniform sampler2D fireMap, distMap, alphaMap, rampMap;
       void main() {
         #ifdef MIST
@@ -67,7 +67,13 @@ export async function fireTrail(u: Controls) {
           vec3 color = texture2D(rampMap,vec2(fire.r,.5)).rgb * 2.42;
           opacity *= texture2D(alphaMap, tc * 2. + vec2(0.,clock*.5)).r;
         #endif
-        // Match the source volume exposure before the studio bloom pass.
+        #ifdef MIST
+          vec3 thermal = mix(vec3(.084,.053,.05),vec3(1.32,.13,.017),smoothstep(.25,.87,fire.r));
+        #else
+          vec3 thermal = mix(vec3(1.6,.041,.002),vec3(3.4,.62,.018),smoothstep(.08,.48,fire.r));
+          thermal = mix(thermal,vec3(4.6,3.3,.76),smoothstep(.5,.84,fire.r));
+        #endif
+        color = mix(thermal,color,rainbowRamp);
         gl_FragColor = vec4(color * flameGain * .60, clamp(opacity * amount / .7,0.,1.));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -106,7 +112,9 @@ export async function starfieldCrack(u: Controls) {
         vec2 uv = tc - .5;
         vec2 polar = vec2(2.*length(uv),atan(uv.x,uv.y)/6.283185) * vec2(.5,3.);
         float distortion = (texture2D(noiseMap,polar + vec2(-.3*clock,0.)).r*2.-1.) * .043 * amount/.7;
-        float d = length((uv + distortion) / vec2(.8,.3));
+        float rock = texture2D(noiseMap,tc*vec2(2.,5.)).r;
+        float chips = texture2D(noiseMap,tc*11.).r;
+        float d = length((uv + distortion) / vec2(.8,.3)) + .11*(rock-.5)+.05*(chips-.5);
         float px = clamp(fwidth(d),.002,.022);
         float width = edgeWidth*.011*amount/.7;
         float smoke = texture2D(noiseMap,tc*1.6+vec2(clock*.032,-.06*clock)).r;
@@ -123,7 +131,21 @@ export async function starfieldCrack(u: Controls) {
         float distanceToLip = abs(d-.5);
         vec3 rim = hue*3.1*max(0.,outer-inner);
         galaxy += hue*(.55*exp(-distanceToLip*16.)+.25*veil)*amount;
-        gl_FragColor = vec4(rim + galaxy*inner,outer);
+        vec2 slabs=tc*vec2(9.,14.) + .23*rock;
+        vec2 cell=floor(slabs), loc=fract(slabs);
+        float near=3., second=3.;
+        for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++) {
+          vec2 offset=vec2(float(x),float(y));
+          vec2 seed=fract(sin(vec2(dot(cell+offset,vec2(41.,372.)),dot(cell+offset,vec2(79.,136.))))*7823.);
+          float dist=length(offset+.18+.64*seed-loc);
+          second=min(second,max(near,dist));near=min(near,dist);
+        }
+        float strata = smoothstep(.37,.83,rock+.19*chips);
+        vec3 slate=mix(vec3(.018,.023,.04),vec3(.136,.15,.21),strata);
+        slate *= (.61+.31*chips+.41*clamp(dFdy(rock)*28.,-1.,1.))
+          *mix(.16,1.,smoothstep(.012,.109,second-near));
+        slate += hue * .43 * exp(-distanceToLip*23.) * amount;
+        gl_FragColor = vec4(rim + galaxy*inner + slate*(1.-outer),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

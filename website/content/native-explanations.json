@@ -127,40 +127,6 @@
       ]
     }
   },
-  "coyote-time": {
-    "zh": {
-      "what": "土狼时间是在角色刚刚离开平台后，仍短暂接受起跳输入的宽限期。玩家即使晚按一点，也可以从边缘起跳。",
-      "use": "用于平台跳跃，容许玩家在踏空后晚按一点。这种宽限只影响离台后的跳跃判定；落地前提前按键是另一项设计，叫跳跃缓冲。",
-      "principle": "角色记录最近一次着地的物理时刻。收到跳跃输入时，若仍在宽限期且本次跳跃尚未消耗，就施加起跳速度；真正落地后才恢复下一次机会。",
-      "tryIt": "把「回放输入延迟（毫秒）」设为 80 毫秒，对照两次回放：先把「离地宽限（毫秒）」设为 0，再设为 100 毫秒。盯住平台边缘，看同一个晚到的跳跃输入哪一次能让角色在空中起跳。",
-      "controls": [
-        {
-          "key": "delayMs",
-          "label": "回放输入延迟（毫秒）"
-        },
-        {
-          "key": "graceMs",
-          "label": "离地宽限（毫秒）"
-        }
-      ]
-    },
-    "en": {
-      "what": "Coyote time is a short grace period after a character leaves a ledge during which a jump input still succeeds.",
-      "use": "Use it in platformers to forgive a jump pressed just after leaving the ledge. Accepting an early jump before landing is a separate input rule called jump buffering.",
-      "principle": "The controller records the last grounded physics time. A jump within the grace window applies takeoff velocity if the opportunity remains unused. Landing restores it for the next jump.",
-      "tryIt": "Set “Replay input delay (ms)” to 80 ms. Compare two replays, first with “Grace window (ms)” at 0 and then at 100 ms. Watch the platform edge to see which run still accepts the late jump.",
-      "controls": [
-        {
-          "key": "delayMs",
-          "label": "Replay input delay (ms)"
-        },
-        {
-          "key": "graceMs",
-          "label": "Grace window (ms)"
-        }
-      ]
-    }
-  },
   "film-grain": {
     "zh": {
       "what": "胶片颗粒在画面上叠加细小、随时间变化的亮度起伏。即使镜头不动，中灰平面也能看到细微的颗粒活动。",
@@ -967,44 +933,44 @@
       ]
     }
   },
-  "shader-variant-stripping": {
+  "rainbow-black-hole": {
     "zh": {
-      "what": "用 48 组示例变体展示构建裁剪规则的具体结果。每个方块对应一个 Shader、Pass 和关键词组合。",
-      "use": "帮助理解变体增长、规则优先级与关键词豁免，再将判断应用到真实 Unity 工具配置。",
-      "principle": "先判断是否启用，再判断整 Shader 和 Pass 排除，之后处理 Shader 的关键词豁免，最后精确匹配关键词。网页导出决策报告，原始插件在 Unity 构建回调中执行真实裁剪。",
-      "tryIt": "关闭启用裁剪应保留 48 个。打开角色关键词豁免，仍应裁剪其 Meta Pass。点选方块查看具体原因，并下载报告核对每一条决策。",
+      "what": "裂隙收成一点，白光迸出，两股喷流穿过彩色吸积盘。黑核坍缩后，冲击波把星尘推向四周。",
+      "use": "适合用在关卡结束或大型技能的收尾，让玩家从盘面收缩预判最后一次爆发。",
+      "principle": "黑球挡住背后的碎片。盘上的光带沿螺线向内流，喷流沿两极向外冲。冲击波经过时，画面中的光线向两侧弯曲，边缘分出不同颜色。",
+      "tryIt": "等彩带绕满黑核后暂停，把喷流强度调到零。转到侧面，再调节倾角，观察弯弧与盘面的夹角。",
       "controls": [
         {
-          "key": "active",
-          "label": "启用裁剪"
+          "key": "tiltDeg",
+          "label": "倾角 (°)"
         },
         {
-          "key": "stripMeta",
-          "label": "裁剪 Meta Pass"
+          "key": "jetIntensity",
+          "label": "喷流强度"
         },
         {
-          "key": "reserveCharacter",
-          "label": "角色 Shader 豁免关键词规则"
+          "key": "warpStrength",
+          "label": "引力透镜强度"
         }
       ]
     },
     "en": {
-      "what": "Inspect build-stripping decisions for 48 sample variants. Each tile represents a shader, pass and keyword combination.",
-      "use": "Understand variant growth, precedence and keyword exemptions before configuring the real Unity tool.",
-      "principle": "Evaluate activation, entire shader/pass exclusions, shader-specific keyword exceptions, then exact keywords. The browser exports a decision report; the original plugin performs real stripping during Unity builds.",
-      "tryIt": "Disable stripping to retain all 48 variants. Character keyword exemptions should still allow its Meta pass to be stripped. Select tiles and export the report to inspect every decision.",
+      "what": "A rift contracts to a point. Twin jets pierce a rainbow disk in a flash of white. As the core collapses, shockwaves sweep stardust across the scene.",
+      "use": "Use the contracting disk to telegraph a final burst at the end of an encounter.",
+      "principle": "The core hides fragments behind it. Ribbons spiral in while jets stream outward along the poles. A passing shockwave bends the image and separates its colors.",
+      "tryIt": "Pause when the disk fills out and turn the jets down to zero. Orbit to the side and vary the tilt to see how the arcs cross the disk.",
       "controls": [
         {
-          "key": "active",
-          "label": "Enable stripping"
+          "key": "tiltDeg",
+          "label": "Disk tilt (°)"
         },
         {
-          "key": "stripMeta",
-          "label": "Strip Meta pass"
+          "key": "jetIntensity",
+          "label": "Jet intensity"
         },
         {
-          "key": "reserveCharacter",
-          "label": "Exempt character from keyword rules"
+          "key": "warpStrength",
+          "label": "Lens strength"
         }
       ]
     }

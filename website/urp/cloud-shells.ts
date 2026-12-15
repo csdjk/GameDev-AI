@@ -33,7 +33,7 @@ function layered(geometry: T.BufferGeometry, u: Controls, noise: T.Data3DTexture
       uniform highp sampler3D noiseField;uniform float clock,amount,scatterGain;out vec4 result;
       const float bayer[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
       void main(){
-        vec3 n=normalize(norm),v=normalize(cameraPosition-world),l=normalize(vec3(-.52,.67,.53));
+        vec3 n=normalize(norm),v=normalize(cameraPosition-world),l=normalize(vec3(-.81,.59,.12));
         float nv=max(0.,dot(n,v)),nl=dot(n,l),ao=layer*layer;
         float grain=texture(noiseField,world*(STYLIZED==1?1.15:1.67)+clock*(STYLIZED==1?.15:.25)).r;
         float dither=bayer[(int(gl_FragCoord.y)&3)*4+(int(gl_FragCoord.x)&3)]/16.;
@@ -42,14 +42,15 @@ function layered(geometry: T.BufferGeometry, u: Controls, noise: T.Data3DTexture
           float ndl=smoothstep(0.,1.,nl);
           alpha=step(mix(.103,1.,ao),grain)*nv*mix(1.,dither,pow(1.-nv,2.));
           vec3 rim=vec3(.269,.695,1.)*.39*pow(1.-nv,2.-ao);
-          illumination=vec3(pow(ndl,2.-ao)) + rim + vec3(.18,.24,.26)*layer*.569;
+          illumination=mix(vec3(.14,.215,.39),vec3(1.09,.99,.87),pow(ndl,2.-ao)) + rim
+            + vec3(.18,.24,.26)*layer*.39;
         }else{
           // Its serialized 3D-noise GUID is absent from the pinned tree. The
           // native regular shell shows the smooth alpha-base fallback.
           float mask=.072;
           alpha=max(0.,1.-ao+nv-.95)*mask*mix(1.,dither,pow(1.-nv,4.));
           float direct=clamp(nl-.206+layer,0.,1.);
-          illumination=vec3(direct)+mix(vec3(.16,.24,.28),vec3(.39),ao)
+          illumination=vec3(.92,.80,.62)*direct+mix(vec3(.12,.18,.35),vec3(.34),ao)
             +vec3(.12)*pow((1.-nv)*ao,2.);
         }
         alpha=clamp(alpha,0.,1.);
@@ -80,10 +81,10 @@ export async function cloudShells(item: UrpEntry,u:Controls) {
   const group=new T.Group(),cloud=cloudGeometry();
   if(item.kind==="scene"){
     const sphere=layered(new T.SphereGeometry(.5,40,28),u,texture,false);
-    sphere.position.set(-1.292,.066,.211);
+    sphere.position.set(-1.18,.04,.08);
     const normal=layered(cloud,u,texture,false);
     const stepped=layered(cloud,u,texture,true);
-    stepped.position.set(1.358,0,.001);
+    stepped.position.set(1.22,0,.001);
     group.add(sphere,normal,stepped);
     group.scale.setScalar(.85);
     group.rotation.y=.42;

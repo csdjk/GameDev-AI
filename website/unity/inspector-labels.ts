@@ -10,6 +10,8 @@ const english: Record<string, string> = {
   _TintColor: "Tint", _Cutoff: "Alpha cutoff", _Glossiness: "Smoothness",
   _SpecColor: "Specular", _EmissionColor: "Emission", scanValue: "Scan position",
   scanLineWidth: "Scan band width", scanLightStrength: "Scan intensity", scanLineColor: "Scan color",
+  scanTrail: "Trail length", scanGrid: "Grid density",
+  scanWidthRatio: "Relative band width", _ScanValue: "Scan position",
 };
 
 import { waterAppearanceLabels } from "./water-appearance-labels.ts";

@@ -2,7 +2,7 @@ import { translate } from "../language";
 import { setIconAction } from "./action-icons";
 import "./image-comparison.css";
 
-export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, update: (split: number | null) => void) {
+export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, update: (split: number | null) => void, compareByDefault = true, initialPosition = 50) {
   const original = translate("Original", "原图");
   const effect = translate("Effect", "效果");
   const button = document.createElement("button");
@@ -35,11 +35,12 @@ export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, u
   handle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg>';
   overlay.append(left, right, divider, handle);
   stage.append(overlay);
-  let position = 50;
+  let position = initialPosition;
   const events = new AbortController();
   const options = { signal: events.signal };
   const topbar = stage.closest(".preview-workspace")?.querySelector<HTMLElement>(":scope > .preview-topbar");
-  const obstacles = [...(topbar?.children ?? [])] as HTMLElement[];
+  // The FPS badge may mount after the comparison overlay.
+  const obstacles = () => [...(topbar?.children ?? [])] as HTMLElement[];
   type Box = { left: number; right: number; top: number; bottom: number };
   let labelSpace = { width: 0, left: 0, right: 0, height: 0, gap: 10, inset: 12, blockers: [] as Box[] };
   function fitLabels() {
@@ -78,7 +79,7 @@ export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, u
     const inset = parseFloat(style.getPropertyValue("--comparison-label-inset")) || 0;
     const sx = overlay.clientWidth / bounds.width, sy = overlay.clientHeight / bounds.height;
     const a = left.getBoundingClientRect(), b = right.getBoundingClientRect();
-    const blockers = obstacles.flatMap(node => {
+    const blockers = obstacles().flatMap(node => {
       const rect = node.getBoundingClientRect();
       if (node.hidden || !rect.width || !rect.height || getComputedStyle(node).visibility === "hidden") return [];
       return [{
@@ -97,7 +98,7 @@ export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, u
   }
   // Cache actual control bounds on layout changes; dragging never measures DOM.
   const labelObserver = new ResizeObserver(measureLabels);
-  for (const node of [overlay, left, right, topbar, ...obstacles])
+  for (const node of [overlay, left, right, topbar, ...obstacles()])
     if (node) labelObserver.observe(node);
   window.addEventListener("resize", measureLabels, { passive: true, signal: events.signal });
   document.addEventListener("fullscreenchange", measureLabels, options);
@@ -143,10 +144,9 @@ export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, u
     event.preventDefault(); event.stopPropagation();
     move(position + actions[event.key]);
   }, options);
-  // All callers have a genuine unprocessed reference path. Start at the
-  // midpoint for interactive viewers; capture/export tools can request the
-  // original full effect with compare=0 (or capture=1).
+  // Explicit links override the viewer's opening composition.
   const query = new URLSearchParams(location.search);
-  if (query.get("compare") !== "0" && query.get("capture") !== "1") toggle();
+  const compare = query.has("compare") ? query.get("compare") !== "0" : compareByDefault;
+  if (compare && query.get("capture") !== "1") toggle();
   return () => { events.abort(); labelObserver.disconnect(); button.remove(); overlay.remove(); };
 }

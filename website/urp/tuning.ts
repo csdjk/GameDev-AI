@@ -10,7 +10,7 @@ const band: Slider = ["stripeDensity","Stripe density","条纹密度",1,.2,3];
 const scatter: Slider = ["scatterGain","Cloud brightness","云层亮度",1,.2,2];
 const settings: Partial<Record<UrpKernel, Slider[]>> = {
   probe: [["probeOffset","Probe boundary","探针交界位置",0,-1,1],["probeSpan","Interpolation span","探针过渡宽度",1,.15,3]],
-  planar: [["mirrorSize","Reflector radius","反射面半径",1.12,.5,1.65],["mirrorElevation","Mirror elevation","反射面高度",-.66,-1,-.42]],
+  planar: [["mirrorSize","Reflector radius","反射面半径",1.55,.5,2.2],["mirrorElevation","Mirror elevation","反射面高度",-.66,-1,-.42]],
   calibrator: [["patchRoughness","Swatch roughness","色卡粗糙度",1,.05,1],["patchSize","Patch size","色块大小",1,.45,1.08]],
   blur: [["blurAspect","Horizontal spread","横向扩散",1,0,3],["blurVertical","Vertical spread","纵向扩散",1,0,3]],
   chromatic: [["fringeFalloff","Edge falloff","边缘衰减",1,.2,3]],
@@ -20,10 +20,15 @@ const settings: Partial<Record<UrpKernel, Slider[]>> = {
   taa: [["clipMargin","History clamp margin","历史限幅余量",0,0,.25,.005]],
   rim: [["rimGain","Rim brightness","边缘亮度",1,0,2]],
   tint: [["filterGain","Filter brightness","滤镜亮度",1,.2,2]],
-  fur: [["furSag","Fur droop","毛发下垂",1,0,3],["furSway","Sway","摆动幅度",1,0,3]],
+  fur: [
+    ["furDensity","Coat density","毛发密度",1,.3,1.6],
+    ["furTaper","Tip taper","毛尖收细",.72,.1,.95],
+    ["furOcclusion","Root shadow","毛根遮蔽",.72,0,1],
+    ["furSheen","Fiber sheen","毛发光泽",1,0,2],
+    ["furSag","Fur droop","毛发下垂",1,0,3],["furSway","Sway","摆动幅度",1,0,3]],
   rain: [["rainDrift","Rain slant","雨线倾斜",.11,-.4,.4],["rainLength","Streak length","雨线长度",1,.25,2.5]],
   lightning: [["boltWidth","Bolt thickness","闪电宽度",1,.25,3],["boltRate","Pulses per second","闪动频率",7,1,16,1]],
-  fire: [["heatWarp","Heat distortion","热扭曲",1,0,3],["flameGain","Flame brightness","火焰亮度",1,.1,3]],
+  fire: [["heatWarp","Heat distortion","热扭曲",1,0,3],["flameGain","Flame brightness","火焰亮度",1,.1,3],["rainbowRamp","Rainbow ramp","彩虹色带",0,0,1,1]],
   crack: [["edgeWidth","Edge width","裂隙边宽",1,.1,3],["starGain","Star brightness","星光亮度",1,0,3]],
   cloudshell: [scatter], volume: [scatter],
   vat:[band,surface],skin:[band,surface],
@@ -44,13 +49,17 @@ const settings: Partial<Record<UrpKernel, Slider[]>> = {
   worley: [["cellCount","Cell frequency","胞元频率",5,1,16,.25]],
 };
 export function tuningControls(kernel: UrpKernel, variant:number): Control[] {
-  const sliders: Slider[] = kernel === "ripple" && variant === 1
+  let sliders: Slider[] = kernel === "ripple" && variant === 1
     ? [["waveSpread","Edge softness","边缘柔度",1,.25,3],surface]
     : kernel === "aniso" && variant === 0
       ? [weave, ["fiberAngle","Fiber angle (°)","纤维方向 (°)",0,-90,90,1],
          ["fiberRoughness","Fiber roughness","纤维粗糙度",.42,.12,1],
          ["clothSheen","Fabric sheen","绒面光泽",1,0,2], surface]
       : settings[kernel] ?? [];
+  if (kernel === "rim") {
+    sliders = [...sliders, ["rimMask", "Show edge mask", "单看边缘遮罩", 0, 0, 1, 1]];
+    if (variant === 1) sliders.push(["rimAngle", "Light angle (°)", "光照方向 (°)", 22, -180, 180, 1]);
+  }
   return sliders.map(([key,en,zh,value,min,max,step=.01])=>({
     key,type:"range",label:{en,zh},default:value,min,max,step,
   }));

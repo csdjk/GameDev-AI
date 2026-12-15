@@ -5,4 +5,5 @@ export const presets = [
 ] as const;
 export const springId = presets[0][1];
 export const autumnId = presets[1][1];
+export const autumnPreview = new URL("./assets/meadow-autumn.webp", import.meta.url).href;
 export const grassTitle = {zh:"动态交互草海",en:"Interactive Grasslands"};

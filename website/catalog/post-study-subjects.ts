@@ -56,9 +56,8 @@ function drawing(width: number, height: number, paint: (g: CanvasRenderingContex
   return texture;
 }
 
-export function impeller(root: T.Group, variant: "fxaa" | "msaa" | "smaa") {
-  const colors = { fxaa: 0xc5773d, msaa: 0x588e99, smaa: 0xb79857 };
-  const enamel = surface(colors[variant], .48, .28);
+export function impeller(root: T.Group) {
+  const enamel = surface(0xc5773d, .48, .28);
   const steel = surface(0xcdc9bc, .79, .31);
   const black = surface(0x252e34, .42);
   const motor = new T.Group();
@@ -80,11 +79,15 @@ export function impeller(root: T.Group, variant: "fxaa" | "msaa" | "smaa") {
   bladeShape.closePath();
   const blade = new T.ExtrudeGeometry(bladeShape, { depth: .042, bevelEnabled: true, bevelSegments: 2, bevelThickness: .011, bevelSize: .009, steps: 1 });
   const wire = new T.BoxGeometry(.73, .008, .008);
-  const blades = variant === "msaa" ? 11 : variant === "smaa" ? 7 : 9;
+  const blades = 9;
+  const stripe = new T.BoxGeometry(.012,.105,.004);
   for (let i = 0; i < blades; i++) {
     const angle = 2 * Math.PI * i / blades;
     const vane = mesh(rotor, blade, enamel);
     vane.rotation.z = angle;
+    // Painted stripes reveal texture loss while spokes show geometric aliasing.
+    for (const x of [.71,.746,.778])
+      mesh(vane,stripe,black,x,.087,.055);
     const spokeAngle = angle + .37;
     const radius = .55;
     mesh(rotor, wire, steel, radius * Math.cos(spokeAngle), radius * Math.sin(spokeAngle), .085).rotation.z = spokeAngle;

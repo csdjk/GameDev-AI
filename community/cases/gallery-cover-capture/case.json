@@ -23,10 +23,10 @@
   },
   "license": "MIT",
   "source": "https://github.com/csdjk/GameDev-AI/blob/main/tools/capture-effect-covers.py",
-  "demo": "https://csdjk.github.io/GameDev-AI/effect-covers/skills/coyote-time.mp4",
+  "demo": "https://csdjk.github.io/GameDev-AI/effect-covers/skills/sdf-particle-collision.mp4",
   "cover": "cover.webp",
   "usage": {
-    "zh": "在 GameDev-AI 源码根目录运行。安装 Python 的 Playwright、Pillow 和 Chromium，并将 FFmpeg 加入 PATH。\n\n```sh\npython -m pip install playwright pillow\npython -m playwright install chromium\npython tools/capture-effect-covers.py https://csdjk.github.io/GameDev-AI/ --collection skills --ids coyote-time --output Temp/community-covers\n```\n\n打开 Temp/community-covers/skills 中的 .webp 和 .mp4 查看结果。把网址换成本机启动的效果馆即可采集正在开发的版本。",
-    "en": "Run from the root of a GameDev-AI checkout. Install the Python dependencies and Chromium below, and put FFmpeg on PATH.\n\n```sh\npython -m pip install playwright pillow\npython -m playwright install chromium\npython tools/capture-effect-covers.py https://csdjk.github.io/GameDev-AI/ --collection skills --ids coyote-time --output Temp/community-covers\n```\n\nOpen the .webp and .mp4 under Temp/community-covers/skills. Change the URL to a local gallery to capture work in progress."
+    "zh": "在 GameDev-AI 源码根目录运行。安装 Python 的 Playwright、Pillow 和 Chromium，并将 FFmpeg 加入 PATH。\n\n```sh\npython -m pip install playwright pillow\npython -m playwright install chromium\npython tools/capture-effect-covers.py https://csdjk.github.io/GameDev-AI/ --collection skills --ids sdf-particle-collision --output Temp/community-covers\n```\n\n打开 Temp/community-covers/skills 中的 .webp 和 .mp4 查看结果。把网址换成本机启动的效果馆即可采集正在开发的版本。",
+    "en": "Run from the root of a GameDev-AI checkout. Install the Python dependencies and Chromium below, and put FFmpeg on PATH.\n\n```sh\npython -m pip install playwright pillow\npython -m playwright install chromium\npython tools/capture-effect-covers.py https://csdjk.github.io/GameDev-AI/ --collection skills --ids sdf-particle-collision --output Temp/community-covers\n```\n\nOpen the .webp and .mp4 under Temp/community-covers/skills. Change the URL to a local gallery to capture work in progress."
   }
 }

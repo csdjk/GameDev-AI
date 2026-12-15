@@ -214,6 +214,12 @@ uniform float strength,fresnel,distanceFade;
 uniform int outputMode;
 void main(){
   vec3 base=texture2D(sceneColor,vUv).rgb,w;
+  if(outputMode==4){
+    // Keep the scene as a dim neutral reference around the coloured layer.
+    vec3 context=vec3(dot(base,vec3(.2126,.7152,.0722))*.31);
+    vec3 layer=receiverAt(vUv,w)?texture2D(filteredColor,vUv).rgb:vec3(0.);
+    gl_FragColor=vec4(context+layer*strength,1.);return;
+  }
   if(!receiverAt(vUv,w)){gl_FragColor=vec4(outputMode==0?base:vec3(0.),1.);return;}
   vec4 reflected=texture2D(filteredColor,vUv);
   if(outputMode==1){gl_FragColor=vec4(reflected.rgb,1.);return;}
@@ -283,7 +289,7 @@ export function createReflectionFilter(renderer:T.WebGLRenderer,camera:T.Perspec
       const q=values[key("Quality")];
       quality=q==="low"||q==="balanced"||q==="ultra"?q:"high";
       const mode=values[key("View")];
-      uniforms.outputMode.value=mode==="buffer"?1:mode==="coverage"?2:mode==="rawCoverage"?3:0;
+      uniforms.outputMode.value=mode==="buffer"?1:mode==="coverage"?2:mode==="rawCoverage"?3:mode==="layer"?4:0;
       const signature=JSON.stringify(values);
       if(signature!==stateSignature){history=false;stateSignature=signature;}
     },

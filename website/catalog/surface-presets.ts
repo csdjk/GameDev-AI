@@ -36,12 +36,15 @@ export function createSurfacePresets(options: SurfacePresetOption[], apply: (ind
 }
 
 /** Material inputs are ordinary parameter rows; this switches only the authored preset. */
-export function mountSurfacePresets(host: HTMLElement, controller: SurfacePresetController, history: ParameterHistory | undefined, change: () => void) {
+export function mountSurfacePresets(host: HTMLElement, controller: SurfacePresetController, history: ParameterHistory | undefined, change: () => void, algorithm = false) {
   const row = document.createElement("div");
   row.className = "surface-preset-row";
   const label = document.createElement("label");
   label.htmlFor = "surface-preset";
-  parameterText(label, "Material preset", "材质预设");
+  if (algorithm) {
+    row.hidden = true;
+    parameterText(label, "Bloom algorithm", "泛光算法");
+  } else parameterText(label, "Material preset", "材质预设");
   const select = document.createElement("select");
   select.id = label.htmlFor; select.dataset.surfacePreset = ""; select.className = "parameter-select";
   for (const option of controller.options) {
@@ -54,6 +57,7 @@ export function mountSurfacePresets(host: HTMLElement, controller: SurfacePreset
   if (controller.options.every(option => option.thumbnail)) {
     const strip = document.createElement("div");
     strip.className = "surface-preset-strip";
+    if (algorithm) strip.classList.add("bloom-algorithms");
     strip.dataset.previewPresets = "";
     strip.setAttribute("role", "group");
     label.id = "surface-preset-label";

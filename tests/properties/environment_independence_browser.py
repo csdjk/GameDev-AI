@@ -149,7 +149,7 @@ async def main():
                     ("unity","a7cdc157fb292c04681a6ad51602a303","custom"),
                     ("urp","be6e1db7f55e03c49970d1fff643f9c1","custom"),
                     ("urp","665b84ea3fd46bd4caae9d4f3b7e3024","custom"),
-                    ("skills","coyote-time","standard"),
+                    ("skills","sdf-particle-collision","standard"),
                 ]:
                     await verify(ctx,source,key,kind)
             finally: await ctx.close()
