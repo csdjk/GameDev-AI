@@ -1,0 +1,290 @@
+{
+  "hex-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "plane"
+  },
+  "hex-B": {
+    "whole": 99.957144,
+    "center": 99.946608,
+    "floor": 99.945678,
+    "tile": 99.92154,
+    "over12": 193,
+    "model": "plane"
+  },
+  "hex-C": {
+    "whole": 99.954573,
+    "center": 99.946631,
+    "floor": 99.935377,
+    "tile": 99.898548,
+    "over12": 192,
+    "model": "plane"
+  },
+  "hex-min-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "cube"
+  },
+  "hex-min-B": {
+    "whole": 99.95138,
+    "center": 99.943131,
+    "floor": 99.936748,
+    "tile": 99.883261,
+    "over12": 859,
+    "model": "cube"
+  },
+  "hex-min-C": {
+    "whole": 99.951852,
+    "center": 99.944136,
+    "floor": 99.93693,
+    "tile": 99.885109,
+    "over12": 799,
+    "model": "cube"
+  },
+  "hex-max-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "plane"
+  },
+  "hex-max-B": {
+    "whole": 99.960285,
+    "center": 99.943057,
+    "floor": 99.951719,
+    "tile": 99.931724,
+    "over12": 276,
+    "model": "plane"
+  },
+  "hex-max-C": {
+    "whole": 99.960275,
+    "center": 99.942987,
+    "floor": 99.951632,
+    "tile": 99.931534,
+    "over12": 241,
+    "model": "plane"
+  },
+  "hex-quinn-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "quinn"
+  },
+  "hex-quinn-B": {
+    "whole": 99.946279,
+    "center": 99.850841,
+    "floor": 99.945408,
+    "tile": 99.862572,
+    "over12": 970,
+    "model": "quinn"
+  },
+  "hex-quinn-C": {
+    "whole": 99.944567,
+    "center": 99.839356,
+    "floor": 99.945013,
+    "tile": 99.850206,
+    "over12": 1024,
+    "model": "quinn"
+  },
+  "bands-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "sphere"
+  },
+  "bands-B": {
+    "whole": 99.95999,
+    "center": 99.937576,
+    "floor": 99.956245,
+    "tile": 99.912781,
+    "over12": 314,
+    "model": "sphere"
+  },
+  "bands-C": {
+    "whole": 99.959325,
+    "center": 99.934759,
+    "floor": 99.954523,
+    "tile": 99.903805,
+    "over12": 315,
+    "model": "sphere"
+  },
+  "bands-min-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "cube"
+  },
+  "bands-min-B": {
+    "whole": 99.961974,
+    "center": 99.959438,
+    "floor": 99.946562,
+    "tile": 99.919438,
+    "over12": 84,
+    "model": "cube"
+  },
+  "bands-min-C": {
+    "whole": 99.961073,
+    "center": 99.959439,
+    "floor": 99.943159,
+    "tile": 99.909332,
+    "over12": 73,
+    "model": "cube"
+  },
+  "bands-max-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "sphere"
+  },
+  "bands-max-B": {
+    "whole": 99.954649,
+    "center": 99.934262,
+    "floor": 99.951736,
+    "tile": 99.894618,
+    "over12": 443,
+    "model": "sphere"
+  },
+  "bands-max-C": {
+    "whole": 99.954153,
+    "center": 99.935094,
+    "floor": 99.950616,
+    "tile": 99.887864,
+    "over12": 437,
+    "model": "sphere"
+  },
+  "bands-quinn-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "quinn"
+  },
+  "bands-quinn-B": {
+    "whole": 99.952079,
+    "center": 99.876177,
+    "floor": 99.953252,
+    "tile": 99.881195,
+    "over12": 652,
+    "model": "quinn"
+  },
+  "bands-quinn-C": {
+    "whole": 99.948895,
+    "center": 99.856828,
+    "floor": 99.9509,
+    "tile": 99.864169,
+    "over12": 769,
+    "model": "quinn"
+  },
+  "dither-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "plane"
+  },
+  "dither-B": {
+    "whole": 99.95338,
+    "center": 99.930451,
+    "floor": 99.942408,
+    "tile": 99.900706,
+    "over12": 384,
+    "model": "plane"
+  },
+  "dither-C": {
+    "whole": 99.950217,
+    "center": 99.930453,
+    "floor": 99.929837,
+    "tile": 99.880909,
+    "over12": 381,
+    "model": "plane"
+  },
+  "dither-min-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "cube"
+  },
+  "dither-min-B": {
+    "whole": 99.95612,
+    "center": 99.955607,
+    "floor": 99.943155,
+    "tile": 99.906302,
+    "over12": 399,
+    "model": "cube"
+  },
+  "dither-min-C": {
+    "whole": 99.955661,
+    "center": 99.955233,
+    "floor": 99.941718,
+    "tile": 99.907335,
+    "over12": 396,
+    "model": "cube"
+  },
+  "dither-max-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "plane"
+  },
+  "dither-max-B": {
+    "whole": 99.958383,
+    "center": 99.941727,
+    "floor": 99.948475,
+    "tile": 99.920475,
+    "over12": 282,
+    "model": "plane"
+  },
+  "dither-max-C": {
+    "whole": 99.958797,
+    "center": 99.941599,
+    "floor": 99.950175,
+    "tile": 99.920738,
+    "over12": 234,
+    "model": "plane"
+  },
+  "dither-quinn-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "quinn"
+  },
+  "dither-quinn-B": {
+    "whole": 99.951966,
+    "center": 99.879814,
+    "floor": 99.949854,
+    "tile": 99.895574,
+    "over12": 630,
+    "model": "quinn"
+  },
+  "dither-quinn-C": {
+    "whole": 99.949295,
+    "center": 99.86094,
+    "floor": 99.948609,
+    "tile": 99.878137,
+    "over12": 703,
+    "model": "quinn"
+  }
+}

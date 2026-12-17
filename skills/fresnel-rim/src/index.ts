@@ -54,7 +54,7 @@ export function createRimMaterial() {
   };
 }
 
-export function createDemo({ scene }: DemoContext) {
+export function createDemo({ scene }: DemoContext | Pick<DemoContext, "scene">) {
   const group = new THREE.Group();
   const rim = createRimMaterial();
   const shell = new THREE.MeshStandardMaterial({

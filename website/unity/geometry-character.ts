@@ -169,6 +169,14 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
     presets,
     presetMaterials: presets ? unique : [],
     controls: model.controls,
+    // A hair tip moves along a unit face normal, scaled by noise in [0, 1].
+    // Its range is independent of the mesh envelope used for the authored view.
+    get focusPadding() {
+      const material = unique[activeIndex];
+      if (material.userData.unityShader.adapter !== "Geometry_hair") return 0;
+      const length = Number(material.uniforms._Length?.value);
+      return Number.isFinite(length) ? Math.abs(length) : 0;
+    },
     get framingVersion() {
       synchronize();
       const nextPadding = Math.max(0, ...(comparison ? unique : [unique[activeIndex]]).map(padding));

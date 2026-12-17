@@ -1,4 +1,5 @@
 import * as T from "three";
+import { presentationKind } from "./rendering/layout";
 import { acquirePreviewRuntime } from "./ui/preview-runtime";
 import { createInkCamera } from "../skills/ink-slash/src/camera";
 import { mountFlyCamera } from "./ui/fly-camera";
@@ -44,6 +45,8 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     powerPreference: "high-performance",
   });
   const renderer = runtime.renderer;
+  renderer.domElement.dataset.effectLayout = presentationKind("ink-slash", {});
+  renderer.domElement.addEventListener("webglcontextrestored", invalidate, { signal: runtime.signal });
   const mobile = matchMedia("(pointer:coarse), (max-width:700px)").matches;
   const post = pipeline(renderer, mobile),
     sound = audio(),

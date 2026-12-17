@@ -27,6 +27,7 @@ export type Entry = {
   aliases: Aliases;
   terms: string[];
   controls: Control[];
+  elemental?: { peak: number; model: boolean; parts?: string[] };
   sourcePaths?: string[];
   sourceRepo?: string;
   sourceRevision?: string;
@@ -203,7 +204,27 @@ export function score(item: SearchItem, query: string) {
     return 24 + Math.round((35 * hits) / pairs.size);
   return 0;
 }
+// Prefer the named concept to a guide that mentions it as an alias.
+// Keep punctuation here so Forward+ and Forward remain distinct.
+const literalTitle = (value: string) => value.normalize("NFKC").trim().toLowerCase();
+const termTitles = new WeakMap<Term, Set<string>>();
+let lastTermQuery = "", literalQuery = "";
 export function termScore(term: Term, query: string) {
+  if (lastTermQuery !== query) {
+    lastTermQuery = query;
+    literalQuery = literalTitle(query);
+  }
+  let titles = termTitles.get(term);
+  if (!titles) {
+    titles = new Set([term.title.en, term.title.zh, localized(term.title, lang)].map(literalTitle));
+    const expanded = term.title.en.match(/^(.+) \(([\w-]+)\)$/);
+    if (expanded) {
+      titles.add(literalTitle(expanded[1]));
+      titles.add(literalTitle(expanded[2]));
+    }
+    termTitles.set(term, titles);
+  }
+  if (titles.has(literalQuery)) return 110;
   const technique = techniqueScore(term.title.en, query);
   if (technique === undefined) return score(term, query);
   if (technique) return technique;

@@ -1,10 +1,16 @@
+import { compositionChildren } from "./visibility";
+
 // Local preference: collection + immutable effect ID, independent of locale.
 export const favoritesStorageKey = "gamedev.preview.favorites.v1";
 function read(): Set<string> | undefined {
   try {
     const value = JSON.parse(localStorage.getItem(favoritesStorageKey) ?? "[]");
     if (!Array.isArray(value)) return new Set();
-    return new Set(value.filter((key): key is string => typeof key === "string" && /^(skills|unity|urp):[^:]+$/.test(key)));
+    const keys = value.filter((key): key is string => typeof key === "string" && /^(skills|unity|urp):[^:]+$/.test(key));
+    return new Set(keys.map(key => {
+      const children = compositionChildren(key);
+      return children.length === 1 ? children[0] : key;
+    }));
   } catch { return undefined; }
 }
 export function createFavorites() {

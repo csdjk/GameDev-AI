@@ -237,6 +237,21 @@ export function createMeadow(options: MeadowOptions) {
   let compact = false,
     ready = false;
 
+  // A tile's rotation depends only on its integer coordinates. Keep unchanged
+  // slots intact, including active data not yet uploaded by a hidden batch.
+  const dirtyStart = batches.map(() => Infinity), dirtyEnd = batches.map(() => 0);
+  const written = batches.map(() => 0);
+  function placeTile(tier: number, i: number, j: number, x: number, z: number) {
+    const batch = batches[tier], slot = batch.count++, data = batch.instanceMatrix.array;
+    if (slot < written[tier] && data[16*slot+12] === x && data[16*slot+14] === z) return;
+    const cell = Math.imul(i, 73856093) ^ Math.imul(j, 19349663);
+    const turn = Math.imul(cell ^ (cell >>> 16), 0x7feb352d) >>> 30;
+    matrix.makeRotationY(turn * Math.PI * 0.5).setPosition(x, 0, z);
+    batch.setMatrixAt(slot, matrix);
+    written[tier] = Math.max(written[tier], slot+1);
+    dirtyStart[tier] = Math.min(dirtyStart[tier], slot);
+    dirtyEnd[tier] = slot+1;
+  }
   function place() {
     // Right-drag can move the orbit centre below the hillside.
     const floor = terrainHeight(camera.position.x, camera.position.z) + 0.78;
@@ -281,20 +296,18 @@ export function createMeadow(options: MeadowOptions) {
         // blades have shrunk to zero at the far side of the transition.
         const tier =
           distance < reach.x + 4 ? 0 : distance < reach.y + 4 ? 1 : 2;
-        const patch = batches[tier];
-        // Using just the low two bits repeats the same layout every four
-        // tiles. Mix both coordinates before selecting a stable quarter turn.
-        const cell = Math.imul(i, 73856093) ^ Math.imul(j, 19349663);
-        const turn = Math.imul(cell ^ (cell >>> 16), 0x7feb352d) >>> 30;
-        matrix.makeRotationY(turn * Math.PI * 0.5).setPosition(cx, 0, cz);
-        patch.setMatrixAt(patch.count++, matrix);
+        placeTile(tier, i, j, cx, cz);
         if (batches[3] && distance < reach.y + 4 && (i * 17 + j * 3) % 5 !== 0)
-          batches[3].setMatrixAt(batches[3].count++, matrix);
+          placeTile(3, i, j, cx, cz);
       }
-    for (const batch of batches) {
-      batch.instanceMatrix.clearUpdateRanges();
-      if (batch.count) batch.instanceMatrix.addUpdateRange(0, batch.count * 16);
-      batch.instanceMatrix.needsUpdate = true;
+    for (let tier = 0; tier < batches.length; tier++) {
+      const start = dirtyStart[tier], end = dirtyEnd[tier];
+      if (start >= end) continue;
+      const attribute = batches[tier].instanceMatrix;
+      attribute.addUpdateRange(start*16, (end-start)*16);
+      attribute.needsUpdate = true;
+      dirtyStart[tier] = Infinity;
+      dirtyEnd[tier] = 0;
     }
   }
 

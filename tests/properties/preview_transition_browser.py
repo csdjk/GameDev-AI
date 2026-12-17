@@ -22,7 +22,13 @@ async def main():
             await card.wait_for(timeout=30000)
             await card.scroll_into_view_if_needed()
             await card.evaluate("""a=>{delete a.dataset.clip;a.dispatchEvent(new PointerEvent('pointerover',{pointerType:'mouse',bubbles:true}))}""")
-            await page.wait_for_function("""()=>[...document.querySelectorAll('link[rel=prefetch]')].some(e=>e.href.includes('post-process-reference'))||performance.getEntriesByType('resource').some(e=>e.name.includes('post-process-reference'))""",timeout=10000)
+            # Detail prefetch tracks the actual poster revision. Post-processing
+            # inputs are selected by the viewer when it opens.
+            await page.wait_for_function("""()=>{
+                const poster=href=>href.includes('/effect-posters/') && href.includes('/skills/lift-gamma-gain.webp?rev=');
+                return [...document.querySelectorAll('link[rel=prefetch][as=image]')].some(e=>poster(e.href))
+                  ||performance.getEntriesByType('resource').some(e=>e.initiatorType==='link'&&poster(e.name));
+            }""",timeout=10000)
             assert await page.locator(".gallery-preview-frame").count()==0
             await page.evaluate("""()=>{localStorage.removeItem('gamedev-ui-motion')}""")
             await page.reload(wait_until="domcontentloaded")

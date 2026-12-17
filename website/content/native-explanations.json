@@ -1016,5 +1016,1231 @@
         }
       ]
     }
+  },
+  "frost-shatter": {
+    "zh": {
+      "what": "冰从脚下合拢，隔着冰层仍能看见角色。裂光从胸前向外蔓延，冰壳随之一块块崩开。",
+      "use": "适合表现持续冻结、控制解除和护甲碎裂。",
+      "principle": "先绘制角色，再用七圈错落的顶点围出冰壳。让正面透光，增厚边缘的折射和背光散射。把凹坑、斜向磨痕和霜粒烘成可平铺的法线纹理，按两种尺度叠加，分别扰动折射和湿润高光。用三维 Voronoi 分区跨越网格切开冰壳，给每块冰补上带缺口的侧壁和背面。裂光从胸口传开，细屑率先高速喷出并减速。大块冰延迟脱离，缓慢翻转下坠，触地时短促回弹，溅起碎屑和冰雾。",
+      "tryIt": "暂停后拉近镜头，调节冰面凹凸，观察高光怎样被霜粒打断。转到侧面检查冰壳厚度和内部视差。放慢破冰过程，观察细屑先飞出、大块冰再翻落，落点附近会溅起一小团冰雾。",
+      "controls": [
+        {
+          "key": "freeze",
+          "label": "冻结高度"
+        },
+        {
+          "key": "grain",
+          "label": "冰纹密度"
+        },
+        {
+          "key": "spire",
+          "label": "冰棱长度"
+        },
+        {
+          "key": "scatter",
+          "label": "破冰力度"
+        },
+        {
+          "key": "iceDepth",
+          "label": "冰层厚度"
+        },
+        {
+          "key": "clarity",
+          "label": "透射率"
+        },
+        {
+          "key": "scattering",
+          "label": "次表面散射"
+        },
+        {
+          "key": "parallax",
+          "label": "内部视差"
+        },
+        {
+          "key": "normalDetail",
+          "label": "冰面凹凸"
+        },
+        {
+          "key": "polish",
+          "label": "光滑度"
+        },
+        {
+          "key": "wetness",
+          "label": "湿润度"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Ice closes around a still-visible figure. Cracks flash across the shell from the chest before it breaks apart.",
+      "use": "Signal a freeze, a release from crowd control or armor breaking.",
+      "principle": "Draw the opaque figure first. Join seven staggered rings around its bounds to form a clear shell with deeper refraction and backlit scattering along the rim. Bake pits, angled grooves and frost grains into a tileable normal map. Sample it at two scales to perturb refraction and wet highlights. Clip the shell across triangle boundaries with 3D Voronoi cells. Give each block chipped walls and a back face. Spread fractures from the chest. Spray fast chips that slow in flight, then release heavier blocks with a delay and slower spin. Bounce the blocks briefly on landing and kick up local frost and splinters.",
+      "tryIt": "Pause and zoom in. Vary surface relief to see frost grains break up the highlights. Orbit to check thickness and parallax. In slow motion, look for a fast spray of chips followed by tumbling blocks and a small burst of frost at each landing.",
+      "controls": [
+        {
+          "key": "freeze",
+          "label": "Frost height"
+        },
+        {
+          "key": "grain",
+          "label": "Facet density"
+        },
+        {
+          "key": "spire",
+          "label": "Crystal length"
+        },
+        {
+          "key": "scatter",
+          "label": "Burst force"
+        },
+        {
+          "key": "iceDepth",
+          "label": "Ice thickness"
+        },
+        {
+          "key": "clarity",
+          "label": "Transmission"
+        },
+        {
+          "key": "scattering",
+          "label": "Subsurface scattering"
+        },
+        {
+          "key": "parallax",
+          "label": "Internal parallax"
+        },
+        {
+          "key": "normalDetail",
+          "label": "Surface relief"
+        },
+        {
+          "key": "polish",
+          "label": "Smoothness"
+        },
+        {
+          "key": "wetness",
+          "label": "Wetness"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "rift-strike": {
+    "zh": {
+      "what": "一道倾斜的紫电撕开星空，裂口两侧的分叉电弧先亮起，再向中心收拢。",
+      "use": "用于表现短促的空间斩击或异界入口的开启。",
+      "principle": "让星屑在刀尖汇聚，白紫刀光沿倾斜弧线扫过，裂口紧跟刀锋分开，冷蓝和紫红的亮边向两侧剥出两道余波。按局部视线在不同深度采样星云、星屑和带光环的暗色星体，收口时只遮挡景物，保持星体的圆形。用多尺度折线从裂口两侧错时放电，次级电弧从主弧上的采样点分叉。棱形碎片翻转飞散，随后和星屑一起向内回卷。裂口从两端合拢，反向刀光沿原路径扫回，留下短促火花。",
+      "tryIt": "转动斩切角度，刀光和电弧应同步倾斜。拖动镜头观察星云和星体的视差。收窄裂隙时，亮边仍然可见，星体被遮住的部分逐渐增多。",
+      "controls": [
+        {
+          "key": "angleDeg",
+          "label": "斩切角度"
+        },
+        {
+          "key": "opening",
+          "label": "裂隙宽度"
+        },
+        {
+          "key": "fork",
+          "label": "电弧振幅"
+        },
+        {
+          "key": "stars",
+          "label": "星屑密度"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "A violet cut opens onto a field of stars. Forks of lightning trace its edges as the gap closes.",
+      "use": "Mark a short spatial strike or the opening of a dimensional gate.",
+      "principle": "Gather stardust at the tip. Sweep a white-violet blade along a tilted arc and part the edges behind it. Peel two waves away from the blue and magenta rims. Project the local view ray onto separate layers of nebula, stars and a dark ringed planet. Mask the view as the aperture closes without stretching the planet. Discharge jagged bolts in staggered pulses along both edges. Start each fork at a sampled point on its parent. Spin faceted shards outward and draw them back with the stardust. Seal the ends first and sweep a fine return stroke through the seam, trailing sparks.",
+      "tryIt": "Rotate the cut and its arcs together. Orbit to see the planet shift against the nebula. Narrow the aperture to hide more of the planet while retaining a bright rim.",
+      "controls": [
+        {
+          "key": "angleDeg",
+          "label": "Cut angle"
+        },
+        {
+          "key": "opening",
+          "label": "Aperture"
+        },
+        {
+          "key": "fork",
+          "label": "Arc reach"
+        },
+        {
+          "key": "stars",
+          "label": "Stardust"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "tidal-lance": {
+    "zh": {
+      "what": "悬浮水珠聚成一团，迸出的水束裹着螺旋薄膜，撞出扇形水花。",
+      "use": "用蓄水球的大小预告水束即将发射，喷溅标出落点。",
+      "principle": "从带青色边光的水球射出深蓝水芯，沿弯曲中线缠绕半透明水膜，细亮边和噪声顺流移动。水束抵达末端后，向外翻出不规则的冠状水花。水滴分批抛落，落点下方漾开逐渐变淡的涟漪。",
+      "tryIt": "水珠应先汇聚再喷射。改变绕流圈数时，水带缠绕间距应改变。",
+      "controls": [
+        {
+          "key": "jet",
+          "label": "水束半径"
+        },
+        {
+          "key": "twists",
+          "label": "绕流圈数"
+        },
+        {
+          "key": "spray",
+          "label": "飞溅距离"
+        },
+        {
+          "key": "poolSize",
+          "label": "蓄水球半径"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Droplets collect in a suspended sphere. A jet wrapped in spiral sheets erupts into a fan of spray.",
+      "use": "Show a charged cast at the source and mark the end of a stream with spray.",
+      "principle": "Extend a deep blue jet from a cyan-rimmed reservoir. Wrap its curved axis in translucent sheets with thin bright edges and scrolling noise. Unfurl a ragged splash crown when the jet reaches the tip. Scatter droplets with staggered lifetimes and fade expanding ripples on the floor.",
+      "tryIt": "Droplets converge before the jet fires. Increasing helix turns tightens the winding.",
+      "controls": [
+        {
+          "key": "jet",
+          "label": "Jet radius"
+        },
+        {
+          "key": "twists",
+          "label": "Helix turns"
+        },
+        {
+          "key": "spray",
+          "label": "Spray range"
+        },
+        {
+          "key": "poolSize",
+          "label": "Reservoir radius"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "lava-flow": {
+    "zh": {
+      "what": "暗色岩壳随熔浆错动，裂开的缝隙露出金白热芯，零星火屑升起。",
+      "use": "可以用来制作火山地面、熔炉表面或有余热的岩石。",
+      "principle": "将圆形玄武岩台细分，沿流向拉伸并扭曲胞元坐标。用一条蜿蜒的高温流道切开冷却岩板，以顶点位移抬高暗色岩壳，按表面导数计算受光。熔浆中心偏黄白，冷却边缘偏红，少量熔滴沿流道跳起再落下。",
+      "tryIt": "增加岩壳覆盖应挤窄发光缝。把流速设为零，表面纹理停止平移。",
+      "controls": [
+        {
+          "key": "crust",
+          "label": "岩壳覆盖"
+        },
+        {
+          "key": "scale",
+          "label": "结块密度"
+        },
+        {
+          "key": "flow",
+          "label": "流动速度"
+        },
+        {
+          "key": "heat",
+          "label": "熔芯温度"
+        },
+        {
+          "key": "relief",
+          "label": "岩壳起伏"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Dark crust drifts over molten rock. Gold-white seams glow through the gaps as sparks lift away.",
+      "use": "Use the flow for a volcanic floor, a furnace or cooling rock.",
+      "principle": "Stretch and advect cellular coordinates over a subdivided basalt disk. Carve a winding hot channel into displaced charcoal plates. Derive normals from the surface, grade yellow cores through red cooling margins and loft small molten droplets along the channel.",
+      "tryIt": "Raise crust cover to narrow the seams. Zero flow stops texture transport.",
+      "controls": [
+        {
+          "key": "crust",
+          "label": "Crust cover"
+        },
+        {
+          "key": "scale",
+          "label": "Cell density"
+        },
+        {
+          "key": "flow",
+          "label": "Flow rate"
+        },
+        {
+          "key": "heat",
+          "label": "Core heat"
+        },
+        {
+          "key": "relief",
+          "label": "Crust relief"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "perfect-parry": {
+    "zh": {
+      "what": "两道弧光相撞，接触点短暂停住，金色火星沿反弹方向迸开。",
+      "use": "在成功格挡的一刻提示反弹方向。",
+      "principle": "让金蓝两道弧光相撞，接触时短暂停住局部时钟。交叉闪光先亮，随后释放两扇逐渐减速的尖梭火花和倾斜的断续冲击环，弧光向两侧弹开。",
+      "tryIt": "延长顿帧时长，火花起飞应推迟。缩小张角，两束火花应收紧。",
+      "controls": [
+        {
+          "key": "spread",
+          "label": "火花张角"
+        },
+        {
+          "key": "reach",
+          "label": "火花射程"
+        },
+        {
+          "key": "pauseTime",
+          "label": "顿帧时长（秒）"
+        },
+        {
+          "key": "ringSize",
+          "label": "震环半径"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Two sweeping arcs collide and hang for an instant. Golden sparks fan out along the rebound.",
+      "use": "Signal a successful block and make the rebound direction legible.",
+      "principle": "Bring blue and gold arcs into contact and hold a local clock briefly. Flash a tapered cross, then release two fans of decelerating sparks and a broken tilted ring as the arcs recoil.",
+      "tryIt": "A longer hold delays the spray. Reduce the fan angle to tighten both bursts.",
+      "controls": [
+        {
+          "key": "spread",
+          "label": "Fan angle"
+        },
+        {
+          "key": "reach",
+          "label": "Spark range"
+        },
+        {
+          "key": "pauseTime",
+          "label": "Hit stop (s)"
+        },
+        {
+          "key": "ringSize",
+          "label": "Ring radius"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "leaf-cyclone": {
+    "zh": {
+      "what": "玉绿色气流贴地卷起，枫叶沿不同半径翻转上升，掠过中空的风眼。",
+      "use": "用旋转的落叶表现上升气流的速度和范围。",
+      "principle": "沿收腰后向外张开的螺旋线铺设宽窄相间的风带，风带两端收尖，边缘随噪声断续。让红金色裂叶沿不同半径翻转上升，保留叶脉和稀疏亮点，地面用两圈旋动的风痕提示卷吸。",
+      "tryIt": "将落叶数量调至零应只剩气流。增大风眼半径时中部应变宽。",
+      "controls": [
+        {
+          "key": "waist",
+          "label": "风眼半径"
+        },
+        {
+          "key": "turns",
+          "label": "螺旋圈数"
+        },
+        {
+          "key": "wind",
+          "label": "旋转速度"
+        },
+        {
+          "key": "leaves",
+          "label": "落叶数量"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Jade streamers skim the floor, lifting tumbling leaves around a hollow eye.",
+      "use": "Use leaves to show the speed and reach of an updraft.",
+      "principle": "Taper wide and narrow helical strips around a pinched funnel with a flared mouth. Break the edges with noise. Tumble veined red and gold leaves at different radii and speeds. Add sparse glints and two rotating ground streaks.",
+      "tryIt": "At zero leaves the wind stays visible. Enlarge the eye to open the waist.",
+      "controls": [
+        {
+          "key": "waist",
+          "label": "Eye radius"
+        },
+        {
+          "key": "turns",
+          "label": "Spiral turns"
+        },
+        {
+          "key": "wind",
+          "label": "Spin rate"
+        },
+        {
+          "key": "leaves",
+          "label": "Leaf count"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "astral-seal": {
+    "zh": {
+      "what": "星芒、刻度和弧形符文分层反转，阵心升起一束金色光柱。",
+      "use": "适合标记召唤位置、传送落点或范围增益。",
+      "principle": "用极坐标距离场在三个水平面上刻出刻度、符文和星形，分层展开并反向旋转。用屏幕导数柔化细线，压低光柱亮度。让两道倾斜轨道围绕悬浮星核转动，星点沿轨道移动。",
+      "tryIt": "角数变化应重排星芒。将视角降低，三层阵纹应有清晰间距。",
+      "controls": [
+        {
+          "key": "points",
+          "label": "星芒角数"
+        },
+        {
+          "key": "separation",
+          "label": "阵层间距"
+        },
+        {
+          "key": "spinRate",
+          "label": "阵纹转速"
+        },
+        {
+          "key": "column",
+          "label": "光柱半径"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Star polygons, ticks and arc glyphs counter-rotate on separate planes beneath a golden pillar.",
+      "use": "Mark a summoning circle, teleport destination or area buff.",
+      "principle": "Draw ticks, varied glyphs and a star polygon on three horizontal polar distance fields. Unfold them in sequence and counter-rotate the layers. Antialias fine strokes with screen derivatives. Raise a floating star above a dim pillar and orbit points along two tilted tracks.",
+      "tryIt": "Point count rebuilds the star. Orbit low to inspect the gaps between all three layers.",
+      "controls": [
+        {
+          "key": "points",
+          "label": "Star points"
+        },
+        {
+          "key": "separation",
+          "label": "Layer spacing"
+        },
+        {
+          "key": "spinRate",
+          "label": "Glyph speed"
+        },
+        {
+          "key": "column",
+          "label": "Beam radius"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "mirror-fracture": {
+    "zh": {
+      "what": "镜面从中心开裂，棱镜碎片各自翻转，露出深处的紫色星云。",
+      "use": "适合表现结界破裂和空间转换。",
+      "principle": "在圆镜中心密集布点，外围稀疏布点。用种子间的垂直平分线裁出大小不一的 Voronoi 镜片，只让多边形外边缘发亮。裂片从中心向外依次翻转、分离，反射色带随视角滑动，露出旋涡星云后再合拢。",
+      "tryIt": "降低破碎幅度时镜片应靠拢。侧视检查前后层次和翻转。",
+      "controls": [
+        {
+          "key": "split",
+          "label": "破碎幅度"
+        },
+        {
+          "key": "twist",
+          "label": "翻转角度"
+        },
+        {
+          "key": "rim",
+          "label": "镜边亮度"
+        },
+        {
+          "key": "depth",
+          "label": "纵深偏移"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "A mirror cracks from its center. Prism shards tumble apart to expose a violet nebula.",
+      "use": "Break a barrier or transition between worlds.",
+      "principle": "Place more sites near the center of a round mirror. Clip it by perpendicular bisectors into uneven Voronoi shards and light only the polygon boundaries. Tumble pieces outward from the center with view-dependent reflection bands, reveal a spiral nebula, then reassemble.",
+      "tryIt": "Lower separation to bring pieces together. Orbit sideways to see depth and tumbling.",
+      "controls": [
+        {
+          "key": "split",
+          "label": "Separation"
+        },
+        {
+          "key": "twist",
+          "label": "Tumble"
+        },
+        {
+          "key": "rim",
+          "label": "Edge light"
+        },
+        {
+          "key": "depth",
+          "label": "Depth offset"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "ember-brand": {
+    "zh": {
+      "what": "脚边的余烬旋起，火线爬过身体。肩背的火舌翻卷分叉，炭纹里透出忽明忽暗的火光。",
+      "use": "用烧蚀前沿区分点燃、持续燃烧和熄灭。",
+      "principle": "用带噪声的燃烧前沿控制点火范围。把炭纹固定在模型初始表面，沿三个轴投影裂隙，随局部热度点亮。把分段火带的根部绑定到动画顶点，让上部滞后摆动。向上滚动多尺度噪声，在火带内部切出分叉和脱落的焰尖，用暗红、橙黄和近白的色阶区分外焰和焰心。压低镜头前方的火光，保留角色轮廓。按粒子出生时刻筛选已点燃的区域，火星先迸射再上浮，烟气随时间扩散变淡。脚下的碎炭和短焰呼应起燃与复燃。",
+      "tryIt": "放慢播放，观察火线从脚下爬升、焰尖脱落和火星上浮。调高火焰翻卷，观察火根是否贴住角色。将烟气浓度和火屑数量分别调到零，检查主焰是否仍然完整。",
+      "controls": [
+        {
+          "key": "burn",
+          "label": "烧蚀范围"
+        },
+        {
+          "key": "fissure",
+          "label": "炭纹密度"
+        },
+        {
+          "key": "flame",
+          "label": "火舌高度"
+        },
+        {
+          "key": "turbulence",
+          "label": "火焰翻卷"
+        },
+        {
+          "key": "smoke",
+          "label": "烟气浓度"
+        },
+        {
+          "key": "embers",
+          "label": "火屑数量"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Coals swirl at the feet as fire climbs the figure. Flames curl and fork above the shoulders, lighting up seams in the char.",
+      "use": "Distinguish ignition, sustained burning and cooling.",
+      "principle": "Use a noisy ignition front. Lock char to the initial surface and blend fissures projected along three axes. Light them with local heat. Anchor segmented flame strips to animated vertices and delay the upper bends. Advect layered noise upward to fork and detach the tips. Map the flame field from dark red through orange to near white. Dim foreground flames to preserve the silhouette. Check the ignition front at particle birth. Send out a burst of sparks, let embers rise and spread smoke as it fades. Echo ignition and the second surge with short flames and coals at the feet.",
+      "tryIt": "Slow playback to watch the ignition front, breaking tips and rising sparks. Raise flame turbulence and check that the roots stay attached. Set smoke density and ember count to zero separately. The main flames should remain visible.",
+      "controls": [
+        {
+          "key": "burn",
+          "label": "Burn extent"
+        },
+        {
+          "key": "fissure",
+          "label": "Char density"
+        },
+        {
+          "key": "flame",
+          "label": "Flame height"
+        },
+        {
+          "key": "turbulence",
+          "label": "Flame turbulence"
+        },
+        {
+          "key": "smoke",
+          "label": "Smoke density"
+        },
+        {
+          "key": "embers",
+          "label": "Ember count"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "meteor-fall": {
+    "zh": {
+      "what": "一颗带熔缝的陨石拖着火尾斜坠，落点掀起环形岩浪和灼热碎石。",
+      "use": "用飞行尾迹提示来向，地面震环提示冲击范围。",
+      "principle": "把球面分成边缘参差的厚岩片，粗糙暗面与斜切断口间露出熔核。陨石旋转加速斜坠，沿轨迹拖出分叉尾焰和石屑。落点标记收拢到冲击波外缘。0.98 秒触地时短促闪光，岩壳先下沉，随后低矮气浪扫出砂砾。用带旋流噪声的火团沿圆周错时翻卷，外围先向外铺开，中心晚约 0.09 秒向上冲，边缘先冷却成烟，内部保留余火。岩片绕自身中心翻滚，沿抛物线落地并短暂弹跳滑停。在细分网格上从落点向外压出碗状坑。坑沿半径取星体半径的 1.66 倍加冲击半径的 0.2 倍，波前半径取星体半径加冲击半径的 0.92 倍。坑底下沉量为坑沿半径乘坑深与半径比，先多下沉 16% 再回稳。让放射裂纹与短弧断层切出错落岩板，内坡向下塌落，熔岩照亮断口，回落碎岩沿坡滑向坑底。用深度测试让近侧坑壁遮住熔池。如果展台地面不可切割，沿视线将地下顶点投影到地面上方的薄层中，保持深度顺序，用原始坐标计算光照。",
+      "tryIt": "触地前保持原速。冲击波先于火团扩散。暂停在 2 秒并降低机位，近侧坑壁应挡住熔池。转到俯视应能看清坑底。增大坑深与半径比时，坑口大小保持不变。",
+      "controls": [
+        {
+          "key": "mass",
+          "label": "星体半径"
+        },
+        {
+          "key": "tail",
+          "label": "烈焰尾长"
+        },
+        {
+          "key": "shock",
+          "label": "冲击半径"
+        },
+        {
+          "key": "pitDepth",
+          "label": "坑深与半径比"
+        },
+        {
+          "key": "ejecta",
+          "label": "碎石高度"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "A molten meteor dives along a blazing tail. Rocks and a hot shock front rise at impact.",
+      "use": "Read the approach from the wake and the impact radius from the ground ring.",
+      "principle": "Break the sphere into thick jagged plates with rough dark faces and bevels around a glowing core. Spin the meteor down an accelerating arc, shedding chips and trailing forked flames. Bring the warning marks to the outer shock front. Flash briefly on contact at 0.98 seconds. Let the shell sink, then sweep gravel out in a low pressure wave. Roll overlapping lobes of turbulent fire outward at staggered intervals. Lift the inner lobes about 0.09 seconds later. Cool the edges to smoke while retaining pockets of flame. Spin the plates about their own pivots along ballistic arcs, then bounce and slide them to rest. Excavate a bowl in a subdivided mesh from the center outward. Set rim radius to 1.66 times meteor radius plus 0.2 times shock radius. Set wave radius to meteor radius plus 0.92 times shock radius. Lower the floor by rim radius times the depth ratio, overshooting by 16% before settling. Break the slope into uneven slabs along radial cracks and short concentric faults. Light the exposed edges with lava and slide returning debris downhill. Depth test the near wall against the melt pool. If the stage cannot be cut, project buried vertices along the sight line into a thin layer above the floor, preserving depth order and shading from the original coordinates.",
+      "tryIt": "Keep the approach speed. Let the wave outrun the fire. Pause at two seconds. The near wall should obscure the pool from a low angle and reveal it from above. Increasing the depth ratio must not widen the rim.",
+      "controls": [
+        {
+          "key": "mass",
+          "label": "Meteor radius"
+        },
+        {
+          "key": "tail",
+          "label": "Tail length"
+        },
+        {
+          "key": "shock",
+          "label": "Shock radius"
+        },
+        {
+          "key": "pitDepth",
+          "label": "Depth / radius"
+        },
+        {
+          "key": "ejecta",
+          "label": "Debris height"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "rose-aegis": {
+    "zh": {
+      "what": "金边花瓣聚成彩玻圆盾，三次撞击沿不同方向震开裂纹。",
+      "use": "用在格挡、护盾耐久和破防反馈中。",
+      "principle": "将圆盘分成十二瓣，每瓣按半径切成多块三角玻璃。极坐标绘制镶金花窗，碎片由外向内归位。按三处落点到各片中心的距离延迟冲击波，沿折线高亮裂缝，最后让碎片绕自身中心翻飞。",
+      "tryIt": "减弱冲击时碎片后退变浅，扩大散射后碎片应飞得更远。",
+      "controls": [
+        {
+          "key": "shieldSize",
+          "label": "盾面半径"
+        },
+        {
+          "key": "impact",
+          "label": "冲击位移"
+        },
+        {
+          "key": "cracks",
+          "label": "裂纹亮度"
+        },
+        {
+          "key": "scatter",
+          "label": "碎片散射"
+        },
+        {
+          "key": "tint",
+          "label": "辉光色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Gold-rimmed petals form a stained-glass shield. Three strikes send fractures in different directions.",
+      "use": "Show a block, shield damage and the final guard break.",
+      "principle": "Split a disc into twelve petals with radial triangular panes. Draw gilt tracery in polar coordinates. Assemble the panes, delay each recoil by its distance to three contacts, trace jagged cracks, then spin each shard about its centroid.",
+      "tryIt": "Reduce recoil to soften each hit. Increase scatter to throw shards farther.",
+      "controls": [
+        {
+          "key": "shieldSize",
+          "label": "Shield radius"
+        },
+        {
+          "key": "impact",
+          "label": "Recoil"
+        },
+        {
+          "key": "cracks",
+          "label": "Crack light"
+        },
+        {
+          "key": "scatter",
+          "label": "Scatter"
+        },
+        {
+          "key": "tint",
+          "label": "Glow color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "prism-forge": {
+    "zh": {
+      "what": "彩盾拆成两股螺旋，碎片从剑格到剑尖依次锁合。",
+      "use": "表现变形、召唤和蓄力结束。",
+      "principle": "为每块三角玻璃保存圆盾和剑身两组顶点与重心。让碎片沿双螺旋逐片飞向尖拱剑身，抵达时收束自旋并亮起金边。用两翼延伸的护手、菱形宝石和剑柄收尾。",
+      "tryIt": "慢放确认同一批碎片从盾面飞出。调节旋绕半径时剑尖落点应保持不变。",
+      "controls": [
+        {
+          "key": "whirl",
+          "label": "旋绕半径"
+        },
+        {
+          "key": "twist",
+          "label": "旋转圈数"
+        },
+        {
+          "key": "bladeWidth",
+          "label": "剑身宽度"
+        },
+        {
+          "key": "lean",
+          "label": "倾角 °"
+        },
+        {
+          "key": "tint",
+          "label": "辉光色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Twin streams of glass wind out of a rose shield and lock into a blade from guard to tip.",
+      "use": "Stage a transformation or a charged summon.",
+      "principle": "Give each triangular pane both shield and blade coordinates and centroids. Move along two helical paths to a pointed blade, arrest local spin and flash the seams on arrival. Add a winged crossguard, gem and grip.",
+      "tryIt": "Slow down to follow individual panes. Changing the helix radius should leave the assembled tip in place.",
+      "controls": [
+        {
+          "key": "whirl",
+          "label": "Helix radius"
+        },
+        {
+          "key": "twist",
+          "label": "Turns"
+        },
+        {
+          "key": "bladeWidth",
+          "label": "Blade width"
+        },
+        {
+          "key": "lean",
+          "label": "Tilt °"
+        },
+        {
+          "key": "tint",
+          "label": "Glow color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "crescent-wake": {
+    "zh": {
+      "what": "一道青金弧光从挥斩中脱离，沿地面劈开一条炽亮的细缝。",
+      "use": "区分近身挥击、飞行段和沿途留下的痕迹。",
+      "principle": "从旋转支点扫出扇形残影，以抛物弧构建前缘和收尖的内弧。让细长的彩色丝线沿运动方向错开衰减，地缝只亮到波前，火星按抛物线落下。",
+      "tryIt": "调大弧高后两端距离增大，改变尾迹长度时波前位置不变。",
+      "controls": [
+        {
+          "key": "arcHeight",
+          "label": "弧高"
+        },
+        {
+          "key": "curve",
+          "label": "弯曲幅度"
+        },
+        {
+          "key": "trail",
+          "label": "拖尾长度"
+        },
+        {
+          "key": "edgeWidth",
+          "label": "光刃宽度"
+        },
+        {
+          "key": "tint",
+          "label": "辉光色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "A turquoise crescent breaks free of the swing and scores a bright seam in the floor.",
+      "use": "Separate the initial swing from its travelling wave and wake.",
+      "principle": "Sweep a fan from a pivot. Use a parabolic edge and tapered inner arc for the travelling crescent. Stagger fine spectral trails along its path. Light the trench only up to the front and cast sparks on ballistic paths.",
+      "tryIt": "Increasing height separates the tips. Longer streaks must leave the front unchanged.",
+      "controls": [
+        {
+          "key": "arcHeight",
+          "label": "Arc height"
+        },
+        {
+          "key": "curve",
+          "label": "Curvature"
+        },
+        {
+          "key": "trail",
+          "label": "Trail length"
+        },
+        {
+          "key": "edgeWidth",
+          "label": "Edge width"
+        },
+        {
+          "key": "tint",
+          "label": "Glow color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "basalt-tide": {
+    "zh": {
+      "what": "地缝先亮，成簇的玄武岩依次冲出地面，喷出火星与碎石。",
+      "use": "用地面预兆提示一次沿路径推进的攻击。",
+      "principle": "将多面岩柱按簇实例化，以横向位置延迟破土。用扭曲的细胞边缘绘制炽热岩脉，地面裂纹提前扩散，岩屑旋转并在落地时弹起。",
+      "tryIt": "提高岩柱时根部仍贴地。调低熔岩亮度应保留玄武岩的明暗面。",
+      "controls": [
+        {
+          "key": "spireHeight",
+          "label": "岩柱高度"
+        },
+        {
+          "key": "slant",
+          "label": "倾斜幅度"
+        },
+        {
+          "key": "heat",
+          "label": "熔岩亮度"
+        },
+        {
+          "key": "eject",
+          "label": "碎石抛高"
+        },
+        {
+          "key": "tint",
+          "label": "辉光色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "A glowing fault races ahead of a wave of basalt spires, hot grit and flying rocks.",
+      "use": "Telegraph the path of an advancing attack.",
+      "principle": "Instance clusters of faceted spires. Delay eruption by horizontal position, draw molten veins on warped cellular boundaries, open cracks just ahead of each cluster and rotate debris through a bouncing arc.",
+      "tryIt": "Taller spires stay rooted. Dim the veins and check that the facets remain legible.",
+      "controls": [
+        {
+          "key": "spireHeight",
+          "label": "Spire height"
+        },
+        {
+          "key": "slant",
+          "label": "Slant"
+        },
+        {
+          "key": "heat",
+          "label": "Vein intensity"
+        },
+        {
+          "key": "eject",
+          "label": "Debris lift"
+        },
+        {
+          "key": "tint",
+          "label": "Glow color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "molten-cleave": {
+    "zh": {
+      "what": "光刃穿过运动中的模型，两侧沿斜面错开，亮白的切缘逐渐冷却。",
+      "use": "检查不同姿态下的斜面裁切与断面着色。",
+      "principle": "在命中时冻结蒙皮顶点，按同一平面的有符号距离分别裁掉两侧。保留内壁背面，绘制熔融纹理和随时间收窄的炽白切缘。上半沿法线分离后倾覆下落，回放时还原姿态。",
+      "tryIt": "改变切角与高度时两边应严丝合缝，暂停后拖动视角可看见内部。",
+      "controls": [
+        {
+          "key": "cutAngle",
+          "label": "切角 °"
+        },
+        {
+          "key": "cutLevel",
+          "label": "切面高度"
+        },
+        {
+          "key": "split",
+          "label": "分离距离"
+        },
+        {
+          "key": "cooling",
+          "label": "冷却速度"
+        },
+        {
+          "key": "tint",
+          "label": "辉光色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "A light sweep freezes a moving mesh. The halves slide apart along a glowing cut that cools from white to amber.",
+      "use": "Study plane clipping and hot interiors on animated geometry.",
+      "principle": "Freeze skinned vertices on contact and clip two copies by opposite signs of one plane. Shade interior backfaces as molten rock with a shrinking incandescent rim. Separate along the normal, then tip and drop the upper piece. Restore the pose on replay.",
+      "tryIt": "Adjust angle and height together. Edges should match and orbiting while paused should reveal the interior.",
+      "controls": [
+        {
+          "key": "cutAngle",
+          "label": "Cut angle °"
+        },
+        {
+          "key": "cutLevel",
+          "label": "Cut height"
+        },
+        {
+          "key": "split",
+          "label": "Separation"
+        },
+        {
+          "key": "cooling",
+          "label": "Cooling rate"
+        },
+        {
+          "key": "tint",
+          "label": "Glow color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "rose-shafts": {
+    "zh": {
+      "what": "月光穿过金色窗棂，彩色光柱照亮浮尘，在地上投下花瓣。",
+      "use": "给室内场景增加光线方向和空气纵深。",
+      "principle": "用十二重对称绘出花窗，将光线沿倾斜方向投到地面。沿相机射线在圆柱光体内积分彩窗透射色，让尘粒随光束位置着色。",
+      "tryIt": "转动视角后光束仍连着窗与地面，改变入射角时光斑随之移动。",
+      "controls": [
+        {
+          "key": "slope",
+          "label": "入射斜度"
+        },
+        {
+          "key": "density",
+          "label": "光束浓度"
+        },
+        {
+          "key": "dust",
+          "label": "浮尘密度"
+        },
+        {
+          "key": "projection",
+          "label": "投影亮度"
+        },
+        {
+          "key": "tint",
+          "label": "辉光色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Moonlight filters through gilt tracery, catching motes in colored shafts and projecting petals on the floor.",
+      "use": "Give interiors directional light and atmospheric depth.",
+      "principle": "Draw a twelvefold radial rose window. Project it obliquely onto the floor. Integrate the pane colors along each camera ray inside the oblique shaft and tint drifting motes by their beam coordinates.",
+      "tryIt": "Orbit and verify the beams stay anchored. Changing incidence should move the floor projection.",
+      "controls": [
+        {
+          "key": "slope",
+          "label": "Beam slope"
+        },
+        {
+          "key": "density",
+          "label": "Beam density"
+        },
+        {
+          "key": "dust",
+          "label": "Dust density"
+        },
+        {
+          "key": "projection",
+          "label": "Projection"
+        },
+        {
+          "key": "tint",
+          "label": "Glow color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "vesper-duel": {
+    "zh": {
+      "what": "地刺撞上蔷薇盾，碎片化成巨剑。弦月掠过，切面与窗光相继亮起。",
+      "use": "按时间轴拆解预兆、格挡、反击和余光。",
+      "principle": "左侧施法者抬臂召出十二瓣彩玻盾，右侧人偶俯身唤出地刺，后方设置斜投地面的彩窗光束。前四秒让右方熔岩岩柱向左推进，盾面连续三次受击。让原碎片螺旋重组为巨剑，挥下时释放带拖尾的月牙，命中停顿后沿斜面切开人偶并点亮熔融内壁。最后让彩窗光和浮尘升起。",
+      "tryIt": "慢放后检查地刺、格挡与反击的先后顺序，反复定位命中时刻应得到一致的画面。",
+      "controls": [
+        {
+          "key": "spireHeight",
+          "label": "岩柱高度"
+        },
+        {
+          "key": "impact",
+          "label": "盾面冲击"
+        },
+        {
+          "key": "whirl",
+          "label": "旋绕半径"
+        },
+        {
+          "key": "trail",
+          "label": "剑气拖尾"
+        },
+        {
+          "key": "cutAngle",
+          "label": "切角 °"
+        },
+        {
+          "key": "density",
+          "label": "光束浓度"
+        },
+        {
+          "key": "tint",
+          "label": "辉光色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Basalt meets a rose shield. The panes form a sword, a crescent strikes and a rose window fills with light.",
+      "use": "Study anticipation, block, counter and afterglow on a shared clock.",
+      "principle": "Pose a caster raising a twelve-petal glass shield on the left, an attacker summoning spires on the right and projected window light behind. Advance molten spires right to left for four seconds with three shield strikes. Spiral those same panes into a sword, swing and release a trailing crescent. Hold on impact, plane-clip the mannequin with molten backfaces, then brighten the window shafts and dust.",
+      "tryIt": "Slow down to inspect the order of impact, guard and counter. Seeking repeatedly to the strike must restore the same frame.",
+      "controls": [
+        {
+          "key": "spireHeight",
+          "label": "Spire height"
+        },
+        {
+          "key": "impact",
+          "label": "Shield recoil"
+        },
+        {
+          "key": "whirl",
+          "label": "Helix radius"
+        },
+        {
+          "key": "trail",
+          "label": "Crescent trail"
+        },
+        {
+          "key": "cutAngle",
+          "label": "Cut angle °"
+        },
+        {
+          "key": "density",
+          "label": "Beam density"
+        },
+        {
+          "key": "tint",
+          "label": "Glow color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
   }
 }

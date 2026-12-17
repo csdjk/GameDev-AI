@@ -84,8 +84,25 @@ async def exercise(page, source, key):
 
     forward = await drive("w")
     await wait_lock(True)
+    # Chrome can clear pointerLockElement before notifying listeners. Deliver
+    # the unlock between two movement keys to exercise this ordering reliably.
+    await page.wait_for_function("""()=>document.querySelector('.roam-lock')?.getAttribute('aria-pressed')==='true'""", polling=20)
+    await page.evaluate("""()=>{
+        window.deferredUnlock=false;
+        document.addEventListener('pointerlockchange',e=>{
+            if(document.pointerLockElement)return;
+            e.stopImmediatePropagation();
+            window.deferredUnlock=true;
+        },{once:true,capture:true});
+        window.addEventListener('keydown',function resume(e){
+            if(e.code!=='ArrowRight')return;
+            window.removeEventListener('keydown',resume,true);
+            document.dispatchEvent(new Event('pointerlockchange'));
+        },true);
+    }""")
     await page.keyboard.press("Escape")
     await wait_lock(False)
+    await page.wait_for_function("window.deferredUnlock",polling=20,timeout=3000)
     hx,hz=await heading()
     assert -hz > abs(hx), ("Quinn walk heading",hx,hz)
     assert forward["position"][2] < -.6 and max(forward["trail"]) > .4
@@ -111,6 +128,8 @@ async def exercise(page, source, key):
         assert "yae" in choices, "Local Yae Miko source missing from the picker"
 
     async def check_character(choice):
+        assert await page.locator(".roam-strike").evaluate("e=>e.hidden") == (choice == "robot")
+        assert await page.evaluate("""() => liveMeadow.scene.getObjectsByProperty('name','Sunshard').length""") == int(choice != "robot")
         # Check both inspectors, including collapsed or hidden groups.
         assert not await page.locator(
             '[data-character-field], [data-material="Character appearance"], '
@@ -177,12 +196,14 @@ async def exercise(page, source, key):
     async def fire_state():
         return await page.evaluate("""() => {
           const {actor,field,scene}=liveMeadow, grid=field.scars;
-          const hand=actor.getObjectByName('hand_r');
+          const yae=!!actor.getObjectByName('Bip001_R_Hand');
+          const hand=actor.getObjectByName(yae?'Bip001_R_Hand':'hand_r');
           const sword=scene.getObjectByName('Sunshard');
           const at=name=>actor.getObjectByName(name).getWorldPosition(actor.position.clone());
-          const wrist=at('hand_r'), elbow=at('lowerarm_r'), knuckle=at('middle_01_r');
+          const wrist=at(hand.name), elbow=at(yae?'Bip001_R_Forearm':'lowerarm_r'),
+            knuckle=at(yae?'Bip001_R_Finger2':'middle_01_r');
           const bend=knuckle.sub(wrist).angleTo(wrist.sub(elbow))*180/Math.PI;
-          const support=at('foot_r');
+          const support=at(yae?'Bip001_R_Foot':'foot_r');
           const pixels=grid.map.image.data;
           let cut=0, ash=0;
           if (grid.window.w) for(let i=0;i<pixels.length;i+=4) {
@@ -195,7 +216,10 @@ async def exercise(page, source, key):
           return {cut,ash,bend,support:[support.x,support.z],lit:grid.lit.length,slices:volume.geometry.instanceCount,
             flame:flame.visible,fireTime:flame.material.uniforms.clock.value,bounce:field.uniforms.bladeLight.value.w,
             capacity:volume.geometry.getAttribute('plane').count, socket:local.toArray(),
-            pelvis:actor.getObjectByName('pelvis').matrixWorld.toArray().slice(12,15),
+            pelvis:actor.getObjectByName(yae?'Bip001_Pelvis':'pelvis').matrixWorld.toArray().slice(12,15),
+            cheekDistance:yae ? at('Bip001_L_Finger1Nub').distanceTo(at('Bip001_Head')) : null,
+            tip:actor.worldToLocal(sword.localToWorld(actor.position.clone().set(0,1.16,0))).toArray(),
+            tipDrop:-sword.matrixWorld.elements[5]*1.16,
             wave:field.uniforms.cutWave.value.w,hand:hand.matrixWorld.toArray().slice(12,15),
             grip:sword.position.toArray(),arc:scene.getObjectByName('Sunshard arc').visible,
             instances:scene.getObjectByName('Meadow embers').geometry.instanceCount};
@@ -524,6 +548,57 @@ async def exercise(page, source, key):
     await page.mouse.move(rect["x"] + rect["width"] + 20, y)
     stopped = await step(5)
     assert math.dist(stopped["direction"], turned["direction"]) < .002
+    if "yae" in choices:
+        # Start a fresh chain on the local FBX after switching back from Quinn.
+        await picker.select_option("yae")
+        await page.wait_for_function("()=>!document.querySelector('.roam-model').disabled", polling=50)
+        if source=="urp":
+            # The cold-blade test disabled flames. Switching should preserve it.
+            await page.locator(stage + " canvas").first.focus()
+            await page.keyboard.press("j")
+            await step(6)
+            cold = await fire_state()
+            assert cold["cut"] and cold["arc"] and not (cold["flame"] or cold["lit"]), cold
+            await page.locator("#reset").evaluate("b=>b.click()")
+        await page.locator(stage + " canvas").first.focus()
+        assert (await step(22))["model"] == "yae"
+        await check_character("yae")
+        idle = await fire_state()
+        assert not (idle["arc"] or idle["cut"] or idle["lit"])
+        assert idle["cheekDistance"] < .21 and idle["tipDrop"] > .2, idle
+        await page.keyboard.down("j")
+        try:
+            # Sample the point in character space, independent of camera yaw.
+            # Check the rising arc, low reversal and high-to-low finish.
+            async def contact(frames):
+                await step(frames)
+                swing = await fire_state()
+                assert swing["arc"] and swing["cut"] and swing["lit"], swing
+                assert math.dist(idle["hand"], swing["hand"]) > .25, swing
+                assert math.dist(idle["socket"], swing["socket"]) < 5e-4, swing
+                assert swing["cheekDistance"] > .3, swing
+                assert math.dist(idle["support"], swing["support"]) < .025, swing
+                assert swing["bend"] < 45, swing
+                return swing["tip"]
+
+            await contact(6)
+            await step(3)
+            rise = (await fire_state())["tip"]
+            await contact(9)
+            await step(3)
+            reverse = (await fire_state())["tip"]
+            await step(7)
+            apex = (await fire_state())["tip"]
+            finish = await contact(5)
+            assert rise[0] > .6 and reverse[0] < -.6, (rise, reverse)
+            assert rise[1] > reverse[1] + .4, (rise, reverse)
+            assert apex[1] > 1.9 and finish[1] < .8, (apex, finish)
+        finally:
+            await page.keyboard.up("j")
+        await step(22)
+        recovered = await fire_state()
+        assert not recovered["arc"] and recovered["cheekDistance"] < .21, recovered
+        print(source, "Yae three-hit chain, grip, cuts, fire and recovery OK")
     print(source,"recovered; mean displacement in grid cells",drift)
     print(source, choices, "walk/run, camera, trail, toggle, orbit OK; avatar MAE",
           round(delta, 3), "orbit delta", mouse_delta)

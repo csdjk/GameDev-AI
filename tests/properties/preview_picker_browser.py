@@ -1,4 +1,4 @@
-"""A single preview toolbar row, input switching, shader wake-up and mobile scrubbing."""
+"""Responsive preview toolbar rows, input switching, shader wake-up and mobile scrubbing."""
 import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
@@ -38,10 +38,14 @@ def toolbar(page):
         const rect = sel => document.querySelector(sel).getBoundingClientRect();
         const a=rect('.preview-picker-toggle'), b=rect('.preview-utilities');
         return [a.left, a.right, b.left, b.right, innerWidth,
-            Math.abs(a.top+a.height/2-b.top-b.height/2),document.documentElement.scrollWidth];
+            Math.abs(a.top+a.height/2-b.top-b.height/2),document.documentElement.scrollWidth,
+            b.top-a.bottom,a.top,b.bottom,innerHeight];
     }""")
-    left, right, start, end, width, dy, scroll = result
-    assert 0 <= left < right <= start < end <= width and dy < 5 and scroll <= width, result
+    left, right, start, end, width, dy, scroll, gap, top, bottom, height = result
+    assert 0 <= left < right <= width and 0 <= start < end <= width and scroll <= width, result
+    assert 0 <= top < bottom <= height, result
+    # preview-workspace.css permits wrapping only on the narrowest phones.
+    assert (right <= start and dy < 5) or (width <= 360 and 0 <= gap <= 8), result
 
 
 def check(browser, width, height, theme):
@@ -109,7 +113,7 @@ def check(browser, width, height, theme):
         assert abs(slider.bounding_box()["y"]-box["y"]) < 1
         ready(page,"white-balance/?lang=zh")
         toolbar(page)
-        expect(canvas).to_have_attribute("data-preview-image-id","game-01")
+        expect(canvas).to_have_attribute("data-preview-image-id","game-02")
         if width == 390:
             capture(page,"reference-390")
         trigger.tap()
@@ -118,10 +122,10 @@ def check(browser, width, height, theme):
             page.evaluate("""() => Promise.all([...document.querySelectorAll(
                 '.post-image-thumb:not([hidden]) img')].map(img=>img.decode()))""")
             capture(page,"image-picker-320")
-        grid.locator('[data-image-id="game-02"]').tap()
+        grid.locator('[data-image-id="game-01"]').tap()
         expect(grid).to_be_hidden()
-        expect(canvas).to_have_attribute("data-preview-image-id","game-02")
-        assert 'studio.referenceImage=game-02' in page.url
+        expect(canvas).to_have_attribute("data-preview-image-id","game-01")
+        assert 'studio.referenceImage=game-01' in page.url
         assert not errors, errors
         print(f"PASS {width}x{height} {theme} model, idle, slider wake-up and input selection")
     finally:

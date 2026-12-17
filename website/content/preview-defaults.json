@@ -414,6 +414,244 @@
         "studio.referenceImage",
         "game-01"
       ]
+    ],
+    "skills:frost-shatter": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:rift-strike": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:tidal-lance": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:lava-flow": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:perfect-parry": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:leaf-cyclone": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:astral-seal": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:mirror-fracture": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:ember-brand": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:meteor-fall": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:rose-aegis": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:prism-forge": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:crescent-wake": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:basalt-tide": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:molten-cleave": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:rose-shafts": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:vesper-duel": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
     ]
   }
 }

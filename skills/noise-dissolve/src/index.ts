@@ -124,7 +124,7 @@ export function createDissolveMaterial() {
   };
 }
 
-export function createDemo({ scene }: DemoContext) {
+export function createDemo({ scene }: DemoContext | Pick<DemoContext, "scene">) {
   const effect = createDissolveMaterial();
   const geometry = new RoundedBoxGeometry(1.62, 1.62, 1.62, 5, 0.17);
   const mesh = new THREE.Mesh(geometry, effect.material);

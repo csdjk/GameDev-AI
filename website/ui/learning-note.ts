@@ -8,6 +8,8 @@ export interface LearningCopy {
   what?: string;
   use: string;
   principle: string;
+  example?: string;
+  steps?: string[];
   tryIt?: string;
   comparison?: string;
   controls?: ReadingControl[];
@@ -232,6 +234,14 @@ export function mountLearningReader(host: HTMLElement, lang: Locale, article: Ar
         fragment.append(row);
       }
       fragment.append(details);
+      section("example", t("A project example", "项目中的例子"), copy.example);
+      if (copy.steps?.length) {
+        const practice = element("section", "learning-section");
+        const list = element("ol");
+        for (const step of copy.steps) list.append(element("li", "", step));
+        practice.append(element("h3", "", t("Put it into practice", "落地步骤")), list);
+        fragment.append(practice);
+      }
       body.replaceChildren(fragment);
       body.scrollTop = offset;
     }

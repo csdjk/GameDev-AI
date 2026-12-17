@@ -96,6 +96,11 @@ def browse_state(browser):
     with context(browser) as ctx:
         page=ctx.new_page();errors=errors_for(page)
         ready(page)
+        for query,slug in [("Forward+","forward-plus-rendering"),("G-Buffer","g-buffer"),
+                           ("HRTF","head-related-transfer-function"),("阴影痤疮","shadow-acne")]:
+            page.locator("#search").fill(query)
+            expect(page.locator("#term-grid .term-card").first).to_have_attribute("href",urlsplit(BASE).path+"terms/"+slug+"/?lang=zh")
+        page.locator("#clear-browse").click()
         page.locator('[data-domain="ui-ux"]').click()
         page.locator('[data-domain="game-feel"]').click()
         page.go_back()
@@ -111,12 +116,14 @@ def browse_state(browser):
         expect(page.locator('.term-card[href*="/color-contrast/"]')).to_be_visible()
         before=page.url
         page.locator('.term-card[href*="/color-contrast/"]').click()
-        expect(page.locator("#term-practice")).to_be_attached()
+        preview=page.frame_locator(".gallery-preview-dialog iframe.gallery-preview-frame")
+        expect(preview.locator("#term-practice")).to_be_attached()
         history_length=page.evaluate("history.length")
-        page.locator('.term-reading-nav a[href="#term-practice"]').click()
-        assert urlsplit(page.url).fragment=="term-practice"
+        preview.locator('.term-reading-nav a[href="#term-practice"]').click()
+        assert preview.locator("#term-practice").evaluate("el=>el.ownerDocument.location.hash")=="#term-practice"
         assert page.evaluate("history.length")==history_length
-        page.locator("a.back").click()
+        page.locator(".gallery-preview-close").click()
+        expect(page.locator(".gallery-preview-dialog")).not_to_be_visible()
         expect(page).to_have_url(before)
         expect(page.locator("#search")).to_have_value(sample["title"]["zh"])
         with page.expect_navigation(wait_until="domcontentloaded"):
@@ -157,18 +164,27 @@ def infinite_scroll(browser):
 
 def guides(browser):
     selected=["sprite-atlas","physically-based-rendering","easing-functions","input-latency","color-contrast","core-loop",
-              "difficulty-curve","audio-ducking","finite-state-machine","spring-damping","frame-budget","event-bus"]
+              "difficulty-curve","audio-ducking","finite-state-machine","spring-damping","frame-budget","event-bus",
+              "forward-plus-rendering","clustered-forward-rendering","terrain-erosion","hydraulic-erosion",
+              "3d-gaussian-splatting","vibe-coding"]
     with context(browser) as ctx:
         page=ctx.new_page();errors=errors_for(page)
         for slug in selected:
             ready(page,"terms/"+slug+"/")
             note=NOTES[slug]
             expect(page.locator("#term-name")).to_have_text(BY_SLUG[slug]["title"]["zh"])
-            for key in ["use","principle","tradeoffs"]:
+            for key in ["use","principle","example","tradeoffs"]:
                 assert note[key]["zh"] in page.locator("#term-knowledge").inner_text(),(slug,key)
-            expect(page.locator("#term-practice li")).to_have_count(len(note["steps"]))
+            expect(page.locator("#term-practice li")).to_have_text([step["zh"] for step in note["steps"]])
             expect(page.locator(".term-pitfalls li")).to_have_count(len(note["pitfalls"]))
             expect(page.locator(".term-reference-list a")).to_have_count(len(note["references"]))
+            if slug in ("forward-plus-rendering","clustered-forward-rendering"):
+                page.locator("#term-explanation button").click()
+                reader=page.locator("#learning-reader")
+                for field in ("use","principle","example"):
+                    expect(reader.locator('[data-reading="'+field+'"]')).to_have_text(note[field]["zh"])
+                expect(reader.locator("ol li")).to_have_text([step["zh"] for step in note["steps"]])
+                reader.locator(".learning-close").click()
             if BY_SLUG[slug].get("lab")=="concept":
                 expect(page.locator('[data-concept-lab="'+slug+'"] .concept-stage')).to_be_visible()
         ready(page,"terms/surface-normal/")
@@ -188,11 +204,15 @@ def localization(browser):
             ready(page,lang=locale,category="ui-ux")
             expect(page.locator('[data-domain="ui-ux"] > span')).to_have_text(value(CATEGORIES["ui-ux"]["title"]))
             expect(page.locator("[data-site-language]")).to_have_value(locale)
-            ready(page,"terms/core-loop/",lang=locale)
-            expect(page.locator("#term-name")).to_have_text(value(BY_SLUG["core-loop"]["title"]))
-            for key in ["use","principle","example","tradeoffs"]:
-                assert value(NOTES["core-loop"][key]) in page.locator("#term-knowledge").inner_text(),(locale,key)
-            assert "undefined" not in page.locator("main").inner_text()
+            for slug in ["core-loop","forward-plus-rendering"]:
+                ready(page,"terms/"+slug+"/",lang=locale)
+                expect(page.locator("#term-name")).to_have_text(value(BY_SLUG[slug]["title"]))
+                expect(page.locator(".term-definition")).to_have_text(value(BY_SLUG[slug]["summary"]))
+                note=NOTES[slug]
+                for key in ["use","principle","example","tradeoffs"]:
+                    assert value(note[key]) in page.locator("#term-knowledge").inner_text(),(locale,slug,key)
+                expect(page.locator("#term-practice li")).to_have_text([value(step) for step in note["steps"]])
+                assert "undefined" not in page.locator("main").inner_text()
         assert not errors,errors
         return {"locales":len(LOCALES),"localizedDeepContent":True}
 

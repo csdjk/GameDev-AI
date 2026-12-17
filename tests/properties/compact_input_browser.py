@@ -28,7 +28,11 @@ async def inspect(page,scope,touch):
     summary={k:sorted(set(n["height"] for n in v)) for k,v in result.items() if v}
     print(scope, "touch" if touch else "desktop", summary,flush=True)
     if os.environ.get("MEASURE_ONLY")=="1":return
-    limits={"number":32 if touch else 22,"select":32 if touch else 24,"range":32 if touch else 22,"color":28 if touch else 20,"hex":30 if touch else 22,"toggle":20 if touch else 16,"wrapper":34 if touch else 24}
+    # The shared surface defines 25/27px fields and 31/34px on coarse input.
+    field,select=(31,34) if touch else (25,27)
+    limits={"number":field,"select":select,"range":field,"color":28 if touch else 20,
+            "hex":field,"toggle":20 if touch else 18,"wrapper":select}
+    assert result["range"] and result["number"], (scope, summary)
     bad=[(k,n) for k,v in result.items() for n in v if n["height"]>limits[k]+.5]
     assert not bad,bad
 

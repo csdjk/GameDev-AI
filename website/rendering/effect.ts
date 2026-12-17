@@ -1,0 +1,44 @@
+import type * as Three from "three";
+import type { Values } from "../catalog/data";
+import type { PreviewModelController } from "../catalog/preview-model";
+import type { StudioPostEffect } from "../catalog/studio-post";
+import type { SurfacePresetController } from "../catalog/surface-presets";
+import type { EffectLayout } from "./layout";
+
+export type WebGLContext = {
+  THREE: typeof Three;
+  scene: Three.Scene;
+  camera: Three.PerspectiveCamera;
+  renderer: Three.WebGLRenderer;
+  canvas: HTMLCanvasElement;
+  container: HTMLDivElement;
+  cameraManagedByHost: boolean;
+  requestDraw(): void;
+  setPostEffect(effect?: StudioPostEffect): void;
+  lang: "zh" | "en";
+  localize?(en: string, zh: string): string;
+  previewModel?: PreviewModelController;
+};
+// Typed Unity edit records and ordinary value maps share the same ownership
+// boundary. Unity returns whether an edit took control of its animation.
+export type EffectLifecycle<Input = Values, Result = void> = {
+  set: (params: Input) => Result;
+  update: (time: number, delta?: number) => void;
+  dispose: () => void;
+};
+export type PreviewEffect = EffectLifecycle & {
+  layout?: EffectLayout;
+  metrics?: () => string;
+  staticPreview?: boolean;
+  timeline?: { duration: number; advance(time: number, dt: number): number; modelTime?(time: number): number };
+  setInputEnabled?: (enabled: boolean) => void;
+  orbitAnchor?: Three.Object3D;
+  rotationTarget?: Three.Object3D;
+  homeOffset?: Three.Vector3;
+  groundY?: number;
+  studioBounds?: Three.Box3;
+  resetInteraction?: () => () => void;
+  previewModel?: PreviewModelController;
+  previewBounds?: () => Three.Box3;
+  surfacePresets?: SurfacePresetController;
+};

@@ -1,0 +1,304 @@
+import * as T from "three";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
+import { loadQuinn } from "../../../website/catalog/preview-model";
+import { sequence, type Host } from "../../../website/rendering/elemental";
+import { createDemo as guard } from "../../rose-aegis/src/index";
+import { createDemo as forge } from "../../prism-forge/src/index";
+import { createDemo as wave } from "../../crescent-wake/src/index";
+import { createDemo as basalt } from "../../basalt-tide/src/index";
+import { createDemo as cut } from "../../molten-cleave/src/index";
+import { createDemo as windowLight } from "../../rose-shafts/src/index";
+import shield from "../../rose-aegis/entry.json";
+import sword from "../../prism-forge/entry.json";
+import slash from "../../crescent-wake/entry.json";
+import rock from "../../basalt-tide/entry.json";
+import split from "../../molten-cleave/entry.json";
+import light from "../../rose-shafts/entry.json";
+
+const ramp = T.MathUtils.smoothstep;
+// Drive the caster independently of the selectable cut target. The source
+// geometry belongs to the shared GLTF cache, only the cloned rig is mutable.
+function conjurer(
+  asset: Awaited<ReturnType<typeof loadQuinn>>,
+  stage: T.Group,
+) {
+  const actor = clone(asset.scene);
+  const idle = T.AnimationClip.findByName(asset.animations, "Idle");
+  if (!idle) throw new Error("The caster requires the Quinn idle clip");
+  const mixer = new T.AnimationMixer(actor);
+  mixer.clipAction(idle).play();
+  mixer.setTime(0);
+  actor.updateMatrixWorld(true);
+  const bounds = new T.Box3().setFromObject(actor, true);
+  const scale = 2.36 / (bounds.max.y - bounds.min.y);
+  const pivot = new T.Group();
+  pivot.add(actor);
+  pivot.scale.setScalar(scale);
+  pivot.position.set(-4.02, -bounds.min.y * scale, 0.08);
+  pivot.rotation.y = 1.03;
+  stage.add(pivot);
+  const robes = new T.ShaderMaterial({
+    uniforms: { charge: { value: 0 } },
+    vertexShader: `
+ #include <common>
+ #include <skinning_pars_vertex>
+ varying vec3 N;
+ void main(){
+ #include <beginnormal_vertex>
+ #include <skinbase_vertex>
+ #include <skinnormal_vertex>
+ #include <begin_vertex>
+ #include <skinning_vertex>
+ N=normalMatrix*objectNormal;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
+ }`,
+    fragmentShader: `
+ varying vec3 N;
+ uniform float charge;
+ void main(){
+ vec3 n=normalize(N);
+ float key=max(0.,dot(n,normalize(vec3(.71,.43,.51))));
+ float rim=pow(1.-abs(n.z),2.);
+ vec3 color=mix(vec3(.013,.021,.085),vec3(.24,.47,.75),key);
+ color+=vec3(.29,.8,1.)*(.53+charge)*rim+vec3(.68,.37,.11)*max(0.,-n.x);
+ gl_FragColor=vec4(color,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`,
+  });
+  const skeletons = new Set<T.Skeleton>();
+  actor.traverse((node) => {
+    if (node instanceof T.Mesh) {
+      node.material = robes;
+      node.frustumCulled = false;
+    }
+    if (node instanceof T.SkinnedMesh) skeletons.add(node.skeleton);
+  });
+  const axis = new T.Vector3(1, 0, 0).applyQuaternion(pivot.quaternion);
+  const q = new T.Quaternion(),
+    basis = new T.Quaternion();
+  const joints = [
+    "spine_02",
+    "upperarm_l",
+    "upperarm_r",
+    "lowerarm_l",
+    "lowerarm_r",
+  ].map((name) => {
+    const joint = actor.getObjectByName(name);
+    if (!joint?.parent) throw new Error("Missing caster joint: " + name);
+    return { joint, rest: joint.quaternion.clone() };
+  });
+  function rotate(index: number, angle: number) {
+    const bone = joints[index].joint;
+    bone.parent!.getWorldQuaternion(basis);
+    q.setFromAxisAngle(axis, angle);
+    q.multiply(basis).premultiply(basis.invert());
+    bone.quaternion.premultiply(q);
+  }
+  return {
+    update(t: number) {
+      for (const { joint, rest } of joints) joint.quaternion.copy(rest);
+      mixer.setTime(t);
+      for (const { joint, rest } of joints) rest.copy(joint.quaternion);
+      const hold = ramp(t, 0.27, 1.24) * (1 - ramp(t, 4.48, 5.19));
+      const raise = ramp(t, 4.61, 7.82),
+        strike = ramp(t, 8.12, 8.93);
+      const release = 1 - ramp(t, 9.6, 11.46);
+      const wind = (raise * 2.43 - strike * 1.42) * release;
+      const recoil =
+        hold * Math.pow(Math.max(0, Math.cos(5.78 * (t - 1.91))), 8);
+      rotate(
+        0,
+        -0.19 * raise * (1 - strike) + 0.32 * strike * release - 0.12 * recoil,
+      );
+      rotate(1, -1.26 * hold - wind + 0.27 * recoil);
+      rotate(2, -0.84 * hold - 0.94 * wind + 0.24 * recoil);
+      rotate(3, -0.23 * hold - 0.18 * wind);
+      rotate(4, -0.37 * hold - 0.26 * wind);
+      robes.uniforms.charge.value = recoil + 0.51 * wind;
+    },
+    dispose() {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(actor);
+      for (const rig of skeletons) rig.dispose();
+      robes.dispose();
+    },
+  };
+}
+
+function sanctuary(parent: T.Group) {
+  const fx = sequence(
+    { scene: parent },
+    { duration: 15, fields: [], view: [0, 0, 1], frame: [9, 5, 7], extent: 3 },
+  );
+  // Gilded lancets stand behind the central window. Instances share one
+  // point of perspective, but vary in height and distance from the nave.
+  fx.strip(
+    8,
+    1,
+    `
+ float side=mod(id,2.)*2.-1.,bay=floor(id*.5);
+ pos=vec3(side*(2.34+bay*.98+(uv.x-.5)*1.02),uv.y*(4.68-.51*bay),-4.12+.51*bay);
+ `,
+    `
+ vec2 v=vec2(abs(st.x-.5)*2.,st.y);
+ float top=1.-.13*pow(v.x,1.4);
+ if(st.y>top)discard;
+ float frame=max(v.x,(st.y-.87)*7.69+.95*pow(v.x,1.4));
+
+
+ float inset=1.-smoothstep(.64,.74,frame);
+ vec3 blue=mix(vec3(.006,.014,.049),vec3(.045,.18,.56),inset);
+ blue*=.23+.77*smoothstep(.08,.76,v.y);
+ float lattice=abs(sin(13.*v.x+st.y*43.)*sin(13.*v.x-st.y*43.));
+ blue*=.45+.55*smoothstep(.0,.17,lattice);
+ float trim=bell(frame-.83,.023)+bell(v.x-.1,.028)+bell(frame-.971,.015);
+ col=blue+vec3(.45,.27,.096)*trim*(.29+.71*st.y);
+ col*=.68+.36*pulse(10.,12.6,13.7,15.);
+ `,
+    "solid",
+  );
+  fx.disk(
+    `pos*=vec3(4.9,1.,2.27);pos.y=.014;`,
+    `
+ float sigil=bell(r-.91,.003)+bell(r-.87,.002)+bell(r-.82,.012)*pow(abs(cos(angle*54.)),8.);
+ float counter=pulse(5.24,7.82,8.7,10.7);
+ col=mix(vec3(1.,.5,.13),tint,counter);
+ opacity=sigil*(.21+counter*.51);
+ `,
+  );
+  fx.flare(
+    `
+ float side=mod(id,2.)*2.-1.;
+ pos=vec3(side*(1.46+seed.y*4.),.17+seed.z*.32,-2.8+seed.x);
+ radius=vec2(.097,.19)*(.91+.12*sin(t*7.+id));
+ `,
+    `col=vec3(2.,.77,.18);opacity=bell(r,.17)+.24*bell(r,.62);`,
+    84,
+  );
+  fx.flare(
+    `
+ float lift=pulse(9.74,11.34,13.59,15.);
+ pos=vec3((seed.x-.5)*10.,.16+mod(seed.y*4.84+t*.32,4.84),-2.6+seed.z*3.7);
+ radius=vec2(.021+.046*seed.y)*(.36+lift);
+ `,
+    `col=mix(tint,vec3(2.,1.34,.45),seed.z);opacity=glint(q)*sq(sin(2.1*t+id));`,
+    445,
+  );
+  return fx.finish();
+}
+
+export async function createDemo(host: Host) {
+  const asset = await loadQuinn();
+  const cast = new T.Group();
+  const duration = 15;
+  const caster = conjurer(asset, cast);
+  const nave = sanctuary(cast);
+  const framing = new T.Box3(
+    new T.Vector3(-4.85, 0, -1.7),
+    new T.Vector3(4.2, 4.3, 1.7),
+  );
+  function track(
+    make: typeof guard,
+    entry: typeof shield,
+    x: number,
+    z: number,
+    scale: number,
+  ) {
+    const group = new T.Group();
+    group.position.set(x, 0, z);
+    group.scale.setScalar(scale);
+    const clip = make({
+      scene: group,
+      previewModel: entry.elemental.model ? host.previewModel : undefined,
+    });
+    cast.add(group);
+    const defaults = Object.fromEntries(
+      entry.controls.map((c) => [c.key, c.default]),
+    );
+    function seek(seconds: number) {
+      group.visible = seconds >= 0 && seconds < clip.timeline.duration;
+      if (group.visible) clip.update(seconds);
+    }
+    return { clip, group, defaults, seek };
+  }
+  const hall = track(windowLight, light, 0.43, -2.65, 1.05);
+  const rockWave = track(basalt, rock, 0.05, 0.05, 0.89);
+  rockWave.group.rotation.y = Math.PI;
+  const aegis = track(guard, shield, -2.31, 0.17, 1);
+  const blade = track(forge, sword, -2.31, 0.17, 1.09);
+  const arc = track(wave, slash, 0, 0.44, 1.1);
+  const target = track((h) => cut(h, true), split, 2.39, 0, 1.17);
+  target.group.rotation.y = -0.75;
+  aegis.group.rotation.y = 0.53;
+  const actors = [hall, rockWave, aegis, blade, arc, target];
+  host.scene.add(cast);
+  let rate = 1;
+  // Hold the hit, then let the cut open. Clamp the target pose while the
+  // preceding tracks play so a seek never depends on the previous frame.
+  const cutTime = (t: number) =>
+    t < 9.27
+      ? (t / 9.27) * 0.94
+      : t < 9.62
+        ? 0.94 + ((t - 9.27) * 0.24) / 0.35
+        : Math.min(4.58, 1.18 + Math.max(0, t - 9.82));
+  return {
+    layout: {
+      kind: "grounded" as const,
+      framing,
+      motion: framing.clone().expandByScalar(8),
+      supportY: 0,
+    },
+    previewModel: host.previewModel,
+    previewBounds: () => framing,
+    homeOffset: new T.Vector3(0.19, 0.24, 1),
+    timeline: {
+      duration,
+      advance: (time: number, dt: number) => (time + dt * rate) % duration,
+      modelTime: (time: number) =>
+        target.clip.timeline.modelTime!(cutTime(time % duration)),
+    },
+    set(values: Parameters<typeof target.clip.set>[0]) {
+      rate = Number(values.playRate);
+      nave.set(values);
+      for (const actor of actors) {
+        const v: typeof values = { ...actor.defaults };
+        for (const key of Object.keys(v)) {
+          if (
+            key === "tint" &&
+            (actor === rockWave || actor === target || actor === hall)
+          )
+            continue;
+          if (key in values) v[key] = values[key];
+        }
+        actor.clip.set(v);
+      }
+    },
+    update(seconds: number) {
+      const t = seconds % duration;
+      caster.update(t);
+      nave.update(t);
+      hall.seek(t % 8);
+      const rise = ramp(t, 10.2, 13.9) * (1 - ramp(t, 14, 15));
+      hall.group.scale.setScalar(1.05 + rise * 0.09);
+
+      rockWave.seek((t - 0.45) * 0.81);
+
+      aegis.seek(t < 4.5 ? Math.min(3.21, t * 0.735) : -1);
+      blade.seek((t - 4.5) * 0.94);
+      const swing = ramp(t, 8.02, 8.94);
+      blade.group.rotation.y = 0.53 * (1 - ramp(t, 4.5, 5.66));
+      blade.group.rotation.z = 0.32 * ramp(t, 6.3, 7.89) - 1.63 * swing;
+      blade.group.position.x = -2.31 - 1.13 * swing;
+      blade.group.position.y = -0.15 + 1.45 * swing;
+      arc.seek((t - 7.87) * 1.13);
+      target.seek(cutTime(t));
+    },
+    dispose() {
+      cast.removeFromParent();
+      caster.dispose();
+      nave.dispose();
+      for (const actor of actors) actor.clip.dispose();
+    },
+  };
+}

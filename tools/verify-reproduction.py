@@ -20,6 +20,7 @@ from playwright.sync_api import sync_playwright, expect
 
 
 POOL = "effects/?collection=unity&case=c0a98ebe50e106b4b80c9f737e91af2d&t=.42&lang=zh"
+POST_REFERENCE = "color-curves/?lang=en&paused=1&time=0&studio.referenceImage=game-01"
 SAMPLES = [
     POOL,
     "vfx-portal/?lang=zh&focus=0,0,0&orbit=-1.442,0.657,-7.226&studio.environment=rain-night&studio.stageBrightness=0.55&paused=1&time=.42",
@@ -27,7 +28,10 @@ SAMPLES = [
     "ink-slash/?lang=zh&t=2.24",
     "film-grain/?lang=en&paused=1&time=.42",
     "effects/?collection=urp&case=401f0a5809e790340a852c9f1388956e&lang=en&paused=1&time=.42",
-    "color-curves/?lang=en&paused=1&time=0&studio.referenceImage=game-01",
+    POST_REFERENCE,
+    "effects/?collection=urp&case=370fb8acb23259f4caa5be1688c09c93&lang=zh&studio.surfacePreset=sample-1&roughnessBias=0.13&strength=0.42",
+    "mesh-particles/?lang=zh&paused=1&time=1.4&count=4200",
+    "rainbow-black-hole/?lang=zh&backend=webgl2&paused=1&time=3.5&size=1.1",
 ]
 READY = "#stage[data-ready=true] canvas,#preview-stage[data-ready=true] canvas,#ink-effect-parameters [data-texture-slot]"
 
@@ -206,7 +210,7 @@ def verify(site):
         replay(ctx, project, recipe, before)
         # A screen image isn't a material map. Only the selected input may
         # enter the kit, and it must survive a complete offline restart.
-        open_page(page, site + SAMPLES[-1])
+        open_page(page, site + POST_REFERENCE)
         picker = page.locator(".post-image-picker")
         canvas = page.locator("canvas[data-preview-input=image]")
         expect(canvas).to_have_attribute("data-preview-image-id", "game-01")

@@ -55,8 +55,8 @@ export async function mountRoam(
   let lookMode: LookMode = "ready";
   const particles = emberPool(meadow, canvas.clientWidth < 760);
   let arc =
-    companion === "quinn"
-      ? flameArc(meadow, actor, traveler.actor, jump)
+    "eclipse" in traveler
+      ? flameArc(meadow, actor, traveler.rig, jump, traveler.eclipse)
       : undefined;
   const wave = uniforms.cutWave.value;
   let wavePower = 1,
@@ -227,8 +227,8 @@ export async function mountRoam(
           jump,
         );
         arc =
-          next === "quinn"
-            ? flameArc(meadow, actor, traveler.actor, jump)
+          "eclipse" in traveler
+            ? flameArc(meadow, actor, traveler.rig, jump, traveler.eclipse)
             : undefined;
         arc?.update(0, false, reduced.matches, clip, velocity.length());
         localize();
@@ -545,6 +545,7 @@ export async function mountRoam(
     actor.rotation.y = homeYaw;
     traveler.pose(0, 0, uniforms.strength.value, uniforms.flow.value);
     arc?.update(0, false, reduced.matches, clip, velocity.length());
+    settleOutfit(0);
     if (!visible) uniforms.bladeLight.value.w = 0;
     particles.update(
       0,
@@ -570,6 +571,12 @@ export async function mountRoam(
       const push = r / Math.sqrt(Math.max(d2, 1e-8)) - 1;
       player.x += dx * push;
       player.z += dz * push;
+    }
+  }
+  // Sample the final animated shoulders and arms once per rendered frame.
+  function settleOutfit(dt: number) {
+    if ("settle" in traveler) {
+      traveler.settle(dt, uniforms.strength.value, uniforms.flow.value);
     }
   }
   function advance(dt: number, present = true) {
@@ -764,6 +771,8 @@ export async function mountRoam(
           advance(step / n, i === n - 1);
           distance += arc?.travel ?? 0;
         }
+        const resting = !velocity.lengthSq() && !arc?.active && !jump.active;
+        settleOutfit(reduced.matches && resting ? 0 : step);
       } else if (visible) {
         arc?.syncLight();
       }

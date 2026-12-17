@@ -46,9 +46,12 @@ test("animated triangle, pyramid, hair and particle outputs follow the deformed 
       if (kind === "Geometry_particl") close(Array.from(positions.array), centroid, "moving face centroid");
       else {
         close([positions.getX(0), positions.getY(0), positions.getZ(0)], [0, 0, 0], "first corner");
-        if (kind !== "GeometryShader3")
-          close([positions.getX(2), positions.getY(2), positions.getZ(2)], centroid, "moving generated tip");
-        else close(Array.from(positions.array), [0, 0, 0, 2, 0, 0, 0, 0, 3], "moving triangle corners");
+        if (kind !== "GeometryShader3") {
+          assert.equal(positions.count, 4);
+          assert.deepEqual([...output.index.array], [0,1,3, 1,2,3, 2,0,3], "preserve the three sides and winding");
+          assert.deepEqual([...output.attributes.atlasTip.array], [0,0,0,1]);
+          close([positions.getX(3), positions.getY(3), positions.getZ(3)], centroid, "moving generated tip");
+        } else close(Array.from(positions.array), [0, 0, 0, 2, 0, 0, 0, 0, 3], "moving triangle corners");
       }
       assert.deepEqual(Array.from(output.getAttribute("uv").array), uv, "animation preserves UVs");
       assert.deepEqual(Array.from(output.getAttribute("atlasRandom").array), random, "animation preserves face seeds");
@@ -264,6 +267,20 @@ test("point, line, face, hair and particle representations survive 3 to many to 
     source.dispose();
     material.dispose();
   }
+});
+
+test("a dense hair surface keeps distinct face indices above the 16-bit limit", () => {
+  const source = new T.PlaneGeometry(1, 1, 128, 64);
+  const material = new T.ShaderMaterial();
+  const hair = topologyObject(source, material, "Geometry_hair");
+  const { index, attributes } = hair.node.geometry;
+  assert.equal(attributes.position.count, 65536);
+  assert.ok(index.array instanceof Uint32Array);
+  assert.deepEqual([...index.array.slice(-3)], [65534,65532,65535]);
+  source.attributes.position.needsUpdate = true;
+  hair.update(camera);
+  assert.equal(hair.node.geometry.index, index);
+  hair.dispose(); material.dispose(); source.dispose();
 });
 
 test("expanded primitives refresh in-place index and UV edits without reallocating animated streams", () => {

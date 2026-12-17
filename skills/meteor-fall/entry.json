@@ -1,0 +1,115 @@
+{
+  "slug": "meteor-fall",
+  "category": "vfx",
+  "title": {
+    "zh": "陨星坠落",
+    "en": "Meteor Fall"
+  },
+  "summary": {
+    "zh": "一颗带熔缝的陨石拖着火尾斜坠，落点掀起环形岩浪和灼热碎石。",
+    "en": "A molten meteor dives along a blazing tail. Rocks and a hot shock front rise at impact."
+  },
+  "aliases": {
+    "zh": [
+      "陨石",
+      "坠落",
+      "冲击波",
+      "元素特效"
+    ],
+    "en": [
+      "meteor",
+      "meteor fall",
+      "Elemental VFX"
+    ]
+  },
+  "terms": [
+    "particle-system"
+  ],
+  "controls": [
+    {
+      "key": "mass",
+      "type": "range",
+      "label": {
+        "zh": "星体半径",
+        "en": "Meteor radius"
+      },
+      "default": 0.46,
+      "min": 0.25,
+      "max": 0.6,
+      "step": 0.01
+    },
+    {
+      "key": "tail",
+      "type": "range",
+      "label": {
+        "zh": "烈焰尾长",
+        "en": "Tail length"
+      },
+      "default": 1.55,
+      "min": 0.55,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "shock",
+      "type": "range",
+      "label": {
+        "zh": "冲击半径",
+        "en": "Shock radius"
+      },
+      "default": 1.5,
+      "min": 0.8,
+      "max": 1.9,
+      "step": 0.05
+    },
+    {
+      "key": "pitDepth",
+      "type": "range",
+      "label": {
+        "zh": "坑深与半径比",
+        "en": "Depth / radius"
+      },
+      "default": 0.46,
+      "min": 0.18,
+      "max": 0.74,
+      "step": 0.01
+    },
+    {
+      "key": "ejecta",
+      "type": "range",
+      "label": {
+        "zh": "碎石高度",
+        "en": "Debris height"
+      },
+      "default": 1,
+      "min": 0.35,
+      "max": 1.45,
+      "step": 0.05
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "主色",
+        "en": "Main color"
+      },
+      "default": "#ff590e"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 0.84,
+    "model": false
+  }
+}

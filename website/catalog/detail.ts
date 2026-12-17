@@ -30,7 +30,8 @@ import { relatedTermStrip } from "./related-terms";
 import { showFilmNavigation } from "./film-navigation";
 import { showDetailTags } from "./detail-tags";
 import { categories, urpGroup } from "./effect-tags";
-import { acquirePreviewRuntime, releaseIdlePreviewRuntime } from "../ui/preview-runtime";
+import { detailRoute } from "../rendering/detail-route";
+import { acquireNodeRuntime, acquirePreviewRuntime, releaseIdlePreviewRuntime } from "../ui/preview-runtime";
 import { hasEffectPrompt } from "./effect-delivery";
 import { recordEffectCopy } from "./heat";
 import { showEffectActions } from "../ui/effect-actions";
@@ -49,45 +50,15 @@ import { mountStudioPanel, studioPromptSuffix, registerPreviewModelControl } fro
 import { groupParameterRows } from "../ui/parameter-modules";
 import { mountPreviewAnimationControls, animationPromptSuffix, writePreviewAnimationSnapshot, restorePreviewAnimationSnapshot } from "./preview-animation-controls";
 import type { PreviewModelController } from "./preview-model";
-import { mountSurfacePresets, type SurfacePresetController } from "./surface-presets";
-import type { StudioPostEffect } from "./studio-post";
+import { mountSurfacePresets } from "./surface-presets";
 import { mountParameterGroups } from "../ui/parameter-groups";
 import { parameterLanguage } from "../ui/parameter-language";
 import { bindNumberEntry } from "../ui/number-entry";
 import { bindHexEntry } from "../ui/hex-entry";
 import { createParameterHistory, mountParameterActions } from "../ui/parameter-history";
-type Context = {
-  THREE: typeof Three;
-  scene: Three.Scene;
-  camera: Three.PerspectiveCamera;
-  renderer: Three.WebGLRenderer;
-  canvas: HTMLCanvasElement;
-  container: HTMLDivElement;
-  cameraManagedByHost: boolean;
-  requestDraw(): void;
-  setPostEffect(effect?: StudioPostEffect): void;
-  lang: "zh" | "en";
-  localize?(en: string, zh: string): string;
-  previewModel?: PreviewModelController;
-};
-type Demo = {
-  set: (params: Values) => void;
-  update: (time: number, delta?: number) => void;
-  dispose: () => void;
-  metrics?: () => string;
-  staticPreview?: boolean;
-  timeline?: { duration: number; advance(time: number, dt: number): number };
-  setInputEnabled?: (enabled: boolean) => void;
-  orbitAnchor?: Three.Object3D;
-  rotationTarget?: Three.Object3D;
-  homeOffset?: Three.Vector3;
-  groundY?: number;
-  studioBounds?: Three.Box3;
-  resetInteraction?: () => () => void;
-  previewModel?: PreviewModelController;
-  previewBounds?: () => Three.Box3;
-  surfacePresets?: SurfacePresetController;
-};
+import type { WebGLContext as Context, PreviewEffect as Demo } from "../rendering/effect";
+import { acquireForPage, releaseAll } from "../rendering/resources";
+import { presentationKind, resolveLayout } from "../rendering/layout";
 type Module = { createDemo: (ctx: Context) => Demo | Promise<Demo> };
 const modules = import.meta.glob<Module>("../../skills/*/src/index.ts");
 const pid = (key: string) => "control-" + key;
@@ -117,7 +88,8 @@ export async function renderDetail(
   const savedQuery = savedPreviewQuery();
   const imageReference = urp ? usesPostReferenceImage(urp.kernel) : usesNativePostReferenceImage(entry.slug);
   if (imageReference) preloadPostImage();
-  if (urp ? usesUrpPreviewModel(urp) && (defaultUrpPreviewModel(urp)==="quinn" || new URLSearchParams(location.search).get("studio.model")==="quinn") : entry.slug === "mesh-particles") {
+  const nativeSubject = !urp && (entry.slug === "mesh-particles" || entry.elemental?.model);
+  if (urp ? usesUrpPreviewModel(urp) && (defaultUrpPreviewModel(urp)==="quinn" || new URLSearchParams(location.search).get("studio.model")==="quinn") : nativeSubject) {
     resourceHint(base + "models/Quinn.glb", "fetch", "preload");
     void import("three/addons/loaders/GLTFLoader.js").catch(() => {});
   }
@@ -150,7 +122,7 @@ export async function renderDetail(
     ? t("Left drag to orbit", "左键拖动环绕") + panHint + t(" · Scroll to zoom", " · 滚轮缩放")
     : t("Drag to orbit · Pinch to zoom", "单指环绕 · 双指缩放");
   const tapCopy = urp ? tapHintFor(urp.kernel, urp.variant) : undefined;
-  const tapHint = tapCopy ? localized(tapCopy, lang) : undefined;
+  const tapHint = entry.elemental ? t("Tap to replay", "轻点重播") : tapCopy ? localized(tapCopy, lang) : undefined;
   const sceneHint = tapHint ? tapHint + " · " + orbitHint : orbitHint;
   const actionLabel =
     entry.interaction ? t("Interact", "交互") : entry.category === "tool" ? t("Paint", "绘制") : t("Play", "试玩");
@@ -370,9 +342,10 @@ export async function renderDetail(
     Math.min(86400, Number(initialURL.searchParams.get("time")) || 0),
   );
   const dissolve = entry.slug === "noise-dissolve";
-  const stillFrame = entry.slug === "rainbow-black-hole" && !capture &&
+  if (entry.elemental && !initialURL.searchParams.has("time")) time = entry.elemental.peak;
+  const stillFrame = (entry.slug === "rainbow-black-hole" || !!entry.elemental) && !capture &&
     !initialURL.searchParams.has("paused") && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (stillFrame && !initialURL.searchParams.has("time")) time = 3.5;
+  if (stillFrame && !entry.elemental && !initialURL.searchParams.has("time")) time = 3.5;
   let paused = stillFrame || initialURL.searchParams.get("paused") === "1" ||
     (dissolve && initialURL.searchParams.has("threshold") && !initialURL.searchParams.has("paused"));
   let sweepStart = time, sweepPhase = 0;
@@ -603,7 +576,7 @@ export async function renderDetail(
       values = { ...previous.values };
       ({ paused, time, userOrbit, sweepStart, sweepPhase } = previous);
       if (instance?.previewModel && previous.previewPhase !== undefined) {
-        instance.previewModel.update(time);
+        instance.previewModel.update(instance.timeline?.modelTime?.(time) ?? time);
         instance.previewModel.restorePhase(previous.previewPhase);
       }
       setForm();
@@ -693,10 +666,28 @@ export async function renderDetail(
       button.disabled = true;
     markPreviewReady();
   }
+  const route = detailRoute(defaultsKey, initialURL.searchParams, matchMedia("(pointer:coarse)").matches, !!navigator.gpu);
+  let usingNodes = false;
+  function recoverBaseline() {
+    if (pageDisposed || !usingNodes) return;
+    usingNodes = false;
+    const url = new URL(sync(true, false));
+    writePreviewAnimationSnapshot(url.searchParams, instance?.previewModel);
+    url.searchParams.delete("pipeline");
+    console.warn("Restoring baseline after node renderer failure");
+    location.replace(url);
+  }
   try {
     if (!modulesReady) throw Error("Demo module unavailable");
     const [THREE, orbitModule, { createStudio, createStudioCamera, configureStudioOrbit, focusStudioOrbit, includeOrbitAngle, mountOrbitFly, mountModelRotation }, demo, { mountMaterialTextures }, referenceImages, { visibleSubjectBounds, visibleSubjectPoints, perspectiveSubjectDistance }] = await modulesReady;
-    const runtime = acquirePreviewRuntime({
+    const requested = initialURL.searchParams.get("pipeline");
+    const candidate = route === "A" ? undefined : await import("../rendering/node-stage")
+      .then(async nodes => ({ nodes, modern: await acquireNodeRuntime(route, recoverBaseline) }))
+      .catch(error => { console.warn("Requested renderer unavailable", error); return undefined; });
+    const { nodes, modern } = candidate ?? {};
+    usingNodes = !!modern;
+    if (pageDisposed) { modern?.dispose(); return { dispose: disposePage, release: releaseIdlePreviewRuntime }; }
+    const runtime = modern ?? acquirePreviewRuntime({
       ...(capture ? { canvas } : { reuse: true }),
       stencil: urp?.kernel === "outline" && urp.variant === 1,
       antialias: false,
@@ -711,6 +702,8 @@ export async function renderDetail(
       canvas.replaceWith(next);
       canvas = next;
     }
+    canvas.dataset.rendererRoute = modern ? route : "A";
+    if (!modern && (requested === "B" || requested === "C")) canvas.dataset.rendererFallback = requested;
     dispose = () => runtime.dispose(false);
     renderer.setClearColor(0x222426, 1);
 
@@ -722,7 +715,11 @@ export async function renderDetail(
     const occlusionStudy = urp?.kernel === "hbao";
     if (urp?.kernel === "grass" || urp?.kernel === "tree" || entry.slug === "instanced-grass")
       scene.userData.meadowLight = new THREE.Vector2(1, 1);
-    const studio = createStudio(renderer, scene, cam, occlusionStudy ? "hbao" : entry.slug);
+    const baseline = renderer instanceof THREE.WebGLRenderer
+      ? createStudio(renderer, scene, cam, occlusionStudy ? "hbao" : entry.slug) : undefined;
+    const selectedStudio = baseline ?? (modern && nodes && nodes.createNodeStudio(modern.renderer, scene, cam, entry.slug));
+    if (!selectedStudio) throw Error("Missing preview studio");
+    const studio = selectedStudio;
     const historyEvents = new AbortController();
     const eventOptions = { signal: historyEvents.signal };
     let redraw = true, staticFrame = false;
@@ -734,6 +731,10 @@ export async function renderDetail(
       requestDraw();
     };
     const requestDraw = () => { redraw = true; };
+    canvas.addEventListener("webglcontextrestored", () => {
+      studio.resetHistory();
+      requestDraw();
+    }, { signal: runtime.signal });
     // A paused stage still responds to form edits, tools, keyboard input and camera damping.
     for (const type of ["input", "change", "studiosettingschange", "studiolightchange", "click", "keydown", "pointerdown", "pointerup"])
       document.addEventListener(type, requestDraw, { capture: true, signal: historyEvents.signal });
@@ -755,7 +756,7 @@ export async function renderDetail(
       runtime.dispose(false);
     };
     const orbit = new orbitModule.OrbitControls(cam, canvas);
-    studio.setLightOrbit(orbit);
+    baseline?.setLightOrbit(orbit);
     configureStudioOrbit(orbit, entry.category === "game-feel" ? .8 : 1.4, 18);
     orbit.enableDamping = !capture;
     orbit.addEventListener("change", requestDraw);
@@ -829,10 +830,24 @@ export async function renderDetail(
           }
       return distance;
     }
+    function fitClipping(distance: number, near: number) {
+      cam.near = near;
+      cam.far = Math.max(100, distance * 25);
+      const layout = instance?.layout;
+      if (layout && "motion" in layout) {
+        const envelope = layout.motion.getBoundingSphere(new THREE.Sphere());
+        const gap = layout.motion.distanceToPoint(cam.position);
+        if (gap > 0) cam.near = Math.min(near, Math.max(.001, gap * .5));
+        cam.far = Math.max(cam.far, cam.position.distanceTo(envelope.center) + envelope.radius * 1.01);
+      }
+      cam.updateProjectionMatrix();
+    }
     function frameModels(reset = false) {
       const model = instance?.previewModel;
       if (!model) return;
-      const next = instance!.previewBounds?.() ?? model.bounds;
+      const layout = instance?.layout && resolveLayout(instance.layout);
+      if (layout && !layout.standard) return;
+      const next = layout?.framing ?? instance!.previewBounds?.() ?? model.bounds;
       if (next.isEmpty()) return;
       const initial = modelBounds.isEmpty() || reset;
       const damping = orbit.enableDamping;
@@ -854,21 +869,21 @@ export async function renderDetail(
       cam.position.copy(orbit.target).addScaledVector(bearing.normalize(), distance * zoom);
       orbit.minDistance = Math.max(.02, distance * .08);
       orbit.maxDistance = distance * 12;
-      cam.near = Math.max(.005, next.getSize(new THREE.Vector3()).length() * .002);
-      cam.far = Math.max(100, distance * 25);
-      cam.updateProjectionMatrix();
+      fitClipping(distance, Math.max(.005, next.getSize(new THREE.Vector3()).length() * .002));
       orbit.update();
       orbit.enableDamping = damping;
       modelBounds.copy(next); modelAspect = cam.aspect; modelVersion = model.version;
       trackedCenter = undefined;
-      studio.attachSubject(undefined, undefined, instance!.groundY ?? 0);
+      studio.attachSubject(undefined, layout?.studioBounds, layout ? layout.groundY : instance!.groundY ?? 0);
       studio.resetHistory();
       requestDraw();
     }
     function readSubjectBounds() {
-      const next = instance?.previewBounds?.().clone() ?? visibleSubjectBounds(subjectRoots);
+      const layout = instance?.layout && resolveLayout(instance.layout);
+      if (layout && !layout.standard) return new THREE.Box3();
+      const next = layout?.framing.clone() ?? instance?.previewBounds?.().clone() ?? visibleSubjectBounds(subjectRoots);
       if (next.isEmpty()) return next;
-      subjectPoints = instance?.previewBounds ? [] : visibleSubjectPoints(subjectRoots);
+      subjectPoints = layout || instance?.previewBounds ? [] : visibleSubjectPoints(subjectRoots);
       // GPU displacement is absent from CPU vertex positions. Include its motion
       // envelope instead of measuring one quiet frame and clipping the next.
       if (urp?.kernel === "rain") {
@@ -886,7 +901,7 @@ export async function renderDetail(
       next.expandByVector(subjectPadding);
       return next;
     }
-    function frameSubjects(reset = false) {
+    function frameSubjects(reset = false, refreshBounds = false) {
       if (!instance || instance.previewModel || !spatialFraming) return false;
       const meadow = scene.userData.meadowView;
       if (meadow) {
@@ -907,7 +922,7 @@ export async function renderDetail(
         return true;
       }
       const initial = subjectBounds.isEmpty() || reset;
-      const next = initial ? readSubjectBounds() : subjectBounds;
+      const next = initial || refreshBounds ? readSubjectBounds() : subjectBounds;
       if (next.isEmpty()) return false;
       const damping = orbit.enableDamping;
       orbit.enableDamping = false;
@@ -924,9 +939,8 @@ export async function renderDetail(
       orbit.maxDistance = distance * 12;
       // The courtyard is a metre-scale scene. A needlessly tiny near plane
       // loses precision when SSPR reconstructs its horizontal receiver.
-      cam.near = Math.max((urp?.kernel === "sspr" || urp?.kernel === "ssr") ? .065 : .001, next.getSize(new THREE.Vector3()).length() * .001);
-      cam.far = Math.max(100, distance * 25);
-      cam.updateProjectionMatrix();
+      const near = (urp?.kernel === "sspr" || urp?.kernel === "ssr") ? .065 : .001;
+      fitClipping(distance, Math.max(near, next.getSize(new THREE.Vector3()).length() * .001));
       orbit.update();
       orbit.enableDamping = damping;
       subjectBounds.copy(next); subjectAspect = cam.aspect;
@@ -1071,42 +1085,58 @@ export async function renderDetail(
       if (!alive) return;
       alive = false;
       runtime.stop();
-      orbit.removeEventListener("change", requestDraw);
-      orbit.dispose();
-      kit.dispose();
-      maps.dispose();
-      textures?.dispose();
-      animationUI?.dispose();
-      removeModelControl?.();
-      pendingModel?.dispose();
-      roam?.dispose();
-      instance?.dispose();
-      referenceInput?.dispose();
-      historyEvents.abort();
-      studio.dispose();
-      runtime.dispose(reuse);
+      const clean = releaseAll([
+        () => orbit.removeEventListener("change", requestDraw),
+        () => orbit.dispose(), () => kit.dispose(), () => maps.dispose(),
+        () => textures?.dispose(), () => animationUI?.dispose(),
+        () => removeModelControl?.(), () => pendingModel?.dispose(),
+        () => roam?.dispose(), () => instance?.dispose(),
+        () => referenceInput?.dispose(), () => historyEvents.abort(), () => studio.dispose(),
+      ]);
+      runtime.dispose(reuse && clean);
     };
     resize();
     setHome();
     const studioObjects = new Set(scene.children);
-    if (!urp && entry.slug === "mesh-particles")
-      pendingModel = await (await import("./preview-model")).createPreviewModel();
-    instance = await demo.createDemo({
-      THREE,
-      renderer,
-      scene,
-      camera: cam,
-      canvas,
-      container: overlay,
-      lang: sourceLanguage(lang),
-      localize: t,
-      cameraManagedByHost: true,
-      requestDraw,
-      setPostEffect: studio.setPostEffect,
-      previewModel: pendingModel,
-    });
-    pendingModel = undefined;
-    if (imageReference && !urp) referenceInput = await referenceImages.createPostReferenceImage(renderer, scene);
+    if (nativeSubject)
+      pendingModel = await acquireForPage(pageEvents.signal, (await import("./preview-model")).createPreviewModel());
+    pageEvents.signal.throwIfAborted();
+    if (renderer instanceof THREE.WebGLRenderer && baseline) {
+      instance = await acquireForPage(pageEvents.signal, demo.createDemo({
+        THREE,
+        renderer,
+        scene,
+        camera: cam,
+        canvas,
+        container: overlay,
+        lang: sourceLanguage(lang),
+        localize: t,
+        cameraManagedByHost: true,
+        requestDraw,
+        setPostEffect: baseline.setPostEffect,
+        previewModel: pendingModel,
+      }));
+      pendingModel = undefined;
+      if (imageReference && !urp) referenceInput = await acquireForPage(pageEvents.signal, referenceImages.createPostReferenceImage(renderer, scene));
+    } else if (nodes && urp?.kernel === "pbr") {
+      const { createPbrPreview } = await import("../urp/pbr-preview");
+      pageEvents.signal.throwIfAborted();
+      instance = await acquireForPage(pageEvents.signal, createPbrPreview(scene, urp, nodes.createNodePbr));
+    } else if (nodes && urp) {
+      const [{ createPatternPreview }, { nodePattern }] = await Promise.all([
+        import("../urp/pattern-preview"), import("../rendering/node-pattern"),
+      ]);
+      pageEvents.signal.throwIfAborted();
+      instance = await acquireForPage(pageEvents.signal, createPatternPreview(scene, urp, nodePattern));
+    } else if (nodes && pendingModel && entry.slug === "mesh-particles") {
+      const [{ createDemo }, { nodeParticles }] = await Promise.all([
+        import("../../skills/mesh-particles/src/index"), import("../rendering/node-particles"),
+      ]);
+      pageEvents.signal.throwIfAborted();
+      instance = { ...createDemo({ THREE, scene, camera: cam, lang: sourceLanguage(lang), previewModel: pendingModel }, nodeParticles),
+        previewModel: pendingModel };
+      pendingModel = undefined;
+    } else throw Error("Unsupported node preview");
     if (imageReference) {
       focusButton.hidden = true;
       $("#stage-hint").textContent = t("Adjust the parameters to compare the image", "调整参数，观察画面变化");
@@ -1133,6 +1163,7 @@ export async function renderDetail(
     if (instance.previewModel) {
       const model = instance.previewModel;
       await restoreLocalModel(collection + ":" + effectId, model);
+      if (!alive) return;
       scene.userData.previewModel = model.state;
       const changed = () => {
         instance!.update(time, 0);
@@ -1156,7 +1187,7 @@ export async function renderDetail(
         reset: () => { resetControls(previewControls); animationUI?.reset(); },
       },
     });
-    restorePreviewAnimationSnapshot(initialURL.searchParams, instance.previewModel, time);
+    restorePreviewAnimationSnapshot(initialURL.searchParams, instance.previewModel, instance.timeline?.modelTime?.(time) ?? time);
     instance.update(time, 0);
     refreshGroups();
     updatePrompt();
@@ -1171,6 +1202,7 @@ export async function renderDetail(
     if (imageReference) maps.bindReference(canvas);
     if (textures || imageReference) {
       await restoreTextures(collection + ":" + effectId, maps);
+      if (!alive) return;
       parameterEdits.refresh();
       refreshGroups();
       if (textures && entry.slug === "mesh-painter") {
@@ -1184,7 +1216,7 @@ export async function renderDetail(
       const replay = document.createElement("button");
       replay.type = "button";
       setIconAction(replay, "replay", t("Replay", "重播"));
-      replay.onclick = () => {
+      const restart = () => {
         time = 0;
         paused = false;
         studio.resetHistory();
@@ -1192,12 +1224,21 @@ export async function renderDetail(
         sync();
         requestDraw();
       };
+      replay.onclick = restart;
+      if (entry.elemental) {
+        let start: PointerEvent | undefined;
+        canvas.addEventListener("pointerdown", e => { start = e.isPrimary && e.button === 0 ? e : undefined; }, eventOptions);
+        canvas.addEventListener("pointerup", e => {
+          if (start?.pointerId === e.pointerId && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 5) restart();
+          start = undefined;
+        }, eventOptions);
+      }
       pause.after(replay);
     }
     // A subject's internal lens pass is part of the subject, not a screen filter lesson.
-    if ((studio.hasPostEffect() && entry.slug !== "rainbow-black-hole") || (!urp && (entry.category === "post-process" || entry.slug === "msaa"))) {
+    if ((baseline?.hasPostEffect() && entry.slug !== "rainbow-black-hole") || (!urp && (entry.category === "post-process" || entry.slug === "msaa"))) {
       const removeComparison = mountImageComparison(stage, $(".player-actions"), split => {
-        studio.setComparison(split);
+        baseline?.setComparison(split);
         requestDraw();
       });
       historyEvents.signal.addEventListener("abort", removeComparison, { once: true });
@@ -1206,8 +1247,18 @@ export async function renderDetail(
       $("#scene-settings").addEventListener("studiosettingschange", refreshPlayback, eventOptions);
       refreshPlayback();
     }
-    let studioBounds = instance.studioBounds;
-    studio.attachSubject(undefined, studioBounds, instance.groundY);
+    let layout = instance.layout, studioBounds = instance.studioBounds, ground = instance.groundY;
+    function attachLayout() {
+      const kind = presentationKind(urp?.kernel ?? entry.slug, {
+        layout, fullscreen: imageReference, independent: !!scene.userData.meadowView,
+      });
+      canvas.dataset.effectLayout = kind;
+      const placement = layout && resolveLayout(layout);
+      baseline?.useStandardStage(kind !== "fullscreen" && (placement?.standard ?? true));
+      if (placement && !placement.standard) return;
+      studio.attachSubject(undefined, placement ? placement.studioBounds : studioBounds, placement ? placement.groundY : ground);
+    }
+    attachLayout();
     // These native demos put the subject first. The MatCap swatch is an
     // independent camera-facing reference and must not rotate with it.
     const nativeModel = !urp && ["mesh-particles", "mesh-painter", "matcap-lookdev",
@@ -1275,7 +1326,7 @@ export async function renderDetail(
     });
     let lastMetrics = 0;
     const monitor = runtime.performance({ scene, camera: cam, invalidate: requestDraw,
-      geometry: !imageReference && entry.category !== "game-feel" && entry.category !== "tool", buffers: studio.diagnosticBuffers });
+      geometry: !imageReference && entry.category !== "game-feel" && entry.category !== "tool", buffers: baseline?.diagnosticBuffers });
     function draw(dt: number, now: number, skipIdle = false, flew = false) {
       modelRotation?.update();
       const cycle = dissolve && values.view === "material" && !paused && !capture;
@@ -1305,9 +1356,16 @@ export async function renderDetail(
         roam?.update(dt, paused);
         instance!.update(time, dt);
         // Animated demos can replace their motion bounds when the user changes scale.
-        if (instance!.studioBounds !== studioBounds) {
+        if (instance!.layout !== layout || instance!.studioBounds !== studioBounds || instance!.groundY !== ground) {
+          const oldLayout = layout;
+          layout = instance!.layout;
           studioBounds = instance!.studioBounds;
-          studio.attachSubject(undefined, studioBounds, instance!.groundY);
+          ground = instance!.groundY;
+          attachLayout();
+          if (oldLayout !== layout && (!layout || "motion" in layout)) {
+            if (instance!.previewModel) frameModels();
+            else frameSubjects(false, true);
+          }
           studio.resetHistory();
         }
         if (instance!.previewModel && instance!.previewModel.version !== modelVersion) frameModels();
@@ -1350,19 +1408,23 @@ export async function renderDetail(
         draw(running ? dt : 0, now, true, flew);
       } catch (error) {
         console.error(error);
+        if (usingNodes) recoverBaseline();
         dispose();
         fallback();
       }
     }
-    canvas.addEventListener(
-      "webglcontextlost",
-      (event) => {
-        event.preventDefault();
+    // Keep the lease alive while Three restores the same context and uniforms.
+    // Preserve the existing non-interactive preview if the browser cannot recover.
+    let recoveryTimer: number | undefined;
+    canvas.addEventListener("webglcontextlost", () => {
+      recoveryTimer = window.setTimeout(() => {
         dispose();
         fallback();
-      },
-      { once: true, signal: historyEvents.signal },
-    );
+      }, 8000);
+    }, { signal: runtime.signal });
+    const cancelRecovery = () => window.clearTimeout(recoveryTimer);
+    canvas.addEventListener("webglcontextrestored", cancelRecovery, { signal: runtime.signal });
+    runtime.defer(cancelRecovery);
     if (capture) {
       Object.assign(window, {
         __atlasCapture: async (
@@ -1392,14 +1454,17 @@ export async function renderDetail(
         },
       });
     }
-    await studio.settleEnvironment();
+    await baseline?.settleEnvironment();
     if (pageDisposed || historyEvents.signal.aborted) return { dispose: disposePage, release: releaseIdlePreviewRuntime };
     draw(0, performance.now());
     removeDefaultsAdmin = mountPreviewDefaultsAdmin($(".preview-inspector"), defaultsKey, lang,
       () => delivery().state.url, entry.controls.map(c => c.key), () => maps.files().length > 0 || Boolean(instance?.previewModel?.localModelFile) || canvas.dataset.previewImageId === "local");
     if (!capture) runtime.startFrames(frame);
   } catch (error) {
+    if (pageDisposed && error === pageEvents.signal.reason) return;
     console.error(error);
+    if (pageDisposed) return;
+    if (usingNodes) recoverBaseline();
     dispose();
     fallback();
   }

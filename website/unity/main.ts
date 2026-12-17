@@ -964,8 +964,7 @@ window.addEventListener("pagehide", event => {
 });
 window.addEventListener("pageshow", event => {
   if (!event.persisted || !view) return;
-  const canvas = el("stage").querySelector("canvas");
-  if (canvas?.getContext("webgl2")?.isContextLost()) route();
+  if (view.isContextLost()) route();
 });
 async function init() {
   const response = await fetch(base + "unity-index.json");

@@ -221,10 +221,10 @@ void main(){
     gl_FragColor=vec4(context+layer*strength,1.);return;
   }
   if(!receiverAt(vUv,w)){gl_FragColor=vec4(outputMode==0?base:vec3(0.),1.);return;}
+  if(outputMode==3){gl_FragColor=vec4(vec3(texture2D(rawColor,vUv).a),1.);return;}
   vec4 reflected=texture2D(filteredColor,vUv);
   if(outputMode==1){gl_FragColor=vec4(reflected.rgb,1.);return;}
   if(outputMode==2){gl_FragColor=vec4(vec3(reflected.a),1.);return;}
-  if(outputMode==3){gl_FragColor=vec4(vec3(texture2D(rawColor,vUv).a),1.);return;}
   float cosView=abs(normalize(eye-w).y);
   float f=mix(.50,1.,pow(1.-clamp(cosView,0.,1.),fresnel));
   float distanceWeight=mix(1.,1.-smoothstep(2.,10.,length(eye-w)),distanceFade);
@@ -322,19 +322,22 @@ export function createReflectionFilter(renderer:T.WebGLRenderer,camera:T.Perspec
         renderer.autoClear=false;renderer.setClearColor(0,0);
         renderer.setRenderTarget(target);renderer.clear(true,true,false);
         project(target,width,height);
-        draw(resolve,resolved);
-        const blurActive=blur&&uniforms.sigma.value>.001;
+        const rawOnly=uniforms.outputMode.value===3;
+        if(!rawOnly)draw(resolve,resolved);
+        const blurActive=!rawOnly&&blur&&uniforms.sigma.value>.001;
         if(blurActive){
           uniforms.inputColor.value=resolved.texture;uniforms.axis.value.set(1,0);draw(gaussian,horizontal);
           uniforms.inputColor.value=horizontal.texture;uniforms.axis.value.set(0,1);draw(gaussian,filtered);
         }
-        uniforms.filteredColor.value=blurActive?filtered.texture:resolved.texture;
-        canvas.dataset[kind+"FilterPasses"]=blurActive?"2":"0";
+        uniforms.filteredColor.value=rawOnly?target.texture:blurActive?filtered.texture:resolved.texture;
+        const passes=blurActive?"2":"0";
+        if(canvas.dataset[kind+"FilterPasses"]!==passes)canvas.dataset[kind+"FilterPasses"]=passes;
         draw(composite,result);
       }finally{renderer.setRenderTarget(before);renderer.setClearColor(savedClear,alpha);renderer.autoClear=auto;}
       uniforms.oldVP.value.copy(common.currentVP.value);previousEye.copy(common.eye.value);previousDirection.copy(direction);
       history=true;index=1-index;
-      canvas.dataset[kind+"History"]=String(uniforms.historyReady.value);
+      const active=String(uniforms.historyReady.value);
+      if(canvas.dataset[kind+"History"]!==active)canvas.dataset[kind+"History"]=active;
       return uniforms.outputMode.value===2||uniforms.outputMode.value===3?{diagnostic:result.texture}:result.texture;
     },
     dispose(){

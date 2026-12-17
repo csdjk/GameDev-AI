@@ -1,4 +1,7 @@
 import * as T from "three";
+import type { EffectLifecycle } from "../rendering/effect";
+import { releaseAll } from "../rendering/resources";
+import { presentationKind } from "../rendering/layout";
 import { studyUniforms } from "./study-uniforms";
 import { lodStudy, cornellStudy } from "./scene-studies";
 import { slider } from "./behaviors/types";
@@ -66,6 +69,7 @@ function studioManifest(archive: UnitySceneManifest, replacesSky: boolean) {
 }
 
 export interface View {
+  isContextLost(): boolean;
   playable: boolean;
   referenceImage?: boolean;
   modelCreditURL?: string;
@@ -125,14 +129,10 @@ export async function startView(
     if (disposed) return;
     disposed = true;
     runtime.stop();
-    try {
-      controls?.dispose();
-      for (const fn of localDisposals.splice(0)) {
-        try { fn(); } catch (error) { reusable = false; console.error(error); }
-      }
-      data?.dispose();
-    } catch (error) { reusable = false; console.error(error); }
-    finally { runtime.dispose(reusable); }
+    const clean = releaseAll([
+      () => controls?.dispose(), ...localDisposals.splice(0), () => data?.dispose(),
+    ]);
+    runtime.dispose(reusable && clean);
   };
   try {
     let scene: T.Scene, manifest: UnitySceneManifest | undefined;
@@ -245,7 +245,9 @@ export async function startView(
     const sceneManifest = contextData?.manifest;
     const passes = await installUnityPasses(scene, sample?.maps ?? contextData?.textures ?? new Map());
     animatedGeometry?.prepareFraming();
-    localDisposals.push(() => passes.dispose());
+    // Pass installation replaces the source mesh with an empty geometry.
+    // Restore it before a standalone lesson disposes the geometry it owns.
+    localDisposals.unshift(() => passes.dispose());
     const aspect = host.clientWidth && host.clientHeight ? host.clientWidth / host.clientHeight : 16 / 9;
     // Fit the submerged shore and log together with the surface. Framing only the flat
     // water mesh would place the studio display floor in front of the original basin.
@@ -404,6 +406,10 @@ export async function startView(
     host.dataset.studio = "gallery";
     host.dataset.subjects = String(referenceImage ? 0 : framing.objects.length);
     let redraw = true;
+    renderer.domElement.addEventListener("webglcontextrestored", () => {
+      studio.resetHistory();
+      redraw = true;
+    }, { signal: runtime.signal });
     const requestDraw = (event?: {type: string}) => {
       if (event instanceof PointerEvent && event.type === "pointermove" &&
           (!event.buttons || event.target !== renderer.domElement)) return;
@@ -450,6 +456,20 @@ export async function startView(
       const read = () => studyView(nextAspect,bearing);
       return modelRotation ? modelRotation.measure(read) : read();
     }
+    // Use the animated mesh plus shader displacement only for an explicit
+    // focus request. A material edit must not move an authored camera.
+    function displacedFocus(bounds: T.Box3) {
+      const extra = animatedGeometry?.focusPadding;
+      if (!extra) return;
+      const radius = bounds.getBoundingSphere(new T.Sphere()).radius + extra;
+      const halfAngle = Math.atan(Math.tan(T.MathUtils.degToRad(camera.getEffectiveFOV() / 2)) *
+        Math.min(1, camera.aspect));
+      const distance = radius / Math.sin(halfAngle);
+      // Also allow the resulting shared camera to be restored on a narrow screen.
+      orbit.maxDistance = Math.max(orbit.maxDistance, distance * 1.05);
+      camera.far = Math.max(camera.far, distance * 1.05 + radius);
+      return { radius, distance };
+    }
     function refreshAnimatedFraming(nextAspect: number) {
       if (!animatedGeometry) return;
       // Settle drag inertia before changing the reference frame. Keep the user's
@@ -471,6 +491,7 @@ export async function startView(
       camera.position.copy(orbit.target).addScaledVector(bearing.normalize(), next.distance * relativeZoom);
       orbit.minDistance = Math.max(.003, next.distance * .08);
       orbit.maxDistance = next.distance * 12;
+      displacedFocus(next.bounds);
       orbit.update();
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
@@ -651,6 +672,37 @@ export async function startView(
     const axis = new T.Vector3(0, 1, 0);
     let playbackRate = 1;
     let initial = true, initialFrameReady = false, modelOnlyMotion = false;
+    renderer.domElement.dataset.effectLayout = presentationKind(item.name, {
+      fullscreen: !!referenceImage || !!toy || !!overlay,
+      independent: !!meadow || !!scanCity || !!poolShowcase,
+      surface: !!editor || waterDepth,
+    });
+    const lesson: EffectLifecycle<Edit, boolean> = {
+      set(field) {
+        studio.resetHistory();
+        requestDraw();
+        if (field.read) overrides.set(field, field.value);
+        if (field === playback?.playbackField) { paused = true; return true; }
+        if (field !== driver && !turntable) return false;
+        if (field === driver) manualThreshold = true;
+        paused = true;
+        return true;
+      },
+      update(time, dt = 0) {
+        if (!paused || initial || behavior?.timeDependent === false) behavior?.update?.(time, paused ? 0 : dt);
+        poolShowcase?.update(time);
+        if (!paused || initial) motion?.update(time, paused ? 0 : dt);
+        exhibit?.update?.(time);
+        effects?.update();
+        initial = false;
+        scene.userData.updateMirrorCamera?.(camera);
+        contextData?.update(time, renderer);
+        animatedGeometry?.update(time);
+        if (animatedGeometry && animatedGeometry.framingVersion !== framingVersion)
+          refreshAnimatedFraming(camera.aspect);
+      },
+      dispose,
+    };
     const frame = (elapsed: number) => {
       const dt = initial || !initialFrameReady ? 0 : Math.min(0.1, elapsed);
       // A swappable rig can play even when its current surface is a static
@@ -669,17 +721,7 @@ export async function startView(
       const reflectionDirty = redraw;
       redraw = false;
       monitor.render(() => {
-        if (!paused || initial || behavior?.timeDependent === false) behavior?.update?.(time, paused ? 0 : dt);
-        poolShowcase?.update(time);
-        if (!paused || initial) motion?.update(time, paused ? 0 : dt);
-        exhibit?.update?.(time);
-        effects?.update();
-        initial = false;
-        scene.userData.updateMirrorCamera?.(camera);
-        contextData?.update(time, renderer);
-        animatedGeometry?.update(time);
-        if (animatedGeometry && animatedGeometry.framingVersion !== framingVersion)
-          refreshAnimatedFraming(camera.aspect);
+        lesson.update(time, dt);
         if (driver && !paused) {
           const x = (phase + (time - phaseTime) * (book ? .32 : .285)) % 2;
           const fraction = T.MathUtils.lerp(autoMin,autoMax,1-Math.abs(1-x));
@@ -834,6 +876,7 @@ export async function startView(
     if (!playable) paused = true;
     return {
       playable,
+      isContextLost: () => renderer.getContext().isContextLost(),
       async finishInitialFrame() {
         await studio.settleEnvironment();
         if (disposed) return;
@@ -857,16 +900,7 @@ export async function startView(
       activeMaterials: contextData ? activeMaterials : new Set(sampleId ? [sampleId] : []),
       onOrbitPause(listener) { orbitPaused = listener; },
       onParameterChange(listener, commit) { notify = listener; commitField = commit; },
-      manualEdit(field) {
-        studio.resetHistory();
-        requestDraw();
-        if (field.read) overrides.set(field, field.value);
-        if (field === playback?.playbackField) { paused = true; return true; }
-        if (field !== driver && !turntable) return false;
-        if (field === driver) manualThreshold = true;
-        paused = true;
-        return true;
-      },
+      manualEdit: lesson.set,
       clearEdit(field) {
         overrides.delete(field);
         if (field === driver) manualThreshold = false;
@@ -895,6 +929,7 @@ export async function startView(
         orbit.target.copy(target);
         camera.position.copy(position);
         camera.zoom = T.MathUtils.clamp(coords[6], .0001, 10000);
+        displacedFocus(framing.bounds);
         camera.updateProjectionMatrix();
         orbit.update();
         camera.updateMatrixWorld();
@@ -905,6 +940,12 @@ export async function startView(
       focusSubject() {
         focusStudioOrbit(orbit, flatOutput() ? orbit.target0 :
           roam?.center ?? (framing.focusBounds ? framing.target : studySubjectCenter(framing.objects, framing.bounds)));
+        const fit = displacedFocus(framing.bounds);
+        if (fit && camera.position.distanceTo(orbit.target) <= fit.radius) {
+          camera.position.sub(orbit.target).setLength(fit.distance).add(orbit.target);
+          orbit.update();
+        }
+        if (fit) camera.updateProjectionMatrix();
         studio.resetHistory();
         requestDraw();
       },
@@ -941,7 +982,7 @@ export async function startView(
         studio.resetHistory();
         requestDraw();
       },
-      dispose,
+      dispose: lesson.dispose,
       manifest,
       outputs: behavior?.outputs,
       setOutput: behavior?.setOutput && (name => {

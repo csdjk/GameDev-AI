@@ -1,10 +1,11 @@
 """Public post-processing image inputs, real pixel changes and retained preview state."""
-import asyncio, os, runpy, base64, io
+import asyncio, json, os, runpy, base64, io
 from pathlib import Path
 from PIL import Image, ImageChops
 from playwright.async_api import async_playwright, expect
 CAPTURE=runpy.run_path(str(Path(__file__).resolve().parents[2]/"tools/capture-effect-covers.py"))
 BASE=os.environ["PROPERTY_BASE_URL"].rstrip("/")+"/"
+DEFAULTS=json.loads((Path(__file__).resolve().parents[2]/"website/content/preview-defaults.json").read_text("utf8"))["defaults"]
 CASES=[("skills","film-grain"),("urp","18868216aa4d9524784df7ef8823a887"),("unity","57109401e33af2442986aa3ab1571d12")]
 async def pixels(page):
     data=await page.evaluate("""async()=>{galleryStep(0);await galleryComposited();galleryStep(0);return document.querySelector('canvas[data-preview-input=image]').toDataURL().split(',')[1]}""")
@@ -25,7 +26,8 @@ async def main():
                 canvas=page.locator("canvas[data-preview-input=image]")
                 picker=page.locator(".post-image-picker")
                 await expect(picker.locator(".post-image-thumb:not([hidden])")).to_have_count(5)
-                await expect(canvas).to_have_attribute("data-preview-image-id","default")
+                published=dict(DEFAULTS.get(source+":"+key,[])).get("studio.referenceImage","default")
+                await expect(canvas).to_have_attribute("data-preview-image-id",published)
                 slider=page.locator(".image-comparison-handle")
                 await slider.evaluate("e=>e.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,shiftKey:true}))")
                 await expect(slider).to_have_attribute("aria-valuenow","60")

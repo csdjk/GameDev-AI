@@ -317,8 +317,10 @@ function createPreviewModelController(sampler: ReturnType<typeof createQuinnSamp
   function replaceModel(next: PreviewModelId, force=false){
     if(disposed||(!force&&next===model)||(next==="custom"&&!localTemplate)||(next==="quinn"&&!sampler))return;
     const replacement=next==="quinn"?sampler!.geometry:next==="custom"?localTemplate!:createPreviewPrimitive(next);
+    // BufferGeometry.copy preserves each attribute's usage. Only Quinn's
+    // sampled attributes are dynamic. Marking primitives dynamic would make
+    // both WebGPURenderer backends upload them on every draw.
     geometry.dispose();geometry.copy(replacement);
-    for(const key of ["position","normal","tangent"])(geometry.getAttribute(key) as T.BufferAttribute).setUsage(T.DynamicDrawUsage);
     model=next;state.model=next==="quinn"?"Quinn":next;
     if(next==="quinn"){play();samplePose(phase);state.duration=duration();}
     else if(next!=="custom")replacement.dispose();

@@ -1,0 +1,107 @@
+{
+  "slug": "prism-forge",
+  "category": "vfx",
+  "title": {
+    "zh": "碎光铸剑",
+    "en": "Prism Forge"
+  },
+  "summary": {
+    "zh": "彩盾拆成两股螺旋，碎片从剑格到剑尖依次锁合。",
+    "en": "Twin streams of glass wind out of a rose shield and lock into a blade from guard to tip."
+  },
+  "aliases": {
+    "zh": [
+      "彩窗之战",
+      "玻璃巨剑",
+      "重组",
+      "碎片变形"
+    ],
+    "en": [
+      "Vesper Duel",
+      "sword",
+      "morph",
+      "shards"
+    ]
+  },
+  "terms": [
+    "particle-system"
+  ],
+  "controls": [
+    {
+      "key": "whirl",
+      "type": "range",
+      "label": {
+        "zh": "旋绕半径",
+        "en": "Helix radius"
+      },
+      "default": 1,
+      "min": 0.25,
+      "max": 1.45,
+      "step": 0.05
+    },
+    {
+      "key": "twist",
+      "type": "range",
+      "label": {
+        "zh": "旋转圈数",
+        "en": "Turns"
+      },
+      "default": 1,
+      "min": 0.25,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "bladeWidth",
+      "type": "range",
+      "label": {
+        "zh": "剑身宽度",
+        "en": "Blade width"
+      },
+      "default": 1,
+      "min": 0.6,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "lean",
+      "type": "range",
+      "label": {
+        "zh": "倾角 °",
+        "en": "Tilt °"
+      },
+      "default": -19,
+      "min": -40,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "辉光色",
+        "en": "Glow color"
+      },
+      "default": "#5eeaff"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 3.42,
+    "model": false,
+    "parts": [
+      "rose-aegis"
+    ]
+  }
+}

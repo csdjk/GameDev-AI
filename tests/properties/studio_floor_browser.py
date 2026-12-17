@@ -1,5 +1,7 @@
 """Check that floor settings agree across renderers, including a saved camera and color-only grabs."""
+import json
 import os
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -7,6 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 
 BASE = os.environ["PROPERTY_BASE_URL"].rstrip("/") + "/"
 WATER = "effects/?collection=unity&case=c0a98ebe50e106b4b80c9f737e91af2d"
+DEFAULTS = json.loads((Path(__file__).resolve().parents[2]/"website/content/preview-defaults.json").read_text("utf8"))["defaults"]
 SAMPLES = (
     WATER,
     "effects/?collection=unity&case=78a6f75efd6ad1946875c0a0e01c5de8",  # film
@@ -16,8 +19,8 @@ SAMPLES = (
     "effects/?collection=unity&case=ab82e2835bc186f479da67793983cc03",  # dissolve
     "ink-slash/",
     "effects/?collection=urp&case=63196961dad9e694f855ee7003ae6361",  # HBAO
-    "effects/?collection=unity&case=edd44e7cd76bef64190e328d0fffd07d",  # color-only grab
-    "effects/?collection=unity&case=a022afed91848f347bc4bf4d780893cb",
+    "effects/?collection=unity&case=e1031e72d327348328d07bb0afb82fcc",  # glass without grab
+    "effects/?collection=unity&case=a022afed91848f347bc4bf4d780893cb",  # color-only grab
 )
 
 
@@ -41,7 +44,11 @@ def main():
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         for route in SAMPLES:
-            open_preview(page, route)
+            url = urlsplit(route)
+            q = parse_qs(url.query)
+            key = q["collection"][0]+":"+q["case"][0] if "case" in q else "skills:"+url.path.rstrip("/")
+            published = dict(DEFAULTS.get(key, []))
+            open_preview(page, route, published.get("studio.grid","20"), published.get("studio.stageBrightness","1"))
         # An explicit share overrides the defaults. Restoring the scene must
         # keep the pool's authored camera, environment and water edits.
         open_preview(page, WATER + "&studio.grid=34.5&studio.stageBrightness=0.47", "34.5", "0.47")

@@ -1,0 +1,104 @@
+{
+  "slug": "astral-seal",
+  "category": "vfx",
+  "title": {
+    "zh": "星轨魔法阵",
+    "en": "Astral Seal"
+  },
+  "summary": {
+    "zh": "星芒、刻度和弧形符文分层反转，阵心升起一束金色光柱。",
+    "en": "Star polygons, ticks and arc glyphs counter-rotate on separate planes beneath a golden pillar."
+  },
+  "aliases": {
+    "zh": [
+      "魔法",
+      "符文",
+      "法阵",
+      "元素特效"
+    ],
+    "en": [
+      "spell",
+      "astral seal",
+      "Elemental VFX"
+    ]
+  },
+  "terms": [
+    "uv-mapping",
+    "particle-system"
+  ],
+  "controls": [
+    {
+      "key": "points",
+      "type": "range",
+      "label": {
+        "zh": "星芒角数",
+        "en": "Star points"
+      },
+      "default": 7,
+      "min": 5,
+      "max": 10,
+      "step": 1
+    },
+    {
+      "key": "separation",
+      "type": "range",
+      "label": {
+        "zh": "阵层间距",
+        "en": "Layer spacing"
+      },
+      "default": 0.24,
+      "min": 0.06,
+      "max": 0.38,
+      "step": 0.01
+    },
+    {
+      "key": "spinRate",
+      "type": "range",
+      "label": {
+        "zh": "阵纹转速",
+        "en": "Glyph speed"
+      },
+      "default": 0.45,
+      "min": 0.05,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "column",
+      "type": "range",
+      "label": {
+        "zh": "光柱半径",
+        "en": "Beam radius"
+      },
+      "default": 0.18,
+      "min": 0.04,
+      "max": 0.36,
+      "step": 0.01
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "主色",
+        "en": "Main color"
+      },
+      "default": "#ffa835"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 1.24,
+    "model": false
+  }
+}

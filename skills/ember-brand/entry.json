@@ -1,0 +1,110 @@
+{
+  "slug": "ember-brand",
+  "category": "vfx",
+  "title": {
+    "zh": "焰纹附魔与碳化",
+    "en": "Ember Brand"
+  },
+  "summary": {
+    "zh": "脚边的余烬旋起，火线爬过身体。肩背的火舌翻卷分叉，炭纹里透出忽明忽暗的火光。",
+    "en": "Coals swirl at the feet as fire climbs the figure. Flames curl and fork above the shoulders, lighting up seams in the char."
+  },
+  "aliases": {
+    "zh": ["燃烧", "附魔", "灰烬", "元素特效"],
+    "en": ["burn", "ember brand", "Elemental VFX"]
+  },
+  "terms": ["noise-mask"],
+  "controls": [
+    {
+      "key": "burn",
+      "type": "range",
+      "label": {
+        "zh": "烧蚀范围",
+        "en": "Burn extent"
+      },
+      "default": 0.85,
+      "min": 0.2,
+      "max": 1.25,
+      "step": 0.05
+    },
+    {
+      "key": "fissure",
+      "type": "range",
+      "label": {
+        "zh": "炭纹密度",
+        "en": "Char density"
+      },
+      "default": 8,
+      "min": 3,
+      "max": 15,
+      "step": 0.5
+    },
+    {
+      "key": "flame",
+      "type": "range",
+      "label": {
+        "zh": "火舌高度",
+        "en": "Flame height"
+      },
+      "default": 0.55,
+      "min": 0.15,
+      "max": 0.9,
+      "step": 0.05
+    },
+    {
+      "key": "turbulence",
+      "type": "range",
+      "label": { "zh": "火焰翻卷", "en": "Flame turbulence" },
+      "default": 1,
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "smoke",
+      "type": "range",
+      "label": { "zh": "烟气浓度", "en": "Smoke density" },
+      "default": 0.8,
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "embers",
+      "type": "range",
+      "label": {
+        "zh": "火屑数量",
+        "en": "Ember count"
+      },
+      "default": 116,
+      "min": 0,
+      "max": 180,
+      "step": 1
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "主色",
+        "en": "Main color"
+      },
+      "default": "#ff470b"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 1.32,
+    "model": true
+  }
+}

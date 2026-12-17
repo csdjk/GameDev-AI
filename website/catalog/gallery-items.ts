@@ -300,7 +300,7 @@ const urpSearch: Record<string, string[]> = {
   parallax: ["凹凸", "立体墙面", "墙洞", "relief"],
   fur: ["毛茸茸", "毛发", "绒毛", "fluffy"],
   volume: ["体积云", "云雾", "volumetric clouds"],
-  grass: ["草地", "草丛", "植被"],
+  grass: ["草地", "草丛", "植被", "草地交互", "交互草地", "春野", "金秋", "林间"],
   outline: ["勾边", "描边", "轮廓线"],
   hbao: ["接触阴影", "环境光遮蔽", "ambient occlusion"],
   taa: ["抗锯齿", "画面闪烁", "anti-aliasing"],

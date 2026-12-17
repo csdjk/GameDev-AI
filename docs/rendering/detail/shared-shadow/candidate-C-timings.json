@@ -1,0 +1,270 @@
+{
+  "studio": {
+    "key": "urp:370fb8acb23259f4caa5be1688c09c93",
+    "browser": "159.0.4402.55",
+    "frames": 600,
+    "cold": [
+      {
+        "ready": 1217.6000000238419,
+        "compileSubmit": 0.3999999761581421,
+        "programs": 19
+      },
+      {
+        "ready": 732.6999999880791,
+        "compileSubmit": 0.3999999761581421,
+        "programs": 19
+      },
+      {
+        "ready": 755.1999999880791,
+        "compileSubmit": 0.20000004768371582,
+        "programs": 19
+      }
+    ],
+    "warm": [
+      {
+        "ready": 648.8000000119209,
+        "compileSubmit": 0.30000001192092896,
+        "programs": 19
+      },
+      {
+        "ready": 683.6000000238419,
+        "compileSubmit": 0.19999992847442627,
+        "programs": 19
+      },
+      {
+        "ready": 665.2999999523163,
+        "compileSubmit": 0.19999992847442627,
+        "programs": 19
+      }
+    ],
+    "runs": [
+      {
+        "size": [
+          960,
+          540
+        ],
+        "device": null,
+        "route": "C",
+        "cpu": [
+          0.7,
+          1.1,
+          1.6
+        ],
+        "interval": [
+          6.9,
+          7,
+          7.1
+        ],
+        "gpu": null,
+        "gpuSamples": 0,
+        "calls": [
+          14,
+          14,
+          14
+        ],
+        "triangles": [
+          16972,
+          16972,
+          16972
+        ],
+        "heap": 35484912
+      },
+      {
+        "size": [
+          960,
+          540
+        ],
+        "device": null,
+        "route": "C",
+        "cpu": [
+          0.6,
+          1,
+          1.2
+        ],
+        "interval": [
+          6.9,
+          7,
+          7.1
+        ],
+        "gpu": null,
+        "gpuSamples": 0,
+        "calls": [
+          14,
+          14,
+          14
+        ],
+        "triangles": [
+          16972,
+          16972,
+          16972
+        ],
+        "heap": 35130004
+      },
+      {
+        "size": [
+          960,
+          540
+        ],
+        "device": null,
+        "route": "C",
+        "cpu": [
+          0.7,
+          1.1,
+          1.6
+        ],
+        "interval": [
+          6.9,
+          7,
+          7.1
+        ],
+        "gpu": null,
+        "gpuSamples": 0,
+        "calls": [
+          14,
+          14,
+          14
+        ],
+        "triangles": [
+          16972,
+          16972,
+          16972
+        ],
+        "heap": 35163832
+      }
+    ]
+  },
+  "particles": {
+    "key": "skills:mesh-particles",
+    "browser": "159.0.4402.55",
+    "frames": 600,
+    "cold": [
+      {
+        "ready": 800.2000000476837,
+        "compileSubmit": 0.9000000357627869,
+        "programs": 28
+      },
+      {
+        "ready": 800.1000000238419,
+        "compileSubmit": 0.3999999165534973,
+        "programs": 28
+      },
+      {
+        "ready": 752,
+        "compileSubmit": 0.5,
+        "programs": 28
+      }
+    ],
+    "warm": [
+      {
+        "ready": 740.3999999761581,
+        "compileSubmit": 0.3999999761581421,
+        "programs": 28
+      },
+      {
+        "ready": 746.8000000119209,
+        "compileSubmit": 0.20000004768371582,
+        "programs": 28
+      },
+      {
+        "ready": 650.2000000476837,
+        "compileSubmit": 0.5000001192092896,
+        "programs": 28
+      }
+    ],
+    "runs": [
+      {
+        "size": [
+          960,
+          540
+        ],
+        "device": null,
+        "route": "C",
+        "cpu": [
+          1.4,
+          2.3,
+          3
+        ],
+        "interval": [
+          6.9,
+          7,
+          7.1
+        ],
+        "gpu": null,
+        "gpuSamples": 0,
+        "calls": [
+          16,
+          16,
+          16
+        ],
+        "triangles": [
+          31794,
+          31794,
+          31794
+        ],
+        "heap": 36799135
+      },
+      {
+        "size": [
+          960,
+          540
+        ],
+        "device": null,
+        "route": "C",
+        "cpu": [
+          1.4,
+          2.3,
+          2.8
+        ],
+        "interval": [
+          6.9,
+          7,
+          7.1
+        ],
+        "gpu": null,
+        "gpuSamples": 0,
+        "calls": [
+          16,
+          16,
+          16
+        ],
+        "triangles": [
+          31794,
+          31794,
+          31794
+        ],
+        "heap": 41781160
+      },
+      {
+        "size": [
+          960,
+          540
+        ],
+        "device": null,
+        "route": "C",
+        "cpu": [
+          1.4,
+          2.4,
+          2.6
+        ],
+        "interval": [
+          6.9,
+          7,
+          7.1
+        ],
+        "gpu": null,
+        "gpuSamples": 0,
+        "calls": [
+          16,
+          16,
+          16
+        ],
+        "triangles": [
+          31794,
+          31794,
+          31794
+        ],
+        "heap": 43363108
+      }
+    ]
+  }
+}

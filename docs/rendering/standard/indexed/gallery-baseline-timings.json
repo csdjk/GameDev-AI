@@ -1,0 +1,176 @@
+{
+  "unity:0270bc8d0e81d5343813977030af90e4": {
+    "key": "unity:0270bc8d0e81d5343813977030af90e4",
+    "browser": "159.0.4402.55",
+    "frames": 600,
+    "pacing": "raf",
+    "cold": [
+      {
+        "ready": 2000.6000000238419,
+        "compileSubmit": 0.5000000596046448,
+        "programs": 13
+      },
+      {
+        "ready": 716.4000000357628,
+        "compileSubmit": 0.40000003576278687,
+        "programs": 13
+      },
+      {
+        "ready": 683.3000000119209,
+        "compileSubmit": 0.40000003576278687,
+        "programs": 13
+      }
+    ],
+    "warm": [
+      {
+        "ready": 543.5,
+        "compileSubmit": 0,
+        "programs": 13
+      },
+      {
+        "ready": 580.1999999880791,
+        "compileSubmit": 0.20000004768371582,
+        "programs": 13
+      },
+      {
+        "ready": 551.6999999880791,
+        "compileSubmit": 0.20000004768371582,
+        "programs": 13
+      }
+    ],
+    "runs": [
+      {
+        "bufferUploadBytes": [
+          2807568,
+          2807568,
+          2807568
+        ],
+        "memory": {
+          "geometries": 6,
+          "textures": 15
+        },
+        "size": [
+          960,
+          540
+        ],
+        "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "route": "A",
+        "cpu": [
+          10.5,
+          11.2,
+          12.2
+        ],
+        "interval": [
+          13.8,
+          14,
+          14
+        ],
+        "gpu": [
+          2.4822,
+          3.0986,
+          3.584
+        ],
+        "gpuSamples": 60,
+        "calls": [
+          14,
+          14,
+          14
+        ],
+        "triangles": [
+          116996,
+          116996,
+          116996
+        ],
+        "heap": 34523424
+      },
+      {
+        "bufferUploadBytes": [
+          2807568,
+          2807568,
+          2807568
+        ],
+        "memory": {
+          "geometries": 6,
+          "textures": 15
+        },
+        "size": [
+          960,
+          540
+        ],
+        "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "route": "A",
+        "cpu": [
+          10.7,
+          11.5,
+          12.6
+        ],
+        "interval": [
+          13.8,
+          14,
+          14
+        ],
+        "gpu": [
+          2.5815,
+          3.074,
+          3.6884
+        ],
+        "gpuSamples": 60,
+        "calls": [
+          14,
+          14,
+          14
+        ],
+        "triangles": [
+          116996,
+          116996,
+          116996
+        ],
+        "heap": 30103248
+      },
+      {
+        "bufferUploadBytes": [
+          2807568,
+          2807568,
+          2807568
+        ],
+        "memory": {
+          "geometries": 6,
+          "textures": 15
+        },
+        "size": [
+          960,
+          540
+        ],
+        "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti (0x00002782) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "route": "A",
+        "cpu": [
+          10.9,
+          11.7,
+          12.6
+        ],
+        "interval": [
+          13.8,
+          14,
+          14
+        ],
+        "gpu": [
+          2.561,
+          3.0761,
+          3.4857
+        ],
+        "gpuSamples": 60,
+        "calls": [
+          14,
+          14,
+          14
+        ],
+        "triangles": [
+          116996,
+          116996,
+          116996
+        ],
+        "heap": 31097412
+      }
+    ]
+  }
+}

@@ -99,6 +99,29 @@ export class BlackHole {
   static _sharedBrushRefCount = 0;
   private _disposables: { dispose(): void }[] = [];
   private _shaderMaterials: T.ShaderMaterial[] = [];
+  // Every layer samples the same timeline on both the Three and native paths.
+  // Bind once per layer rather than walking every material on each animation tick.
+  private readonly timeline = {
+    uTime: new T.Uniform(0),
+    uPhaseTime: new T.Uniform(0),
+    uIgnite: new T.Uniform(0),
+    uIgniteJet: new T.Uniform(0),
+    uIgniteDisk: new T.Uniform(0),
+    uIgniteHalo: new T.Uniform(0),
+    uIgniteArc: new T.Uniform(0),
+    uOverdrive: new T.Uniform(0),
+    uCollapse: new T.Uniform(0),
+    uPulse: new T.Uniform(0),
+    uIntroRift: new T.Uniform(0),
+    uPinch: new T.Uniform(0),
+    uIntroBurst: new T.Uniform(0),
+    uFinale: new T.Uniform(0),
+    uFlashT: new T.Uniform(0),
+    uFlashStrength: new T.Uniform(0),
+    uArcT: new T.Uniform(0),
+    uArcIntensity: new T.Uniform(0),
+    uArcExpand: new T.Uniform(0),
+  };
   constructor(options: Options) {
     this.group = new T.Group();
     this.group.name = "BlackHole";
@@ -172,7 +195,10 @@ export class BlackHole {
   }
   _regMat(mat: T.ShaderMaterial) {
     this._track(mat);
-    if (mat.uniforms) this._shaderMaterials.push(mat);
+    for (const [name, slot] of Object.entries(this.timeline)) {
+      if (mat.uniforms[name]) mat.uniforms[name] = slot;
+    }
+    this._shaderMaterials.push(mat);
     return mat;
   }
   static _acquireSharedBrushTexture() {
@@ -1621,7 +1647,6 @@ export class BlackHole {
     aspect: number,
   ) {
     const u = lensingPass.uniforms;
-    this.group.updateWorldMatrix(true, false);
     this.group.getWorldPosition(this._tmpVec3);
     const camDist = Math.max(camera.position.distanceTo(this._tmpVec3), 2.5);
     this._tmpVec3B.copy(this._tmpVec3).project(camera);
@@ -1630,7 +1655,7 @@ export class BlackHole {
       this._tmpVec3B.y * 0.5 + 0.5,
     );
     u.uAspect.value = aspect;
-    this.group.getWorldScale(this._tmpScale);
+    this._tmpScale.setFromMatrixScale(this.group.matrixWorld);
     const halfH = camDist / camera.projectionMatrix.elements[5];
     const worldRadius =
       1.36 * this.params.coreScale * Math.max(this._tmpScale.x, 0.001);
@@ -1695,28 +1720,26 @@ export class BlackHole {
     this.state = st;
     const coreAlive =
       st.igniteCore * (1 - T.MathUtils.smoothstep(cyc, 8.7, 8.75));
-    for (let i = 0; i < this._shaderMaterials.length; i++) {
-      const u = this._shaderMaterials[i].uniforms;
-      if (u.uTime) u.uTime.value = cyc;
-      if (u.uPhaseTime) u.uPhaseTime.value = st.phaseTime;
-      if (u.uIgnite) u.uIgnite.value = coreAlive;
-      if (u.uIgniteJet) u.uIgniteJet.value = st.igniteJet;
-      if (u.uIgniteDisk) u.uIgniteDisk.value = st.igniteDisk;
-      if (u.uIgniteHalo) u.uIgniteHalo.value = st.igniteHalo;
-      if (u.uIgniteArc) u.uIgniteArc.value = st.igniteArc;
-      if (u.uOverdrive) u.uOverdrive.value = st.overdrive;
-      if (u.uCollapse) u.uCollapse.value = st.collapse;
-      if (u.uPulse) u.uPulse.value = st.tidalPulse;
-      if (u.uIntroRift) u.uIntroRift.value = st.introRift;
-      if (u.uPinch) u.uPinch.value = st.pinch;
-      if (u.uIntroBurst) u.uIntroBurst.value = st.introBurst;
-      if (u.uFinale) u.uFinale.value = st.finale;
-      if (u.uFlashT) u.uFlashT.value = st.flashT;
-      if (u.uFlashStrength) u.uFlashStrength.value = st.flashStrength;
-      if (u.uArcT) u.uArcT.value = st.arcT;
-      if (u.uArcIntensity) u.uArcIntensity.value = st.arcIntensity;
-      if (u.uArcExpand) u.uArcExpand.value = st.arcExpand;
-    }
+    const u = this.timeline;
+    u.uTime.value = cyc;
+    u.uPhaseTime.value = st.phaseTime;
+    u.uIgnite.value = coreAlive;
+    u.uIgniteJet.value = st.igniteJet;
+    u.uIgniteDisk.value = st.igniteDisk;
+    u.uIgniteHalo.value = st.igniteHalo;
+    u.uIgniteArc.value = st.igniteArc;
+    u.uOverdrive.value = st.overdrive;
+    u.uCollapse.value = st.collapse;
+    u.uPulse.value = st.tidalPulse;
+    u.uIntroRift.value = st.introRift;
+    u.uPinch.value = st.pinch;
+    u.uIntroBurst.value = st.introBurst;
+    u.uFinale.value = st.finale;
+    u.uFlashT.value = st.flashT;
+    u.uFlashStrength.value = st.flashStrength;
+    u.uArcT.value = st.arcT;
+    u.uArcIntensity.value = st.arcIntensity;
+    u.uArcExpand.value = st.arcExpand;
     const pulseScale =
       this.params.coreScale *
       st.coreScaleMult *
@@ -1781,7 +1804,6 @@ export class BlackHole {
     this.stardustMesh.visible =
       st.finale > 0.001 && st.finale < 0.97 && finaleActive;
     if (camera) {
-      this.group.updateWorldMatrix(true, false);
       this.group.getWorldQuaternion(this._tmpInvQuat).invert();
       this._tmpQuat.copy(camera.quaternion).premultiply(this._tmpInvQuat);
       this.voidAuraMesh.quaternion.copy(this._tmpQuat);
@@ -1790,7 +1812,7 @@ export class BlackHole {
       this.prismFanMesh.quaternion.copy(this._tmpQuat);
       this.eventRingMesh.quaternion.copy(this._tmpQuat);
       this.instantFlashMesh.quaternion.copy(this._tmpQuat);
-      this.group.getWorldPosition(this._tmpVec3);
+      this._tmpVec3.setFromMatrixPosition(this.group.matrixWorld);
       this._tmpCamDir
         .subVectors(camera.position, this._tmpVec3)
         .applyQuaternion(this._tmpInvQuat)
@@ -1801,7 +1823,6 @@ export class BlackHole {
       this.prominencesMesh.position.copy(this._tmpCamDir).multiplyScalar(0.04);
       this.eventRingMesh.position.copy(this._tmpCamDir).multiplyScalar(0.18);
       this.instantFlashMesh.position.copy(this._tmpCamDir).multiplyScalar(0.3);
-      this.tiltedGroup.updateWorldMatrix(true, false);
       this.tiltedGroup.getWorldQuaternion(this._tmpTiltedInvQuat).invert();
       this._tmpLocalCam
         .subVectors(camera.position, this._tmpVec3)

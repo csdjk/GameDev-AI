@@ -113,7 +113,7 @@ export function installSsr(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,r
   let disposed=false;
   register((color,depth,w,h,captureVP)=>filter.render(color,depth,w,h,captureVP,()=>{
     uniforms.view.value.copy(camera.matrixWorldInverse);
-    quad.render(renderer);canvas.dataset.ssrSteps=String(uniforms.steps.value);
+    quad.render(renderer);
   }));
   const num=(v:unknown,f:number,min:number,max:number)=>typeof v==="number"&&Number.isFinite(v)?T.MathUtils.clamp(v,min,max):f;
   return {
@@ -123,6 +123,7 @@ export function installSsr(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,r
       uniforms.thickness.value=num(values.ssrThickness,.13,.04,.4);
       uniforms.edgeFade.value=num(values.ssrEdgeFade,.08,.02,.25);
       uniforms.steps.value=mobile?Math.min(64,Math.round(num(values.ssrSteps,96,24,128))):Math.round(num(values.ssrSteps,96,24,128));
+      canvas.dataset.ssrSteps=String(uniforms.steps.value);
     },
     dispose(){if(disposed)return;disposed=true;register();material.dispose();quad.dispose();filter.dispose();delete canvas.dataset.ssrSteps;}
   };

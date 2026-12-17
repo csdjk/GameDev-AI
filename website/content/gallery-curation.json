@@ -1,16 +1,11 @@
 {
   "hidden": [
+    "skills:prismatic-black-hole",
     "unity:2200aa4f6a7cfeb4c987e5db59908461",
     "unity:3e9364dc4a860f54da4dfe8c3a598cce",
     "unity:7abb9c62f9c7b244aaee578f14e5ec25"
   ],
   "cards": {
-    "unity:da0ff5d689fc99c4ebb9b83fdfa23c2a": {
-      "title": {
-        "zh": "泛光",
-        "en": "Bloom"
-      }
-    },
     "unity:39f7d96091b10e646a4cbcefae891adc": {
       "title": {
         "zh": "火球爆炸",
@@ -33,6 +28,12 @@
       "title": {
         "zh": "风景线稿叠色",
         "en": "Ink Lines over Color"
+      }
+    },
+    "unity:da0ff5d689fc99c4ebb9b83fdfa23c2a": {
+      "title": {
+        "zh": "泛光",
+        "en": "Bloom"
       }
     },
     "urp:243352737fc02c54490ecc4d62d13e88": {

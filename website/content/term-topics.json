@@ -134,5 +134,89 @@
   "asset-pipeline": {
     "en": "Assets & build pipeline",
     "zh": "资源与构建流程"
+  },
+  "gpu-api": {
+    "zh": "图形接口与同步",
+    "en": "Graphics APIs and synchronization"
+  },
+  "gpu-execution": {
+    "zh": "GPU 执行与调度",
+    "en": "GPU execution and scheduling"
+  },
+  "shaders": {
+    "zh": "着色器与编译",
+    "en": "Shaders and compilation"
+  },
+  "global-light": {
+    "zh": "全局光照技术",
+    "en": "Global illumination techniques"
+  },
+  "shadow": {
+    "zh": "阴影与遮蔽",
+    "en": "Shadows and occlusion"
+  },
+  "reflection": {
+    "zh": "反射与透射",
+    "en": "Reflection and transmission"
+  },
+  "ray-tracing": {
+    "zh": "光线追踪与采样",
+    "en": "Ray tracing and sampling"
+  },
+  "geometry": {
+    "zh": "几何与建模",
+    "en": "Geometry and modeling"
+  },
+  "visibility": {
+    "zh": "几何细节与可见性",
+    "en": "Geometry detail and visibility"
+  },
+  "texture": {
+    "zh": "纹理采样与流送",
+    "en": "Texture sampling and streaming"
+  },
+  "environment": {
+    "zh": "天空与天气",
+    "en": "Sky and weather"
+  },
+  "water": {
+    "zh": "水面与流体",
+    "en": "Water and fluids"
+  },
+  "vegetation": {
+    "zh": "植被与生态",
+    "en": "Vegetation and ecosystems"
+  },
+  "post-processing": {
+    "zh": "镜头与后期效果",
+    "en": "Lenses and post-processing"
+  },
+  "reconstruction": {
+    "zh": "抗锯齿与图像重建",
+    "en": "Antialiasing and reconstruction"
+  },
+  "neural": {
+    "zh": "神经渲染",
+    "en": "Neural rendering"
+  },
+  "particles": {
+    "zh": "粒子与特效",
+    "en": "Particles and effects"
+  },
+  "world": {
+    "zh": "世界构建与程序化生成",
+    "en": "World building and procedural generation"
+  },
+  "memory": {
+    "zh": "内存与资源管理",
+    "en": "Memory and resource management"
+  },
+  "diagnostics": {
+    "zh": "调试与质量验证",
+    "en": "Debugging and quality checks"
+  },
+  "ai-production": {
+    "zh": "AI 辅助制作",
+    "en": "AI-assisted production"
   }
 }

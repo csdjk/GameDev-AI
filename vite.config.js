@@ -69,8 +69,8 @@ function unityCardIndex() {
 export function archive(name, skillsDirectory = folder) {
   const pkg = join(skillsDirectory, name);
   const files = {};
-  const defaults = name === "ink-slash" ? inkPresets.ink :
-    Object.fromEntries(json(join(pkg, "entry.json")).controls.map(c => [c.key, c.default]));
+  const entry = name === "ink-slash" ? undefined : json(join(pkg, "entry.json"));
+  const defaults = entry ? Object.fromEntries(entry.controls.map(c => [c.key, c.default])) : inkPresets.ink;
   // Bundle only public skill inputs. Build products and development dependencies never belong to a skill.
   const keepFiles = [
     "LICENSE",
@@ -135,6 +135,46 @@ export function archive(name, skillsDirectory = folder) {
     "scripts",
   ])
     add(dir);
+  if (entry?.elemental) {
+    const write = (file, body) => { files[name + "/" + file] = Buffer.from(body.replace(/\r\n/g, "\n")); };
+    write("examples/host.ts", readFileSync("skills/elemental/examples/host.ts","utf8")
+      .replace("../../../website/ui/standalone-parameters", "./standalone-parameters")
+      .replace("../../../website/rendering/elemental", "../src/elemental"));
+    write("examples/layout.html", readFileSync("skills/elemental/examples/layout.html","utf8"));
+    write("examples/main.ts", files[name + "/examples/main.ts"].toString()
+      .replace("../../elemental/examples/host","./host")
+      .replace("../../../website/catalog/preview-model","../website/catalog/preview-model"));
+    // Keep the composed scene and the individual studies on the same sources.
+    // Flatten only the explicitly listed sibling modules into this ZIP.
+    const parts = entry.elemental.parts ?? [];
+    const localModule = source => source
+      .replace("../../../website/rendering/elemental", "./elemental")
+      .replace("../../../website/catalog/preview-model", "../website/catalog/preview-model")
+      .replace(/\.\.\/\.\.\/([a-z0-9-]+)\/(src\/index|entry\.json)"/g, (_, slug, file) => {
+        if (!parts.includes(slug)) throw Error(name + " is missing dependency " + slug);
+        return "./" + slug + (file === "entry.json" ? ".json" : "") + '"';
+      });
+    for (const slug of parts) {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw Error("Invalid skill dependency");
+      const part = join(skillsDirectory, slug);
+      write("src/" + slug + ".ts", localModule(readFileSync(join(part, "src/index.ts"), "utf8")));
+      write("src/" + slug + ".json", readFileSync(join(part, "entry.json"), "utf8"));
+    }
+    write("src/index.ts", localModule(files[name + "/src/index.ts"].toString()));
+    write("src/elemental.ts", readFileSync("website/rendering/elemental.ts","utf8"));
+    if (entry.elemental.model) {
+      for (const unit of ["preview-model","local-preview-model","preview-model-options","brilliant-cut","lotus-bowl"]) {
+        const path = "website/catalog/" + unit + ".ts";
+        write(path, readFileSync(path,"utf8"));
+      }
+      const quinn = "skills/instanced-grass/src/quinn.ts";
+      write(quinn,readFileSync(quinn,"utf8"));
+      const cloth = "website/catalog/assets/cloth-drape.bin";
+      files[name + "/" + cloth] = readFileSync(cloth);
+      for (const file of ["Quinn.glb","Quinn-SOURCE.md"])
+        files[name + "/examples/public/models/" + file] = readFileSync("website/public/models/" + file);
+    }
+  }
   for (const shared of ["standalone-parameters.ts", "parameter-history-core.ts", "action-icons.ts", "action-icons.css"]) {
     const source = readFileSync(resolve("website/ui", shared), "utf8").replace(/\r\n/g, "\n");
     files[name + "/examples/" + shared] = Buffer.from(source);
@@ -447,6 +487,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: resolve("website/index.html"),
+        renderLab: resolve("website/render-lab/index.html"),
         admin: resolve("website/admin/index.html"),
         community: resolve("website/community/index.html"),
         contribute: resolve("website/contribute/index.html"),

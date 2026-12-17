@@ -1,4 +1,6 @@
 import { captureLayout } from "../ui/motion";
+import { meadowKey } from "../catalog/field-presets";
+import { compositionChildren } from "../catalog/visibility";
 import { watchSearch } from "../search-input";
 import { base, esc, lang, t, localized, message } from "../catalog/data";
 import {
@@ -83,6 +85,9 @@ function feedback(text: string, error = false) {
   el("feedback").textContent = text;
   el("feedback").classList.toggle("error", error);
 }
+function canSelect(key: string) {
+  return key !== meadowKey || listedHidden.has(key);
+}
 function effective(key: string) {
   return pending.get(key) ?? listedHidden.has(key);
 }
@@ -119,7 +124,7 @@ function loadDraft() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? "[]");
     for(const [key, hidden] of saved) {
-      if(byId.has(key) && typeof hidden==="boolean" && hidden!==listedHidden.has(key))
+      if(byId.has(key) && canSelect(key) && typeof hidden==="boolean" && hidden!==listedHidden.has(key))
         pending.set(key,hidden);
     }
     saveDraft();
@@ -166,13 +171,10 @@ function toolbar() {
         "待保存 {pending} 项 · 待发布 {changes} 项", lang);
   el("review").hidden = !changes.length;
   el<HTMLTextAreaElement>("commands").value = commands(changes);
-  pageCheck.checked =
-    !!pageItems.length &&
-    pageItems.every((item) => selected.has(effectKey(item)));
-  pageCheck.indeterminate =
-    !pageCheck.checked &&
-    pageItems.some((item) => selected.has(effectKey(item)));
-  pageCheck.disabled = busy || !pageItems.length;
+  const selectable = pageItems.map(effectKey).filter(canSelect);
+  pageCheck.checked = !!selectable.length && selectable.every(key => selected.has(key));
+  pageCheck.indeterminate = !pageCheck.checked && selectable.some(key => selected.has(key));
+  pageCheck.disabled = busy || !selectable.length;
 }
 function render() {
   const needle = query.value.trim().normalize("NFKC").toLowerCase();
@@ -219,7 +221,7 @@ function render() {
         const group = peers.get(key);
         const path = item.path || "skills/" + item.id;
         return `<div class="admin-row${key === focused ? " is-focus" : ""}" data-key="${esc(key)}"><label class="identify">
-      <input type="checkbox" class="pick" data-key="${esc(key)}" ${selected.has(key) ? "checked" : ""} ${busy ? "disabled" : ""}><img class="admin-img" src="${esc(item.image)}" width="82" height="47" alt="" loading="lazy">
+      <input type="checkbox" class="pick" data-key="${esc(key)}" ${selected.has(key) ? "checked" : ""} ${busy || !canSelect(key) ? "disabled" : ""}><img class="admin-img" src="${esc(item.image)}" width="82" height="47" alt="" loading="lazy">
       <span class="admin-desc"><span class="admin-name">${esc(localized(item.title, lang))}</span>
       <small class="meta">${esc(localized(collectionNames[item.collection], lang))} · ${esc(kindNames[item.kind] ? localized(kindNames[item.kind], lang) : item.kind)} · <span class="state">${visibilityLabel}</span></small>
       <span class="admin-path">${esc(path)}</span></span></label>
@@ -303,7 +305,7 @@ async function start(snapshot?: Snapshot) {
       return await r.json() as Snapshot;
     }),
   ]);
-  originals = new Map([...rawSkills, ...unity, ...urp].map(i => [effectKey(i), i]));
+  originals = new Map([...rawSkills, ...unity, ...urp].filter(i => !compositionChildren(effectKey(i)).length).map(i => [effectKey(i), i]));
   adopt(state);
   if (!state.baseline) baseHidden = new Set(state.hidden);
   loadDraft();
@@ -315,7 +317,7 @@ async function start(snapshot?: Snapshot) {
 
 el("rows").addEventListener("change", (e) => {
   const input = e.target as HTMLInputElement;
-  if (!input.matches(".pick") || busy) return;
+  if (!input.matches(".pick:enabled") || busy) return;
   const key = input.dataset.key!;
   if (input.checked) selected.add(key);
   else selected.delete(key);
@@ -373,7 +375,7 @@ function syncChecks() {
 pageCheck.onchange = () => {
   for (const item of pageItems) {
     const key = effectKey(item);
-    if (pageCheck.checked) selected.add(key);
+    if (pageCheck.checked && canSelect(key)) selected.add(key);
     else selected.delete(key);
   }
   syncChecks();

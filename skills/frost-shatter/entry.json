@@ -1,0 +1,188 @@
+{
+  "slug": "frost-shatter",
+  "category": "vfx",
+  "title": {
+    "zh": "冰封与破冰",
+    "en": "Frost Shatter"
+  },
+  "summary": {
+    "zh": "冰从脚下合拢，隔着冰层仍能看见角色。裂光从胸前向外蔓延，冰壳随之一块块崩开。",
+    "en": "Ice closes around a still-visible figure. Cracks flash across the shell from the chest before it breaks apart."
+  },
+  "aliases": {
+    "zh": [
+      "冻结",
+      "冰霜",
+      "结晶",
+      "元素特效"
+    ],
+    "en": [
+      "freeze",
+      "frost shatter",
+      "Elemental VFX"
+    ]
+  },
+  "terms": [
+    "cellular-noise",
+    "particle-system"
+  ],
+  "controls": [
+    {
+      "key": "freeze",
+      "type": "range",
+      "label": {
+        "zh": "冻结高度",
+        "en": "Frost height"
+      },
+      "default": 1,
+      "min": 0.2,
+      "max": 1.4,
+      "step": 0.05
+    },
+    {
+      "key": "grain",
+      "type": "range",
+      "label": {
+        "zh": "冰纹密度",
+        "en": "Facet density"
+      },
+      "default": 6,
+      "min": 2,
+      "max": 12,
+      "step": 0.5
+    },
+    {
+      "key": "spire",
+      "type": "range",
+      "label": {
+        "zh": "冰棱长度",
+        "en": "Crystal length"
+      },
+      "default": 1,
+      "min": 0.3,
+      "max": 1.4,
+      "step": 0.05
+    },
+    {
+      "key": "scatter",
+      "type": "range",
+      "label": {
+        "zh": "破冰力度",
+        "en": "Burst force"
+      },
+      "default": 1,
+      "min": 0.25,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "iceDepth",
+      "type": "range",
+      "label": {
+        "zh": "冰层厚度",
+        "en": "Ice thickness"
+      },
+      "default": 1,
+      "min": 0.25,
+      "max": 1.8,
+      "step": 0.05
+    },
+    {
+      "key": "clarity",
+      "type": "range",
+      "label": {
+        "zh": "透射率",
+        "en": "Transmission"
+      },
+      "default": 0.85,
+      "min": 0.05,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "key": "scattering",
+      "type": "range",
+      "label": {
+        "zh": "次表面散射",
+        "en": "Subsurface scattering"
+      },
+      "default": 0.65,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "parallax",
+      "type": "range",
+      "label": {
+        "zh": "内部视差",
+        "en": "Internal parallax"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "normalDetail",
+      "type": "range",
+      "label": {
+        "zh": "冰面凹凸",
+        "en": "Surface relief"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "polish",
+      "type": "range",
+      "label": {
+        "zh": "光滑度",
+        "en": "Smoothness"
+      },
+      "default": 0.85,
+      "min": 0.05,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "key": "wetness",
+      "type": "range",
+      "label": {
+        "zh": "湿润度",
+        "en": "Wetness"
+      },
+      "default": 0.7,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "主色",
+        "en": "Main color"
+      },
+      "default": "#51caff"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 1.55,
+    "model": true
+  }
+}

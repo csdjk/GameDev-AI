@@ -10,7 +10,7 @@ import { installSsr } from "./ssr";
 import { createWetFloor } from "./wet-floor";
 import { bindCanvasTap } from "../ui/canvas-tap";
 import type { Values } from "../catalog/data";
-import type { StudioPostEffect } from "../catalog/studio-post";
+import type { WebGLContext, PreviewEffect } from "../rendering/effect";
 import type { UrpEntry } from "./catalog";
 import { distanceTexture, surfaceMaterial, type Controls } from "./surfaces";
 import {
@@ -31,6 +31,9 @@ import {
 } from "./special";
 import { cloudShells } from "./cloud-shells";
 import { fireTrail, starfieldCrack } from "./trails";
+import { releaseAll } from "../rendering/resources";
+import { createPatternPreview } from "./pattern-preview";
+import { createPbrPreview } from "./pbr-preview";
 import { sampleFinish } from "./sample-finish";
 import { studyBackdrop } from "./study-backdrop";
 import { postSubject } from "./post-subject";
@@ -41,13 +44,8 @@ import { usesPostReferenceImage } from "./post-input";
 import { createPostReferenceImage } from "../catalog/post-reference-image";
 import { paintCan, workshop, worleySlice } from "./bundled";
 
-type Context = {
-  renderer: T.WebGLRenderer;
-  scene: T.Scene;
-  camera: T.PerspectiveCamera;
-  requestDraw?: () => void;
-  setPostEffect: (effect?: StudioPostEffect) => void;
-};
+type Context = Pick<WebGLContext, "renderer" | "scene" | "camera" | "setPostEffect">
+  & Partial<Pick<WebGLContext, "requestDraw">>;
 const ball = () => new T.SphereGeometry(0.78, 64, 40);
 const standard = (color: number, r = 0.45, m = 0.1) =>
   new T.MeshStandardMaterial({ color, roughness: r, metalness: m });
@@ -69,10 +67,46 @@ function subjects(host: T.Group) {
   host.add(a, b, ring);
   return b;
 }
-export async function createUrpEffect(ctx: Context, item: UrpEntry) {
+export async function createUrpEffect(ctx: Context, item: UrpEntry): Promise<PreviewEffect> {
+  if (["hex", "bands", "dither"].includes(item.kernel))
+    return createPatternPreview(ctx.scene, item, surfaceMaterial);
+  if (item.kernel === "pbr") return createPbrPreview(ctx.scene, item, () => {
+    const material = standard(0xffffff);
+    sampleFinish(material, "pbr");
+    return material;
+  });
   const root = new T.Group();
   root.name = item.title.en;
   ctx.scene.add(root);
+  const cleanups: Array<() => void> = [];
+  let retired = false;
+  function dispose() {
+    if (retired) return;
+    retired = true;
+    const clean = releaseAll(cleanups.splice(0));
+    root.removeFromParent();
+    const owned = new Set<{ dispose(): void }>();
+    root.traverse(obj => {
+      const mesh = obj as T.Mesh;
+      if (mesh.geometry) owned.add(mesh.geometry);
+      if (mesh.material)
+        for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) owned.add(mat);
+      if (obj instanceof T.InstancedMesh) owned.add(obj);
+    });
+    if (!releaseAll([...owned].map(resource => () => resource.dispose())) || !clean)
+      throw Error("Failed to release URP preview " + item.id);
+  }
+  try {
+    return await buildUrpEffect(ctx, item, root, cleanups, dispose);
+  } catch (error) {
+    // Preserve the loader error even if an already-created resource also fails.
+    releaseAll([dispose]);
+    throw error;
+  }
+}
+
+async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
+  cleanups: Array<() => void>, dispose: () => void): Promise<PreviewEffect> {
   const sampleTint = new T.Color();
   const uniforms: Controls = {
     surfaceLight: { value: 1 },
@@ -84,8 +118,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     clock: { value: 0 },
     dataMap: { value: null },
   };
-  const tickers: Array<() => void> = [],
-    cleanups: Array<() => void> = [];
+  const tickers: Array<() => void> = [];
   let post: ReturnType<typeof installPost> | undefined,
     speed = 1;
   const kernel = item.kernel;
@@ -112,11 +145,11 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   if (kernel === "polar") uniforms.polarCenter = { value: new T.Vector2(.5, .5) };
   if (kernel === "sspr" || (kernel === "ssr" && item.variant !== 1)) {
     courtyard=await createSsprCourtyard(root,kernel);
+    cleanups.push(courtyard.dispose);
     groundY=ssprFloorY;
     if(kernel==="sspr"){sspr=installSspr(ctx.renderer,ctx.camera,ctx.setPostEffect);cleanups.push(sspr.dispose);}
     else{ssr=installSsr(ctx.renderer,ctx.camera,ctx.setPostEffect);cleanups.push(ssr.dispose);}
     tickers.push(()=>courtyard!.update(uniforms.clock.value));
-    cleanups.push(courtyard.dispose);
   } else if (isPost(kernel)) {
     let sample: T.Object3D = root;
     if (imageReference) {
@@ -227,7 +260,6 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     });
     cleanups.push(() => patch.getRenderTarget().dispose());
   } else if (
-    kernel === "pbr" ||
     kernel === "cubeblur" ||
     kernel === "lookdev"
   ) {
@@ -258,17 +290,11 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
         m.metalness =
           kernel === "cubeblur"
             ? 1
-            : kernel === "lookdev"
-              ? t
-              : item.variant === 1
-                ? t
-                : a;
+            : t;
         m.roughness =
           kernel === "cubeblur"
             ? Math.max(0.015, a * (0.4 + 0.6 * t))
-            : kernel === "pbr" && item.variant === 0
-              ? .40
-              : Math.max(0.02, a * (1 - 0.68 * t));
+            : Math.max(0.02, a * (1 - 0.68 * t));
         m.color.multiply(sampleTint);
         if (uniforms.roughnessBias) m.roughness=T.MathUtils.clamp(m.roughness+uniforms.roughnessBias.value,.015,1);
         if (uniforms.metalBias) m.metalness=T.MathUtils.clamp(m.metalness+uniforms.metalBias.value,0,1);
@@ -284,6 +310,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       : undefined;
     if (textureURL) {
       const texture = await new T.TextureLoader().loadAsync(textureURL.href);
+      cleanups.push(() => texture.dispose());
       texture.wrapS = texture.wrapT = T.RepeatWrapping;
       texture.colorSpace = kernel === "ice" ? T.SRGBColorSpace : T.NoColorSpace;
       uniforms.dataMap.value = texture;
@@ -293,7 +320,6 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
         uniforms.detailNormal = {value:normal};
         cleanups.push(() => normal.dispose());
       }
-      cleanups.push(() => texture.dispose());
     } else if (kernel === "sdf") {
       const tex = distanceTexture();
       uniforms.dataMap.value = tex;
@@ -312,11 +338,9 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     } else {
       const planar = [
         "face",
-        "dither",
         "flow",
         "dispatch",
         "polar",
-        "hex",
         "ripple",
         "sdf",
         "gradient",
@@ -325,7 +349,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
       const textQuad = kernel === "sdf" && item.variant === 0;
       const geo = planar
         ? new T.PlaneGeometry(
-            textQuad ? 2.85 : ["face", "sdf", "dither"].includes(kernel) ? 1.65 : 1.88,
+            textQuad ? 2.85 : ["face", "sdf"].includes(kernel) ? 1.65 : 1.88,
             textQuad ? 2.85 * 1.8526106 / 8.089039 : 1.65,
           )
         : kernel === "ice"
@@ -344,15 +368,9 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
         ledge.position.y=-.081;
         root.add(ledge);
       }
-      else if (["polar", "hex", "dispatch"].includes(kernel))
+      else if (["polar", "dispatch"].includes(kernel))
         obj.rotation.x = -0.8;
       else if (kernel === "face") obj.rotation.x = -0.187;
-      else if (kernel === "dither") {
-        // Unity's Plane lies in XZ and the authored transform rolls it -53.55 degrees.
-        // Orient the ramp upwards from the gallery's front orbit, as in the original camera.
-        geo.rotateZ(Math.PI / 2);
-        obj.rotation.x = -.63;
-      }
       else if (kernel === "stocking") {
         obj.rotation.z = -0.21;
         obj.position.x = -0.34;
@@ -365,6 +383,10 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     }
   }
   const preview = await installUrpPreviewModel(root, item);
+  if (preview) cleanups.unshift(() => {
+    delete ctx.scene.userData.previewModel;
+    preview.dispose();
+  });
   const studyBounds = kernel === "workshop"
     ? new T.Box3(new T.Vector3(-.98,-.07,-.42),new T.Vector3(.98,1.06,.43))
     : kernel === "cloudshell" || kernel === "volume"
@@ -403,7 +425,7 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     if (typeof values.sampleTint === "string") sampleTint.set(values.sampleTint);
     const n = Number(values.strength);
     uniforms.amount.value = Number.isFinite(n)
-      ? T.MathUtils.clamp(kernel === "dither" ? n / 5 : kernel === "depth" ? n * 10 : n, 0, 1)
+      ? T.MathUtils.clamp(kernel === "depth" ? n * 10 : n, 0, 1)
       : 0.7;
     if (kernel === "ice") {
       for (const [key, fallback, min, max] of [
@@ -454,27 +476,6 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     meadow?.update(time);
     for (const tick of tickers) tick();
   }
-  function dispose() {
-    preview?.dispose();
-    if (preview) delete ctx.scene.userData.previewModel;
-    for (const cleanup of cleanups) cleanup();
-    root.removeFromParent();
-    const geometries = new Set<T.BufferGeometry>(),
-      materials = new Set<T.Material>();
-    root.traverse((obj) => {
-      const mesh = obj as T.Mesh;
-      if (mesh.geometry) geometries.add(mesh.geometry);
-      if (mesh.material)
-        for (const mat of Array.isArray(mesh.material)
-          ? mesh.material
-          : [mesh.material])
-          materials.add(mat);
-      if ((mesh as T.InstancedMesh).isInstancedMesh)
-        (mesh as T.InstancedMesh).dispose();
-    });
-    geometries.forEach((g) => g.dispose());
-    materials.forEach((m) => m.dispose());
-  }
   function openingView() {
     if (kernel === "diamond") return new T.Vector3(.29,.83,1);
     if (kernel === "lightning") return new T.Vector3(.3,.26,1);
@@ -483,7 +484,6 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
     if (kernel === "ripple") return new T.Vector3(.18,.83,1);
     if (kernel === "workshop") return new T.Vector3(.22,.53,1);
     if (kernel === "cloudshell" || kernel === "volume") return new T.Vector3(.21,.06,1);
-    if (kernel === "hex" || kernel === "dither") return new T.Vector3(0,0,1);
     if (kernel === "paintcan") return new T.Vector3(.38,.83,1);
     if (kernel === "rain") return new T.Vector3(.39,.21,1);
     if (kernel === "planar") return new T.Vector3(.36,.51,1);
@@ -495,6 +495,8 @@ export async function createUrpEffect(ctx: Context, item: UrpEntry) {
   // material presets share a single pivot, including shell and outline passes.
   const singleModel = preview ? item.kernel !== "probe" : ["skin", "vat", "paintcan"].includes(kernel);
   return { set, update, dispose, orbitAnchor: root, groundY, staticPreview: imageReference,
+    layout: imageReference ? { kind: "fullscreen" }
+      : preview ? { kind: "grounded", motion: preview.bounds, supportY: 0 } : undefined,
     rotationTarget: singleModel ? root : undefined,
     homeOffset: openingView(),
     previewModel: preview?.model, surfacePresets: wetFloor?.presets ?? preview?.presets, previewBounds: preview ? () => preview.bounds : courtyard?.previewBounds ?? wetFloor?.previewBounds ?? (studyBounds ? () => studyBounds : undefined),

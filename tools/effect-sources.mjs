@@ -32,6 +32,7 @@ export function sourceFiles(base) {
       Buffer.from(JSON.stringify({ source: name, meshes: parts.map(p => base + p) }, null, 2)));
   }
   files.set("urp/bundled.ts.txt", read("website/urp/bundled.ts"));
+  files.set("website/rendering/elemental.ts.txt", read("website/rendering/elemental.ts"));
   const removed = new Set(JSON.parse(read("website/content/gallery-removals.json")).removed);
   for (const slug of readdirSync("skills")) {
     if (removed.has("skills:" + slug) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) continue;
@@ -58,7 +59,7 @@ export function effectSources(base) {
     configureServer(server) {
       let sources;
       server.watcher.on("change", path => {
-        if (/(?:[\\/]sources[\\/]|[\\/]src[\\/](?:index|vortex|layers|glsl|gpu|wgsl)\.ts$|[\\/]urp[\\/]bundled\.ts$)/.test(path))
+        if (path.endsWith("elemental.ts") || /(?:[\\/]sources[\\/]|[\\/]src[\\/](?:index|vortex|layers|glsl|gpu|wgsl)\.ts$|[\\/]urp[\\/]bundled\.ts$)/.test(path))
           sources = undefined;
       });
       server.middlewares.use((req, res, next) => {

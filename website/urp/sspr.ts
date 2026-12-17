@@ -25,7 +25,9 @@ vec4 mirrorProject(vec3 p){
   return viewProjection*vec4(p,1.);
 }
 void main(){
-  vec2 uv=(floor(position.xy*sourceSize)+.5)/sourceSize;
+  int columns=int(sampleSize.x);
+  vec2 sampleUV=(vec2(gl_VertexID%columns,gl_VertexID/columns)+.5)/sampleSize;
+  vec2 uv=(floor(sampleUV*sourceSize)+.5)/sourceSize;
   float d=texture2D(sceneDepth,uv).r;
   vec3 p=reconstruct(uv,d);
   float height=p.y-planeY;
@@ -48,7 +50,7 @@ void main(){
   float footprint=max(scatterSize.x/sampleSize.x,scatterSize.y/sampleSize.y);
   for(int axis=0;axis<2;axis++){
     vec2 offset=axis==0?vec2(1./sampleSize.x,0.):vec2(0.,1./sampleSize.y);
-    vec2 next=(floor(clamp(position.xy+offset,vec2(.00001),vec2(.99999))*sourceSize)+.5)/sourceSize;
+    vec2 next=(floor(clamp(sampleUV+offset,vec2(.00001),vec2(.99999))*sourceSize)+.5)/sourceSize;
     float nd=texture2D(sceneDepth,next).r;
     if(nd>=.999999)continue;
     vec3 n=reconstruct(next,nd);
@@ -88,9 +90,9 @@ export function installSspr(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,
     // depth texels contain new geometry.
     const x=Math.min(w,width),y=Math.min(h,height);
     if(x!==sw||y!==sh){
-      sw=x;sh=y;const positions=new Float32Array(x*y*3);
-      for(let j=0,i=0;j<y;j++)for(let k=0;k<x;k++,i+=3){positions[i]=(k+.5)/x;positions[i+1]=(j+.5)/y;}
-      geometry.dispose();geometry.setAttribute("position",new T.BufferAttribute(positions,3));
+      sw=x;sh=y;
+      // A finite draw range lets WebGL2 derive the grid without a position VBO.
+      geometry.setDrawRange(0,x*y);
       uniforms.sampleSize.value.set(x,y);
     }
     uniforms.scatterSize.value.set(width,height);

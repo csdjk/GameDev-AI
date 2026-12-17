@@ -12,6 +12,27 @@ const bilingual=(value,label)=>{
   for(const locale of ["en","zh"])assert.ok(typeof value?.[locale]==="string" && value[locale].trim().length>1,label+" / "+locale);
 };
 
+test("Each term has its own examples, instructions and project checks",()=>{
+  for(const locale of ["zh","en"]){
+    const seen=new Map();
+    for(const term of terms){
+      const guide=notes[term.slug];
+      assert.ok(guide && typeof guide==="object",term.slug+" needs an individual guide");
+      for(const [field,values] of Object.entries({
+        use:[guide.use],principle:[guide.principle],example:[guide.example],steps:guide.steps,
+        tradeoffs:[guide.tradeoffs],pitfalls:guide.pitfalls,tryIt:[term.tryIt]
+      })){
+        for(const value of values){
+          const text=value[locale].normalize("NFKC").toLowerCase().replace(/[\p{P}\s]/gu,"");
+          const key=field+" "+text;
+          assert.ok(!seen.has(key),term.slug+" repeats "+field+" from "+seen.get(key)+" / "+locale);
+          seen.set(key,term.slug);
+        }
+      }
+    }
+  }
+});
+
 test("Every glossary entry has a bilingual practical guide and valid classification",()=>{
   assert.equal(bySlug.size,terms.length,"duplicate term slug");
   assert.deepEqual(Object.keys(notes).sort(),[...bySlug.keys()].sort(),"orphan or missing guide");

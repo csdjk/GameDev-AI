@@ -1,4 +1,4 @@
-import type { Entry, Values } from "./data";
+import { packageEntries, type Entry, type Values } from "./data";
 import type { UrpEntry } from "../urp/catalog";
 import { clothSetup, previewModelOptions, type PreviewModelId } from "./preview-model-options";
 import { localized, sourceLanguage, translate, translateDocument, type Locale } from "../language";
@@ -9,6 +9,7 @@ const prompts = import.meta.glob<string>("../../skills/*/prompts/*.md", {
 });
 export function skillSourcePaths(slug: string) {
   const files = ["skills/" + slug + "/src/index.ts"];
+  if (packageEntries.find(e => e.slug === slug)?.elemental) files.push("website/rendering/elemental.ts");
   if (slug === "vfx-portal") files.push("skills/vfx-portal/src/vortex.ts");
   if (slug === "rainbow-black-hole")
     for (const file of ["layers", "glsl", "gpu", "wgsl"]) files.push("skills/" + slug + "/src/" + file + ".ts");
@@ -19,7 +20,17 @@ export function previewSources(slug: string, urp?: UrpEntry) {
   const sources = urp
     ? ["website/urp/tuning.ts", "website/urp/effects.ts", "website/urp/surfaces.ts", "website/urp/post.ts", "website/urp/special.ts", "website/urp/recipes.json"]
     : skillSourcePaths(slug);
+  const parts = packageEntries.find(e => e.slug === slug)?.elemental?.parts ?? [];
+  for (const part of parts) sources.push("skills/" + part + "/src/index.ts", "skills/" + part + "/entry.json");
   if (urp?.kernel === "aniso" && urp.variant === 0) sources.push("website/catalog/textile.ts");
+  if (urp?.kernel === "pbr") sources.push("website/urp/pbr-preview.ts", "website/urp/sample-finish.ts");
+  const pattern = urp && ["hex", "bands", "dither"].includes(urp.kernel);
+  if (pattern) sources.push("website/urp/pattern-preview.ts", "website/rendering/node-pattern.ts");
+  if (pattern || urp?.kernel === "pbr" || slug === "mesh-particles")
+    sources.push("website/rendering/detail-route.ts", "website/rendering/node-stage.ts");
+  if (slug === "mesh-particles") sources.push("website/rendering/node-particles.ts");
+  if (urp?.kernel === "sspr" || urp?.kernel === "ssr")
+    sources.push("website/urp/" + urp.kernel + ".ts", "website/urp/reflection-filter.ts", "website/urp/sspr-courtyard.ts");
   if (urp?.kernel === "diamond") sources.push("website/catalog/brilliant-cut.ts", "website/urp/diamond.ts");
   if (urp?.kernel === "wet") sources.push("website/urp/wet-floor.ts", "website/water-impulses.ts");
   if (urp?.kernel === "ripple") sources.push("website/urp/water-input.ts", "website/water-impulses.ts");
@@ -29,6 +40,7 @@ export function previewSources(slug: string, urp?: UrpEntry) {
     sources.push(...meadowSources);
   if (urp && ["fur","lightning","rain","skin","vat","volume","cloudshell"].includes(urp.kernel))
     sources.push("website/urp/geometry.ts");
+  sources.push("website/rendering/backend.ts", "website/rendering/stage.ts", "website/ui/preview-runtime.ts");
   sources.push("website/catalog/tonal-ranges.ts", "website/catalog/studio-post.ts", "website/catalog/detail.ts", "website/catalog/studio.ts", "website/catalog/studio-radiance.ts");
   return sources;
 }

@@ -13,6 +13,7 @@ const inverseView = new T.Matrix4();
 const vp = new T.Matrix4();
 const inverseVP = new T.Matrix4();
 const worldToLight = new T.Matrix4();
+const rangeScale = new T.Matrix4();
 const start = performance.now();
 
 export function attachUnityFrame(
@@ -50,53 +51,59 @@ export function attachUnityFrame(
     vp.multiplyMatrices(camera.projectionMatrix, view);
     matrix("hlslcc_mtx4x4unity_ObjectToWorld", objectToWorld);
     matrix("hlslcc_mtx4x4mesh_Object2World", objectToWorld);
-    matrix(
+    if (u.hlslcc_mtx4x4unity_WorldToObject) matrix(
       "hlslcc_mtx4x4unity_WorldToObject",
       worldToObject.copy(objectToWorld).invert(),
     );
     matrix("hlslcc_mtx4x4unity_MatrixVP", vp);
     matrix("hlslcc_mtx4x4unity_MatrixV", view);
-    matrix("hlslcc_mtx4x4unity_MatrixInvV", inverseView.copy(view).invert());
-    matrix("hlslcc_mtx4x4unity_CameraToWorld", inverseView);
+    if (u.hlslcc_mtx4x4unity_MatrixInvV || u.hlslcc_mtx4x4unity_CameraToWorld) {
+      // V = camera.matrixWorldInverse * mirror. The reflection is its own inverse.
+      inverseView.multiplyMatrices(mirror, camera.matrixWorld);
+      matrix("hlslcc_mtx4x4unity_MatrixInvV", inverseView);
+      matrix("hlslcc_mtx4x4unity_CameraToWorld", inverseView);
+    }
     matrix(
       "hlslcc_mtx4x4unity_CameraInvProjection",
       camera.projectionMatrixInverse,
     );
     matrix("hlslcc_mtx4x4glstate_matrix_projection", camera.projectionMatrix);
-    matrix("hlslcc_mtx4x4_InverseVPMatrix", inverseVP.copy(vp).invert());
+    if (u.hlslcc_mtx4x4_InverseVPMatrix) matrix("hlslcc_mtx4x4_InverseVPMatrix", inverseVP.multiplyMatrices(mirror, camera.matrixWorld).multiply(camera.projectionMatrixInverse));
     matrix("hlslcc_mtx4x4_CameraMatxVP", vp);
-    camera.getWorldPosition(eye);
-    vector("_WorldSpaceCameraPos", eye.x, eye.y, -eye.z, 1);
-    vector(
+    if (u._WorldSpaceCameraPos) {
+      eye.setFromMatrixPosition(camera.matrixWorld);
+      vector("_WorldSpaceCameraPos", eye.x, eye.y, -eye.z, 1);
+    }
+    if (u.unity_WorldTransformParams) vector(
       "unity_WorldTransformParams",
       0,
       0,
       0,
       objectToWorld.determinant() < 0 ? -1 : 1,
     );
-    renderer.getDrawingBufferSize(drawingSize);
     const rt = renderer.getRenderTarget();
     if (u.unityDecodeDisplayRGB)
       u.unityDecodeDisplayRGB.value =
         rt?.texture.colorSpace === T.LinearSRGBColorSpace &&
         scene.userData.unity?.colorSpace !== "Linear";
-    const w = rt?.width ?? drawingSize.x,
-      h = rt?.height ?? drawingSize.y;
-    vector("_ScreenParams", w, h, 1 + 1 / w, 1 + 1 / h);
+    if (u._ScreenParams) {
+      const { width: w, height: h } = rt ?? renderer.getDrawingBufferSize(drawingSize);
+      vector("_ScreenParams", w, h, 1 + 1 / w, 1 + 1 / h);
+    }
     const near = camera.near,
       far = camera.far;
     const ratio = far / Math.max(1e-6, near);
     vector("_ProjectionParams", 1, near, far, 1 / far);
     vector("_ZBufferParams", 1 - ratio, ratio, (1 - ratio) / far, ratio / far);
     vector("_Time", seconds / 20, seconds, seconds * 2, seconds * 3);
-    vector(
+    if (u._SinTime) vector(
       "_SinTime",
       Math.sin(seconds / 8),
       Math.sin(seconds / 4),
       Math.sin(seconds / 2),
       Math.sin(seconds),
     );
-    vector(
+    if (u._CosTime) vector(
       "_CosTime",
       Math.cos(seconds / 8),
       Math.cos(seconds / 4),
@@ -169,7 +176,7 @@ export function attachUnityFrame(
             : 1;
         if (range > 0)
           worldToLight.premultiply(
-            new T.Matrix4().makeScale(1 / range, 1 / range, 1 / range),
+            rangeScale.makeScale(1 / range, 1 / range, 1 / range),
           );
         matrix("hlslcc_mtx4x4unity_WorldToLight", worldToLight);
       }

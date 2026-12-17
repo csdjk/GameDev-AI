@@ -1,0 +1,108 @@
+{
+  "slug": "rose-shafts",
+  "category": "lighting",
+  "title": {
+    "zh": "彩窗体积光",
+    "en": "Rose Window Rays"
+  },
+  "summary": {
+    "zh": "月光穿过金色窗棂，彩色光柱照亮浮尘，在地上投下花瓣。",
+    "en": "Moonlight filters through gilt tracery, catching motes in colored shafts and projecting petals on the floor."
+  },
+  "aliases": {
+    "zh": [
+      "彩窗之战",
+      "体积光",
+      "丁达尔",
+      "教堂",
+      "彩绘玻璃"
+    ],
+    "en": [
+      "Vesper Duel",
+      "god rays",
+      "volumetric",
+      "stained glass"
+    ]
+  },
+  "terms": [
+    "particle-system"
+  ],
+  "controls": [
+    {
+      "key": "slope",
+      "type": "range",
+      "label": {
+        "zh": "入射斜度",
+        "en": "Beam slope"
+      },
+      "default": 1,
+      "min": 0.55,
+      "max": 1.25,
+      "step": 0.05
+    },
+    {
+      "key": "density",
+      "type": "range",
+      "label": {
+        "zh": "光束浓度",
+        "en": "Beam density"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "dust",
+      "type": "range",
+      "label": {
+        "zh": "浮尘密度",
+        "en": "Dust density"
+      },
+      "default": 0.75,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "key": "projection",
+      "type": "range",
+      "label": {
+        "zh": "投影亮度",
+        "en": "Projection"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "辉光色",
+        "en": "Glow color"
+      },
+      "default": "#ffe0a3"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 2.1,
+    "model": false,
+    "parts": [
+      "rose-aegis"
+    ]
+  }
+}

@@ -1,4 +1,6 @@
 import * as T from "three";
+import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
+import { acquireCapture } from "../rendering/capture";
 import { studioRenderSize, createQualityGovernor } from "./studio-quality";
 import { createStudioWhiteBalance, studioWhiteBalanceGLSL } from "../../skills/ink-slash/src/studio-white-balance";
 import { createStudioColorStudy, studioStudyGLSL } from "./studio-color-transform";
@@ -149,25 +151,14 @@ export function createStudioPipeline(
   const defaultTone = authoredOutput || imageReference ? 0 : filmStudio ? 1 : 2;
   let toneMode = defaultTone;
   let exposureEV = 0;
-  const stencil = !!renderer.getContext().getContextAttributes()?.stencil;
-  const depthTexture = stencil
-    ? new T.DepthTexture(1, 1, T.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, T.DepthStencilFormat)
-    : new T.DepthTexture(1, 1, T.UnsignedIntType);
-  const beauty = new T.WebGLRenderTarget(1, 1, {
-    type,
-    depthTexture,
-    depthBuffer: true,
-    stencilBuffer: stencil,
-  });
+  const capture = acquireCapture(renderer, type, !reference && !authoredOutput);
+  const { beauty, depthTexture } = capture;
   const bloom = createStudioBloom(type, hdr && !authoredOutput ? .95 : .78, mobile);
   const lens = createStudioLens(authoredOutput || imageReference ? 0 : .105);
   const lut = createStudioLut();
   const whiteBalance = createStudioWhiteBalance();
   if (!reference) scene.userData.studyLensScale = lens.uniforms.lensScale;
   const colorStudy = createStudioColorStudy(study);
-  beauty.texture.name = "Studio scene color";
-  beauty.texture.colorSpace = T.LinearSRGBColorSpace;
-  depthTexture.name = "Studio scene depth";
   // Authored comparison samples the geometry already captured by the primary pass.
   const authoredGeometry = reference ? undefined : scene.userData.studioGeometryTarget as T.WebGLRenderTarget | undefined;
   const geometryTarget = authoredOutput ? authoredGeometry : beauty;
@@ -219,24 +210,11 @@ export function createStudioPipeline(
     resolve.uniforms.paniniParameters = { value: parameters };
     if (!reference) scene.userData.paniniParameters = parameters;
   }
-  const screen = new T.Scene(),
-    quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3),
-  );
-  geometry.setAttribute(
-    "uv",
-    new T.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2),
-  );
-  const tri = new T.Mesh(geometry, resolve);
-  tri.frustumCulled = false;
-  screen.add(tri);
+  const quad = new FullScreenQuad(resolve);
   function pass(shader: T.ShaderMaterial, target: T.WebGLRenderTarget | null) {
-    tri.material = shader;
+    quad.material = shader;
     renderer.setRenderTarget(target);
-    renderer.render(screen, quadCam);
+    quad.render(renderer);
   }
   let diagnosticCopy: T.ShaderMaterial | undefined;
   function presentDiagnostic(texture: T.Texture, target: T.WebGLRenderTarget | null) {
@@ -342,66 +320,69 @@ export function createStudioPipeline(
       if(adaptiveAllowed&&quality===0&&!scene.userData.studioPaused&&lastRender&&governor.sample(now-lastRender))resizeBeauty();
       lastRender=now;
       const previousTarget = renderer.getRenderTarget();
-      if (renderAuthored) {
-        renderer.getDrawingBufferSize(drawingSize);
-        aa.capture(camera, drawingSize.x, drawingSize.y, renderAuthored, scene.userData.studioPaused);
-        if (!lens.active() && !lut.active() && grading.bloomStrength.value === 0 && aa.mode === AA.off && toneMode === 0 && exposureEV === 0 &&
-            grading.tonalRanges.value.lengthSq() === 0 && grading.saturation.value === 1 && grading.contrast.value === 1 && !whiteBalance.active()) return;
-        // Preserve original gamma and stencil reads. Only after the source pipeline
-        // finishes do we linearize its display pixels and apply the optional grade.
-        renderer.getDrawingBufferSize(drawingSize);
-        if (!displayCopy || displayCopy.image.width !== drawingSize.x || displayCopy.image.height !== drawingSize.y) {
-          displayCopy?.dispose();
-          displayCopy = new T.FramebufferTexture(drawingSize.x, drawingSize.y);
-          displayCopy.magFilter = displayCopy.minFilter = T.LinearFilter;
+      try {
+        if (renderAuthored) {
+          renderer.getDrawingBufferSize(drawingSize);
+          aa.capture(camera, drawingSize.x, drawingSize.y, renderAuthored, scene.userData.studioPaused);
+          if (!lens.active() && !lut.active() && grading.bloomStrength.value === 0 && aa.mode === AA.off && toneMode === 0 && exposureEV === 0 &&
+              grading.tonalRanges.value.lengthSq() === 0 && grading.saturation.value === 1 && grading.contrast.value === 1 && !whiteBalance.active()) return;
+          // Preserve original gamma and stencil reads. Only after the source pipeline
+          // finishes do we linearize its display pixels and apply the optional grade.
+          renderer.getDrawingBufferSize(drawingSize);
+          if (!displayCopy || displayCopy.image.width !== drawingSize.x || displayCopy.image.height !== drawingSize.y) {
+            displayCopy?.dispose();
+            displayCopy = new T.FramebufferTexture(drawingSize.x, drawingSize.y);
+            displayCopy.magFilter = displayCopy.minFilter = T.LinearFilter;
+          }
+          renderer.copyFramebufferToTexture(displayCopy);
+          const color = aa.resolve(displayCopy, null, true);
+          presentWithBloom(color, drawingSize.x, drawingSize.y, color === displayCopy, previousTarget);
+          return;
         }
-        renderer.copyFramebufferToTexture(displayCopy);
-        const color = aa.resolve(displayCopy, null, true);
-        presentWithBloom(color, drawingSize.x, drawingSize.y, color === displayCopy, previousTarget);
-        return;
+        aa.capture(camera, beauty.width, beauty.height, () => {
+          renderer.setRenderTarget(beauty);
+          renderer.render(scene, camera);
+          captureVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+        }, scene.userData.studioPaused);
+        debugColor = beauty.texture; debugDepth = depthTexture;
+        const stats = renderer.info.render;
+        const calls = stats.calls,
+          triangles = stats.triangles,
+          points = stats.points,
+          lines = stats.lines;
+        if (beforeEffect) {
+          const captureTarget = renderer.getRenderTarget();
+          renderer.setRenderTarget(previousTarget);
+          try { beforeEffect(beauty.texture, depthTexture, beauty.width, beauty.height); }
+          finally { renderer.setRenderTarget(captureTarget); }
+        }
+        const output = postEffect?.(beauty.texture, depthTexture, beauty.width, beauty.height,captureVP) ?? beauty.texture;
+        if ("diagnostic" in output) {
+          presentDiagnostic(aa.resolve(output.diagnostic, depthTexture), previousTarget);
+        } else {
+          presentScene(output, depthTexture, beauty.width, beauty.height, previousTarget);
+        }
+        // Keep mesh counts meaningful to the host benchmark. Fullscreen passes
+        // do not represent grass batches; the frame ID still belongs to Three.
+        stats.calls = calls;
+        stats.triangles = triangles;
+        stats.points = points;
+        stats.lines = lines;
+      } finally {
+        if (renderer.getRenderTarget() !== previousTarget) renderer.setRenderTarget(previousTarget);
       }
-      aa.capture(camera, beauty.width, beauty.height, () => {
-        renderer.setRenderTarget(beauty);
-        renderer.render(scene, camera);
-        captureVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-      }, scene.userData.studioPaused);
-      debugColor = beauty.texture; debugDepth = depthTexture;
-      const stats = renderer.info.render;
-      const calls = stats.calls,
-        triangles = stats.triangles,
-        points = stats.points,
-        lines = stats.lines;
-      if (beforeEffect) {
-        const captureTarget = renderer.getRenderTarget();
-        renderer.setRenderTarget(previousTarget);
-        try { beforeEffect(beauty.texture, depthTexture, beauty.width, beauty.height); }
-        finally { renderer.setRenderTarget(captureTarget); }
-      }
-      const output = postEffect?.(beauty.texture, depthTexture, beauty.width, beauty.height,captureVP) ?? beauty.texture;
-      if ("diagnostic" in output) {
-        presentDiagnostic(aa.resolve(output.diagnostic, depthTexture), previousTarget);
-      } else {
-        presentScene(output, depthTexture, beauty.width, beauty.height, previousTarget);
-      }
-      // Keep mesh counts meaningful to the host benchmark. Fullscreen passes
-      // do not represent grass batches; the frame ID still belongs to Three.
-      stats.calls = calls;
-      stats.triangles = triangles;
-      stats.points = points;
-      stats.lines = lines;
     },
     dispose() {
       aa.dispose();
       depthEffects.dispose();
       displayCopy?.dispose();
-      beauty.dispose();
-      depthTexture.dispose();
+      capture.release();
       bloom.dispose();
       lut.dispose();
       optics.dispose();
       diagnosticCopy?.dispose();
       resolve.dispose();
-      geometry.dispose();
+      quad.dispose();
     },
   };
 }

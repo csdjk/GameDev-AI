@@ -35,6 +35,12 @@ export function mouseLook(
     pending = false;
     dx = dy = 0;
     end();
+    // Retire this session now. The native unlock notification can arrive
+    // after the next keydown, when release() would clear the new movement.
+    if (acquired) {
+      acquired = false;
+      if (!signal.aborted) status("ready");
+    }
     if (locked()) doc.exitPointerLock();
   }
   function refused(error: unknown) {
@@ -78,9 +84,8 @@ export function mouseLook(
         pending = denied = false;
         status("locked");
       } else if (acquired) {
-        acquired = false;
+        // An external unlock still needs the host to cancel input and leave.
         release();
-        status("ready");
       }
     },
     { signal },

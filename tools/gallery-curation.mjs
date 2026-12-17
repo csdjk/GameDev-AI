@@ -12,6 +12,7 @@ import {
 import { join, normalize } from "node:path";
 import { categories, effectTagLabels } from "../website/catalog/effect-tags.ts";
 import { validCardImage } from "../website/catalog/card-image.ts";
+import { meadowKey } from "../website/catalog/field-presets.ts";
 
 export const curationPath = "website/content/gallery-curation.json";
 export const removalsPath = "website/content/gallery-removals.json";
@@ -142,6 +143,8 @@ export function applyCuration(current, changes, allowed) {
       throw new Error("Invalid or repeated gallery key");
     }
     seen.add(change.key);
+    if (change.key === meadowKey && change.hidden === true)
+      throw new Error("Interactive Grasslands must remain listed");
     if (Object.hasOwn(change, "card")) {
       const card = normalizeCard(change.card);
       if (Object.hasOwn(change, "expectedCard")) {

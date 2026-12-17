@@ -1,0 +1,82 @@
+{
+ "results": {
+  "fresnel": {
+   "key": "unity:a1c244f88fd444c4c95f1b786eba11f7",
+   "size": [
+    540,
+    960,
+    4
+   ],
+   "score": 100.0,
+   "max": 0,
+   "pixels": 0
+  },
+  "dissolve": {
+   "key": "unity:b0c777880bfef7648945b2a35b7d7f4e",
+   "size": [
+    540,
+    960,
+    4
+   ],
+   "score": 100.0,
+   "max": 0,
+   "pixels": 0
+  },
+  "particles": {
+   "key": "skills:mesh-particles",
+   "size": [
+    540,
+    960,
+    4
+   ],
+   "score": 100.0,
+   "max": 0,
+   "pixels": 0
+  },
+  "stage": {
+   "key": "urp:370fb8acb23259f4caa5be1688c09c93",
+   "size": [
+    540,
+    960,
+    4
+   ],
+   "score": 100.0,
+   "max": 0,
+   "pixels": 0
+  },
+  "post": {
+   "key": "urp:18868216aa4d9524784df7ef8823a887",
+   "size": [
+    540,
+    960,
+    4
+   ],
+   "score": 100.0,
+   "max": 0,
+   "pixels": 0
+  },
+  "ssr": {
+   "key": "urp:d266159a58a21cd47bc749136d9ecc91",
+   "size": [
+    540,
+    960,
+    4
+   ],
+   "score": 99.99980445110143,
+   "max": 112,
+   "pixels": 3
+  },
+  "sspr": {
+   "key": "urp:a62cebadf619f404ba9cb38b4f852d03",
+   "size": [
+    540,
+    960,
+    4
+   ],
+   "score": 99.99999678497943,
+   "max": 1,
+   "pixels": 0
+  }
+ },
+ "errors": []
+}

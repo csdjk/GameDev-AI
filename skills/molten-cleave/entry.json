@@ -1,0 +1,104 @@
+{
+  "slug": "molten-cleave",
+  "category": "vfx",
+  "title": {
+    "zh": "熔光切割",
+    "en": "Molten Cleave"
+  },
+  "summary": {
+    "zh": "光刃穿过运动中的模型，两侧沿斜面错开，亮白的切缘逐渐冷却。",
+    "en": "A light sweep freezes a moving mesh. The halves slide apart along a glowing cut that cools from white to amber."
+  },
+  "aliases": {
+    "zh": [
+      "彩窗之战",
+      "动态模型切割",
+      "熔岩切面",
+      "切片"
+    ],
+    "en": [
+      "Vesper Duel",
+      "slice",
+      "mesh cut",
+      "section"
+    ]
+  },
+  "terms": [
+    "particle-system"
+  ],
+  "controls": [
+    {
+      "key": "cutAngle",
+      "type": "range",
+      "label": {
+        "zh": "切角 °",
+        "en": "Cut angle °"
+      },
+      "default": -21,
+      "min": -48,
+      "max": 48,
+      "step": 1
+    },
+    {
+      "key": "cutLevel",
+      "type": "range",
+      "label": {
+        "zh": "切面高度",
+        "en": "Cut height"
+      },
+      "default": 0.54,
+      "min": 0.25,
+      "max": 0.78,
+      "step": 0.01
+    },
+    {
+      "key": "split",
+      "type": "range",
+      "label": {
+        "zh": "分离距离",
+        "en": "Separation"
+      },
+      "default": 1,
+      "min": 0.25,
+      "max": 1.4,
+      "step": 0.05
+    },
+    {
+      "key": "cooling",
+      "type": "range",
+      "label": {
+        "zh": "冷却速度",
+        "en": "Cooling rate"
+      },
+      "default": 1,
+      "min": 0.3,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "辉光色",
+        "en": "Glow color"
+      },
+      "default": "#ff621f"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 1.94,
+    "model": true
+  }
+}

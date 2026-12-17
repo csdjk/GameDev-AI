@@ -270,9 +270,10 @@ def capture(slug, base, posters_only):
         if slug == "mesh-painter":
             seek(0,poster_params)
             draw_stroke((640,365))
-        seek(1.52,poster_params)
+        poster_time = ENTRIES[slug].get("elemental", {}).get("peak", 1.52)
+        seek(poster_time,poster_params)
         has_overlay = page.locator("#demo-layer > *").count() > 0
-        poster, _ = capture_frame(page, stage, slug, 1.52, 92, has_overlay)
+        poster, _ = capture_frame(page, stage, slug, poster_time, 92, has_overlay)
         (OUTPUT/(slug+".jpg")).write_bytes(poster)
         if posters_only:
             browser.close()

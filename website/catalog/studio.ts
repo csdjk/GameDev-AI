@@ -1,3 +1,5 @@
+import { applyStagePlacement, createStageLights, reflectionSize, stagePlacement, stageProfile, stageSurface } from "../rendering/stage";
+export { createStudioCamera } from "../rendering/stage";
 import * as T from "three";
 export { includeOrbitAngle, mountOrbitFly } from "../ui/fly-camera";
 export { mountModelRotation } from "../ui/model-rotation";
@@ -57,8 +59,6 @@ vec3 backdropLight(vec3 ray) {
 }
 `;
 
-function reflectionCourtyard(slug:string) { return ["urp-a62cebadf619f404ba9cb38b4f852d03","urp-d266159a58a21cd47bc749136d9ecc91","urp-a0d45f0e9cb93114f8d293fca5b16c91"].includes(slug); }
-
 type StageUniforms = StudioBackdropUniforms & ReturnType<typeof createStudioFloorSettings>["uniforms"] & {
   surfaceCloudTime?: T.IUniform<number>;
 };
@@ -71,11 +71,7 @@ function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, 
   const origin = { value: new T.Vector2() };
   const contact = { value: new T.Vector3(0, 10, 85) };
   const geometry = new T.PlaneGeometry(320, 320);
-  const floorMaterial = new T.MeshStandardMaterial({
-    roughness: 0.9,
-    metalness: 0.0,
-    envMapIntensity: 0.12,
-  });
+  const floorMaterial = new T.MeshStandardMaterial(stageSurface);
   const floor = new T.Mesh(geometry, floorMaterial);
   floor.name = "Satin graphite floor";
   floor.rotation.x = -Math.PI / 2;
@@ -100,11 +96,7 @@ function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, 
     floor.onBeforeRender = (renderer, scene, camera, geo, mat, group) => {
       const current = renderer.getRenderTarget() ?? renderer.getDrawingBufferSize(buffer);
       // Preserve the aspect ratio while bounding the cost on high-DPI displays.
-      const ratio = Math.min(.75, 1024 / Math.max(current.width, current.height));
-      target.setSize(
-        Math.max(1, Math.round(current.width * ratio)),
-        Math.max(1, Math.round(current.height * ratio)),
-      );
+      target.setSize(...reflectionSize(current.width, current.height));
       reflector.matrixWorld.copy(floor.matrixWorld);
       floor.visible = false;
       try {
@@ -318,9 +310,6 @@ function makeCutoutDepth(source: T.ShaderMaterial) {
   return material;
 }
 
-export function createStudioCamera() {
-  return new T.PerspectiveCamera(38, 1, 0.05, 180);
-}
 function preventMiddleButtonScroll(event: MouseEvent) {
   if (event.button === 1) event.preventDefault();
 }
@@ -377,8 +366,8 @@ export function createStudio(
   const meadow: T.Vector2 | undefined = scene.userData.meadowLight;
   const geometryStudio = !!scene.userData.geometryAnimation;
   const poolStudio = !!scene.userData.waterShowcase;
-  const rainFloor = slug === "urp-401f0a5809e790340a852c9f1388956e";
-  const ssprCourtyard = reflectionCourtyard(slug);
+  const options = { slug, hdr, filmStudio, geometryStudio, poolStudio };
+  const { benchmark, orbitalField, rainFloor, ssprCourtyard } = stageProfile(options);
   let invalidateEnvironment = () => {};
   const softbox = hdr && !selfLit && !meadow
     ? retainRendererResource(renderer, "studio-softbox-v3", () => createSoftboxEnvironment(renderer)) : undefined;
@@ -397,41 +386,9 @@ export function createStudio(
   };
   renderer.toneMapping = imageReference ? T.NoToneMapping : filmStudio ? T.NeutralToneMapping : T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = imageReference ? 1 : filmStudio ? 1.16 : 1.02;
-  const benchmark = slug === "instanced-grass";
-  // The 100k orbital cubes move in the vertex program. A standard depth
-  // pass would cast shadows at their start positions and the floor mirror
-  // would resubmit the entire field for a thin strip below the ring.
-  const orbitalField = slug === "GpuInstanceExample";
   renderer.shadowMap.enabled = !benchmark && !selfLit && !meadow && !orbitalField;
   renderer.shadowMap.type = hdr ? T.VSMShadowMap : T.PCFShadowMap;
-  const key = new T.DirectionalLight(0xfff2e5, 2.14);
-  key.position.set(-2.6, 7.8, 3.0);
-  key.castShadow = !benchmark;
-  key.shadow.mapSize.set(512, 512);
-  key.shadow.bias = -0.00035;
-  key.shadow.normalBias = 0.012;
-  key.shadow.intensity = 0.74;
-  key.shadow.blurSamples = 12;
-  key.shadow.radius = hdr ? 13 : 4;
-  const fill = new T.HemisphereLight(0xf0f2ff, 0x645d58, filmStudio ? .78 : 1.12);
-  const rim = new T.DirectionalLight(0xdbe6fb, 1.24);
-  rim.position.set(2.3, 3.8, -3.2);
-  if (ssprCourtyard) {
-    key.position.set(-3.3,5.3,2.6);key.color.set(0xffe3c3);key.intensity=2.35;
-    fill.intensity=.62;rim.intensity=1.4;
-  }
-  if (rainFloor) {
-    // Raking evening light: the two lobes straddle the reflected camera ray.
-    // Surface normals, wetness and water roughness still drive both highlights.
-    key.position.set(3.9, 3.15, -1.2);
-    key.color.set(0xffa355);
-    key.intensity = 3.1;
-    fill.color.set(0x93baff);
-    fill.intensity = .82;
-    rim.position.set(3.6, 2.38, .96);
-    rim.color.set(0x54bbff);
-    rim.intensity = 3.8;
-  }
+  const { key, fill, rim } = createStageLights(options);
   const coarse =
     typeof matchMedia !== "undefined" && matchMedia("(pointer:coarse)").matches;
   const surface = makeFloor(slug, hdr && !coarse && !selfLit && !meadow && !ssprCourtyard && !rainFloor && !orbitalField, geometryStudio, backdropUniforms, poolStudio);
@@ -510,62 +467,16 @@ export function createStudio(
     scene.updateMatrixWorld(true);
     const bounds = framing?.clone() ?? visibleSubjectBounds(items);
     if (bounds.isEmpty()) return;
-    const size = bounds.getSize(new T.Vector3());
-    const span = Math.max(size.x, size.z);
-    const model = scene.userData.previewModel?.model;
-    const scale = T.MathUtils.clamp(Math.max(size.y, span * 0.65), 0.75, 4);
-    // Keep the sweep out of the near-coplanar rain tiles, even on close
-    // grazing views where clipping the 320-unit plane loses depth precision.
-    if (groundY !== undefined) y = groundY - (ssprCourtyard ? .14 : rainFloor ? .045 : .0005 * scale);
-    else if (slug === "ink-slash") y = -.018;
-    else if (slug === "coyote-time") y = bounds.min.y - .34;
-    else y = bounds.min.y - .018 * scale;
-    floor.position.y = y;
-    surface.scale.value = scale;
-    // Keep the floor a scale reference: long comparison rows and broad water
-    // should not make each square grow to the full width of the subject.
-    surface.tileSize.value = Math.max(.001, Math.max(Math.min(size.x, size.z), size.y * .65) / 8);
-    const coverage =
-      slug === "ink-slash"
-        ? 6
-        : Math.max(
-            1.6,
-            Math.min(12, span * 0.94 + 0.7, Math.max(size.y, span) * 1.85),
-          );
-    // Imported examples can use centimetres, large terrains or an off-origin pivot.
-    // Move and size the studio around them; authored physics and shader coordinates stay intact.
-    let shadowExtent = coverage;
-    if (framing) {
-      const pivot = bounds.getCenter(new T.Vector3());
-      const unit = Math.max(.05, Math.max(size.x, size.z, size.y) * .5);
-      root.position.set(pivot.x, bounds.min.y, pivot.z);
-      root.scale.setScalar(unit);
-      floor.position.y = poolStudio || model === "cloth" ? -.0005 : -.018;
-      y = bounds.min.y + floor.position.y * unit;
-      surface.origin.value.set(pivot.x, pivot.z);
-      // A comparison row should not turn its floor into oversized chess squares.
-      surface.scale.value = geometryStudio ? Math.max(.75, size.y * .85) : unit * 2;
-      if (geometryStudio) surface.tileSize.value = surface.scale.value / 3.1;
-      shadowExtent = unit * 2.2;
-      root.updateMatrixWorld(true);
-    }
-    if (model === "cloth") {
-      // The hem surrounds a broad area, unlike a ball's single contact point.
-      const falloff = (surface.scale.value / (.5 * span)) ** 2;
-      surface.contact.value.set(1, .8 * falloff, 2.6 * falloff);
-    } else {
-      const round = !scene.userData.pairedSamples && (model === "sphere" || model === "gem" || model === "capsule");
-      surface.contact.value.set(round ? 1 : 0, 10, 85);
-    }
-    key.shadow.radius = hdr
-      ? T.MathUtils.clamp((22 * scale) / coverage, 13, 29)
-      : 4;
-    const shadowCam = key.shadow.camera;
-    shadowCam.left = shadowCam.bottom = -shadowExtent;
-    shadowCam.right = shadowCam.top = shadowExtent;
-    shadowCam.near = .1 * root.scale.x;
-    shadowCam.far = 32 * root.scale.x;
-    shadowCam.updateProjectionMatrix();
+    const placement = stagePlacement(bounds, !!framing, groundY, {
+      ...options, model: scene.userData.previewModel?.model, paired: scene.userData.pairedSamples,
+    });
+    const { scale, floorY, sweepScale, tileSize, contact, origin } = placement;
+    y = floorY;
+    surface.scale.value = sweepScale;
+    surface.tileSize.value = tileSize;
+    surface.origin.value.set(origin.x, origin.z);
+    surface.contact.value.copy(contact);
+    applyStagePlacement(root, key, floor, placement);
     for (const object of items)
       object.traverse((node) => {
         const mesh = node as T.Mesh;
@@ -619,6 +530,7 @@ export function createStudio(
     get floorY() {
       return y;
     },
+    useStandardStage(enabled: boolean) { root.visible = enabled && !selfLit; },
     attachSubject,
     async settleEnvironment() {
       await environment?.whenSettled();

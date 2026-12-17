@@ -1,0 +1,104 @@
+{
+  "slug": "perfect-parry",
+  "category": "vfx",
+  "title": {
+    "zh": "极限弹反",
+    "en": "Perfect Parry"
+  },
+  "summary": {
+    "zh": "两道弧光相撞，接触点短暂停住，金色火星沿反弹方向迸开。",
+    "en": "Two sweeping arcs collide and hang for an instant. Golden sparks fan out along the rebound."
+  },
+  "aliases": {
+    "zh": [
+      "格挡",
+      "反击",
+      "顿帧",
+      "打击",
+      "元素特效"
+    ],
+    "en": [
+      "parry",
+      "perfect parry",
+      "Elemental VFX"
+    ]
+  },
+  "terms": [
+    "particle-system"
+  ],
+  "controls": [
+    {
+      "key": "spread",
+      "type": "range",
+      "label": {
+        "zh": "火花张角",
+        "en": "Fan angle"
+      },
+      "default": 1.05,
+      "min": 0.25,
+      "max": 1.55,
+      "step": 0.05
+    },
+    {
+      "key": "reach",
+      "type": "range",
+      "label": {
+        "zh": "火花射程",
+        "en": "Spark range"
+      },
+      "default": 1,
+      "min": 0.45,
+      "max": 1.3,
+      "step": 0.05
+    },
+    {
+      "key": "pauseTime",
+      "type": "range",
+      "label": {
+        "zh": "顿帧时长（秒）",
+        "en": "Hit stop (s)"
+      },
+      "default": 0.08,
+      "min": 0,
+      "max": 0.16,
+      "step": 0.01
+    },
+    {
+      "key": "ringSize",
+      "type": "range",
+      "label": {
+        "zh": "震环半径",
+        "en": "Ring radius"
+      },
+      "default": 1,
+      "min": 0.35,
+      "max": 1.35,
+      "step": 0.05
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "主色",
+        "en": "Main color"
+      },
+      "default": "#ffab32"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 0.69,
+    "model": false
+  }
+}

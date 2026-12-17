@@ -1,5 +1,5 @@
 import { bloomMobileId, bloomSceneId, bloomStandardId, uiDissolveShaderId } from "./bloom";
-import { springId, autumnId } from "./field-presets";
+import { meadowKey, autumnId } from "./field-presets";
 import state from "./curation-state";
 import removals from "../content/gallery-removals.json";
 import duplicates from "../content/gallery-duplicates.json";
@@ -14,8 +14,7 @@ const composites: Record<string, string[]> = compositions;
 // A preset keeps its native inspector and legacy deep links, but discoveries
 // (including glossary links) should lead to the shared collection entry.
 const autumn = "unity:" + autumnId;
-const meadow = "urp:" + springId;
-/** Legacy comparison pages remain replayable, but no longer occupy gallery cards. */
+/** Comparison and preset pages retain their native links without duplicate cards. */
 export function compositionChildren(key: string): string[] { return composites[key] ?? []; }
 export function listed(collection: Collection, id: string) {
   return collection + ":" + id !== autumn && !hidden.has(collection + ":" + id) && !Object.hasOwn(composites, collection + ":" + id);
@@ -23,7 +22,7 @@ export function listed(collection: Collection, id: string) {
 const equivalents: Record<string, string> = duplicates;
 
 export function visibleKey(key: string): string | undefined {
-  if (key === autumn) key = meadow;
+  if (key === autumn) key = meadowKey;
   const children = compositionChildren(key);
   if (children.length) return children.find(child => !hidden.has(child));
   if (!hidden.has(key)) return key;

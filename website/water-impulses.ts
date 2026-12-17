@@ -81,9 +81,9 @@ vec3 contactField(vec2 surface, float time) {
     vec2 delta = surface - point.xy;`}
     if (age < 0. || age >= 2.) continue;
     float radius = length(delta);
-    ${segments ? `// Outside both wave packets only negligible exponential tails remain.
-    // Skip their exp/trigonometric work over most of the pool.
-    if (radius > .217 * age + 4. * (.035 + .013 * age)) continue;` : ""}
+    // Both Gaussian packets are negligible outside this radius. Preserve the
+    // pool's original cutoff and use eight standard deviations for point taps.
+    if (radius > .217 * age + ${segments ? "4." : "8."} * (.035 + .013 * age)) continue;
     // A smooth central dip responds even when the preview is paused on the tap.
     float core = radius / .019;
     float dip = exp(-.5 * core * core - 9. * age);

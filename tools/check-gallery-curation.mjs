@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { curationPath, galleryCuration, knownGalleryKeys, readCuration, removalsPath } from "./gallery-curation.mjs";
+import { meadowKey, springId } from "../website/catalog/field-presets.ts";
 
 const root = mkdtempSync(join(tmpdir(), "gallery-curation-"));
 const cli = fileURLToPath(new URL("./curate-gallery-cli.mjs", import.meta.url));
@@ -25,7 +26,7 @@ try {
   fixture(curationPath, { hidden: [] }); // A gallery created before card editing.
   fixture("website/public/unity-index.json", { scenes: [], programs: [{ id: removedKey.slice(6) }] });
   fixture(removalsPath, { removed: [removedKey] });
-  fixture("website/urp/source-index.json", { items: [] });
+  fixture("website/urp/source-index.json", { items: [{ id: springId }] });
   mkdirSync(join(root, "skills"));
   plugin.configureServer({ middlewares: { use: handler => server.on("request", handler) } });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -39,6 +40,9 @@ try {
   const initial = await get(admin);
   assert.deepEqual(initial.cards, {});
   assert.deepEqual(initial.baselineCards, {});
+  assert.ok(knownGalleryKeys(root).has(meadowKey));
+  assert.equal((await save(initial.revision, [{ key, hidden: true }, { key: meadowKey, hidden: true }])).status, 400);
+  assert.deepEqual((await get(catalogue)).hidden, [], "A protected card rejects the entire batch");
   assert.ok(!knownGalleryKeys(root).has(removedKey), "A dependency must not revive a deleted card");
   assert.equal((await save(initial.revision, [{ key: removedKey, hidden: false }])).status, 400);
   assert.equal((await save(initial.revision, [{ key: removedKey, card: { category: "vfx" } }])).status, 400);
@@ -69,6 +73,7 @@ try {
       GALLERY_PREVIEW: String(preview) } });
   }
   const snapshot = readFileSync(file, "utf8");
+  assert.throws(() => publish("-" + meadowKey), /must remain listed/);
   assert.throws(() => publish("+" + removedKey), "Publishing cannot restore a deleted entry");
   publish("+" + key, true);
   assert.equal(readFileSync(file, "utf8"), snapshot);

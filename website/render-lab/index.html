@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh">
+  <meta charset="UTF-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Three.js 渲染对照</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0c111b;
+      color: #e5edfa;
+      font: 15px system-ui;
+    }
+    main {
+      max-width: 1240px;
+      margin: 4vh auto;
+      padding: 0 4vw;
+    }
+    h1 {
+      font-size: 22px;
+    }
+    form,
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+    }
+    select,
+    button {
+      background: #202c40;
+      color: inherit;
+      font: inherit;
+      padding: 6px 12px;
+      border: 1px solid #42516a;
+      border-radius: 6px;
+    }
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input {
+      accent-color: #75e3df;
+      max-width: 26vw;
+    }
+    section {
+      margin: 18px 0;
+      aspect-ratio: 16/9;
+      background: #101622;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    output {
+      color: #80eae0;
+    }
+    p {
+      color: #adbbce;
+      font-size: 14px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      background: #354864;
+    }
+    a {color: #83d8fd}
+  </style>
+  <main>
+    <header>
+      <h1>Three.js 渲染对照</h1>
+      <output id="status" aria-live="polite">正在初始化…</output>
+    </header>
+    <form>
+      <select aria-label="案例" id="example">
+        <option value="stage">标准展台</option>
+        <option value="fresnel">菲涅尔边缘光</option>
+        <option value="dissolve">噪声消融</option>
+        <option value="particles">网格粒子</option>
+        <option value="rainbow">彩虹黑洞</option>
+      </select>
+      <select aria-label="渲染管线" id="route">
+        <option value="A">A · WebGLRenderer</option>
+        <option value="auto">桌面 TSL 自动选择</option>
+        <option value="B">B · TSL / WebGL2</option>
+        <option value="C">C · TSL / WebGPU</option>
+      </select>
+      <label><input type="checkbox" checked id="reflection" />平面反射</label>
+      <label><input type="checkbox" checked id="post" />HDR 合成</label>
+      <label><input type="checkbox" id="depth" />深度</label>
+      <label><input type="checkbox" id="graph" />RenderPipeline</label>
+    </form>
+    <section></section>
+    <form>
+      <button type="button" id="play">播放</button>
+      <label
+        >时间<input
+          type="range"
+          min="0"
+          max="10"
+          step=".01"
+          value="3.5"
+          id="time"
+      /></label>
+      <label
+        >角度<input
+          type="range"
+          min="-3.14"
+          max="3.14"
+          step=".01"
+          value=".22"
+          id="angle"
+      /></label>
+      <label id="parameter"
+        >强度<input
+          type="range"
+          min="0"
+          max="1"
+          step=".01"
+          value=".5"
+          id="amount"
+      /></label>
+      <button type="button" id="reset">重置</button>
+    </form>
+    <p>
+      固定分辨率 960 ×
+      540。这里比较独立材质与最小场景，粒子和黑洞仅展示核心算法。效果馆保留完整版本。
+    </p>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</html>

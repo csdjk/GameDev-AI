@@ -1,0 +1,103 @@
+{
+  "slug": "rift-strike",
+  "category": "vfx",
+  "title": {
+    "zh": "次元雷斩",
+    "en": "Lightning Rift"
+  },
+  "summary": {
+    "zh": "一道倾斜的紫电撕开星空，裂口两侧的分叉电弧先亮起，再向中心收拢。",
+    "en": "A violet cut opens onto a field of stars. Forks of lightning trace its edges as the gap closes."
+  },
+  "aliases": {
+    "zh": [
+      "斩击",
+      "闪电",
+      "裂隙",
+      "元素特效"
+    ],
+    "en": [
+      "slash",
+      "rift strike",
+      "Elemental VFX"
+    ]
+  },
+  "terms": [
+    "particle-system"
+  ],
+  "controls": [
+    {
+      "key": "angleDeg",
+      "type": "range",
+      "label": {
+        "zh": "斩切角度",
+        "en": "Cut angle"
+      },
+      "default": 24,
+      "min": -45,
+      "max": 45,
+      "step": 1
+    },
+    {
+      "key": "opening",
+      "type": "range",
+      "label": {
+        "zh": "裂隙宽度",
+        "en": "Aperture"
+      },
+      "default": 0.23,
+      "min": 0.05,
+      "max": 0.42,
+      "step": 0.01
+    },
+    {
+      "key": "fork",
+      "type": "range",
+      "label": {
+        "zh": "电弧振幅",
+        "en": "Arc reach"
+      },
+      "default": 1,
+      "min": 0.15,
+      "max": 1.6,
+      "step": 0.05
+    },
+    {
+      "key": "stars",
+      "type": "range",
+      "label": {
+        "zh": "星屑密度",
+        "en": "Stardust"
+      },
+      "default": 0.7,
+      "min": 0.05,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "主色",
+        "en": "Main color"
+      },
+      "default": "#a15aff"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 0.93,
+    "model": false
+  }
+}

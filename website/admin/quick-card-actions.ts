@@ -1,4 +1,5 @@
 import { base, lang, t, message } from "../catalog/data";
+import { meadowKey } from "../catalog/field-presets";
 import initialState, { curationUpdateEvent, type CurationUpdate } from "../catalog/curation-state";
 import { galleryManagerURL } from "../ui/navigation";
 import { createQuickCurationClient, QuickCurationError, type QuickCurationSnapshot } from "./quick-curation";
@@ -32,6 +33,11 @@ export function bindCardManagement(root: HTMLElement, stopPreview: (scope: HTMLE
     const key = keyFor(card);
     const unlisted = hidden.has(key), busy = pending.has(key);
     let controls = card.querySelector<HTMLElement>(":scope > .card-curation-controls");
+    if (key === meadowKey && !unlisted) {
+      controls?.remove();
+      card.dataset.unlisted = "false";
+      return;
+    }
     if (!controls) {
       controls = document.createElement("div");
       controls.className = "card-curation-controls";

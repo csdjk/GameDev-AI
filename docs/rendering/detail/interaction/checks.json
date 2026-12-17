@@ -1,0 +1,338 @@
+[
+  {
+    "case": "pbr-B undo, reset, reload",
+    "engine": "three.js r187 webgpu",
+    "previewRuntime": "studio",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererRoute": "B",
+    "previewModel": "sphere",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1354,
+      720
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "pbr-B 30 swatches",
+    "engine": "three.js r187 webgpu",
+    "previewRuntime": "studio",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererRoute": "B",
+    "previewModel": "sphere",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1354,
+      720
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "pbr-B 6 models, resize, canvas retained",
+    "engine": "three.js r187 webgpu",
+    "previewRuntime": "studio",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererRoute": "B",
+    "previewModel": "quinn",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1083,
+      613
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "pbr-B restored to A",
+    "engine": "three.js r187",
+    "previewRuntime": "studio",
+    "rendererRoute": "A",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "environmentState": "ready",
+    "environmentRequested": "default",
+    "environmentActive": "default",
+    "skyboxState": "hidden",
+    "skyboxResolution": "",
+    "skyboxDesired": "",
+    "previewModel": "quinn",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1354,
+      720
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "particles-B undo, reset, reload",
+    "engine": "three.js r187 webgpu",
+    "previewRuntime": "studio",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererRoute": "B",
+    "previewModel": "quinn",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1354,
+      720
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "particles-B 6 models, resize, canvas retained",
+    "engine": "three.js r187 webgpu",
+    "previewRuntime": "studio",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererRoute": "B",
+    "previewModel": "quinn",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1083,
+      613
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "pbr-C undo, reset, reload",
+    "engine": "three.js r187 webgpu",
+    "previewRuntime": "studio",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererRoute": "C",
+    "previewModel": "sphere",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1354,
+      720
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "pbr-C 30 swatches",
+    "engine": "three.js r187 webgpu",
+    "previewRuntime": "studio",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererRoute": "C",
+    "previewModel": "sphere",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1354,
+      720
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "pbr-C 6 models, resize, canvas retained",
+    "engine": "three.js r187 webgpu",
+    "previewRuntime": "studio",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererRoute": "C",
+    "previewModel": "quinn",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1083,
+      613
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "pbr-C restored to A",
+    "engine": "three.js r187",
+    "previewRuntime": "studio",
+    "rendererRoute": "A",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "environmentState": "ready",
+    "environmentRequested": "default",
+    "environmentActive": "default",
+    "skyboxState": "hidden",
+    "skyboxResolution": "",
+    "skyboxDesired": "",
+    "previewModel": "quinn",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1354,
+      720
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "particles-C undo, reset, reload",
+    "engine": "three.js r187 webgpu",
+    "previewRuntime": "studio",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererRoute": "C",
+    "previewModel": "quinn",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1354,
+      720
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "particles-C 6 models, resize, canvas retained",
+    "engine": "three.js r187 webgpu",
+    "previewRuntime": "studio",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererRoute": "C",
+    "previewModel": "quinn",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1083,
+      613
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "custom environment",
+    "engine": "three.js r187",
+    "previewRuntime": "studio",
+    "rendererRoute": "A",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererFallback": "C",
+    "environmentState": "ready",
+    "environmentRequested": "rain-night",
+    "environmentActive": "rain-night",
+    "skyboxState": "hidden",
+    "previewModel": "sphere",
+    "orbit": "true",
+    "debugView": "normal",
+    "skyboxResolution": "",
+    "skyboxDesired": "",
+    "size": [
+      1354,
+      720
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "WebGPU unavailable",
+    "engine": "three.js r187",
+    "previewRuntime": "studio",
+    "rendererRoute": "A",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererFallback": "C",
+    "environmentState": "ready",
+    "environmentRequested": "default",
+    "environmentActive": "default",
+    "skyboxState": "hidden",
+    "skyboxResolution": "",
+    "skyboxDesired": "",
+    "previewModel": "quinn",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      1354,
+      720
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "touch 320",
+    "engine": "three.js r187",
+    "previewRuntime": "studio",
+    "rendererRoute": "A",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererFallback": "C",
+    "environmentState": "ready",
+    "environmentRequested": "default",
+    "environmentActive": "default",
+    "skyboxState": "hidden",
+    "skyboxResolution": "",
+    "skyboxDesired": "",
+    "previewModel": "sphere",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      296,
+      355
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "touch 375",
+    "engine": "three.js r187",
+    "previewRuntime": "studio",
+    "rendererRoute": "A",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererFallback": "C",
+    "environmentState": "ready",
+    "environmentRequested": "default",
+    "environmentActive": "default",
+    "skyboxState": "hidden",
+    "skyboxResolution": "",
+    "skyboxDesired": "",
+    "previewModel": "sphere",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      351,
+      454
+    ],
+    "canvas": 1,
+    "overflow": 0
+  },
+  {
+    "case": "touch 390",
+    "engine": "three.js r187",
+    "previewRuntime": "studio",
+    "rendererRoute": "A",
+    "rendererReused": "false",
+    "previewLease": "1",
+    "rendererFallback": "C",
+    "environmentState": "ready",
+    "environmentRequested": "default",
+    "environmentActive": "default",
+    "skyboxState": "hidden",
+    "skyboxResolution": "",
+    "skyboxDesired": "",
+    "previewModel": "sphere",
+    "orbit": "true",
+    "debugView": "normal",
+    "size": [
+      366,
+      631
+    ],
+    "canvas": 1,
+    "overflow": 0
+  }
+]

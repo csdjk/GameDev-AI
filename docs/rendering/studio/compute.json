@@ -1,0 +1,167 @@
+{
+ "browser": "159.0.4402.55",
+ "runs": [
+  {
+   "count": 4200,
+   "frames": 600,
+   "firstDispatchMs": 7.5,
+   "checks": 46200,
+   "maxPositionError": 2.384185791015625e-07,
+   "maxNormalError": 1.7881393432617188e-07,
+   "birthMismatches": 0,
+   "cpu": [
+    0,
+    0.1,
+    0.1
+   ],
+   "submit": [
+    0.1,
+    0.1,
+    0.2
+   ],
+   "gpu": [
+    0.065536,
+    0.065536,
+    0.065536
+   ],
+   "gpuSamples": 2,
+   "poseBytes": 184392,
+   "outputBytes": 134400
+  },
+  {
+   "count": 4200,
+   "frames": 600,
+   "firstDispatchMs": 1.9000000059604645,
+   "checks": 46200,
+   "maxPositionError": 2.384185791015625e-07,
+   "maxNormalError": 1.7881393432617188e-07,
+   "birthMismatches": 0,
+   "cpu": [
+    0,
+    0.1,
+    0.1
+   ],
+   "submit": [
+    0,
+    0.1,
+    0.2
+   ],
+   "gpu": [
+    0.065536,
+    0.065536,
+    0.065536
+   ],
+   "gpuSamples": 2,
+   "poseBytes": 184392,
+   "outputBytes": 134400
+  },
+  {
+   "count": 4200,
+   "frames": 600,
+   "firstDispatchMs": 2,
+   "checks": 46200,
+   "maxPositionError": 2.384185791015625e-07,
+   "maxNormalError": 1.7881393432617188e-07,
+   "birthMismatches": 0,
+   "cpu": [
+    0,
+    0.1,
+    0.1
+   ],
+   "submit": [
+    0,
+    0.1,
+    0.2
+   ],
+   "gpu": [
+    0.065536,
+    0.065536,
+    0.065536
+   ],
+   "gpuSamples": 3,
+   "poseBytes": 184392,
+   "outputBytes": 134400
+  },
+  {
+   "count": 8000,
+   "frames": 600,
+   "firstDispatchMs": 1.199999988079071,
+   "checks": 88000,
+   "maxPositionError": 2.384185791015625e-07,
+   "maxNormalError": 1.7881393432617188e-07,
+   "birthMismatches": 0,
+   "cpu": [
+    0,
+    0.1,
+    0.1
+   ],
+   "submit": [
+    0,
+    0.1,
+    0.2
+   ],
+   "gpu": [
+    0.065536,
+    0.065536,
+    0.065536
+   ],
+   "gpuSamples": 3,
+   "poseBytes": 184392,
+   "outputBytes": 256000
+  },
+  {
+   "count": 8000,
+   "frames": 600,
+   "firstDispatchMs": 1.0999999940395355,
+   "checks": 88000,
+   "maxPositionError": 2.384185791015625e-07,
+   "maxNormalError": 1.7881393432617188e-07,
+   "birthMismatches": 0,
+   "cpu": [
+    0,
+    0.1,
+    0.1
+   ],
+   "submit": [
+    0,
+    0.1,
+    0.2
+   ],
+   "gpu": [
+    0.065536,
+    0.065536,
+    0.065536
+   ],
+   "gpuSamples": 3,
+   "poseBytes": 184392,
+   "outputBytes": 256000
+  },
+  {
+   "count": 8000,
+   "frames": 600,
+   "firstDispatchMs": 1,
+   "checks": 88000,
+   "maxPositionError": 2.384185791015625e-07,
+   "maxNormalError": 1.7881393432617188e-07,
+   "birthMismatches": 0,
+   "cpu": [
+    0,
+    0.1,
+    0.1
+   ],
+   "submit": [
+    0,
+    0.1,
+    0.2
+   ],
+   "gpu": [
+    0.065536,
+    0.065536,
+    0.065536
+   ],
+   "gpuSamples": 5,
+   "poseBytes": 184392,
+   "outputBytes": 256000
+  }
+ ]
+}

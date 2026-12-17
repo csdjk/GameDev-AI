@@ -207,6 +207,10 @@ test("all five models can round-trip through one geometry and existing point, li
       assert.equal(material.uniforms.power.value, .31);
       assert.equal(view.model, model);
       assert.equal(view.animated, model === "quinn");
+      for (const key of ["position", "normal", "tangent"]) {
+        assert.equal(geometry.getAttribute(key).usage, view.animated ? T.DynamicDrawUsage : T.StaticDrawUsage,
+          model + " " + key + " upload schedule");
+      }
       finiteSurface(geometry);
       const positions = geometry.attributes.position;
       assert.equal(passes[0].node.geometry, geometry);

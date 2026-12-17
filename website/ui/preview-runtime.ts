@@ -1,10 +1,15 @@
 import * as T from "three";
+import type { WebGPURenderer } from "three/webgpu";
+import { closeDevice, openDevice, type Route } from "../rendering/backend";
+import { enableRendererCache, releaseRendererCache } from "../rendering/resources";
+export { retainRendererResource } from "../rendering/resources";
+import { createBaseline } from "../rendering/backend";
 import { observePreviewSize, runPreviewFrames } from "./preview-frames";
 import { mountPreviewPerformance } from "./preview-performance";
 
 type Options = T.WebGLRendererParameters & { reuse?: boolean };
-type Lease = {
-  renderer: T.WebGLRenderer;
+type Lease<R = T.WebGLRenderer> = {
+  renderer: R;
   signal: AbortSignal;
   observeSize(target: Element, resize: () => void): void;
   startFrames(frame: (now: number, elapsed: number) => void): void;
@@ -17,14 +22,8 @@ type Idle = { renderer: T.WebGLRenderer; key: string; timer: number };
 let idle: Idle | undefined;
 let unloading = false;
 let generation = 0;
-const caches = new WeakMap<T.WebGLRenderer, Map<string, { dispose(): void }>>();
-const pooled = new WeakSet<T.WebGLRenderer>();
 function retire(renderer: T.WebGLRenderer, detach = true) {
-  for (const resource of caches.get(renderer)?.values() ?? []) {
-    try { resource.dispose(); } catch (error) { console.error(error); }
-  }
-  caches.delete(renderer);
-  pooled.delete(renderer);
+  releaseRendererCache(renderer);
   renderer.dispose();
   renderer.forceContextLoss();
   if (detach) renderer.domElement.remove();
@@ -39,21 +38,6 @@ export function releaseIdlePreviewRuntime() {
 if (typeof window !== "undefined") window.addEventListener("pagehide", e => {
   if (!e.persisted) { unloading = true; releaseIdlePreviewRuntime(); }
 });
-/** Cache resources only within a single renderer/JS realm. Their GPU owner retires them. */
-export function retainRendererResource<TResource extends { dispose(): void }>(
-  renderer: T.WebGLRenderer, key: string, create: () => TResource,
-): { resource: TResource; release(): void } {
-  if (!pooled.has(renderer)) {
-    const resource = create();
-    let released = false;
-    return { resource, release: () => { if (!released) { released = true; resource.dispose(); } } };
-  }
-  let cache = caches.get(renderer);
-  if (!cache) caches.set(renderer, cache = new Map());
-  let resource = cache.get(key) as TResource | undefined;
-  if (!resource) { resource = create(); cache.set(key, resource); }
-  return { resource, release() {} };
-}
 function resetRenderer(renderer: T.WebGLRenderer) {
   renderer.setAnimationLoop(null);
   renderer.setRenderTarget(null);
@@ -94,33 +78,85 @@ export function acquirePreviewRuntime(options: Options = {}): Lease {
     reused = true;
   } else {
     if (poolable) releaseIdlePreviewRuntime();
-    renderer = new T.WebGLRenderer(parameters);
+    renderer = createBaseline(parameters);
   }
-  if (poolable) pooled.add(renderer);
+  if (poolable) enableRendererCache(renderer);
   resetRenderer(renderer);
   const canvas = renderer.domElement;
   if (reused) {
     for (const attr of Array.from(canvas.attributes))
       if (attr.name.startsWith("data-") || attr.name === "style" || attr.name === "class" || attr.name.startsWith("aria-") || attr.name === "tabindex") canvas.removeAttribute(attr.name);
   }
+  return lease(renderer, reused, reusable => {
+    if (!parameters.canvas) canvas.remove();
+    if (!poolable || !reusable || unloading || renderer.getContext().isContextLost()) {
+      retire(renderer, !parameters.canvas);
+      return;
+    }
+    resetRenderer(renderer);
+    // Release the large drawing buffer while idle, but preserve the context.
+    renderer.setSize(1, 1, false);
+    releaseIdlePreviewRuntime();
+    const slot: Idle = { renderer, key, timer: 0 };
+    slot.timer = window.setTimeout(() => { if (idle === slot) releaseIdlePreviewRuntime(); }, 15000);
+    idle = slot;
+  });
+}
+
+export async function acquireNodeRuntime(route: Exclude<Route,"A">, recover: () => void) {
+  releaseIdlePreviewRuntime();
+  const device = await openDevice(route, false);
+  if (device.route === "A") throw Error("Unexpected legacy renderer");
+  if (device.route === "B" && !(device.renderer.getContext() as WebGL2RenderingContext).getExtension("EXT_color_buffer_float")) {
+    await closeDevice(device);
+    throw Error("Node studio requires HDR color attachments");
+  }
+  const runtime = lease(device.renderer, false, () => {
+    void closeDevice(device).catch(error => console.error("Preview disposal failed", error));
+  });
+  const lost = () => {
+    if (!runtime.signal.aborted) recover();
+  };
+  device.renderer.onDeviceLost = lost;
+  device.renderer.domElement.addEventListener("webglcontextlost", lost, { signal: runtime.signal });
+  return runtime;
+}
+
+function lease<R extends T.WebGLRenderer | WebGPURenderer>(
+  renderer: R, reused: boolean, release: (reusable: boolean) => void,
+): Lease<R> {
+  const canvas = renderer.domElement;
   canvas.dataset.previewRuntime = "studio";
+  if (renderer instanceof T.WebGLRenderer) canvas.dataset.rendererRoute = "A";
   canvas.dataset.rendererReused = String(reused);
   canvas.dataset.previewLease = String(++generation);
   const controller = new AbortController(), cleanups: (() => void)[] = [];
   let disposed = false, stopFrames: (() => void) | undefined;
-  const lost = () => { reusableContext = false; };
-  let reusableContext = true;
-  canvas.addEventListener("webglcontextlost", lost, { signal: controller.signal });
+  let reusableContext = true, contextLost = false;
+  let activeFrame: Parameters<Lease["startFrames"]>[0] | undefined;
+  function startFrames(frame: NonNullable<typeof activeFrame>) {
+    stopFrames?.();
+    activeFrame = frame;
+    if (!disposed && !contextLost) stopFrames = runPreviewFrames(canvas, frame);
+  }
+  canvas.addEventListener("webglcontextlost", event => {
+    event.preventDefault();
+    reusableContext = false;
+    contextLost = true;
+    stopFrames?.();
+    stopFrames = undefined;
+  }, { signal: controller.signal });
+  canvas.addEventListener("webglcontextrestored", () => {
+    contextLost = false;
+    if (activeFrame) startFrames(activeFrame);
+  }, { signal: controller.signal });
   return {
     renderer, signal: controller.signal,
     observeSize(target, resize) { cleanups.push(observePreviewSize(target, resize)); },
-    startFrames(frame) {
-      stopFrames?.();
-      if (!disposed) stopFrames = runPreviewFrames(canvas, frame);
-    },
+    startFrames,
     defer(cleanup) { if (disposed) cleanup(); else cleanups.push(cleanup); },
     performance(options) { const monitor = mountPreviewPerformance(renderer, options); cleanups.push(() => monitor.dispose()); return monitor; },
-    stop() { stopFrames?.(); stopFrames = undefined; },
+    stop() { activeFrame = undefined; stopFrames?.(); stopFrames = undefined; },
     dispose(reusable = true) {
       if (disposed) return;
       disposed = true;
@@ -130,18 +166,7 @@ export function acquirePreviewRuntime(options: Options = {}): Lease {
         try { cleanup(); } catch (error) { reusableContext = false; console.error(error); }
       }
       cleanups.length = 0;
-      if (!parameters.canvas) canvas.remove();
-      if (!poolable || !reusable || unloading || !reusableContext || renderer.getContext().isContextLost()) {
-        retire(renderer, !parameters.canvas);
-        return;
-      }
-      resetRenderer(renderer);
-      // Release the large drawing buffer while idle, but preserve the context.
-      renderer.setSize(1, 1, false);
-      releaseIdlePreviewRuntime();
-      const slot: Idle = { renderer, key, timer: 0 };
-      slot.timer = window.setTimeout(() => { if (idle === slot) releaseIdlePreviewRuntime(); }, 15000);
-      idle = slot;
+      release(reusable && reusableContext);
     },
   };
 }

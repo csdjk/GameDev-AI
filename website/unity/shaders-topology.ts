@@ -146,9 +146,9 @@ function expanded(g: T.BufferGeometry, kind: string): {
 } {
   if (kind === "GeometryShader1") return { geometry: g };
   if (kind === "GeometryShader2") return triangleEdges(g);
-  const hair = kind === "Geometry_hair", pyramid = kind === "GeometryShader4",
-    points = kind === "Geometry_particl";
-  const verticesPerTriangle = points ? 1 : hair || pyramid ? 9 : 3;
+  const fan = kind === "Geometry_hair" || kind === "GeometryShader4";
+  const points = kind === "Geometry_particl";
+  const verticesPerTriangle = points ? 1 : fan ? 4 : 3;
   const out = new T.BufferGeometry();
   const channels = [["position", 3], ["uv", 2], ["atlasFace", 3], ["atlasTip", 1], ["atlasRandom", 1]] as const;
   let positions: T.BufferAttribute, faces: T.BufferAttribute, tex: T.BufferAttribute,
@@ -176,6 +176,21 @@ function expanded(g: T.BufferGeometry, kind: string): {
       // Release the old GPU capacity before replacing the BufferAttributes.
       if (capacity >= 0) out.dispose();
       capacity = count;
+      if (fan) {
+        // Keep each face's normal and seed independent. Within the face all
+        // three sides share the same corners and the same animated tip.
+        const Index = count > 65535 ? Uint32Array : Uint16Array;
+        const indices = new Index(count / 4 * 9);
+        let dst = 0;
+        for (let base = 0; base < count; base += 4) {
+          for (let i = 0; i < 3; i++) {
+            indices[dst++] = base + i;
+            indices[dst++] = base + (i + 1) % 3;
+            indices[dst++] = base + 3;
+          }
+        }
+        out.setIndex(new T.BufferAttribute(indices, 1));
+      }
       for (const [name, size] of channels)
         out.setAttribute(name, new T.BufferAttribute(new Float32Array(count * size), size)
           .setUsage(name === "position" || name === "atlasFace" ? T.DynamicDrawUsage : T.StaticDrawUsage));
@@ -210,12 +225,9 @@ function expanded(g: T.BufferGeometry, kind: string): {
         noise = hash - Math.floor(hash);
       }
       if (points) append(center, middle, 1);
-      else for (let i = 0; i < 3; i++) {
-        append(corners[i], uv[i], 0);
-        if (hair || pyramid) {
-          append(corners[(i + 1) % 3], uv[(i + 1) % 3], 0);
-          append(center, middle, 1);
-        }
+      else {
+        for (let i = 0; i < 3; i++) append(corners[i], uv[i], 0);
+        if (fan) append(center, middle, 1);
       }
     }
     positions.needsUpdate = true;

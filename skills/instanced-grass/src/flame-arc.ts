@@ -1,9 +1,11 @@
+import type { bindSwordRig } from "./sword-rig";
 import type { JumpMotor } from "./jump";
 import { terrainHeight } from "./landscape";
 import * as T from "three";
+import { createYaeMotion } from "./yae-motion";
 import { motion } from "./quinn-motion";
 import type { createMeadow } from "./meadow";
-import { cloudRegalia, cloudSilk } from "./cloud-regalia";
+import { cloudRegalia, cloudSilk, type Eclipse } from "./cloud-regalia";
 
 // Each pair is a measured grip/tip sample. Fill the gaps with a cubic
 // curve at low frame rates, then taper by real age, not frame number.
@@ -186,52 +188,34 @@ function pulse(t: number, start: number, peak: number, end: number) {
 export function flameArc(
   meadow: ReturnType<typeof createMeadow>,
   actor: T.Group,
-  rig: T.Object3D,
+  rig: ReturnType<typeof bindSwordRig>,
   jump: JumpMotor,
+  model: Eclipse,
 ) {
   const { uniforms: u, values: v } = meadow;
-  const blade = cloudRegalia(meadow), silk = cloudSilk(meadow);
+  const blade = cloudRegalia(meadow, model), silk = cloudSilk(meadow);
   const trail = ribbon(u.emberColor, u.swordGlow, u.swordFlame);
   meadow.root.add(blade.mesh, silk.mesh, trail.mesh);
-  const bone = (name: string) => rig.getObjectByName(name)!;
-  const lumbar = bone("spine_01"),
-    shoulder = bone("clavicle_r"),
-    spine = bone("spine_03"),
-    arm = bone("upperarm_r"),
-    elbow = bone("lowerarm_r");
-  const hand = bone("hand_r"),
-    left = bone("upperarm_l"),
-    forearm = bone("lowerarm_l");
-  // Restore the animation layer before the next mixer evaluation. Tracks
-  // that Three skips on an unchanged frame must never accumulate a rotation.
-  const pelvis = bone("pelvis"),
-    neck = bone("neck_01"),
-    chest = bone("spine_04"),
-    leftHand = bone("hand_l");
-  // Quinn's knuckles run diagonally across the hand. The same rigid
-  // transform drives the visible prop, ribbon and interaction samples.
-  const socket = new T.Object3D();
-  socket.position.set(0.07533, -0.03212, -0.00019);
-  socket.quaternion.setFromEuler(new T.Euler(-Math.PI / 2, -0.27, 0, "YXZ"));
+  const { lumbar, shoulder, spine, arm, elbow, hand, left, forearm, pelvis, neck, chest, leftHand, socket, fingers } = rig;
+  const yae = rig.yaeGesture;
+  const gestureMotion = yae && createYaeMotion();
+  // Both poses use the same contact frames and grip solver. Tune the amount
+  // of weight transfer and the resting arm directions independently.
+  const style = yae
+    ? {
+        step: 0.065, kneeOut: 0.13, depth: 0.39, transfer: 0.61, twist: 1, pitch: 0.46,
+        bow: [0.09, 0.09, 0.19], recover: [0.49, 0.905],
+        upperX: -0.91, upperZ: -0.19, lowerY: -0.81, lowerZ: 0.63,
+      }
+    : {
+        step: 0.14, kneeOut: 0.43, depth: 1, transfer: 1, twist: 1.32, pitch: 1,
+        bow: [0.29, 0.17, 0.47], recover: [0.44, 0.77],
+        upperX: -0.34, upperZ: -0.13, lowerY: -0.77, lowerZ: 0.62,
+      };
   hand.add(socket);
   const inverseSocket = socket.quaternion.clone().invert();
-  // Quinn LOD2: joint curls and metacarpal-side offsets fitted against
-  // the skinned finger surfaces (proximal, middle, distal, roll, splay).
-  const fit = [
-    [0.898, 1.34, 0.952, 0, -0.009],
-    [1.147, 1.297, 0.917, 0.103, 0.011],
-    [1.079, 1.474, 0.847, -0.012, -0.009],
-    [1.095, 1.182, 0.463, -0.35, -0.378],
-    [-0.063, 0.42, 0.701, 0.057, 0.193],
-  ];
-  const fingers = ["index", "middle", "ring", "pinky", "thumb"].flatMap((name, i) =>
-    [0, 1, 2].map((j) => {
-      const b = bone(name + "_0" + (j + 1) + "_r");
-      const q = i === 4 && !j ? new Q(-0.581, 0.323, 0.057, 0.745).normalize() : new Q();
-      q.multiply(new Q().setFromEuler(new T.Euler(j ? 0 : fit[i][3], j ? 0 : fit[i][4], -fit[i][j], "ZXY")));
-      return { b, q };
-    }),
-  );
+  // Restore the animation layer before the next mixer evaluation. Tracks
+  // that Three skips on an unchanged frame must never accumulate a rotation.
   const layer = [
     hand,
     ...fingers.map(({ b }) => b),
@@ -245,7 +229,8 @@ export function flameArc(
     elbow,
     left,
     forearm,
-    ...["l", "r"].flatMap((s) => [bone("thigh_" + s), bone("calf_" + s), bone("foot_" + s)]),
+    ...(yae ? [leftHand, ...yae.fingers] : []),
+    ...rig.legs.flatMap(({ thigh, calf, foot }) => [thigh, calf, foot]),
   ].map((b) => ({ b, q: b.quaternion.clone() }));
   function restore() {
     pelvis.position.copy(restHip);
@@ -271,10 +256,8 @@ export function flameArc(
   }
   // Plant ankles in the locomotion pose while shifting the hips. Each leg
   // keeps its sampled lengths and foot rotation, including during a run.
-  const legs = ["l", "r"].map((side, i) => ({
-    thigh: bone("thigh_" + side),
-    calf: bone("calf_" + side),
-    foot: bone("foot_" + side),
+  const legs = rig.legs.map((leg, i) => ({
+    ...leg,
     ankle: new V(),
     orient: new Q(),
     sign: i ? -1 : 1,
@@ -288,8 +271,8 @@ export function flameArc(
     shift = new V(),
     endLeg = new V();
   const restHip = pelvis.position.clone();
-  function stance(twist: number, depth: number, lateral: number, forward: number, stanceBlend: number) {
-    if (!depth && !twist && !stanceBlend) return;
+  function stance(twist: number, depth: number, lateral: number, forward: number, stanceBlend: number, poise: number) {
+    if (!depth && !twist && !stanceBlend && !poise) return;
     for (const leg of legs) {
       leg.thigh.getWorldPosition(hip);
       leg.calf.getWorldPosition(knee);
@@ -298,10 +281,10 @@ export function flameArc(
       leg.upper = hip.distanceTo(knee);
       leg.lower = knee.distanceTo(leg.ankle);
     }
-    shift.set(lateral, -depth, forward).applyQuaternion(actor.quaternion);
+    shift.set(lateral - 0.065 * poise, -depth - 0.012 * poise, forward).applyQuaternion(actor.quaternion);
     pelvis.getWorldPosition(hip).add(shift);
     pelvis.position.copy(pelvis.parent!.worldToLocal(hip));
-    turn(pelvis, delta.setFromAxisAngle(up, twist * 0.32), 1);
+    turn(pelvis, delta.setFromAxisAngle(up, twist * 0.32 + 0.18 * poise), 1);
     let lowerBy = 0;
     for (const leg of legs) {
       leg.thigh.getWorldPosition(hip);
@@ -309,7 +292,11 @@ export function flameArc(
       // free foot takes a short lifted step, never both feet sliding.
       if (leg.sign > 0) {
         shift
-          .set(0.14 * stanceBlend, 0.063 * Math.sin(Math.PI * stanceBlend), 0.17 * stanceBlend)
+          .set(
+            style.step * stanceBlend - 0.093 * poise,
+            0.063 * Math.sin(Math.PI * stanceBlend),
+            0.17 * stanceBlend + 0.105 * poise,
+          )
           .applyQuaternion(actor.quaternion);
         leg.ankle.add(shift);
         if (stanceBlend > 0)
@@ -337,7 +324,7 @@ export function flameArc(
       axisLeg.subVectors(leg.ankle, hip);
       const len = Math.max(0.01, Math.min(axisLeg.length(), leg.upper + leg.lower - 0.0001));
       axisLeg.normalize();
-      pole.set(leg.sign * 0.43, 0, 1).applyQuaternion(actor.quaternion);
+      pole.set(leg.sign * style.kneeOut, 0, 1).applyQuaternion(actor.quaternion);
       pole.addScaledVector(axisLeg, -pole.dot(axisLeg)).normalize();
       const along = (len * len + leg.upper ** 2 - leg.lower ** 2) / (2 * len);
       knee
@@ -378,23 +365,43 @@ export function flameArc(
     [0.62, 0.362, 0.183, 0],
     [0, 0.484, 0.606, 1],
   ];
-  const frame = motion[0][0].slice();
+  const frame = yae ? new Array<number>(15).fill(0) : motion[0][0].slice();
   const start = frame.slice();
-  const slot = new Q().fromArray(frame, 15);
+  const slot = yae ? new Q() : new Q().fromArray(frame, 15);
   const previousSlot = slot.clone(),
     nextSlot = new Q();
   const armDirection = new V(),
     shoulderDirection = new V();
   const ready = new Q().setFromAxisAngle(up, -0.67).multiply(slot).normalize();
+  gestureMotion?.idle(0, ready);
+  gestureMotion?.settle();
   // Two cascaded exponential responses carry angular momentum through
   // sparse source keys and interrupted recoveries, in character space.
   const lead = ready.clone(),
     follow = ready.clone();
+  // Let the free arm finish its gesture even if movement input stops abruptly.
+  let restBlend = 1;
+  const freeArm = yae ? [left, forearm, leftHand].map((b) => ({ b, rotation: new Q() })) : [];
+  let armReady = false;
   let stepWeight = 0,
     startStep = 0;
   let weight = 0,
     startWeight = 0;
   function samplePose(t: number) {
+    const fade = smooth(t, 0, 0.156);
+    const release = smooth(t, style.recover[0], style.recover[1]);
+    weight = mix(startWeight, 1, fade) * (1 - release);
+    if (gestureMotion) {
+      if (release >= 1) {
+        gestureMotion.settle();
+        frame.fill(0);
+        slot.copy(ready);
+        return;
+      }
+      gestureMotion.sample(combo, t, fade, release, frame, slot);
+      for (let i = 0; i < 9; i++) frame[i] = mix(start[i], frame[i], fade);
+      return;
+    }
     const keys = phases[combo];
     // Preserve each clip's anticipation but distribute the sparse, fast
     // part over the actual contact window. Recover without replaying it.
@@ -409,10 +416,7 @@ export function flameArc(
     const lo = Math.floor(index),
       a = clip[lo],
       b = clip[Math.min(lo + 1, clip.length - 1)];
-    const f = index - lo,
-      fade = smooth(t, 0, 0.156),
-      release = smooth(t, 0.44, 0.77);
-    weight = mix(startWeight, 1, fade) * (1 - release);
+    const f = index - lo;
     for (let i = 0; i < 15; i++) frame[i] = mix(start[i], mix(a[i], b[i], f), fade);
     slot
       .fromArray(a, 15)
@@ -422,6 +426,7 @@ export function flameArc(
       .slerp(ready, release);
   }
   function begin(index: number) {
+    gestureMotion?.begin();
     for (let i = 0; i < 15; i++) start[i] = frame[i];
     previousSlot.copy(slot);
     startWeight = weight;
@@ -431,6 +436,7 @@ export function flameArc(
     queued = false;
     caught = false;
   }
+  const clipDuration = () => (combo === 2 ? 1.21 : combo === 1 ? 0.94 : 1);
   const beatDuration = () => (combo === 2 ? 0.72 : 0.565);
   function swing() {
     if (elapsed < beatDuration()) queued = true;
@@ -459,10 +465,11 @@ export function flameArc(
     const finish = combo === 2,
       reverse = combo === 1,
       side = reverse ? -1 : 1;
-    const t = elapsed / (finish ? 1.21 : reverse ? 0.94 : 1);
+    const t = elapsed / clipDuration();
+    gestureMotion?.idle(reduced ? 0 : idle, ready);
     samplePose(t);
     const moving = smooth(speed, 0.1, 2.3);
-    const twist = frame[0] * 1.32 * weight;
+    const twist = frame[0] * style.twist * weight;
     // The three support patterns are deliberately different: step and sink,
     // rebound across the stance, then a high anticipation and a late catch.
     // Their extra offsets vanish before the earliest chained transition.
@@ -481,30 +488,33 @@ export function flameArc(
         ? 0.105 * brace + 0.035 * drive + 0.07 * settle
         : 0.046 * brace + 0.137 * drive + 0.034 * settle;
     // Landing and a simultaneous strike share the same available knee bend.
-    const attackDepth = (baseDepth + compression) * (1 - 0.26 * moving) * ground;
+    const attackDepth = (baseDepth + compression) * style.depth * (1 - 0.26 * moving) * ground;
     const depth = attackDepth * (1 - 0.65 * load) + 0.215 * load;
     const lateral = side * ((finish ? 0.085 : 0.111) * drive - 0.078 * brace + 0.036 * settle);
     const forward = (finish ? 0.167 : 0.129) * drive - 0.073 * brace + 0.047 * settle;
     stepWeight = mix(startStep, 1, smooth(t, 0, 0.224)) * (1 - smooth(t, 0.6, 0.765));
-    const transfer = (1 - 0.65 * moving) * ground;
+    const transfer = (1 - 0.65 * moving) * ground * style.transfer;
+    const standing = 1 - smooth(speed, 0.05, 1.45);
+    const poise = yae ? standing * ground * (1 - load) * (1 - stepWeight) : 0;
     stance(
       twist * ground,
       depth,
       lateral * transfer,
       forward * transfer - 0.077 * load,
       stepWeight * (1 - moving) * ground,
+      poise,
     );
 
     axis.set(1, 0, 0).applyQuaternion(actor.quaternion);
     const lean =
-      (finish ? 0.47 : reverse ? 0.17 : 0.29) * bow +
+      style.bow[combo] * bow +
       (finish ? -0.135 : 0.103) * brace +
       0.08 * settle +
       (0.38 - 0.24 * bow) * load +
       0.14 * air;
     if (lean || weight) {
       turn(lumbar, delta.setFromAxisAngle(axis, 0.61 * lean), 1);
-      turn(chest, delta.setFromAxisAngle(axis, frame[1] * weight + 0.39 * lean), 1);
+      turn(chest, delta.setFromAxisAngle(axis, frame[1] * weight * style.pitch + 0.39 * lean), 1);
       turn(neck, delta.setFromAxisAngle(axis, -0.52 * lean), 1);
     }
     if (air > 0) {
@@ -528,34 +538,66 @@ export function flameArc(
       axis.set(0, 0, 1).applyQuaternion(actor.quaternion);
       turn(chest, delta.setFromAxisAngle(axis, -0.145 * twist + 0.105 * side * (brace - bow)), 1);
       turn(neck, delta.setFromAxisAngle(up, -0.72 * twist), 1);
-      aim(left, forearm, frame[9] + 0.28 * bow, frame[10], frame[11] - 0.28 * bow, weight * 0.9);
-      aim(forearm, leftHand, frame[12] * 0.65, frame[13], frame[14] + 0.28, weight * 0.9);
+      if (!yae) {
+        aim(left, forearm, frame[9] + 0.28 * bow, frame[10], frame[11] - 0.28 * bow, weight * 0.9);
+        aim(forearm, leftHand, frame[12] * 0.65, frame[13], frame[14] + 0.28, weight * 0.9);
+      }
+    }
+    if (yae) {
+      // Counterpose the shoulders against the supporting hip. Keep the gaze
+      // level through the turn and let the free wrist describe a wider arc.
+      const targetRest = jump.active ? 0 : standing;
+      restBlend = armReady ? T.MathUtils.damp(restBlend, targetRest, 9, dt) : targetRest;
+      const rest = restBlend * (1 - weight);
+      const breath = reduced ? 0 : Math.sin(idle * 1.85);
+      turn(lumbar, delta.setFromAxisAngle(up, -0.35 * rest), 1);
+      turn(spine, delta.setFromAxisAngle(up, -0.38 * rest), 1);
+      turn(neck, delta.setFromAxisAngle(up, 0.48 * rest), 1);
+      axis.set(0, 0, 1).applyQuaternion(actor.quaternion);
+      turn(lumbar, delta.setFromAxisAngle(axis, -0.15 * rest), 1);
+      turn(chest, delta.setFromAxisAngle(axis, 0.24 * rest), 1);
+      turn(neck, delta.setFromAxisAngle(axis, (0.14 + 0.017 * breath) * rest - 0.08 * twist), 1);
+      const gesture = rest + weight;
+      const lift = finish ? brace * 0.65 : reverse ? bow * 0.48 : -0.26 * bow;
+      const open = 1.86 * weight + 0.22 * settle - lift;
+      aim(left, forearm, 0.48 + 0.47 * weight, -0.81 + 0.33 * weight + lift,
+        0.41 - 0.67 * weight - 0.28 * twist, gesture);
+      aim(forearm, leftHand, Math.sin(open - 0.61), Math.cos(open - 0.61),
+        0.19 + 0.025 * breath - 0.72 * weight, gesture);
+      aim(leftHand, yae.knuckle, Math.sin(open - 0.44), Math.cos(open - 0.44) - 0.69 * weight,
+        -0.44 + 0.27 * weight, gesture);
+      for (let i = 0; i < yae.fingers.length; i++) {
+        yae.fingers[i].rotateZ((-0.22 + i * 0.13 - 0.09 * bow) * gesture);
+      }
     }
 
     // The chibi source has much shorter upper arms. Open the elbow
-    // on extension, keeping the original wrist roll and Quinn's bone lengths.
+    // on extension, keeping the original wrist roll and each avatar's bone lengths.
     const extension = smooth(t, 0.14, 0.29) * (1 - smooth(t, 0.35, 0.54));
     const followThrough = pulse(t, finish ? 0.23 : 0.16, finish ? 0.376 : 0.32, 0.555);
     armDirection.fromArray(frame, 6);
-    armDirection.y -= (finish ? 0.36 : 0.23) * followThrough;
-    armDirection.z += 0.22 * extension;
-    shoulderDirection.fromArray(frame, 3).lerp(armDirection, 0.12 + 0.29 * extension);
-    shoulderDirection.z += 0.17 * extension;
-    if (finish) shoulderDirection.y += 0.6 * smooth(t, 0, 0.16) * (1 - smooth(t, 0.19, 0.31));
+    shoulderDirection.fromArray(frame, 3);
+    if (!yae) {
+      armDirection.y -= (finish ? 0.36 : 0.23) * followThrough;
+      armDirection.z += 0.22 * extension;
+      shoulderDirection.lerp(armDirection, 0.12 + 0.29 * extension);
+      shoulderDirection.z += 0.17 * extension;
+      if (finish) shoulderDirection.y += 0.6 * smooth(t, 0, 0.16) * (1 - smooth(t, 0.19, 0.31));
+    }
     aim(
       arm,
       elbow,
-      mix(-0.34 - 0.35 * air, shoulderDirection.x, weight),
+      mix(style.upperX - 0.35 * air, shoulderDirection.x, weight),
       mix(-1, shoulderDirection.y, weight),
-      mix(-0.13 - 0.49 * air - 0.4 * load, shoulderDirection.z, weight),
+      mix(style.upperZ - 0.49 * air - 0.4 * load, shoulderDirection.z, weight),
       0.78 + 0.22 * weight,
     );
     aim(
       elbow,
       hand,
       mix(-0.36, armDirection.x, weight),
-      mix(-0.77, armDirection.y, weight),
-      mix(0.62, armDirection.z, weight),
+      mix(style.lowerY, armDirection.y, weight),
+      mix(style.lowerZ, armDirection.z, weight),
       0.88 + 0.12 * weight,
     );
     for (const { b, q } of fingers) b.quaternion.copy(q);
@@ -575,7 +617,7 @@ export function flameArc(
     rotation.copy(actor.quaternion).multiply(follow);
     // Continue the hand's arc after the hips have arrested the descent.
     // Keep the socket rigid and apply the wrist limit after this correction.
-    if (followThrough > 0) {
+    if (!yae && followThrough > 0) {
       target.copy(up).applyQuaternion(rotation);
       axis.crossVectors(up, target).normalize();
       const pitch = (finish ? 0.82 : reverse ? 0.29 : 0.19) * followThrough;
@@ -591,6 +633,16 @@ export function flameArc(
     }
     hand.parent!.getWorldQuaternion(basis);
     hand.quaternion.copy(basis.invert()).multiply(rotation).normalize();
+    if (yae) {
+      // Filter in parent space so the sleeve follows a turn immediately,
+      // while the elbow and fingertips settle a fraction of a beat later.
+      const response = armReady ? 1 - Math.exp(-dt * (10 + weight * 3)) : 1;
+      for (const joint of freeArm) {
+        joint.rotation.slerp(joint.b.quaternion, response);
+        joint.b.quaternion.copy(joint.rotation);
+      }
+      armReady = true;
+    }
     const grip = socket.getWorldPosition(blade.mesh.position);
     socket.getWorldQuaternion(blade.mesh.quaternion);
     axis.copy(up).applyQuaternion(blade.mesh.quaternion);
@@ -651,7 +703,7 @@ export function flameArc(
     tip,
     syncLight,
     get active() {
-      return elapsed < 1 || queued;
+      return elapsed < (yae ? clipDuration() * 0.92 : 1) || queued;
     },
     get travel() {
       return travel;
@@ -665,8 +717,12 @@ export function flameArc(
     reset() {
       hold = 0;
       elapsed = 1;
+      restBlend = 1;
+      armReady = false;
       combo = 0;
       weight = startWeight = stepWeight = startStep = 0;
+      gestureMotion?.idle(0, ready);
+      gestureMotion?.settle();
       slot.copy(ready);
       lead.copy(ready);
       follow.copy(ready);
@@ -685,7 +741,9 @@ export function flameArc(
     dispose() {
       restore();
       socket.removeFromParent();
-      for (const mesh of [blade.mesh, silk.mesh, trail.mesh]) {
+      blade.mesh.removeFromParent();
+      blade.mesh.material.dispose();
+      for (const mesh of [silk.mesh, trail.mesh]) {
         mesh.removeFromParent();
         mesh.geometry.dispose();
         mesh.material.dispose();

@@ -37,11 +37,15 @@ async def texture_bindings(browser, c):
         await expect(page.locator("#material-select, #scene-material-select")).to_have_count(0)
         controls = page.locator("#material-controls")
         modules = controls.locator(".parameter-module")
-        await expect(modules).to_have_count(5)
+        expected_rows = {"waterSurface": 3, "waterDepth": 4, "waterRipples": 5,
+                         "waterMotion": 2, "waterReflection": 7, "waterFoam": 15,
+                         "animation": 2, "tone": 3}
+        await expect(modules).to_have_count(len(expected_rows))
         await expect(controls.locator(".parameter-module:not([open])")).to_have_count(0)
-        await expect(controls.locator(".parameter-module-body > [data-material]")).to_have_count(26)
+        for group, count in expected_rows.items():
+            module = controls.locator(f'[data-parameter-module$="-{group}"]')
+            await expect(module.locator(".parameter-module-body > [data-material]")).to_have_count(count)
         foam = controls.locator('[data-parameter-module$="-waterFoam"]')
-        await expect(foam.locator(".parameter-module-body > [data-material]")).to_have_count(12)
         for key in ["Contact foam width", "Contact foam strength", "Foam edge hardness", "Foam flow speed", "Foam wave influence", "Foam recovery time"]:
             await expect(foam.locator(f'[data-parameter="{key}"]')).to_be_visible()
         depth = controls.locator('[data-parameter="_DepthMaxDistance"]')
@@ -66,7 +70,7 @@ async def texture_bindings(browser, c):
             elif action in ("collapse", "expand"):
                 if await page.locator("#effect-parameters .parameter-module:not([hidden])[open]").count() != (await page.locator("#effect-parameters .parameter-module:not([hidden])").count() if action == "expand" else 0):
                     await page.locator(".parameter-scope-tools .parameter-modules-toggle").click()
-                await expect(controls.locator(".parameter-module[open]")).to_have_count(5 if action == "expand" else 0)
+                await expect(controls.locator(".parameter-module[open]")).to_have_count(len(expected_rows) if action == "expand" else 0)
             else:
                 await ring.locator("summary").click()
             await expect(water).to_have_count(1)

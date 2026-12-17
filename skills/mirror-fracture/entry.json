@@ -1,0 +1,104 @@
+{
+  "slug": "mirror-fracture",
+  "category": "vfx",
+  "title": {
+    "zh": "镜界破碎",
+    "en": "Mirror Fracture"
+  },
+  "summary": {
+    "zh": "镜面从中心开裂，棱镜碎片各自翻转，露出深处的紫色星云。",
+    "en": "A mirror cracks from its center. Prism shards tumble apart to expose a violet nebula."
+  },
+  "aliases": {
+    "zh": [
+      "碎玻璃",
+      "镜子",
+      "空间破碎",
+      "元素特效"
+    ],
+    "en": [
+      "fracture",
+      "mirror fracture",
+      "Elemental VFX"
+    ]
+  },
+  "terms": [
+    "fresnel-rim",
+    "keyframe-animation"
+  ],
+  "controls": [
+    {
+      "key": "split",
+      "type": "range",
+      "label": {
+        "zh": "破碎幅度",
+        "en": "Separation"
+      },
+      "default": 0.65,
+      "min": 0.1,
+      "max": 1,
+      "step": 0.01
+    },
+    {
+      "key": "twist",
+      "type": "range",
+      "label": {
+        "zh": "翻转角度",
+        "en": "Tumble"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 1.6,
+      "step": 0.05
+    },
+    {
+      "key": "rim",
+      "type": "range",
+      "label": {
+        "zh": "镜边亮度",
+        "en": "Edge light"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "depth",
+      "type": "range",
+      "label": {
+        "zh": "纵深偏移",
+        "en": "Depth offset"
+      },
+      "default": 0.65,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "主色",
+        "en": "Main color"
+      },
+      "default": "#7edeff"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 1.04,
+    "model": false
+  }
+}

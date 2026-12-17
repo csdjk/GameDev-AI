@@ -158,11 +158,18 @@ async function showTermExplanation(term: Term, host: HTMLElement) {
     if (!host.isConnected) return;
     mountLearningReader(host, lang, {
       key: term.slug, title: localized(term.title, lang), kind: "term",
+      summary: localized(term.summary, lang),
       read: async () => {
         const { default: explanations } = await import("../content/term-explanations.json");
         const content = explanations[term.slug as keyof typeof explanations];
         const comparison = "comparison" in content ? content.comparison as Record<"zh" | "en", string> : undefined;
-        return { use: localized(content.use, lang), principle: localized(content.principle, lang), comparison: comparison ? localized(comparison, lang) : undefined };
+        return {
+          use: localized(content.use, lang),
+          principle: localized(content.principle, lang),
+          example: localized(content.example, lang),
+          steps: content.steps.map(step => localized(step, lang)),
+          comparison: comparison ? localized(comparison, lang) : undefined,
+        };
       },
     });
   } catch {

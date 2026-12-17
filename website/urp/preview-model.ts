@@ -96,7 +96,7 @@ export async function installUrpPreviewModel(root: T.Group, item: UrpEntry) {
     model,
     presets,
     bounds,
-    update(time: number) { model.update(time); layout(); },
+    update(time: number) { model.update(time, item.kernel === "fur" ? "surface" : "full"); layout(); },
     dispose() {
       // Existing effect disposal owns the old source geometries; the controller
       // alone owns its shared replacement buffer.

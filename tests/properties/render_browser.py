@@ -89,6 +89,7 @@ async def hdr_properties(browser, site, rng):
         cases = list(HDR["CASES"].items())
         rng.shuffle(cases)
         removed = set(json.loads((TOOLS.parent / "website/content/gallery-removals.json").read_text(encoding="utf8"))["removed"])
+        aliases = json.loads((TOOLS.parent / "website/content/gallery-duplicates.json").read_text(encoding="utf8"))
         active = [(key, item) for key, item in cases if "unity:"+key not in removed]
         retired = [(key, item) for key, item in cases if "unity:"+key in removed]
         # Permanently retired effects are tested for the public retirement contract,
@@ -97,6 +98,15 @@ async def hdr_properties(browser, site, rng):
             page = await context.new_page()
             try:
                 await page.goto(CAPTURE["default_url"](site, "unity", key), wait_until="domcontentloaded")
+                target = aliases.get("unity:"+key)
+                if target and target not in removed:
+                    source, replacement = target.split(":")
+                    await page.wait_for_function("""([source,key])=>{
+                      const q=new URLSearchParams(location.search);
+                      return (q.get("collection")||"unity")===source && q.get("case")===key;
+                    }""", arg=[source,replacement])
+                    assert replacement in HDR["CASES"], (name, "missing replacement HDR probe")
+                    continue
                 await page.wait_for_function("new URLSearchParams(location.search).get('unlisted') === '1'")
                 assert await page.locator("#stage canvas").count() == 0, name
             finally:
@@ -127,7 +137,7 @@ async def hdr_properties(browser, site, rng):
                 await page.close()
     finally:
         await context.close()
-    print(f"studio-HDR [e7a6d87] {len(active)} authored scenes stay finite; {len(retired)} retired routes do not mount renderers", flush=True)
+    print(f"studio-HDR [e7a6d87] {len(active)} authored scenes stay finite; {len(retired)} retired routes redirect to their replacement or the catalog", flush=True)
 
 
 async def film_orbit(browser, site, rng):
@@ -244,7 +254,13 @@ async def screen_waves(browser, site, rng):
     try:
         await ctx.add_init_script(CAPTURE["CLOCK"])
         page = await ctx.new_page()
+        removed = set(json.loads((TOOLS.parent / "website/content/gallery-removals.json").read_text(encoding="utf8"))["removed"])
         for name, key in WATER["SCREEN_WAVES"].items():
+            if "unity:"+key in removed:
+                await page.goto(CAPTURE["default_url"](site,"unity",key),wait_until="domcontentloaded")
+                await page.wait_for_function("new URLSearchParams(location.search).get('unlisted')==='1'")
+                assert not await page.locator("#stage canvas").count(), name
+                continue
             start = rng.randint(18, 110) + rng.random()
             stage = await WATER["open_at"](page, site, "unity", key, start)
             first = await WATER["read"](page, stage)

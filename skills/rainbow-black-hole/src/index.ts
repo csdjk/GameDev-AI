@@ -114,7 +114,12 @@ export function createDemo({
     const half = 14.5 * Math.max(1, size);
     return new T.Box3(new T.Vector3(-half, -half, -half), new T.Vector3(half, half, half));
   }
-  let bounds = stageBounds(settings.size);
+  const framing = new T.Box3(new T.Vector3(-7.65, -14.5, 0), new T.Vector3(7.65, 11.5, 0));
+  // Let the stage apply its scale-relative gap below the complete motion envelope.
+  const layoutFor = (size: number) => ({
+    kind: "floating" as const, motion: stageBounds(size), framing,
+  });
+  let layout = layoutFor(settings.size);
   scene.add(root);
   let fx = new BlackHole(settings);
   root.add(fx.group);
@@ -198,8 +203,11 @@ export function createDemo({
   }
   setPostEffect((color, depth, w, h) => {
     if (finished || (!bridge && settings.warpStrength <= 0.001)) return color;
-    output.setSize(w, h);
     fx.syncLensingPass(lens, camera, w / h);
+    // The lens shader passes through once the final shock has faded. The
+    // optional bridge still has to composite the subject in this interval.
+    if (!bridge && lens.uniforms.uWarpStrength.value <= .001) return color;
+    output.setSize(w, h);
     const target = renderer.getRenderTarget();
     try {
       if (bridge) bridge.render(camera, color, depth, w, h);
@@ -218,9 +226,9 @@ export function createDemo({
   return {
     // Keep the saved viewing direction and fit the disk to the viewport.
     homeOffset: new T.Vector3(-3.76, 20.2, 43),
-    get studioBounds() { return bounds; },
-    previewBounds: () =>
-      new T.Box3(new T.Vector3(-7.65, -14.5, 0), new T.Vector3(7.65, 11.5, 0)),
+    get layout() { return layout; },
+    get studioBounds() { return layout.motion; },
+    previewBounds: () => framing.clone(),
     timeline: {
       duration: fx.duration,
       advance(time: number, dt: number) {
@@ -241,7 +249,7 @@ export function createDemo({
       }
       if (root.scale.x !== settings.size) {
         root.scale.setScalar(settings.size);
-        bounds = stageBounds(settings.size);
+        layout = layoutFor(settings.size);
       }
       if (quality !== settings.quality) {
         const next = new BlackHole(settings);

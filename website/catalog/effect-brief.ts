@@ -34,8 +34,10 @@ export const meadowStage = {
   zh: "沿起伏的草坡望向远山，用低角度阳光、冷色天光和移动的云影区分层次。分块铺草，保持草根的世界坐标稳定，远景用简化草簇保持草坡和山脊连续覆盖。让阵风沿草地和树冠推进，根部固定，叶尖稍后跟上并回弹。用 WASD 或方向键行走、Shift 奔跑，默认使用 SKM_Quinn_Simple（Quinn.glb），可切换到 RobotExpressive。缺少模型时选用可分发、动作相近的角色。角色贴地移动并混合待机与走跑动作，身后草叶逐渐回弹。镜头跟随并支持环绕、缩放和复位。",
 };
 export const meadowSources = [
-  ...["meadow.ts", "landscape.ts", "wind.ts", "grove.ts", "roam.ts", "roam.css", "traveler.ts", "companions.ts", "field-controls.ts"]
+  ...["meadow.ts", "landscape.ts", "wind.ts", "grove.ts", "roam.ts", "roam.css", "traveler.ts", "companions.ts", "field-controls.ts",
+    "cloud-regalia.ts", "flame-arc.ts", "blade-fire.ts"]
     .map(name => "skills/instanced-grass/src/" + name),
+  "skills/instanced-grass/assets/eclipse.glb",
   "website/catalog/meadow.ts", "website/catalog/field-presets.ts",
   "website/public/models/Quinn.glb", "website/public/models/Quinn-SOURCE.md",
   "website/public/models/RobotExpressive.glb", "website/public/models/RobotExpressive-LICENSE.md",

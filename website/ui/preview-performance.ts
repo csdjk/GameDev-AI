@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { WebGPURenderer } from "three/webgpu";
 import { localLanguage, translate } from "../language";
 import { setIconAction } from "./action-icons";
 import { createPreviewDiagnostics, type DebugMode, type DiagnosticBuffers } from "./preview-diagnostics";
@@ -20,7 +21,7 @@ const compact = (n: number) => Intl.NumberFormat(undefined, { notation: "compact
 const mono = (n: number | undefined) => n === undefined ? "—" : n.toFixed(2);
 const maxSamples = 120;
 
-export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Options) {
+export function mountPreviewPerformance(renderer: T.WebGLRenderer | WebGPURenderer, options: Options) {
   const canvas = renderer.domElement;
   const surface = canvas.closest<HTMLElement>(".preview-workspace");
   const tools = surface?.querySelector<HTMLElement>(".preview-utilities");
@@ -53,6 +54,7 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
   const grid = panel.querySelector<HTMLElement>(".perf-grid")!;
   const fields = new Map<string, HTMLElement>();
   const metrics = [
+    ["backend", "Renderer", "渲染管线"],
     ["fps", "FPS", "FPS"], ["frame", "Frame time", "帧间隔"], ["cpu", "CPU render", "CPU 渲染"],
     ["gpu", "GPU time", "GPU 耗时"], ["calls", "Draw calls", "绘制调用"], ["triangles", "Triangles", "三角面"],
     ["renders", "Render calls", "渲染调用"], ["points", "Points", "点图元"], ["lines", "Lines", "线图元"],
@@ -118,15 +120,22 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
   const timer = window.setInterval(publish, 250);
   let extension: TimerExtension | null | undefined;
   let queries: WebGLQuery[] = [];
-  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const legacy = renderer instanceof T.WebGLRenderer;
+  if (!legacy) debugButton.remove();
+  const gl = legacy ? renderer.getContext() as WebGL2RenderingContext : undefined;
   const size = new T.Vector2();
   const events = new AbortController(), eventOptions = { signal: events.signal };
+  canvas.addEventListener("webglcontextlost", () => {
+    // Query objects and extension handles are tied to the old context generation.
+    queries = [];
+    gpu = extension = undefined;
+  }, eventOptions);
   function clearQueries() {
-    for (const q of queries) gl.deleteQuery(q);
+    for (const q of queries) gl?.deleteQuery(q);
     queries = []; gpu = undefined;
   }
   function pollGPU() {
-    if (!extension || gl.isContextLost()) return;
+    if (!extension || !gl || gl.isContextLost()) return;
     if (gl.getParameter(extension.GPU_DISJOINT_EXT)) { clearQueries(); return; }
     while (queries.length && gl.getQueryParameter(queries[0], gl.QUERY_RESULT_AVAILABLE)) {
       const q = queries.shift()!;
@@ -152,6 +161,9 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
     panel.dataset.sampleState = idle ? "idle" : "active";
     status.textContent = idle ? t("Idle · last rendered frame", "空闲 · 最近渲染帧") :
       mode !== "normal" ? t("Debug view · FPS includes diagnostic overhead", "诊断模式 · FPS 包含诊断开销") : t("Live · actual rendered frames", "实时 · 实际渲染帧");
+    const path = renderer.domElement.dataset.blackHoleBackend;
+    setValue("backend", !legacy ? ("isWebGPUBackend" in renderer.backend ? "WebGPU · TSL" : "WebGL2 · TSL") : canvas.dataset.rendererFallback ? t("GL2 (fallback)", "GL2 (回退)") : path === "webgpu" ? "GL2 + WebGPU" : path === "webgl2-fallback"
+      ? t("GL2 (fallback)", "GL2 (回退)") : "WebGL2");
     setValue("fps", rate?.toFixed(1) ?? "—");
     setValue("frame", idle || average === undefined ? "—" : mono(average) + " ms");
     setValue("gpu", gpu === undefined ? "—" : mono(gpu) + " ms");
@@ -217,7 +229,7 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
     if (open) {
       drag.restore();
       sample = undefined;
-      if (extension === undefined) extension = gl.getExtension("EXT_disjoint_timer_query_webgl2") as TimerExtension | null;
+      if (gl && extension === undefined) extension = gl.getExtension("EXT_disjoint_timer_query_webgl2") as TimerExtension | null;
       panel.dataset.gpuTiming = extension ? "supported" : "unavailable";
       options.invalidate(); publish();
     } else {
@@ -243,7 +255,7 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
   }, { ...eventOptions, capture: true });
   updateModeUI();
   function drawDiagnostic() {
-    if (mode === "normal") return 0;
+    if (mode === "normal" || !legacy) return 0;
     const debugStart = performance.now();
     const info = renderer.info;
     const { calls, triangles, points, lines } = info.render;
@@ -271,6 +283,21 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer, options: Opti
         if (menuOpen) updateAvailability();
         return;
       }
+      if (!legacy) {
+        const info = renderer.info;
+        const auto = info.autoReset;
+        info.autoReset = false;
+        info.reset();
+        try { draw(); } finally { info.autoReset = auto; }
+        const { triangles, points, lines, drawCalls, frameCalls } = info.render;
+        renderer.getDrawingBufferSize(size);
+        sample = { calls: drawCalls, renders: frameCalls, points, lines, triangles,
+          elements: triangles*3 + lines*2 + points, cpu: performance.now()-start, debug: 0,
+          geometry: info.memory.geometries, textures: info.memory.textures, programs: info.memory.programs,
+          width: size.x, height: size.y, dpr: renderer.getPixelRatio() };
+        return;
+      }
+      if (!gl) throw Error("Missing WebGL context");
       const counts = empty();
       const info = renderer.info, oldUpdate = info.update, oldRender = renderer.render;
       // Count every Three.js draw submission instead of relying on info.render,

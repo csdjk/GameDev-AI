@@ -16,6 +16,8 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 SEED = int(os.environ.get("PROPERTY_SEED", "20261209"))
 BASE = os.environ.get("PROPERTY_BASE_URL", "http://localhost:5173/GameDev-AI/").rstrip("/") + "/"
+MEADOW = "urp:ad1a8d08174bcef4ebabbf60cfe8f8b3"
+GROVE = "urp:f6814e41738e8324fa69d4d07f79df95"
 
 
 def content(name):
@@ -60,6 +62,17 @@ def gallery(browser):
         catalog.update("skills:" + p.parent.name for p in (ROOT / "skills").glob("*/entry.json"))
         catalog.add("skills:ink-slash")
         assert set(full) == catalog - hidden, "The public index must include every listed entry exactly once"
+        assert full.count(MEADOW) == 1 and GROVE not in full
+        for name in ("风吹实例树林", "草地交互"):
+            assert MEADOW in show({"q": name, "tag": "interaction", "shown": 3000})
+        page.evaluate("key => localStorage.setItem('gamedev.preview.favorites.v1',JSON.stringify([key]))", GROVE)
+        assert show({"favorites": "1"}) == [MEADOW]
+        page.goto(BASE + "terms/gpu-instancing/?lang=zh")
+        expect(page.locator("#term-example-strip")).to_have_attribute("aria-busy", "false")
+        examples = page.locator("#term-example-strip article")
+        expect(examples.locator(".card-curation-toggle")).to_have_count(0)
+        assert examples.evaluate_all("cards=>cards.map(c=>c.dataset.key)") == [MEADOW]
+        show({"lang": language, "shown": 3000})
         # Each filtered sequence must be the stable intersection of its single-filter sequences.
         known_pair = page.locator("#results article").evaluate_all(
             "cards => cards.map(c => [...c.querySelectorAll('.card-tag')].map(b => b.dataset.tag)).find(a => a.length >= 2).slice(0, 2)")
@@ -467,7 +480,13 @@ def management(browser, require_editor=False):
                 assert not (calls or unexpected_writes) and not page.locator("#rows, #save-local").count()
             return
         expect(page.locator("#rows")).to_have_attribute("aria-busy", "false")
-        keys = page.locator("#rows .pick").evaluate_all("boxes => boxes.map(x => x.dataset.key)")
+        search = page.locator("#search-admin")
+        search.fill(MEADOW)
+        expect(page.locator(f'.pick[data-key="{MEADOW}"]')).to_be_disabled()
+        expect(page.locator("#select-page")).to_be_disabled()
+        search.fill("")
+        expect(page.locator("#select-page")).to_be_enabled()
+        keys = page.locator("#rows .pick:enabled").evaluate_all("boxes => boxes.map(x => x.dataset.key)")
         chosen = rng.sample(keys, rng.randint(3, 6))
         for key in chosen:
             page.locator(f'.pick[data-key="{key}"]').check()

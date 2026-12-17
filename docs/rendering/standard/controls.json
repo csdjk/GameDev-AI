@@ -1,0 +1,1793 @@
+{
+ "skills:auto-exposure": {
+  "edited": "8",
+  "enabled": true,
+  "id": "control-speed",
+  "reset": "1.5",
+  "restored": "8",
+  "start": "1.5",
+  "undo": "1.5"
+ },
+ "skills:channel-mixer": {
+  "edited": "-2",
+  "enabled": true,
+  "id": "control-rr",
+  "reset": "0.14",
+  "restored": "-2",
+  "start": "0.14",
+  "undo": "0.14"
+ },
+ "skills:color-curves": {
+  "edited": "1",
+  "enabled": true,
+  "id": "control-shadows",
+  "reset": "0.12",
+  "restored": "1",
+  "start": "0.12",
+  "undo": "0.12"
+ },
+ "skills:color-grading-lut": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-amount",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "skills:film-grain": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-amount",
+  "reset": "0.56",
+  "restored": "0",
+  "start": "0.56",
+  "undo": "0.56"
+ },
+ "skills:fog-of-war": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-softness",
+  "reset": "0.8",
+  "restored": "0",
+  "start": "0.8",
+  "undo": "0.8"
+ },
+ "skills:fxaa": {
+  "edited": "55",
+  "enabled": true,
+  "id": "control-tilt",
+  "reset": "0",
+  "restored": "55",
+  "start": "0",
+  "undo": "0"
+ },
+ "skills:image-sharpening": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-amount",
+  "reset": "0.84",
+  "restored": "0",
+  "start": "0.84",
+  "undo": "0.84"
+ },
+ "skills:ink-slash": {
+  "edited": "1",
+  "enabled": true,
+  "id": "dry",
+  "reset": "0.29",
+  "restored": "1",
+  "start": "0.29",
+  "undo": "0.29"
+ },
+ "skills:lens-distortion": {
+  "edited": "1.6",
+  "enabled": true,
+  "id": "control-lensScale",
+  "reset": "1",
+  "restored": "1.6",
+  "start": "1",
+  "undo": "1"
+ },
+ "skills:lens-flare": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-amount",
+  "reset": "0.88",
+  "restored": "0",
+  "start": "0.88",
+  "undo": "0.88"
+ },
+ "skills:lift-gamma-gain": {
+  "edited": "-0.25",
+  "enabled": true,
+  "id": "control-liftR",
+  "reset": "0.005",
+  "restored": "-0.25",
+  "start": "0.005",
+  "undo": "0.005"
+ },
+ "skills:mesh-particles": {
+  "edited": "8000",
+  "enabled": true,
+  "id": "control-count",
+  "reset": "4200",
+  "restored": "8000",
+  "start": "4200",
+  "undo": "4200"
+ },
+ "skills:msaa": {
+  "edited": "55",
+  "enabled": true,
+  "id": "control-tilt",
+  "reset": "0",
+  "restored": "55",
+  "start": "0",
+  "undo": "0"
+ },
+ "skills:panini-projection": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-distance",
+  "reset": "0.85",
+  "restored": "0",
+  "start": "0.85",
+  "undo": "0.85"
+ },
+ "skills:rainbow-black-hole": {
+  "edited": "2",
+  "enabled": true,
+  "id": "control-size",
+  "reset": "1",
+  "restored": "2",
+  "start": "1",
+  "undo": "1"
+ },
+ "skills:sdf-particle-collision": {
+  "edited": "100",
+  "enabled": true,
+  "id": "control-count",
+  "reset": "900",
+  "restored": "100",
+  "start": "900",
+  "undo": "900"
+ },
+ "skills:smaa": {
+  "edited": "55",
+  "enabled": true,
+  "id": "control-tilt",
+  "reset": "0",
+  "restored": "55",
+  "start": "0",
+  "undo": "0"
+ },
+ "skills:vfx-portal": {
+  "edited": "10",
+  "enabled": true,
+  "id": "control-twirl",
+  "reset": "4",
+  "restored": "10",
+  "start": "4",
+  "undo": "4"
+ },
+ "skills:vignette": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-amount",
+  "reset": "0.68",
+  "restored": "0",
+  "start": "0.68",
+  "undo": "0.68"
+ },
+ "skills:white-balance": {
+  "edited": "1",
+  "enabled": true,
+  "id": "control-temperature",
+  "reset": "-0.65",
+  "restored": "1",
+  "start": "-0.65",
+  "undo": "-0.65"
+ },
+ "unity:0270bc8d0e81d5343813977030af90e4": {
+  "edited": "20",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.1",
+  "restored": "20",
+  "start": "0.1",
+  "undo": "0.1"
+ },
+ "unity:0332108d03cb1d24791b01f1601bb893": {
+  "edited": "3",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "3",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:04fafc34a6ef2864ca8074304488a2e8": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "10",
+  "restored": "1",
+  "start": "10",
+  "undo": "10"
+ },
+ "unity:089f22048a59319468060344aa53150b": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.63",
+  "restored": "0",
+  "start": "0.63",
+  "undo": "0.63"
+ },
+ "unity:0a5c4500e3b30814591ddd23a1dd58f5": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.41",
+  "restored": "1",
+  "start": "0.41",
+  "undo": "0.41"
+ },
+ "unity:0b66426601daf0a4183164fc98676b8e": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:0b81392cca66efe49a4e63f4be7222e2": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "5",
+  "restored": "10",
+  "start": "5",
+  "undo": "5"
+ },
+ "unity:0ba013f2912e71e419e2c97d8022d1a6": {
+  "edited": "3",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.82",
+  "restored": "3",
+  "start": "0.82",
+  "undo": "0.82"
+ },
+ "unity:0c82f576186221a43982ab2087a75826": {
+  "edited": "0.999",
+  "enabled": true,
+  "id": "parameter-slider-5",
+  "reset": "0.44012",
+  "restored": "0.999",
+  "start": "0.44012",
+  "undo": "0.44012"
+ },
+ "unity:0ccfc14f51af2464ebe2185916e30db6": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.41",
+  "restored": "1",
+  "start": "0.41",
+  "undo": "0.41"
+ },
+ "unity:0d52e1bdb3162e043a9369d8d93b207c": {
+  "edited": "5",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.12",
+  "restored": "5",
+  "start": "0.12",
+  "undo": "0.12"
+ },
+ "unity:0d77c30e3ea3a634c877bbf2474137ca": {
+  "edited": "20",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.1",
+  "restored": "20",
+  "start": "0.1",
+  "undo": "0.1"
+ },
+ "unity:0f8178a39b4077147bdebe2790d7ba9a": {
+  "edited": "0.02",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "0.6",
+  "restored": "0.02",
+  "start": "0.6",
+  "undo": "0.6"
+ },
+ "unity:0fc7dffcc9e1fda45aa7720cc103654e": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "1",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:102de85a5f7d766458d283fc9b5e37e7": {
+  "edited": "200",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "85.575",
+  "restored": "200",
+  "start": "85.575",
+  "undo": "85.575"
+ },
+ "unity:125ccc8e1d8727046a58ed27917fe679": {
+  "edited": "3",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "3",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:142a78389d1c0634ab8e2c300c3e55a5": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.035",
+  "restored": "1",
+  "start": "0.035",
+  "undo": "0.035"
+ },
+ "unity:1aaa60f69f6401147821b0ad6b5140c9": {
+  "edited": "3",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "3",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:1ad0a00fe38969245bbfd58725910786": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.41",
+  "restored": "1",
+  "start": "0.41",
+  "undo": "0.41"
+ },
+ "unity:1d6dbdb0a0775f94fbca1a6895f6eaa7": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-4",
+  "reset": "3.8",
+  "restored": "10",
+  "start": "3.8",
+  "undo": "3.8"
+ },
+ "unity:2151c4542a5b5684b8e8eb63669522a2": {
+  "edited": "6",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "6",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:261aa692abd013045a512ba2b577a45c": {
+  "edited": "1.5",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "0",
+  "restored": "1.5",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:27509f6486a585343a9324bab362ede8": {
+  "edited": "4",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "4",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:287ab6c93209500428ae55d7bd2a4152": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "1",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:29444aa999f346645aa7312da427c4b4": {
+  "edited": "8",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "3",
+  "restored": "8",
+  "start": "3",
+  "undo": "3"
+ },
+ "unity:2cd2b4ddf379feb4784549a9e9b97378": {
+  "edited": "8",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "4",
+  "restored": "8",
+  "start": "4",
+  "undo": "4"
+ },
+ "unity:32afb4b387e7d3d47b7d1370161d7656": {
+  "edited": "100",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "44",
+  "restored": "100",
+  "start": "44",
+  "undo": "44"
+ },
+ "unity:3378bdafc3a89284084acbe753479578": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "9.81",
+  "restored": "0",
+  "start": "9.81",
+  "undo": "9.81"
+ },
+ "unity:33a4e66a9939f0845bcd479ff8a51e2f": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.15",
+  "restored": "10",
+  "start": "0.15",
+  "undo": "0.15"
+ },
+ "unity:34cecdcb15c0d794bb5c8df1f0caf592": {
+  "edited": "2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "2",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:354695c60c6230d4bbf781727ba308c9": {
+  "edited": "0.3",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1.7",
+  "restored": "0.3",
+  "start": "1.7",
+  "undo": "1.7"
+ },
+ "unity:385c810c40395884fa21f908c835e300": {
+  "edited": "2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.15",
+  "restored": "2",
+  "start": "0.15",
+  "undo": "0.15"
+ },
+ "unity:39f7d96091b10e646a4cbcefae891adc": {
+  "edited": "-8",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "4",
+  "restored": "-8",
+  "start": "4",
+  "undo": "4"
+ },
+ "unity:3eaa2d8e989d9bd4990b2e7279df727a": {
+  "edited": "2",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "0.88",
+  "restored": "2",
+  "start": "0.88",
+  "undo": "0.88"
+ },
+ "unity:45c36a379ba671a4ea03b00d63c69b52": {
+  "edited": "0.1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.009",
+  "restored": "0.1",
+  "start": "0.009",
+  "undo": "0.009"
+ },
+ "unity:476185b49dd11cf47a65fdb5c70e4b82": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.143",
+  "restored": "1",
+  "start": "0.143",
+  "undo": "0.143"
+ },
+ "unity:4a5e35a0962e41a4c806557617af4163": {
+  "edited": "0.2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.011",
+  "restored": "0.2",
+  "start": "0.011",
+  "undo": "0.011"
+ },
+ "unity:4b449c130700e5342a37535330c60f2c": {
+  "edited": "8",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.8",
+  "restored": "8",
+  "start": "0.8",
+  "undo": "0.8"
+ },
+ "unity:4b6368cc374fd5a4dadd1bdd17dc0ada": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "1",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:4bd894ac85a866244b464fc855130da9": {
+  "edited": "0.35",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.1",
+  "restored": "0.35",
+  "start": "0.1",
+  "undo": "0.1"
+ },
+ "unity:4f64947f1d8c8264ba76235c0c7ecd04": {
+  "edited": "0.2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.085",
+  "restored": "0.2",
+  "start": "0.085",
+  "undo": "0.085"
+ },
+ "unity:52e2d9ea02579884f84cd2adbc4dad7b": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.623",
+  "restored": "0",
+  "start": "0.623",
+  "undo": "0.623"
+ },
+ "unity:57109401e33af2442986aa3ab1571d12": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:576c4d9017d03164ab79bf2beefc10aa": {
+  "edited": "0.1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.0045",
+  "restored": "0.1",
+  "start": "0.0045",
+  "undo": "0.0045"
+ },
+ "unity:599a6706848d54f169df9e37fcb67574": {
+  "edited": "3",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "1",
+  "restored": "3",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:5e4aa7dcb2db12e4aad3e711de1a5798": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "0.19",
+  "restored": "1",
+  "start": "0.19",
+  "undo": "0.19"
+ },
+ "unity:5f9dd7d10104e6e448a7772a942d7e11": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1.2",
+  "restored": "10",
+  "start": "1.2",
+  "undo": "1.2"
+ },
+ "unity:626f74928aede7549953dc6119b9aefa": {
+  "edited": "8",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "8",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:655e5e30d2ded01438e4162447f9629e": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "0.45",
+  "restored": "1",
+  "start": "0.45",
+  "undo": "0.45"
+ },
+ "unity:66062da4bd6ac4a4a9f434525e05be42": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-5",
+  "reset": "0.265",
+  "restored": "10",
+  "start": "0.265",
+  "undo": "0.265"
+ },
+ "unity:68dea671dbc3fbd4e8f32b753f0412ba": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "1",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:69ecde46d8f11ee4aba851be1c9eb98d": {
+  "edited": "-2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.1",
+  "restored": "-2",
+  "start": "0.1",
+  "undo": "0.1"
+ },
+ "unity:6c25323c928c4bc459bc10ae603bb70e": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1.75",
+  "restored": "10",
+  "start": "1.75",
+  "undo": "1.75"
+ },
+ "unity:6c8f252181f283b458a1496325371916": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "1",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:6e5f96957e555ff4699fc39944ac43a2": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "4.015",
+  "restored": "10",
+  "start": "4.015",
+  "undo": "4.015"
+ },
+ "unity:6efaf2cbb0ed4a048a3c33f78382a88b": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:6fd8739583b9a96418081d124a28b4ef": {
+  "edited": "0.1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.0045",
+  "restored": "0.1",
+  "start": "0.0045",
+  "undo": "0.0045"
+ },
+ "unity:78a6f75efd6ad1946875c0a0e01c5de8": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-6",
+  "reset": "0.57",
+  "restored": "0",
+  "start": "0.57",
+  "undo": "0.57"
+ },
+ "unity:790142fe5856717468bed2ab8fa1c82f": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1.75",
+  "restored": "10",
+  "start": "1.75",
+  "undo": "1.75"
+ },
+ "unity:79d5895c217959d43afbd2f5731fa137": {
+  "edited": "2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "2",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:7b2bd0da096e1c94dbde79bfee25b2df": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-5",
+  "reset": "0.54",
+  "restored": "0",
+  "start": "0.54",
+  "undo": "0.54"
+ },
+ "unity:7bfc75ab07e3e384da19c782c42a8f84": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "0.68",
+  "restored": "0",
+  "start": "0.68",
+  "undo": "0.68"
+ },
+ "unity:7e1a1a3a85f059d44a557449f241a923": {
+  "edited": "200",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "86",
+  "restored": "200",
+  "start": "86",
+  "undo": "86"
+ },
+ "unity:817cd00f17256964fa54dc6f0a87066f": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-3",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:81a583d125665f148a94fafc6a898972": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.51",
+  "restored": "0",
+  "start": "0.51",
+  "undo": "0.51"
+ },
+ "unity:84c859f4fb8689d448bd9285430aaca4": {
+  "edited": "0.4",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1.6",
+  "restored": "0.4",
+  "start": "1.6",
+  "undo": "1.6"
+ },
+ "unity:880f9e3cfabc57e4e87db8f518a818ad": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.2378",
+  "restored": "1",
+  "start": "0.2378",
+  "undo": "0.2378"
+ },
+ "unity:888a8096b88cf264192afedad79b3b04": {
+  "edited": "-2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "-2",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:88d22ea66ff6f6744a03ea0ea3c07c19": {
+  "edited": "2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "2",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:89e07e0fca365ee45b2cb6aaf957b36c": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.41",
+  "restored": "1",
+  "start": "0.41",
+  "undo": "0.41"
+ },
+ "unity:8b4c3c1efb2e21646a501c45eb71d35f": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "1",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:8cddd5daa4920254eaea04fc0e619f9e": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-3",
+  "reset": "2",
+  "restored": "0",
+  "start": "2",
+  "undo": "2"
+ },
+ "unity:92e871ab8c21cfe4c8abbb6f248b6322": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.94",
+  "restored": "0",
+  "start": "0.94",
+  "undo": "0.94"
+ },
+ "unity:9574c683402a7574a8e33e68bd051304": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:96cfca822e4577745a1ceebb865c22d5": {
+  "edited": "180",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "52.2",
+  "restored": "180",
+  "start": "52.2",
+  "undo": "52.2"
+ },
+ "unity:97a518458138f95438a14da6e21b0ba0": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.74",
+  "restored": "0",
+  "start": "0.74",
+  "undo": "0.74"
+ },
+ "unity:9981e4ac7184e3f48a8900459cbf9c67": {
+  "edited": "0.2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.011",
+  "restored": "0.2",
+  "start": "0.011",
+  "undo": "0.011"
+ },
+ "unity:a022afed91848f347bc4bf4d780893cb": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-4",
+  "reset": "1.2",
+  "restored": "10",
+  "start": "1.2",
+  "undo": "1.2"
+ },
+ "unity:a1c244f88fd444c4c95f1b786eba11f7": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.75",
+  "restored": "10",
+  "start": "0.75",
+  "undo": "0.75"
+ },
+ "unity:a25e98cb59940d949811fc24309fd69a": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "2",
+  "restored": "0",
+  "start": "2",
+  "undo": "2"
+ },
+ "unity:a40ecd55a266e904d937ff9bfcb2fab8": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "1",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:a5379d55fecfd03469bd3bcf2dd4d26a": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "1",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:a7cdc157fb292c04681a6ad51602a303": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.95",
+  "restored": "0",
+  "start": "0.95",
+  "undo": "0.95"
+ },
+ "unity:aaf23f3235831904ea35cc1915ede2c7": {
+  "edited": "256",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "53.88",
+  "restored": "256",
+  "start": "53.88",
+  "undo": "53.88"
+ },
+ "unity:ab82e2835bc186f479da67793983cc03": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.61",
+  "restored": "0",
+  "start": "0.61",
+  "undo": "0.61"
+ },
+ "unity:ad1894442724c64408d50677c6b49d71": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "1",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:ad24907fb4ecfae418cfc66062926331": {
+  "edited": "20",
+  "enabled": true,
+  "id": "parameter-slider-3",
+  "reset": "5.9",
+  "restored": "20",
+  "start": "5.9",
+  "undo": "5.9"
+ },
+ "unity:ad7cda773ace5024090bd33dc88e6a3a": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1.2",
+  "restored": "10",
+  "start": "1.2",
+  "undo": "1.2"
+ },
+ "unity:ae80de4534d85794f9709e5bdc1d4245": {
+  "edited": "200",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "85.575",
+  "restored": "200",
+  "start": "85.575",
+  "undo": "85.575"
+ },
+ "unity:b0c777880bfef7648945b2a35b7d7f4e": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.415",
+  "restored": "1",
+  "start": "0.415",
+  "undo": "0.415"
+ },
+ "unity:b1dad469c1d772849a89abd8c36d93ad": {
+  "edited": "8",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.96",
+  "restored": "8",
+  "start": "0.96",
+  "undo": "0.96"
+ },
+ "unity:b7680f069ed4be6479c2e14d594f135e": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.96",
+  "restored": "0",
+  "start": "0.96",
+  "undo": "0.96"
+ },
+ "unity:b84b1ee368ffe4a80aa810cfab286a4c": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "0.05",
+  "restored": "1",
+  "start": "0.05",
+  "undo": "0.05"
+ },
+ "unity:b8bd3831fb1a6574d847b52b0f984ddf": {
+  "edited": "6",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "1",
+  "restored": "6",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:be85fdb3d890aea4fad609c8a762e539": {
+  "edited": "200",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "86",
+  "restored": "200",
+  "start": "86",
+  "undo": "86"
+ },
+ "unity:bf7c79358e860e0468b33875c589339e": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.94",
+  "restored": "0",
+  "start": "0.94",
+  "undo": "0.94"
+ },
+ "unity:c0a98ebe50e106b4b80c9f737e91af2d": {
+  "edited": "1.5",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.38",
+  "restored": "1.5",
+  "start": "0.38",
+  "undo": "0.38"
+ },
+ "unity:c70b01e1cd9ca1a4a8bae367e80f1f82": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-5",
+  "reset": "0.265",
+  "restored": "10",
+  "start": "0.265",
+  "undo": "0.265"
+ },
+ "unity:c7eb1fc7de5e35f4c822ff244cb20462": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-4",
+  "reset": "0.55",
+  "restored": "10",
+  "start": "0.55",
+  "undo": "0.55"
+ },
+ "unity:ca8d7daa819355446b5616bca36cf6fe": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:caffec9600ed21d4396b06dc4d304dc2": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "1",
+  "restored": "10",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:cb666faef85987342b425fe656dd53bd": {
+  "edited": "0.08",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.009",
+  "restored": "0.08",
+  "start": "0.009",
+  "undo": "0.009"
+ },
+ "unity:ccc31147b005ee54bb7438e181e524b0": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "125.1",
+  "restored": "0",
+  "start": "125.1",
+  "undo": "125.1"
+ },
+ "unity:cd5af6f9d278c7a46a8259658889b2d2": {
+  "edited": "0.2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.085",
+  "restored": "0.2",
+  "start": "0.085",
+  "undo": "0.085"
+ },
+ "unity:ced35486a986b6e40b8aa1a60b01e08e": {
+  "edited": "0.2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.015",
+  "restored": "0.2",
+  "start": "0.015",
+  "undo": "0.015"
+ },
+ "unity:cf57a5ab500932748b27d8195e006aa6": {
+  "edited": "2",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "0.88",
+  "restored": "2",
+  "start": "0.88",
+  "undo": "0.88"
+ },
+ "unity:d0d8a7a7a7f3f2349a187574cd2e8d1a": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.4143",
+  "restored": "1",
+  "start": "0.4143",
+  "undo": "0.4143"
+ },
+ "unity:d25c4c35539944241a1e1bf58cbd4440": {
+  "edited": "0.4",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "0.08",
+  "restored": "0.4",
+  "start": "0.08",
+  "undo": "0.08"
+ },
+ "unity:d40bd50215d9aad49a7b9084c13822f2": {
+  "edited": "-2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "-2",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:d9296ad81eb27f049b4e827099440bca": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-4",
+  "reset": "0.55",
+  "restored": "0",
+  "start": "0.55",
+  "undo": "0.55"
+ },
+ "unity:d989ea18d717e4a40b2971c8e86a233c": {
+  "edited": "0.35",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.02",
+  "restored": "0.35",
+  "start": "0.02",
+  "undo": "0.02"
+ },
+ "unity:da0ff5d689fc99c4ebb9b83fdfa23c2a": {
+  "edited": "2",
+  "enabled": true,
+  "id": "parameter-slider-3",
+  "reset": "0.79",
+  "restored": "2",
+  "start": "0.79",
+  "undo": "0.79"
+ },
+ "unity:e04eb4f9c14501a4990effb01e2613b4": {
+  "edited": "3",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "3",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:e0f8ed467964add44b0fae7d2087f8ad": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "1",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:e1031e72d327348328d07bb0afb82fcc": {
+  "edited": "3",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "1",
+  "restored": "3",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:e1baf28cd9bcaa44caf3cb039ec98200": {
+  "edited": "4",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "4",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:e39a7f4453da1c1488d467032d291779": {
+  "edited": "0.4",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1.6",
+  "restored": "0.4",
+  "start": "1.6",
+  "undo": "1.6"
+ },
+ "unity:ea87f9b9e95a1fe4d988daa38e742c50": {
+  "edited": "3",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "1",
+  "restored": "3",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:eb3593dfc0c76bd41ae604dcb2a937e2": {
+  "edited": "90",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0",
+  "restored": "90",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:ebdeac99c90c3a144b8b215bedc3ebfa": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-4",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:ebf6cab03d3811340849de4190b29331": {
+  "edited": "-2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "-2",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:ed5ab3d172015b74abc009f924d9d930": {
+  "edited": "0",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "6.55",
+  "restored": "0",
+  "start": "6.55",
+  "undo": "6.55"
+ },
+ "unity:ed8665cc7d607bf4383b45d7aaa23ee8": {
+  "edited": "12",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "5",
+  "restored": "12",
+  "start": "5",
+  "undo": "5"
+ },
+ "unity:ef04404bdd2aab140894ea1bed81d2d6": {
+  "edited": "8",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "8",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:ef48c6c03723e1d47ab1a5b727f96190": {
+  "edited": "-2",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.1",
+  "restored": "-2",
+  "start": "0.1",
+  "undo": "0.1"
+ },
+ "unity:f25d6d40072c1c142b24c4680c90df13": {
+  "edited": "10",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "5",
+  "restored": "10",
+  "start": "5",
+  "undo": "5"
+ },
+ "unity:f8049aaae5cb2cd48b64b2043aa81ba0": {
+  "edited": "3",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "1",
+  "restored": "3",
+  "start": "1",
+  "undo": "1"
+ },
+ "unity:f9e42823709e1f146baee2045d7894e8": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-2",
+  "reset": "0",
+  "restored": "1",
+  "start": "0",
+  "undo": "0"
+ },
+ "unity:fde5154cf3c31784988f689141f2d95e": {
+  "edited": "200",
+  "enabled": true,
+  "id": "parameter-slider-3",
+  "reset": "86",
+  "restored": "200",
+  "start": "86",
+  "undo": "86"
+ },
+ "unity:fe2c88cb48beaa54c94e46febece2f20": {
+  "edited": "1",
+  "enabled": true,
+  "id": "parameter-slider-1",
+  "reset": "0.31",
+  "restored": "1",
+  "start": "0.31",
+  "undo": "0.31"
+ },
+ "urp:069eff8f78b7bb140b03b674e0862e82": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:0a3479cbfb9b42679f099f9e2d773bb1": {
+  "edited": "0.3",
+  "enabled": true,
+  "id": "control-furDensity",
+  "reset": "1",
+  "restored": "0.3",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:0aa150c000b9aae49947b763ca8fad61": {
+  "edited": "0.3",
+  "enabled": true,
+  "id": "control-furDensity",
+  "reset": "1.6",
+  "restored": "0.3",
+  "start": "1.6",
+  "undo": "1.6"
+ },
+ "urp:0ad35bd381e84934689c3877f7dbea7e": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:0b2ca8cf86a0368469dbe18ca15e50b2": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:0d17a37f464d84e47b063d1dfbefc417": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:127dcad8265fd774088ae27f2158bfd0": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:188090d34d0ac0045b77f89b9a2e5bcf": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:18868216aa4d9524784df7ef8823a887": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:1c63621284afaba4ebbec15e954feaa9": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:1d553470f634ace418ffd893916b1cda": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:243352737fc02c54490ecc4d62d13e88": {
+  "edited": "2",
+  "enabled": true,
+  "id": "control-weaveScale",
+  "reset": "1",
+  "restored": "2",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:311d4afec92843c40b741fde59fb965d": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:370fb8acb23259f4caa5be1688c09c93": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:3f10287296a6c6c4dbb971e4262b613a": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:401f0a5809e790340a852c9f1388956e": {
+  "edited": "2",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "1",
+  "restored": "2",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:5d94717d6d044c540b6e4e3d914cbd7b": {
+  "edited": "3",
+  "enabled": true,
+  "id": "control-blurAspect",
+  "reset": "1",
+  "restored": "3",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:5e5eca56e1993e741b41ac9c687d01a5": {
+  "edited": "3",
+  "enabled": true,
+  "id": "control-stripeDensity",
+  "reset": "1",
+  "restored": "3",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:5efc93e513d51664e8b19bba0e50b1b4": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:609e5b049b26f504782c421a77a64493": {
+  "edited": "5",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "2.2",
+  "restored": "5",
+  "start": "2.2",
+  "undo": "2.2"
+ },
+ "urp:63196961dad9e694f855ee7003ae6361": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:665b84ea3fd46bd4caae9d4f3b7e3024": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:66a0f46dfbd4b07409bf876ee07f08f4": {
+  "edited": "2",
+  "enabled": true,
+  "id": "control-weaveScale",
+  "reset": "1",
+  "restored": "2",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:67a46b1d3fc6ea141a4e0beaccf02238": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:6e77dca55894f6a44bda5c1f0b8e2da6": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:74ce1b20355dc554d9d3ae66c9aaff0a": {
+  "edited": "2",
+  "enabled": true,
+  "id": "control-fillLight",
+  "reset": "1",
+  "restored": "2",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:8a7dbe6324aac1b42bad4b7bcf4a3153": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:8db48615fc40f104290b6816e64e3c51": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:9d6974a7dcdd5e14cac1cf808c3721ab": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:a0d45f0e9cb93114f8d293fca5b16c91": {
+  "edited": "2",
+  "enabled": true,
+  "id": "control-ssrDistance",
+  "reset": "8",
+  "restored": "2",
+  "start": "8",
+  "undo": "8"
+ },
+ "urp:a62cebadf619f404ba9cb38b4f852d03": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.98",
+  "restored": "0",
+  "start": "0.98",
+  "undo": "0.98"
+ },
+ "urp:ad1a8d08174bcef4ebabbf60cfe8f8b3": {
+  "edited": "2",
+  "enabled": true,
+  "id": "control-fireSpread",
+  "reset": "1",
+  "restored": "2",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:b390ee449bff4c740b656c17341d707c": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:bbc12339b0348bc46857ef8b14e4e185": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:be6e1db7f55e03c49970d1fff643f9c1": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:c74139dce29e8764eab5360e9ae0e6c4": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:d1c3109bdb54ad54c8a2b2838528e640": {
+  "edited": "2",
+  "enabled": true,
+  "id": "control-fillLight",
+  "reset": "1",
+  "restored": "2",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:d266159a58a21cd47bc749136d9ecc91": {
+  "edited": "2",
+  "enabled": true,
+  "id": "control-ssrDistance",
+  "reset": "8",
+  "restored": "2",
+  "start": "8",
+  "undo": "8"
+ },
+ "urp:d5bb570adb31f6e4793b4a223c175379": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:da2a55c96690e364f84fa3974a1a4fe6": {
+  "edited": "3",
+  "enabled": true,
+  "id": "control-blurAspect",
+  "reset": "1",
+  "restored": "3",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:e139261c16ccf1d42b1e3823a88fd895": {
+  "edited": "1.8",
+  "enabled": true,
+  "id": "control-decalScale",
+  "reset": "1",
+  "restored": "1.8",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:e15b4e537596963418543378caf4b1b3": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:e2c97506e0884f34082db6810ececbf2": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:e4f2160a60338774299b65736d5bba57": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:eb3abc17cec24d04f89f46b1732968cf": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:f26d49fd2f0b1924bac702e1ae5e4e40": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "1",
+  "restored": "0",
+  "start": "1",
+  "undo": "1"
+ },
+ "urp:f9debf2a1f80e9f4fbfe2e28d391e11a": {
+  "edited": "0",
+  "enabled": true,
+  "id": "control-strength",
+  "reset": "0.7",
+  "restored": "0",
+  "start": "0.7",
+  "undo": "0.7"
+ },
+ "urp:ffa21f91c33dddb42a569aec412ab986": {
+  "edited": "-1",
+  "enabled": true,
+  "id": "control-mirrorElevation",
+  "reset": "-0.66",
+  "restored": "-1",
+  "start": "-0.66",
+  "undo": "-0.66"
+ }
+}

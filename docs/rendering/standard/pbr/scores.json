@@ -1,0 +1,122 @@
+{
+  "gold-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "sphere"
+  },
+  "gold-B": {
+    "whole": 99.957159,
+    "center": 99.914076,
+    "floor": 99.959158,
+    "tile": 99.897228,
+    "over12": 361,
+    "model": "sphere"
+  },
+  "gold-C": {
+    "whole": 99.956658,
+    "center": 99.910713,
+    "floor": 99.957858,
+    "tile": 99.888691,
+    "over12": 388,
+    "model": "sphere"
+  },
+  "blue-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "sphere"
+  },
+  "blue-B": {
+    "whole": 99.941189,
+    "center": 99.830598,
+    "floor": 99.957204,
+    "tile": 99.802796,
+    "over12": 358,
+    "model": "sphere"
+  },
+  "blue-C": {
+    "whole": 99.941119,
+    "center": 99.831135,
+    "floor": 99.956263,
+    "tile": 99.810058,
+    "over12": 348,
+    "model": "sphere"
+  },
+  "ivory-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "cube"
+  },
+  "ivory-B": {
+    "whole": 99.960315,
+    "center": 99.962659,
+    "floor": 99.948682,
+    "tile": 99.914662,
+    "over12": 319,
+    "model": "cube"
+  },
+  "ivory-C": {
+    "whole": 99.959369,
+    "center": 99.962561,
+    "floor": 99.944975,
+    "tile": 99.903425,
+    "over12": 329,
+    "model": "cube"
+  },
+  "quinn-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "quinn"
+  },
+  "quinn-B": {
+    "whole": 99.947735,
+    "center": 99.853215,
+    "floor": 99.950691,
+    "tile": 99.85213,
+    "over12": 904,
+    "model": "quinn"
+  },
+  "quinn-C": {
+    "whole": 99.944013,
+    "center": 99.832289,
+    "floor": 99.94738,
+    "tile": 99.833176,
+    "over12": 1017,
+    "model": "quinn"
+  },
+  "grade-A": {
+    "whole": 100.0,
+    "center": 100.0,
+    "floor": 100.0,
+    "tile": 100.0,
+    "over12": 0,
+    "model": "sphere"
+  },
+  "grade-B": {
+    "whole": 99.958542,
+    "center": 99.923187,
+    "floor": 99.959249,
+    "tile": 99.907323,
+    "over12": 381,
+    "model": "sphere"
+  },
+  "grade-C": {
+    "whole": 99.957962,
+    "center": 99.919864,
+    "floor": 99.958075,
+    "tile": 99.903264,
+    "over12": 398,
+    "model": "sphere"
+  }
+}

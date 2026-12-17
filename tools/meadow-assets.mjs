@@ -33,6 +33,10 @@ export function meadowAssets(base) {
   return {
     name: "local-meadow-models",
     apply: "serve",
+    configResolved(config) {
+      // Keep the working .blend and source samples out of Vite's file server.
+      config.server.fs.deny.push("**/LocalArt/instanced-grass/**");
+    },
     configureServer(server) {
       server.middlewares.use(base + "local-meadow", (req, res) => {
         const local = ["::1","127.0.0.1","::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
