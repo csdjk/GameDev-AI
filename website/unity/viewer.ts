@@ -77,6 +77,7 @@ export interface View {
   modelRotation?: Pick<ReturnType<typeof mountModelRotation>, "snapshot" | "restore">;
   surfacePresets?: SurfacePresetController;
   interactionHint?: { en: string; zh: string };
+  walkerNavigation?: boolean;
   manualEdit(field: Edit): boolean;
   clearEdit(field: Edit): void;
   onOrbitPause(listener: () => void): void;
@@ -269,6 +270,7 @@ export async function startView(
     const ctx = {
       imageView,
       galleryPreview: true,
+      invalidateHistory: () => studio.resetHistory(),
       id: contextData ? study!.id : item.id,
       sourcePath: contextData ? study!.path : item.path,
       scene,
@@ -319,7 +321,18 @@ export async function startView(
     }
     // Some simulations create their geometry at start-up. Fit only after those systems are mounted.
     behavior?.update?.(0, 0);
-    let framing = studyView(aspect);
+    function frameSubject(ratio: number, bearing?: T.Vector3) {
+      const view = studyView(ratio, bearing);
+      if (behavior?.mountWalker) {
+        // Orbit about the walker, not the projected center of the snow plane.
+        view.camera.position.sub(view.target);
+        view.target.set(0, 1.05, 0);
+        view.camera.position.add(view.target);
+        view.camera.updateMatrixWorld();
+      }
+      return view;
+    }
+    let framing = frameSubject(aspect);
     first.camera.copy(framing.camera);
     const waterDepth = item.name === "CartoonWater" || item.name === "StylizedWater" ||
       (!!contextData && boundMaterials.some(({ material }) =>
@@ -361,6 +374,7 @@ export async function startView(
     studio.setLightOrbit(orbit);
     studio.attachSubject(framing.objects, framing.bounds);
     localDisposals.unshift(() => studio.dispose());
+    const walker = await behavior?.mountWalker?.(orbit);
     if (referenceImage) {
       const reference = await createPostReferenceImage(renderer, scene);
       localDisposals.push(() => reference.dispose());
@@ -453,7 +467,7 @@ export async function startView(
     let framingVersion = animatedGeometry?.framingVersion;
     let modelRotation: ReturnType<typeof mountModelRotation> | undefined;
     function measureFrame(nextAspect: number, bearing?: T.Vector3) {
-      const read = () => studyView(nextAspect,bearing);
+      const read = () => frameSubject(nextAspect,bearing);
       return modelRotation ? modelRotation.measure(read) : read();
     }
     // Use the animated mesh plus shader displacement only for an explicit
@@ -642,7 +656,7 @@ export async function startView(
           })
       : undefined;
     if (roam) localDisposals.unshift(roam.dispose);
-    const flight = roam ? undefined : mountOrbitFly(renderer.domElement, orbit, () => !referenceImage && !flatOutput(), () => {
+    const flight = roam || behavior?.mountWalker ? undefined : mountOrbitFly(renderer.domElement, orbit, () => !referenceImage && !flatOutput(), () => {
       started = true;
       if (turntable && !paused) {
         paused = true;
@@ -886,14 +900,15 @@ export async function startView(
         runtime.startFrames((_now, elapsed) => frame(elapsed));
       },
       referenceImage,
-      modelCreditURL: animatedGeometry?.creditURL ?? (scene.userData.gallerySceneCharacters ? import.meta.env.BASE_URL + "models/Quinn-SOURCE.md" : undefined),
+      modelCreditURL: animatedGeometry?.creditURL ?? (scene.userData.gallerySceneCharacters || walker ? import.meta.env.BASE_URL + "models/Quinn-SOURCE.md" : undefined),
+      walkerNavigation: !!walker,
       previewModel: animatedGeometry?.model,
       modelRotation,
       surfacePresets: bloomPresets ?? animatedGeometry?.presets,
       interactionHint: modelRotation && matchMedia("(any-pointer: fine)").matches
         ? editor ? { zh: "绘制时拖动上色，切到「观察」后左右拖动旋转模型", en: "Drag to paint. In Orbit mode, drag horizontally to turn the model" }
           : { zh: "按住左键左右拖动旋转模型", en: "Drag left or right to turn the model" }
-        : editor ? editor.interactionHint : referenceImage ? interactionHint : interactionHint && {
+        : editor ? editor.interactionHint : referenceImage || behavior?.mountWalker ? interactionHint : interactionHint && {
         en: interactionHint.en + " · Drag empty space to orbit",
         zh: interactionHint.zh + " · 拖动空白处环绕",
       },
@@ -938,7 +953,7 @@ export async function startView(
       },
       flatOutput,
       focusSubject() {
-        focusStudioOrbit(orbit, flatOutput() ? orbit.target0 :
+        focusStudioOrbit(orbit, flatOutput() ? orbit.target0 : walker ? framing.target.clone().add(walker).setY(framing.target.y) :
           roam?.center ?? (framing.focusBounds ? framing.target : studySubjectCenter(framing.objects, framing.bounds)));
         const fit = displacedFocus(framing.bounds);
         if (fit && camera.position.distanceTo(orbit.target) <= fit.radius) {
@@ -961,6 +976,11 @@ export async function startView(
         orbit.enableDamping = false;
         orbit.update();
         orbit.reset();
+        if (walker) {
+          const offset = walker.clone().setY(0);
+          orbit.target.add(offset);
+          camera.position.add(offset);
+        }
         orbit.enableDamping = damping;
         started = false;
         orbit.update();

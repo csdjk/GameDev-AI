@@ -1,4 +1,6 @@
 import * as T from "three";
+import { bootStamp } from "./snow-surface";
+import { createSnowWalker, type Footfall } from "./snow-walker";
 import { CameraPasses } from "./renderer";
 import { bindCanvasTap } from "../../ui/canvas-tap";
 import { bindSampler } from "./commands";
@@ -11,6 +13,90 @@ import {
   type UnityBehavior,
 } from "./types";
 
+// This scene only accepts pressure from the walker. Keep the pointer brush
+// and footprint camera in their original refill and rolling-ball lessons.
+function snowTracks(ctx: UnityBehaviorContext, ground: T.ShaderMaterial, script: string): UnityBehavior {
+  const { renderer } = ctx;
+  const passes = new CameraPasses(ctx, false, true);
+  const mask = new T.WebGLRenderTarget(2048, 2560, { depthBuffer: false, format: T.RedFormat });
+  const restore = bindSampler(ground, "_MaskTex", mask.texture);
+  const steps: Footfall[] = [];
+  const boot = passes.pass(bootStamp, {
+    center: { value: new T.Vector2() }, axis: { value: new T.Vector2() },
+    side: { value: 1 }, radius: { value: 1 },
+  });
+  // Maximum blending retains the deeper impression where footprints cross.
+  // Only rasterize a sole-sized rectangle, independent of clearing size.
+  boot.blending = T.CustomBlending;
+  boot.blendEquation = T.MaxEquation;
+  const copy = passes.pass("return sampleInput(uv);");
+  let walker: Awaited<ReturnType<typeof createSnowWalker>> | undefined;
+  let debug = false, clear = true;
+  return {
+    implemented: [script],
+    timeDependent: true,
+    interactionHint: {
+      en: "Move with WASD, arrows or the stick. Hold Shift or push the stick fully to run. Drag to orbit and scroll or pinch to zoom.",
+      zh: "WASD、方向键或摇杆移动，按住 Shift 或推满摇杆奔跑。拖动转视角，滚轮或双指缩放。",
+    },
+    async mountWalker(orbit) {
+      walker = await createSnowWalker(ctx, orbit, ground, step => steps.push(step));
+      return walker.position;
+    },
+    update(_, dt) { walker?.update(dt); },
+    outputs: ["Accumulated snow mask"],
+    setOutput(value) {
+      debug = !!value;
+      walker?.setInspecting(debug);
+    },
+    render() {
+      const dest = renderer.getRenderTarget();
+      if (clear) {
+        const color = renderer.getClearColor(new T.Color()), alpha = renderer.getClearAlpha();
+        renderer.setRenderTarget(mask);
+        renderer.setClearColor(0,1);
+        renderer.clear();
+        renderer.setClearColor(color,alpha);
+        clear = false;
+      }
+      if (steps.length) {
+        const auto = renderer.autoClear;
+        renderer.autoClear = false;
+        mask.scissorTest = true;
+        try {
+          for (const step of steps) {
+            boot.uniforms.center.value.copy(step.center);
+            boot.uniforms.axis.value.copy(step.axis);
+            boot.uniforms.side.value = step.side;
+            boot.uniforms.radius.value = step.radius;
+            const x = (.5 - step.center.x / 50) * mask.width;
+            const y = (.5 + step.center.y / 50) * mask.height;
+            const r = Math.ceil(1.4 * step.radius * mask.height / 50);
+            mask.scissor.set(Math.floor(x)-r,Math.floor(y)-r,r*2+1,r*2+1);
+            passes.draw(boot, passes.original, mask);
+          }
+          steps.length = 0;
+        } finally {
+          mask.scissorTest = false;
+          renderer.autoClear = auto;
+          renderer.setRenderTarget(dest);
+        }
+      }
+      if (debug) passes.draw(copy, mask, dest);
+      else {
+        renderer.setRenderTarget(dest);
+        renderer.render(ctx.scene, ctx.camera);
+      }
+    },
+    dispose() {
+      walker?.dispose();
+      restore?.();
+      mask.dispose();
+      passes.dispose();
+    },
+  };
+}
+
 export function installSnow(
   ctx: UnityBehaviorContext,
   name: string,
@@ -22,14 +108,16 @@ export function installSnow(
   const brush = name === "DrawTexture",
     cam = cameraFor(ctx, nodeReference(ctx, data, "drawCamera"));
   if (!brush && !cam) return null;
+  const mats = (
+    Array.isArray(surface.material) ? surface.material : [surface.material]
+  ) as T.ShaderMaterial[];
+  const powder = brush && mats.find(m => m.uniforms.walker);
+  if (powder) return snowTracks(ctx, powder, data.script);
   const p = new CameraPasses(ctx, false, true),
     a = new T.WebGLRenderTarget(1024, 1024),
     b = a.clone(),
     current = a.clone(),
     footprints = a.clone();
-  const mats = (
-    Array.isArray(surface.material) ? surface.material : [surface.material]
-  ) as T.ShaderMaterial[];
   const resets = mats
     .map((m) => bindSampler(m, "_MaskTex", current.texture))
     .filter(Boolean);

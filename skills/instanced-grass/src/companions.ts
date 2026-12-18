@@ -49,7 +49,9 @@ function disposeRig(rig: T.Object3D, releaseSurfaces?: () => void) {
   else for (const surface of materials) { surface.map?.dispose(); surface.dispose(); }
 }
 
-async function quinn(url: string, light:Sunlight, maps?: string) {
+// Share the original two material slots and texture decoding with scenes
+// that drive Quinn's skeleton with their own contact-aware gait.
+export async function loadQuinnRig(url: string, light:Sunlight, maps?: string) {
   const {scene: actor, animations} = await new GLTFLoader().loadAsync(url);
   const mesh = actor.getObjectByName("SKM_Quinn_Simple_LOD2") as T.SkinnedMesh;
   // Quinn.glb concatenates the Unity submeshes without changing triangle
@@ -65,6 +67,11 @@ async function quinn(url: string, light:Sunlight, maps?: string) {
   });
   mesh.material = armor.materials;
   normalizeQuinnWalk(actor, animations);
+  return { actor, animations, dispose: () => disposeRig(actor,armor.dispose) };
+}
+
+async function quinn(url: string, light:Sunlight, maps?: string) {
+  const {actor,animations,dispose} = await loadQuinnRig(url,light,maps);
   const mixer = new T.AnimationMixer(actor);
   const [idle,walk,run] = ["Idle","Walking","Running"].map(name =>
     {
@@ -94,7 +101,7 @@ async function quinn(url: string, light:Sunlight, maps?: string) {
     },
     reset(){ time = phase = 0; },
     snapshot(){ const t=time,p=phase;return ()=>{time=t;phase=p;}; },
-    dispose(){ mixer.stopAllAction(); mixer.uncacheRoot(actor); disposeRig(actor,armor.dispose); },
+    dispose(){ mixer.stopAllAction(); mixer.uncacheRoot(actor); dispose(); },
   };
 }
 

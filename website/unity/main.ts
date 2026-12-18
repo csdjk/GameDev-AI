@@ -569,7 +569,9 @@ async function detail(item: Item, seq: number) {
     }
     const hints = view.notes;
     function showNavigationHint() {
-      const movement = opened.referenceImage
+      const movement = opened.walkerNavigation && opened.interactionHint
+        ? localized(opened.interactionHint, lang)
+        : opened.referenceImage
         ? (opened.interactionHint ? localized(opened.interactionHint, lang) : undefined) ?? t("Adjust parameters to compare the effect", "调整参数，观察画面变化")
         : opened.flatOutput()
         ? t("Drag to pan the image · Scroll or pinch to zoom", "拖动平移图像 · 滚轮或双指缩放")

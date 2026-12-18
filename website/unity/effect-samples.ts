@@ -3,6 +3,7 @@ import { fieldJournal } from "./field-journal";
 import { motionProp } from "./motion-props";
 import { prepareOrb } from "./program-vfx";
 import { slider } from "./behaviors/types";
+import { prepareSnowSurface } from "./behaviors/snow-surface";
 import type { Item } from "./index-types";
 import type { SceneResources } from "./viewer";
 
@@ -164,6 +165,19 @@ export function prepareEffectSample(scene:T.Scene,item:Item,data?:SceneResources
     scene.userData.showcaseDirection=new T.Vector3(.47,.21,1);
   }
   if(name==="SnowFall") scene.userData.snowRefill=true;
+  const snowPlane = name==="SnowGround" && findNode("floor");
+  if(snowPlane && data){
+    const floor=materials.find(m=>m.uniforms._FloorTex);
+    if(floor){
+      const depth = snowPlane.scale.z;
+      snowPlane.scale.z = snowPlane.scale.x;
+      snowPlane.updateMatrixWorld(true);
+      scene.userData.showcaseDirection=new T.Vector3(.32,.56,-1);
+      scene.userData.showcaseBounds=new T.Box3(new T.Vector3(-2.15,0,-5.3),new T.Vector3(2.15,3.55,6.6));
+      const restore = prepareSnowSurface(floor,data.textures);
+      return {dispose(){ snowPlane.scale.z = depth; restore(); }};
+    }
+  }
   if(name==="SnowGround" && findNode("Ground")){
     const snow=materials.find(m=>m.uniforms._SnikPower);
     if(snow){

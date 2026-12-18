@@ -49,7 +49,14 @@ export function makeUnityDelivery(item: Item, study: Study | undefined, programs
     "以镜像摄像机与斜切近裁剪面将水面以上场景渲染到可复用的线性反射纹理。默认半分辨率、30 Hz，复用阴影，按最终水波法线扰动投影 UV，使用 Mip 层级计算反射粗糙度，边缘回退环境反射。在对岸放置播放待机动作的 GPU 蒙皮人形角色（有 Quinn 时优先使用）和少量几何道具。");
   const parameters = view && Object.fromEntries(Array.from(view.parameters, ([material, fields]) =>
     [material, fields.map(field => ({ label: field.label, value: field.value }))]));
-  if (view?.modelCreditURL && !view.previewModel) {
+  if (item.path.endsWith("/SnowGround/SnowGround.unity")) {
+    sources.push("website/unity/effect-samples.ts", "website/unity/behaviors/snow.ts",
+      "website/unity/behaviors/snow-surface.ts", "website/unity/behaviors/snow-walker.ts",
+      "website/unity/behaviors/snow-walker.css",
+      "website/unity/behaviors/winter-grove.ts", "website/catalog/meadow-models.ts",
+      "skills/instanced-grass/src/companions.ts", "skills/instanced-grass/src/armor.ts",
+      "skills/instanced-grass/src/quinn.ts", "website/public/models/Quinn.glb", "website/public/models/Quinn-SOURCE.md");
+  } else if (view?.modelCreditURL && !view.previewModel) {
     sources.push("website/unity/study-character.ts", "website/catalog/preview-model.ts", "website/public/models/Quinn.glb");
     body += "\n\n" + t("Use Quinn.glb if available, otherwise a redistributable rigged humanoid. Fit its idle pose to the actor placement and preserve layers, materials and companion render passes.", "人形角色优先使用 Quinn.glb。缺少模型时使用可分发的带骨骼人形，按场景调整站姿位置与尺寸，保留渲染层、材质和配套渲染遍。");
   }

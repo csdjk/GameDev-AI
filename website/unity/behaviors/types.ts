@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { UnitySceneManifest } from "../../unity-assets/types";
 import type { Edit } from "../material-inputs";
 
@@ -13,6 +14,7 @@ export interface UnityBehaviorContext {
   id: string;
   sourcePath: string;
   galleryPreview?: boolean;
+  invalidateHistory?(): void;
   scene: THREE.Scene;
   camera: THREE.Camera;
   renderer: THREE.WebGLRenderer;
@@ -26,6 +28,7 @@ export interface UnityBehaviorContext {
 }
 
 export interface UnityBehavior {
+  mountWalker?(orbit: OrbitControls): Promise<THREE.Vector3>;
   implemented: string[];
   controls?: Edit[];
   controlsLabel?: { zh: string; en: string };

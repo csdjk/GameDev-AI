@@ -178,6 +178,10 @@ export function makeStudyPrompt(
   const reference = referenceSamples[item.name];
   const setup = studySetup[item.name];
   if (setup) methods.push(t(...setup));
+  if (item.path.endsWith("/SnowGround/SnowGround.unity")) methods.push(t(
+    "Follow a rigged humanoid across a broad snowy clearing bordered by pines, boulders and timber fences. Use Quinn.glb when available. Preserve both armor slots and their authorized color, normal, smoothness and occlusion maps. Walk with WASD, arrows or the stick and sprint with Shift or full stick deflection. Blend idle, walk and run by distance travelled. Track each ankle and ball of the foot in world space. As each lifted foot settles, align a single left or right boot print with its projected toe direction. Keep the heel and chevron tread in a persistent pressure mask. Only footfalls deform the snow. Keep the deeper impression at crossings. Limit compression to local snow depth, raise a narrow rim and light the loose powder and compacted grains from the side. Drag to orbit the character and use the wheel or pinch to inspect the relief.",
+    "用带骨骼的人形角色穿越开阔雪原，松林、岩石和木栅栏分布在外围。有 Quinn.glb 时复用其双槽护甲材质及已授权的颜色、法线、平滑度和环境遮蔽贴图。用 WASD、方向键或摇杆移动，按住 Shift 或推满摇杆奔跑。按实际移动距离推进步态，混合待机、行走和奔跑。分别跟踪两脚脚踝与前脚掌的世界坐标，每只脚抬起再落地时，沿脚尖投影方向压出一次对应的左右靴印。用持久遮罩保留鞋跟和人字纹。仅在脚落地时压雪，交叉处保留较深的压痕。按局部雪厚限制下陷量，边缘微微隆起，侧光照出松雪与压实层的颗粒差异。拖动镜头环绕角色，用滚轮或双指缩放观察凹凸。"
+  ));
   if (/^energyColumn/.test(item.name)) methods.push(t(
     "Align three concentric open tubes between two metal collars. Scroll their noise along the axis and isolate the selected layer on demand. Use a dark outer sheath, a narrow luminous core and thin white filaments.",
     "在两个金属束口之间对齐三层同轴圆筒，让噪声沿轴向滚动。外层吸光、中间亮芯较窄，另有一层白色细丝。允许单独查看选中层。",

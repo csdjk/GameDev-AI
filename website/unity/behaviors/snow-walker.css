@@ -1,0 +1,31 @@
+.snow-walk {
+  position:absolute; z-index:3; bottom:64px; left:12px;
+  display:grid; grid-template-columns:auto auto; gap:8px; align-items:center;
+  pointer-events:none; user-select:none; color:white;
+  font:500 12px/1.4 system-ui,sans-serif;
+}
+.snow-walk[hidden], .snow-walk [hidden] {display:none}
+.snow-walk button,.snow-walk span,.snow-stick {
+  background:#102338d9; color:#fff; border:1px solid #ffffff5c;
+  border-radius:24px; padding:6px 12px; justify-self:start;
+  box-shadow:0 3px 10px #142c461f; font:inherit;
+}
+.snow-walk button {cursor:pointer;pointer-events:auto}
+.snow-walk button:hover {background:#234667}
+.snow-stick {
+  width:86px; height:86px; padding:0; display:none; place-items:center;
+  border-radius:50%; grid-row:span 2; background:#1a365560;
+  touch-action:none; pointer-events:auto; cursor:grab;
+}
+.snow-stick i {display:block;width:32px;height:32px;border-radius:50%;background:#f8fbffed;box-shadow:0 2px 8px #122c5566}
+@media (max-width:720px),(pointer:coarse) {
+ .snow-walk {left:14px;bottom:116px;grid-template-columns:auto}
+ .snow-stick {display:grid}
+ .snow-walk span {display:none}
+ .snow-walk button {justify-self:center}
+}
+@media (max-height:530px) and (pointer:coarse), (max-height:530px) and (max-width:720px) {
+ .snow-walk {grid-template-columns:auto auto;bottom:68px}
+ .snow-walk span {display:none}
+ .snow-stick {grid-row:auto}
+}

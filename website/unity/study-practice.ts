@@ -179,8 +179,8 @@ const observations: Record<string, [zh: string, en: string]> = {
     "Choose a control point and increase Point height to lift the neighboring surface. Hold its height fixed and adjust Segments to compare a faceted outline with a smoother approximation.",
   ],
   "TessellShader/SnowGround/SnowGround.unity": [
-    "点按雪地后拖出一道轨迹，停手观察压痕怎样保留，再从侧面检查凹槽怎样影响受光。",
-    "Tap the snow and drag a line. After releasing, look for the lasting groove and view its shading from the side.",
+    "用 WASD 或摇杆走一段弯路，再加速奔跑。停下后隐藏角色，拖动镜头，观察左右脚印的朝向和间距。",
+    "Walk a curve with WASD or the stick, then sprint. Stop, hide the character and drag to orbit. Compare the direction and spacing of the left and right prints.",
   ],
   "TessellShader/SnowGround2/SnowGround.unity": [
     "点按一处雪面让球在那里压出圆形凹痕，再点另一处，比较留下的印记与球的新位置。",

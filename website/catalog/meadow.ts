@@ -2,7 +2,7 @@ import { cardThumbnailURL } from "./card-media";
 import { caseURL } from "./study-route";
 import { localLanguage } from "../language";
 import { mountRoam } from "../../skills/instanced-grass/src/roam";
-import type { Sources } from "../../skills/instanced-grass/src/companions";
+import { meadowModelSources } from "./meadow-models";
 
 import { climates, fieldControls, readClimate, type FieldValues } from "../../skills/instanced-grass/src/field-controls";
 import { autumnId, autumnPreview, presets } from "./field-presets";
@@ -19,15 +19,7 @@ export async function explore(meadow: Parameters<typeof mountRoam>[0],
   if (address.href !== location.href) history.replaceState(history.state, "", address);
 
   const base = import.meta.env.BASE_URL;
-  const sources: Sources = { quinnModel: base + "models/Quinn.glb" };
-  if (import.meta.env.DEV && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
-    const local = base + "local-meadow/";
-    const response = await fetch(local + "models.json");
-    if (!response.ok) throw Error("Local model inventory: " + response.status);
-    const models = await response.json();
-    if (models.quinn) sources.quinn = local;
-    if (models.yae) sources.yae = local;
-  }
+  const sources = await meadowModelSources();
   const roam = await mountRoam(meadow, orbit, canvas, base + "models/RobotExpressive.glb", draw, sources);
   roam.hud.addEventListener("roamchange", () => {
     const url = new URL(location.href);

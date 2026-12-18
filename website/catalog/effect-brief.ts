@@ -38,7 +38,7 @@ export const meadowSources = [
     "cloud-regalia.ts", "flame-arc.ts", "blade-fire.ts"]
     .map(name => "skills/instanced-grass/src/" + name),
   "skills/instanced-grass/assets/eclipse.glb",
-  "website/catalog/meadow.ts", "website/catalog/field-presets.ts",
+  "website/catalog/meadow.ts", "website/catalog/meadow-models.ts", "website/catalog/field-presets.ts",
   "website/public/models/Quinn.glb", "website/public/models/Quinn-SOURCE.md",
   "website/public/models/RobotExpressive.glb", "website/public/models/RobotExpressive-LICENSE.md",
 ];
