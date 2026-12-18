@@ -489,7 +489,7 @@ async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
     if (kernel === "planar") return new T.Vector3(.36,.51,1);
     if (kernel === "shafts" || kernel === "taa") return new T.Vector3(.08,.075,1);
     if (courtyard) return ssr ? new T.Vector3(.55,1.77,6.4) : new T.Vector3(-3.1,1.72,6.4);
-    if (wetFloor) return new T.Vector3(-.8,.61,-.26);
+    if (wetFloor) return new T.Vector3(.41,.365,1);
   }
   // A probe layout compares several spatially separated samples. Other
   // material presets share a single pivot, including shell and outline passes.

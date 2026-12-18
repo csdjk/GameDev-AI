@@ -12,7 +12,7 @@ type Example = {
   controls: {
     key: string;
     type: string;
-    default: number | string;
+    default: number | string | boolean;
     label: Label;
     min?: number;
     max?: number;
@@ -20,7 +20,9 @@ type Example = {
   }[];
 };
 
-type Demo = ReturnType<ReturnType<typeof sequence>["finish"]>;
+type Demo = ReturnType<ReturnType<typeof sequence>["finish"]> & {
+  renderShot?(camera: T.PerspectiveCamera, target: T.Vector3, render: () => void): void;
+};
 
 export function mount(
   entry: Example,
@@ -102,25 +104,29 @@ export function mount(
       const label = document.createElement("label"),
         field = document.createElement("input"),
         out = document.createElement("output");
-      field.type = c.type;
+      field.type = c.type === "toggle" ? "checkbox" : c.type;
       if (c.type === "range")
         Object.assign(field, { min: c.min, max: c.max, step: c.step });
-      field.value = out.value = String(c.default);
+      if (field.type === "checkbox") field.checked = Boolean(c.default);
+      else field.value = out.value = String(c.default);
       field.id = "control-" + c.key;
       label.append(
         Object.assign(document.createElement("span"), {
           textContent: c.label[lang],
         }),
-        out,
+        ...(field.type === "checkbox" ? [] : [out]),
         field,
       );
       form.append(label);
       field.addEventListener(
         "input",
         () => {
-          values[c.key] =
-            field.type === "range" ? field.valueAsNumber : field.value;
-          out.value = field.value;
+          if (field.type === "checkbox") values[c.key] = field.checked;
+          else {
+            values[c.key] =
+              field.type === "range" ? field.valueAsNumber : field.value;
+            out.value = field.value;
+          }
           demo.set(values);
         },
         options,
@@ -173,6 +179,7 @@ export function mount(
       },
       options,
     );
+    const renderScene = () => renderer.render(scene, camera);
     renderer.setAnimationLoop((now) => {
       if (playing)
         elapsed = demo.timeline.advance(
@@ -182,7 +189,8 @@ export function mount(
       last = now;
       orbit.update();
       demo.update(elapsed);
-      renderer.render(scene, camera);
+      if (demo.renderShot) demo.renderShot(camera, orbit.target, renderScene);
+      else renderScene();
     });
     abort.signal.addEventListener("abort", () => {
       renderer.setAnimationLoop(null);

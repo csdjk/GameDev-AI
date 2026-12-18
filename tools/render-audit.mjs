@@ -133,7 +133,7 @@ const byKernel = {
   sspr: "sspr sspr-courtyard",
   ssr: "ssr sspr-courtyard",
   hbao: "hbao",
-  wet: "wet-floor",
+  wet: "wet-floor rain-street",
   cloudshell: "cloud-shells",
   fire: "trails",
   crack: "trails",

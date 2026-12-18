@@ -1324,6 +1324,7 @@ export async function renderDetail(
       resize();
       updatePrompt();
     });
+    const renderStudio = () => studio.render();
     let lastMetrics = 0;
     const monitor = runtime.performance({ scene, camera: cam, invalidate: requestDraw,
       geometry: !imageReference && entry.category !== "game-feel" && entry.category !== "tool", buffers: baseline?.diagnosticBuffers });
@@ -1372,7 +1373,8 @@ export async function renderDetail(
         followSubject();
         scene.userData.studioTime = time;
         scene.userData.studioPaused = paused || staticFrame;
-        studio.render();
+        if (instance!.renderShot) instance!.renderShot(cam, orbit.target, renderStudio);
+        else renderStudio();
       });
       if (instance!.metrics && (paused || capture || now - lastMetrics > 240)) {
         const value = instance!.metrics!();

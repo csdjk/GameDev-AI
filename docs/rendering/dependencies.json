@@ -1,25 +1,25 @@
 {
-  "sourceFiles": 446,
+  "sourceFiles": 451,
   "summary": {
-    "routes": 221,
+    "routes": 220,
     "listings": {
-      "legacy": 3,
+      "legacy": 4,
       "preset": 1,
-      "public": 216,
+      "public": 214,
       "redirect": 1
     },
     "publicLevels": {
-      "2": 43,
+      "2": 42,
       "3": 39,
-      "4": 134
+      "4": 133
     },
     "publicFamilies": {
-      "skills": 38,
-      "unity": 130,
+      "skills": 37,
+      "unity": 129,
       "urp": 48
     },
     "levels": {
-      "2": 43,
+      "2": 42,
       "3": 40,
       "4": 138
     },
@@ -28,13 +28,13 @@
       "FullScreenQuad": 6,
       "GLContext": 6,
       "RawShaderMaterial": 132,
-      "Reflector": 1,
+      "Reflector": 2,
       "ShaderMaterial": 76,
       "WebGLRenderTarget": 22,
       "WebGPU": 1,
       "canvasContext": 1,
       "depth": 24,
-      "onBeforeCompile": 8,
+      "onBeforeCompile": 10,
       "post": 36,
       "reflection": 43
     },
@@ -501,30 +501,14 @@
       "owner": "perfect-parry",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/perfect-parry/src/index.ts",
-        "website/rendering/elemental.ts"
-      ]
-    },
-    {
-      "key": "skills:prism-forge",
-      "hidden": false,
-      "listing": "public",
-      "desktopOptIn": [],
-      "owner": "prism-forge",
-      "level": 2,
-      "deps": [
-        "ShaderMaterial"
-      ],
-      "needs": [],
-      "programs": [],
-      "refs": [
-        "skills/prism-forge/src/index.ts",
-        "skills/rose-aegis/src/index.ts",
+        "skills/perfect-parry/src/striker.ts",
         "website/rendering/elemental.ts"
       ]
     },
@@ -663,12 +647,15 @@
       "owner": "tidal-lance",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/tidal-lance/src/index.ts",
+        "skills/tidal-lance/src/caster.ts",
+        "skills/tidal-lance/src/receiver.ts",
         "website/rendering/elemental.ts"
       ]
     },
@@ -688,7 +675,6 @@
         "skills/vesper-duel/src/index.ts",
         "website/rendering/elemental.ts",
         "skills/rose-aegis/src/index.ts",
-        "skills/prism-forge/src/index.ts",
         "skills/crescent-wake/src/index.ts",
         "skills/basalt-tide/src/index.ts",
         "skills/molten-cleave/src/index.ts",
@@ -2813,8 +2799,8 @@
     },
     {
       "key": "unity:d9296ad81eb27f049b4e827099440bca",
-      "hidden": false,
-      "listing": "public",
+      "hidden": true,
+      "listing": "legacy",
       "desktopOptIn": [],
       "owner": "shader/SimpleFilmInterference",
       "level": 4,
@@ -3449,13 +3435,16 @@
       "owner": "wet",
       "level": 3,
       "deps": [
+        "Reflector",
+        "ShaderMaterial",
         "onBeforeCompile",
         "reflection"
       ],
       "needs": [],
       "programs": [],
       "refs": [
-        "website/urp/wet-floor.ts"
+        "website/urp/wet-floor.ts",
+        "website/urp/rain-street.ts"
       ]
     },
     {
@@ -4196,8 +4185,6 @@
     "skills/panini-projection/src/index.ts": [],
     "skills/perfect-parry/examples/main.ts": [],
     "skills/perfect-parry/src/index.ts": [],
-    "skills/prism-forge/examples/main.ts": [],
-    "skills/prism-forge/src/index.ts": [],
     "skills/prismatic-black-hole/examples/main.ts": [
       "WebGLRenderer"
     ],
@@ -4272,7 +4259,7 @@
       "website/ui/preview-runtime.ts:92",
       "website/ui/preview-runtime.ts:110",
       "website/unity/shaders-grab.ts:102",
-      "website/unity/viewer.ts:879",
+      "website/unity/viewer.ts:881",
       "website/urp/sspr.ts:77",
       "website/urp/sspr.ts:77",
       "website/unity/behaviors/renderer.ts:32",
@@ -4329,6 +4316,7 @@
       "website/urp/geometry.ts:556",
       "website/urp/hbao.ts:164",
       "website/urp/post.ts:141",
+      "website/urp/rain-street.ts:55",
       "website/urp/reflection-filter.ts:260",
       "website/urp/special.ts:7",
       "website/urp/special.ts:64",
@@ -4341,10 +4329,12 @@
       "website/urp/surfaces.ts:336",
       "website/urp/trails.ts:39",
       "website/urp/trails.ts:96",
+      "website/urp/wet-floor.ts:65",
       "website/unity/behaviors/multipass.ts:161",
       "website/unity/behaviors/renderer.ts:126",
       "website/unity/behaviors/shadow.ts:61",
       "website/unity/behaviors/water-contact.ts:36",
+      "website/unity/behaviors/winter-grove.ts:141",
       "skills/flow-map/src/index.ts:48",
       "skills/fog-of-war/src/index.ts:55",
       "skills/fresnel-rim/src/index.ts:12",
@@ -4403,7 +4393,7 @@
       "skills/rainbow-black-hole/src/layers.ts:1487",
       "skills/sdf-particle-collision/src/index.ts:54",
       "skills/triplanar-mapping/src/index.ts:48",
-      "skills/vesper-duel/src/index.ts:40",
+      "skills/vesper-duel/src/index.ts:86",
       "skills/vfx-portal/src/index.ts:43",
       "skills/vfx-portal/src/index.ts:52",
       "skills/vfx-portal/src/index.ts:167",
@@ -4513,7 +4503,9 @@
       "website/unity/behaviors/renderer.ts:109",
       "website/unity/behaviors/shadow.ts:48",
       "website/unity/behaviors/shadow.ts:50",
-      "website/unity/behaviors/snow.ts:26",
+      "website/unity/behaviors/snow.ts:33",
+      "website/unity/behaviors/snow.ts:32",
+      "website/unity/behaviors/snow.ts:35",
       "skills/ink-slash/src/antialias.ts:107",
       "skills/ink-slash/src/render.ts:76",
       "skills/ink-slash/src/render.ts:92",
@@ -4544,7 +4536,8 @@
     ],
     "Reflector": [
       "website/catalog/studio.ts:83",
-      "website/urp/geometry.ts:574"
+      "website/urp/geometry.ts:574",
+      "website/urp/rain-street.ts:141"
     ],
     "onBeforeCompile": [
       "website/catalog/studio.ts:111",
@@ -4559,15 +4552,21 @@
       "website/unity-assets/terrain.ts:33",
       "website/urp/bundled.ts:87",
       "website/urp/bundled.ts:128",
+      "website/urp/rain-street.ts:15",
+      "website/urp/rain-street.ts:25",
       "website/urp/sample-finish.ts:6",
-      "website/urp/wet-floor.ts:201",
+      "website/urp/wet-floor.ts:259",
       "website/unity/behaviors/compute.ts:260",
       "website/unity/behaviors/procedural.ts:200",
       "website/unity/behaviors/source-runtime.ts:245",
+      "website/unity/behaviors/winter-grove.ts:108",
       "skills/fog-of-war/src/index.ts:111",
       "skills/frost-shatter/src/index.ts:449",
       "skills/ink-slash/src/render.ts:231",
-      "skills/instanced-grass/src/armor.ts:69"
+      "skills/instanced-grass/src/armor.ts:69",
+      "skills/perfect-parry/src/striker.ts:105",
+      "skills/tidal-lance/src/caster.ts:97",
+      "skills/tidal-lance/src/receiver.ts:58"
     ],
     "WebGLRenderer": [
       "website/rendering/backend.ts:21",
@@ -4629,9 +4628,9 @@
       "website/unity/shaders.ts:379"
     ],
     "post": [
-      "website/unity/viewer.ts:403",
-      "website/unity/viewer.ts:402",
-      "website/unity/viewer.ts:829",
+      "website/unity/viewer.ts:405",
+      "website/unity/viewer.ts:404",
+      "website/unity/viewer.ts:831",
       "website/urp/effects.ts:172",
       "skills/rainbow-black-hole/src/index.ts:204",
       "skills/rainbow-black-hole/src/index.ts:310"

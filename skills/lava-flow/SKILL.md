@@ -1,12 +1,16 @@
 ---
 name: lava-flow
-description: Dark crust drifts over molten rock. Gold-white seams glow through the gaps as sparks lift away.
+description: Golden lava winds through a low basalt riverbed and splits around cooling rocks downstream. Blisters burst and sparks rise through the ash.
 ---
 
 # 熔岩流与冷却结壳
 
-将圆形玄武岩台细分，沿流向拉伸并扭曲胞元坐标。用一条蜿蜒的高温流道切开冷却岩板，以顶点位移抬高暗色岩壳，按表面导数计算受光。熔浆中心偏黄白，冷却边缘偏红，少量熔滴沿流道跳起再落下。
+用一张长约 8.5、宽约 3.6 的细分网格铺出玄武岩河床。让中心线沿两个不同频率的正弦波蜿蜒，两岸宽窄独立变化。沿流向缓慢降低地势，向两岸和首尾平滑降到地面。用冷却岩块把下游熔浆分成几股长短不同的细流。横屏斜侧俯视，河道横跨画面，竖屏从下游看向上游。
+
+用最近和次近胞元的距离差切出两岸的发光裂缝。岸边用固定坐标，漂浮的薄壳用另一组胞元。沿流道让薄壳、起皱表皮、亮芯分别按流速的 0.51、0.78 和 1.29 倍向前推进。根据覆盖和起伏抬升岩板，用细孔、褶皱和破边扰动法线。热芯从淡金过渡到橙红、暗红和炭黑。下游末端加一层柔和的暖色反光。
+
+沿流道错开三个喷口。熔泡缓慢鼓起、迅速塌陷，向外推开一道短波。喷出的熔滴带出滞后的小液珠，用同一初速度和重力估算它们回到斜坡的位置，在落点溅起小股熔浆。烟尘和火星分别上升、消散。地形、碎石、烟尘和高光都用程序生成。
 
 用 npm install 和 npm run dev 运行独立示例。接入 Three.js 时从 src/index.ts 导入 createDemo，传入场景 scene。按 entry.json 中的默认值调用 set，使用秒为单位的场景时钟调用 update，退出时调用 dispose。
 
-增加岩壳覆盖应挤窄发光缝。把流速设为零，表面纹理停止平移。
+提高岩壳覆盖会挤窄发光缝，提高结块密度会缩小岩板。流速归零后，表面停止平移，喷口与火星仍独立活动。沿途保持流纹连续，两岸和末端逐渐贴地，熔滴先抛起再回落。

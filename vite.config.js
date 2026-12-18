@@ -162,7 +162,8 @@ export function archive(name, skillsDirectory = folder) {
     }
     write("src/index.ts", localModule(files[name + "/src/index.ts"].toString()));
     write("src/elemental.ts", readFileSync("website/rendering/elemental.ts","utf8"));
-    if (entry.elemental.model) {
+    // A choreographed caster uses the cached rig without a selectable target.
+    if (entry.elemental.model || entry.elemental.caster) {
       for (const unit of ["preview-model","local-preview-model","preview-model-options","brilliant-cut","lotus-bowl"]) {
         const path = "website/catalog/" + unit + ".ts";
         write(path, readFileSync(path,"utf8"));

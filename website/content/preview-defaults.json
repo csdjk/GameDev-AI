@@ -569,20 +569,6 @@
         "0.32"
       ]
     ],
-    "skills:prism-forge": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.29"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
     "skills:crescent-wake": [
       [
         "studio.environment",

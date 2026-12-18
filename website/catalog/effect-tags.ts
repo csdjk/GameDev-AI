@@ -365,7 +365,6 @@ const skills: TagsBySource = {
   "frost-shatter": ["refraction", "animation", "particle-system"],
   "rift-strike": ["energy", "distortion", "particle-system"],
   "rose-aegis": ["geometry", "procedural", "game-feel"],
-  "prism-forge": ["geometry", "deformation", "animation"],
   "crescent-wake": ["energy", "animation", "particle-system"],
   "basalt-tide": ["fire", "noise", "particle-system"],
   "molten-cleave": ["geometry", "animation", "deformation"],

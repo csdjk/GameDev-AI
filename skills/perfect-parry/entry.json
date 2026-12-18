@@ -2,15 +2,18 @@
   "slug": "perfect-parry",
   "category": "vfx",
   "title": {
-    "zh": "极限弹反",
-    "en": "Perfect Parry"
+    "zh": "瞬影重斩",
+    "en": "Flash Cleave"
   },
   "summary": {
-    "zh": "两道弧光相撞，接触点短暂停住，金色火星沿反弹方向迸开。",
-    "en": "Two sweeping arcs collide and hang for an instant. Golden sparks fan out along the rebound."
+    "zh": "压低重心，踏步挥出一记金色重斩。剑锋命中红色胶囊，短暂停顿后，弧光越过目标，火星弹落。",
+    "en": "A low lunge drives a golden cleave into a red capsule. The blade hangs for a beat, then a crescent of light sweeps past as sparks skip across the floor."
   },
   "aliases": {
     "zh": [
+      "极限弹反",
+      "剑气",
+      "斩击",
       "格挡",
       "反击",
       "顿帧",
@@ -18,6 +21,8 @@
       "元素特效"
     ],
     "en": [
+      "sword",
+      "slash",
       "parry",
       "perfect parry",
       "Elemental VFX"
@@ -99,6 +104,7 @@
   ],
   "elemental": {
     "peak": 0.69,
-    "model": false
+    "model": false,
+    "caster": true
   }
 }

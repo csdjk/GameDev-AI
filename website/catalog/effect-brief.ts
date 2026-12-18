@@ -26,8 +26,8 @@ export const standardStage = {
   zh: "在深灰摄影棚里用透视镜头完整框住主体，配置柔和主光、补光、接触阴影和低对比度的半透明棋盘格地面。支持拖动环绕、滚轮或双指缩放及镜头复位。屏幕空间效果先渲染展台，再处理其颜色或深度缓冲。界面和数据图保持清晰。",
 };
 const wetFloorStage = {
-  en: "Fill the view with a continuous stone pavement. Start close to the ground at an oblique angle with warm and cool lights reflected in the puddles. Support orbit, zoom, reset and tapping the surface. Switch between dark paving, rain rings and light cobblestones without moving the camera or restarting the rain.",
-  zh: "用连续的石板地面铺满视野，初始镜头从近处斜看积水里的冷暖灯光倒影。支持环绕、缩放、复位和点按地面。切换深色石砖、雨滴涟漪和浅色石块时保持镜头位置和雨滴的播放进度。",
+  en: "Look down at a puddle on a street corner at night. Frame the far edge with a curb, a streetlamp and shop windows. Reflect the actual buildings and lights in the water with a mirrored camera. Let each drop send out fading rings that break up the warm and cool reflections. Support orbit, zoom, reset and tapping the surface. Switch between dark paving, rain rings and light cobblestones without moving the camera or restarting the rain.",
+  zh: "低机位斜看雨夜街角的积水，画面上沿留出路沿石、街灯和橱窗。用镜像相机捕捉建筑与灯光的倒影。雨滴落下时，波纹向外扩散，打散水中的冷暖倒影，再逐渐消退。支持环绕、缩放、复位和点按地面。切换深色石砖、雨滴涟漪和浅色石块时保持镜头位置和雨滴的播放进度。",
 };
 export const meadowStage = {
   en: "Look across rolling grassland toward hazy mountain ridges, with low sunlight, cool skylight and moving cloud shadows. Use world-anchored tiles and blend into low-poly tufts without exposing bare slopes. Propagate gusts through the blades and treetops, pin the roots and let tips lag and settle. Walk with WASD or arrows and run with Shift. Use SKM_Quinn_Simple (Quinn.glb) and optional RobotExpressive when available. Otherwise use redistributable animated equivalents. Blend idle/walk/run, follow the terrain, leave a recovering trail and let the camera orbit, zoom and reset.",

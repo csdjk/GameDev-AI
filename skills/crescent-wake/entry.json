@@ -6,8 +6,8 @@
     "en": "Crescent Wake"
   },
   "summary": {
-    "zh": "一道青金弧光从挥斩中脱离，沿地面劈开一条炽亮的细缝。",
-    "en": "A turquoise crescent breaks free of the swing and scores a bright seam in the floor."
+    "zh": "光球挥刀横切、上挑换边，再折返穿斩。镜头跟随出刀推进，拉开露出弦月，切痕交叉爆开。",
+    "en": "A silver orb sweeps its sword low, vaults over the target and slashes back. The camera pulls out for the crescent and pushes in as crossed cuts burst."
   },
   "aliases": {
     "zh": [
@@ -84,6 +84,18 @@
       "default": "#46ecff"
     },
     {
+      "key": "cameraMotion",
+      "type": "range",
+      "label": {
+        "zh": "运镜强度",
+        "en": "Camera motion"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 1.2,
+      "step": 0.05
+    },
+    {
       "key": "playRate",
       "type": "range",
       "label": {
@@ -97,7 +109,7 @@
     }
   ],
   "elemental": {
-    "peak": 1.56,
+    "peak": 2.295,
     "model": false
   }
 }

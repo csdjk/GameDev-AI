@@ -13,9 +13,11 @@
   content: ""; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse 56% 110% at 68% 40%, #10173480, transparent),
               radial-gradient(ellipse 34% 140% at 14% -25%, #22396e35, transparent);
-  mask-image: linear-gradient(transparent, black 0%, black 68%, transparent);
+  mask-image: linear-gradient(90deg,transparent,#000 14% 84%,transparent),
+              linear-gradient(transparent,#000 25% 60%,transparent);
+  mask-composite: intersect;
 }
-.hero-copy { z-index: 1; position: relative; max-width: 54%; pointer-events: none; }
+.hero-copy { z-index: 1; position: relative; max-width: 54%; }
 .hero-kicker {
   display: flex; align-items: center; gap: 11px;
   color: var(--gd-accent); font: 600 11px/1.4 ui-monospace, Consolas, monospace;
@@ -63,13 +65,15 @@
 .hero-actions .hero-random:hover { background: var(--gd-hover); }
 .hero .feature {
   position: absolute; inset: 0 calc(-1 * var(--gd-gutter)) 0 auto;
-  width: min(78%, 1060px); display: block; overflow: hidden; border-radius: 12px;
+  width: min(64%, 1060px); display: block; container-type: size;
 }
+/* Keep the luminous ring clear of the fade, including at maximum tilt.
+   Both the poster and the live shader frame the disk relative to height. */
 .feature .portal-field, .feature .portal-still {
-  display: block; position: absolute;
-  left: 0; top: 0; width: 100%; height: 100%; object-fit: fill;
-  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 86%, transparent),
-    linear-gradient(0deg,transparent,#000 16%,#000 91%,transparent);
+  display: block; position: absolute; inset: 0; margin: auto;
+  width: min(100%, 291cqh); height: min(97%, 47cqw);
+  mask-image: radial-gradient(ellipse 50% 56%, #000 57%, #000d 71%, #0005 87%, transparent),
+    linear-gradient(transparent, #0003 5%, #000 18% 82%, #0003 95%, transparent);
   mask-composite: intersect; mix-blend-mode: screen;
 }
 .feature .portal-still { pointer-events: none; object-fit: cover; }
@@ -77,14 +81,22 @@
 .portal-field.is-live { opacity: 1; }
 .feature .feature-label {
   position: absolute; right: var(--gd-gutter); bottom: 24px;
-  display: inline-flex; align-items: center; gap: 9px; font-size: 12px;
+  display: inline-flex; align-items: center; gap: 9px; font-size: 13px; min-height: 40px;
   background: rgb(12 15 26 / 68%); color: #e5edff;
   padding: 10px 14px; border-radius: 24px; box-shadow: inset 0 0 0 1px #c2d6ff29;
 }
 .feature-label strong { font-weight: 560; }
 .feature-label svg { width: 14px; height: 14px; }
-.feature-label i { width: 6px; height: 6px; border-radius:50%; background:#82deff; box-shadow:0 0 10px #60aaff; }
-.feature:hover .feature-label { box-shadow: inset 0 0 0 1px #b6d5ff70,0 4px 28px #465ee332; }
+.feature-label i {
+  width: 9px; height: 11px; background: #95e6ff;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.feature:is(:hover,:focus-visible,:active) .feature-label {
+  background: #1e3156; color: white;
+  box-shadow: inset 0 0 0 1px #9addff99,0 4px 28px #465ee355;
+}
+.hero .feature:focus-visible { outline: none; }
+.feature:focus-visible .feature-label { outline: 2px solid var(--gd-focus); outline-offset: 4px; }
 :root[data-theme=light] .hero::before { background: radial-gradient(ellipse 52% 100% at 66% 36%,#b0c9fb8a,transparent); }
 :root[data-theme=light] .feature > :is(canvas,img) {
   mix-blend-mode: multiply; filter: invert(1) hue-rotate(180deg) saturate(1.5);
@@ -101,6 +113,7 @@
 #catalog .finder { width: clamp(250px,25vw,380px); flex-shrink: 0; min-height:40px; }
 #catalog .finder input { min-height:40px; }
 #catalog .category-bar { margin:16px 0 20px; }
+#toggle-categories { display:none; }
 #catalog .filters { margin:0; gap: 5px; flex:1; min-width:0; }
 #catalog .filters button {
   min-height: 36px; padding: 7px clamp(8px, .9vw, 16px); gap: 7px;
@@ -146,12 +159,27 @@
   #catalog .catalog-toolbar { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:10px 16px; }
   #catalog .library-facets { grid-column:1/-1; grid-row:2; width:100%; }
   #catalog .finder { width:100%; }
-  #catalog .filters { overflow-x:auto; scrollbar-width:thin; flex-wrap:nowrap; padding:4px 1px; }
+  #catalog #toggle-categories {
+    display:grid; place-items:center; width:40px; height:40px; flex:none;
+    border:0; padding:0; border-radius:50%; background:var(--gd-face); box-shadow:var(--gd-rim); color:var(--gd-text);
+  }
+  #toggle-categories svg { width:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+  #catalog #toggle-categories:is(:hover,[aria-expanded=true]) { background:var(--gd-tab); color:var(--gd-ice); }
+  #toggle-categories[aria-expanded=true] svg { transform:rotate(180deg); }
+  #catalog .filters {
+    overflow-x:auto; scrollbar-width:none; flex-wrap:nowrap; padding:4px 18px 4px 1px;
+    mask-image:linear-gradient(90deg,black calc(100% - 18px),transparent);
+  }
+  #catalog .category-bar:has(#toggle-categories[aria-expanded=true]) { flex-wrap:wrap; }
+  #catalog #toggle-categories[aria-expanded=true] ~ #filters {
+    order:1; flex:0 0 100%; flex-wrap:wrap; mask-image:none; padding-right:0;
+  }
+  #catalog #toggle-categories[aria-expanded=true] ~ #tag-filter { flex:1; }
   #catalog .filters button:focus-visible { outline-offset:-2px; }
   #catalog .category-bar { margin:10px 0 14px; }
   .hero .hero-copy h1 { font-size:clamp(30px,4.3vw,49px); }
   .hero .hero-copy p { max-width: 46ch; }
-  .hero .feature { width: 66%; }
+  .hero .feature { width: 62%; }
 }
 @media (max-width: 760px) {
   .hero { min-height:0; display: grid; gap: 0; padding: 26px 0 4px; }
@@ -161,8 +189,9 @@
   .hero .hero-copy p { font-size: 13px; margin-top: 7px; max-width: none; }
   .hero-actions { margin-top: 16px; gap: 8px; }
   .hero-actions a { padding: 8px 14px; font-size: 13px; min-height: 40px; }
-  .hero .feature { position: relative; inset: auto; width: calc(100% + var(--gd-gutter) * 2); margin: -14px calc(-1 * var(--gd-gutter)) 0; height: clamp(168px, 46vw, 228px); }
-  .feature .feature-label { bottom: 10px; font-size: 11px; padding: 8px 11px; gap: 6px; }
+  .hero .feature { position: relative; inset: auto; width: calc(100% + var(--gd-gutter) * 2); margin: 0 calc(-1 * var(--gd-gutter)); height: clamp(168px, 48vw, 228px); }
+  .feature .portal-field, .feature .portal-still { bottom: 12px; width:min(100%,282cqh); height:min(94%,45cqw); }
+  .feature .feature-label { bottom: 0; font-size: 12px; padding: 8px 12px; gap: 7px; }
   #catalog { margin-top: 16px; }
   #catalog .section-head { gap:2px 8px; }
   #catalog .section-head h2 { font-size: 20px; }
@@ -170,9 +199,7 @@
   #catalog .filter-status:has(#clear-browse:not([hidden])) { flex-wrap: wrap; gap: 4px; }
   #catalog #clear-browse { padding: 3px 6px; min-height:32px; }
   #catalog .finder { padding-inline: 10px; }
-  #catalog .finder input { font-size: 14px; }
-  #catalog .finder input::placeholder { text-overflow:ellipsis; }
-  #catalog .filters { scrollbar-width:none; mask-image:linear-gradient(90deg,black calc(100% - 18px),transparent); padding-right:18px; }
+  #catalog .finder input { font-size: 14px; text-overflow:ellipsis; }
   #catalog .filters button { padding: 7px 10px; min-height:40px; }
   #catalog .library-facets { display:flex; flex-wrap: wrap; gap:6px; }
   #catalog .library-facets :is(.skill-filter,.favorites-filter,#gallery-sort) {
@@ -182,6 +209,12 @@
   #catalog .category-bar { gap:8px; margin-top:6px; }
   #catalog #tag-filter { width: 95px; min-height:40px; padding-inline:6px; }
   #catalog .effect-card .card-tag { min-height: 32px; }
+}
+@media (max-width:365px) {
+  :root .hero .hero-actions { gap:8px; }
+  :root .hero .hero-actions a { padding-inline:12px; }
+  :root #catalog .catalog-toolbar .finder { padding-inline:10px 6px; gap:9px; }
+  #catalog .finder input { font-size:13px; }
 }
 @media (prefers-reduced-motion:no-preference) {
   html[data-ui-motion=on] .hero :is(.hero-kicker,h1,p,.hero-actions,.feature-label) {
@@ -196,7 +229,9 @@
   }
   html[data-ui-motion=on] .hero-actions a:hover { transform: translateY(-2px); }
   html[data-ui-motion=on] .hero-actions a:active { transform: scale(.97); }
-  html[data-ui-motion=on] .feature:hover svg { transform:translate(1.5px,-1.5px); }
+  html[data-ui-motion=on] .feature:is(:hover,:focus-visible) svg { transform:translate(1.5px,-1.5px); }
+  html[data-ui-motion=on] .feature:is(:hover,:focus-visible) .feature-label { transform:translateY(-3px); }
+  html[data-ui-motion=on] .feature:active .feature-label { transform:scale(.96); }
   html[data-ui-motion=on] .hero-browse:hover svg { transform:translateY(2px); }
 }
 @keyframes hero-rise { from {opacity:0; transform:translateY(9px);} }

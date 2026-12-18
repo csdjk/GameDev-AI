@@ -35,6 +35,8 @@ export type PreviewEffect = EffectLifecycle & {
   orbitAnchor?: Three.Object3D;
   rotationTarget?: Three.Object3D;
   homeOffset?: Three.Vector3;
+  /** Apply a temporary shot over the user's orbit for one render only. */
+  renderShot?(camera: Three.PerspectiveCamera, target: Three.Vector3, render: () => void): void;
   groundY?: number;
   studioBounds?: Three.Box3;
   resetInteraction?: () => () => void;

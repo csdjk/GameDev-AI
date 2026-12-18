@@ -2,18 +2,64 @@ import * as T from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { loadQuinn } from "../../../website/catalog/preview-model";
 import { sequence, type Host } from "../../../website/rendering/elemental";
-import { createDemo as guard } from "../../rose-aegis/src/index";
-import { createDemo as forge } from "../../prism-forge/src/index";
-import { createDemo as wave } from "../../crescent-wake/src/index";
+import { createDuelGuard as guard, glass } from "../../rose-aegis/src/index";
+import { createDuelWave as wave } from "../../crescent-wake/src/index";
 import { createDemo as basalt } from "../../basalt-tide/src/index";
 import { createDemo as cut } from "../../molten-cleave/src/index";
 import { createDemo as windowLight } from "../../rose-shafts/src/index";
 import shield from "../../rose-aegis/entry.json";
-import sword from "../../prism-forge/entry.json";
 import slash from "../../crescent-wake/entry.json";
 import rock from "../../basalt-tide/entry.json";
 import split from "../../molten-cleave/entry.json";
 import light from "../../rose-shafts/entry.json";
+
+// The duel pairs this lattice and grip with its guard and swing.
+function forge(host: Host) {
+  const fx = glass(host, true);
+  // Guard, filigree and grip share the blade's pivot.
+  fx.strip(
+    1,
+    1,
+    `
+ pos.xy=spin(radians(lean))*((uv*2.-1.)*vec2(.87,.56)-vec2(0.,.999))*(1.-smoothstep(4.78,5.54,p));
+ pos.y+=1.68;pos.z=.032;
+ `,
+    `
+ vec2 v=(st*2.-1.)*vec2(.87,.56);float x=abs(v.x),y=v.y;
+ float b=smoothstep(1.56,2.28,p);
+ float wing=abs(y-.088-.44*sq(x)+.079*sin(5.*x))-.11*(1.-x/.82);
+ wing=max(wing,x-.82*b);
+ float feather=max(abs(y-.07+.16*sin(5.*x))-.042*(1.-x/.58),x-.58*b);
+ float stem=max(x-.052-.007*cos(y*64.),abs(y+.164)-.29);
+ float gem=x+abs(y-.102)*.76-.178;
+ float pom=x+abs(y+.422)*.71-.081;
+ float d=min(min(wing,feather),min(stem,min(gem,pom)));
+ if(d>0.||b<.01)discard;
+ col=vec3(1.55,.84,.19)*(.18+bell(d+.015,.012)+.4*b);
+ if(min(gem,pom)<-.026)col=mix(vec3(.7,.003,.06),tint*1.95,bell(x,.047));
+ opacity=b;
+ `,
+    "glass",
+  );
+  fx.flare(
+    `pos.xy=spin(radians(lean))*vec2(0.,id<.5?-.897:1.56);pos.y+=1.68;pos.z=.088;
+ radius=vec2(.76,.45);`,
+    `
+ col=tint+vec3(1.,.65,.23);opacity=(glint(q)*1.86+.07*bell(r,.54))*pulse(1.76+id*1.49,2.14+id*1.49,3.54+id*.19,4.72);`,
+    2,
+  );
+  fx.strip(
+    2,
+    98,
+    `
+ float y=uv.x;
+ vec2 xy=vec2((id-.5)*(.49-.104*y)*min(1.,(1.-y)*5.)*bladeWidth+(uv.y-.5)*.053,-.85+y*2.44);
+ pos.xy=spin(radians(lean))*xy;pos.y+=1.68;pos.z=.014;`,
+    `
+ col=vec3(2.,1.42,.59)+tint;opacity=bell(st.y-.5,.18)*pulse(1.65+st.x*1.54,2.12+st.x*1.54,4.63,4.82);`,
+  );
+  return fx.finish();
+}
 
 const ramp = T.MathUtils.smoothstep;
 // Drive the caster independently of the selectable cut target. The source
@@ -200,7 +246,10 @@ export async function createDemo(host: Host) {
   );
   function track(
     make: typeof guard,
-    entry: typeof shield,
+    entry: {
+      elemental: { model: boolean };
+      controls: { key: string; default: string | number }[];
+    },
     x: number,
     z: number,
     scale: number,
@@ -226,6 +275,17 @@ export async function createDemo(host: Host) {
   const rockWave = track(basalt, rock, 0.05, 0.05, 0.89);
   rockWave.group.rotation.y = Math.PI;
   const aegis = track(guard, shield, -2.31, 0.17, 1);
+  const sword = {
+    elemental: { model: false },
+    controls: Object.entries({
+      whirl: 1,
+      twist: 1,
+      bladeWidth: 1,
+      lean: -19,
+      tint: "#5eeaff",
+      playRate: 1,
+    }).map(([key, value]) => ({ key, default: value })),
+  };
   const blade = track(forge, sword, -2.31, 0.17, 1.09);
   const arc = track(wave, slash, 0, 0.44, 1.1);
   const target = track((h) => cut(h, true), split, 2.39, 0, 1.17);

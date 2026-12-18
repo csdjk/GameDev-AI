@@ -27,7 +27,7 @@ export type Entry = {
   aliases: Aliases;
   terms: string[];
   controls: Control[];
-  elemental?: { peak: number; model: boolean; parts?: string[] };
+  elemental?: { peak: number; model: boolean; caster?: boolean; parts?: string[] };
   sourcePaths?: string[];
   sourceRepo?: string;
   sourceRevision?: string;
