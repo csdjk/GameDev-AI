@@ -1,6 +1,6 @@
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-export type LookMode = "ready" | "locked" | "denied" | "unavailable";
+export type LookMode = "ready" | "locked" | "denied" | "unavailable" | "canvas";
 
 export function mouseLook(
   canvas: HTMLCanvasElement,
@@ -8,15 +8,17 @@ export function mouseLook(
   signal: AbortSignal,
   enabled: () => boolean,
   invalidate: () => void,
-  attack: (held: boolean) => void,
+  attack: ((held: boolean) => void) | undefined,
   release: () => void,
   status: (mode: LookMode) => void,
+  fallback: "drag" | "canvas" = "drag",
 ) {
   const doc = canvas.ownerDocument;
   const supported = typeof canvas.requestPointerLock === "function";
   const locked = () => doc.pointerLockElement === canvas;
   let pending = false,
     acquired = false,
+    canvasOnly = false,
     firstEntry = true,
     denied = false;
   let pointer = -1,
@@ -28,7 +30,7 @@ export function mouseLook(
   function end() {
     if (pointer >= 0 && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
     pointer = -1;
-    if (pressed) attack(false);
+    if (pressed) attack?.(false);
     pressed = false;
   }
   function leave() {
@@ -37,22 +39,34 @@ export function mouseLook(
     end();
     // Retire this session now. The native unlock notification can arrive
     // after the next keydown, when release() would clear the new movement.
-    if (acquired) {
-      acquired = false;
+    if (acquired || canvasOnly) {
+      acquired = canvasOnly = false;
       if (!signal.aborted) status("ready");
     }
     if (locked()) doc.exitPointerLock();
+  }
+  // Embedded previews can reject pointer lock even after a trusted click.
+  // Keep relative motion inside the canvas only, without capturing the pointer.
+  function enterCanvas() {
+    if (!enabled()) return;
+    canvasOnly = firstMotion = true;
+    status("canvas");
   }
   function refused(error: unknown) {
     if (!pending || signal.aborted) return;
     pending = false;
     denied = true;
-    console.warn("Meadow: pointer lock denied; right-drag available until retry", error);
+    console.warn("Pointer lock denied, using " + fallback + " mouse control", error);
+    if (fallback === "canvas") return enterCanvas();
     status("denied");
   }
   function enter() {
-    if (!enabled() || !supported || pending || acquired || doc.pointerLockElement) return;
+    if (!enabled() || pending || acquired || canvasOnly || doc.pointerLockElement) return;
     firstEntry = false;
+    if (!supported) {
+      if (fallback === "canvas") enterCanvas();
+      return;
+    }
     pending = true;
     end();
     dx = dy = 0;
@@ -71,6 +85,9 @@ export function mouseLook(
     if (firstEntry && matchMedia("(any-pointer: fine)").matches) enter();
   }
   doc.addEventListener("pointerlockerror", refused, { signal });
+  if (fallback === "canvas") canvas.addEventListener("mouseleave", () => {
+    if (canvasOnly) release();
+  }, { signal });
   doc.addEventListener(
     "pointerlockchange",
     () => {
@@ -94,7 +111,7 @@ export function mouseLook(
   // Chrome can clear pointerLockElement before dispatching Escape and
   // deliver pointerlockchange afterwards. Own that key until cleanup.
   function ownsPointer() {
-    return acquired || pending || locked() || pointer >= 0;
+    return acquired || canvasOnly || pending || locked() || pointer >= 0;
   }
 
   // Coalesce high-frequency motion into one orbit change before locomotion.
@@ -126,7 +143,7 @@ export function mouseLook(
   doc.addEventListener(
     "mousemove",
     (e) => {
-      if (!acquired || !locked() || !enabled()) return;
+      if (!enabled() || (canvasOnly ? e.target !== canvas : !acquired || !locked())) return;
       // Ignore a cursor warp on entry without discarding normal first motion.
       if (firstMotion) {
         firstMotion = false;
@@ -149,7 +166,7 @@ export function mouseLook(
       if (e.button !== 0 && e.button !== 2) return;
       e.preventDefault();
       if (pending) return;
-      if (e.button === 0 && supported && !locked()) {
+      if (e.button === 0 && (supported || fallback === "canvas") && !locked()) {
         enter();
         return;
       }
@@ -161,7 +178,7 @@ export function mouseLook(
       }
       if (e.button === 0 && (!supported || acquired)) {
         pressed = true;
-        attack(true);
+        attack?.(true);
       }
     }
     if (pointer === e.pointerId && e.type === "pointermove" && e.buttons & 2)
@@ -179,6 +196,6 @@ export function mouseLook(
       { signal },
     );
   signal.addEventListener("abort", leave, { once: true });
-  status(supported ? "ready" : "unavailable");
+  status(supported || fallback === "canvas" ? "ready" : "unavailable");
   return { leave, ownsPointer, enter, startMoving, update };
 }

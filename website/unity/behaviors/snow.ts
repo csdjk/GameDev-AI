@@ -37,14 +37,15 @@ function snowTracks(ctx: UnityBehaviorContext, ground: T.ShaderMaterial, script:
     implemented: [script],
     timeDependent: true,
     interactionHint: {
-      en: "Move with WASD, arrows or the stick. Hold Shift or push the stick fully to run. Drag to orbit and scroll or pinch to zoom.",
-      zh: "WASD、方向键或摇杆移动，按住 Shift 或推满摇杆奔跑。拖动转视角，滚轮或双指缩放。",
+      en: "Move with WASD, arrows or the stick. Hold Shift or push the stick fully to run. Move the mouse to look, Esc to release, click to resume. Drag on touchscreens. Scroll or pinch to zoom.",
+      zh: "WASD、方向键或摇杆移动，按住 Shift 或推满摇杆奔跑。移动鼠标转向，Esc 释放，点击画面继续。触屏拖动转向，滚轮或双指缩放。",
     },
     async mountWalker(orbit, light) {
       walker = await createSnowWalker(ctx, orbit, light, ground, step => steps.push(step));
       return walker.position;
     },
     update(_, dt) { walker?.update(dt); },
+    setPaused(value) { walker?.setPaused(value); },
     outputs: ["Accumulated snow mask"],
     setOutput(value) {
       debug = !!value;

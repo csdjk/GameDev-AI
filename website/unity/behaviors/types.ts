@@ -41,6 +41,7 @@ export interface UnityBehavior {
   flatOutput?(): boolean;
   outputs?: string[];
   setOutput?(name: string | null): void;
+  setPaused?(value: boolean): void;
   update?(time: number, dt: number): void;
   prepareRender?(time: number, dirty: boolean, paused: boolean): void;
   render?(): void;

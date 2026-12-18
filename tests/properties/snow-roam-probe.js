@@ -41,3 +41,18 @@ window.checkSnowShadow = () => {
     renderer.setRenderTarget(target);
   }
 };
+
+window.checkSnowLook = (locked, before, bounded = false) => {
+  const { renderer, camera } = snow;
+  if (document.pointerLockElement !== (locked && !bounded ? renderer.domElement : null))
+    throw Error("Unexpected snow canvas pointer lock, expected " + locked);
+  if ((getComputedStyle(renderer.domElement).cursor === "none") !== locked)
+    throw Error("Snow cursor visibility did not follow mouse control");
+  const direction = camera.getWorldDirection(camera.position.clone()).toArray();
+  if (before) {
+    const change = Math.hypot(...direction.map((v, i) => v - before[i]));
+    if (locked ? change < .01 : change > .001)
+      throw Error("Unexpected camera motion without a mouse button: " + change);
+  }
+  return direction;
+};

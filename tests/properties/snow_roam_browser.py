@@ -16,12 +16,45 @@ async def exercise(page):
     await page.keyboard.down("Shift")
     await page.keyboard.down("w")
     try:
+        await page.wait_for_function("document.pointerLockElement === snow.renderer.domElement", polling=20, timeout=3000)
         await page.evaluate("() => { for(let i=0; i<36; i++) galleryStep(.05); }")
         assert await page.evaluate("snow.actor.position.length() > 8")
         await page.evaluate("checkSnowShadow()")
     finally:
         await page.keyboard.up("w")
         await page.keyboard.up("Shift")
+    before = await page.evaluate("checkSnowLook(true)")
+    await page.mouse.move(320, 200)
+    await page.mouse.move(404, 232, steps=4)
+    after = await page.evaluate("before => { galleryStep(.05); return checkSnowLook(true, before); }", before)
+    await page.keyboard.press("Escape")
+    await page.wait_for_function("!document.pointerLockElement", polling=20, timeout=3000)
+    await page.mouse.move(480, 215)
+    await page.evaluate("after => { galleryStep(.05); checkSnowLook(false, after); }", after)
+    await page.mouse.click(320, 200)
+    await page.wait_for_function("document.pointerLockElement === snow.renderer.domElement", polling=20, timeout=3000)
+    await page.evaluate("window.dispatchEvent(new Event('blur'))")
+    await page.wait_for_function("!document.pointerLockElement", polling=20, timeout=3000)
+    await page.evaluate("checkSnowLook(false)")
+
+    # Embedded documents may refuse native lock. Check the actual cursor
+    # style too, since the viewer applies an inline cursor on this canvas.
+    await page.evaluate("""() => {
+        snow.renderer.domElement.requestPointerLock = async () => {
+            throw new DOMException("Embedded preview", "WrongDocumentError");
+        };
+    }""")
+    await page.mouse.click(320, 200)
+    before = await page.evaluate("checkSnowLook(true, null, true)")
+    await page.mouse.move(385, 225, steps=4)
+    await page.evaluate("v => { galleryStep(.05); checkSnowLook(true, v, true); }", before)
+    await page.evaluate("document.querySelector('#pause').click()")
+    await page.evaluate("checkSnowLook(false)")
+    await page.evaluate("document.querySelector('#pause').click()")
+    await page.mouse.click(320, 200)
+    await page.evaluate("checkSnowLook(true, null, true)")
+    await page.mouse.move(920, 550)
+    await page.evaluate("checkSnowLook(false)")
 
 
 async def main():

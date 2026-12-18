@@ -888,6 +888,7 @@ export async function startView(
     })));
     const sampleId = (sample || toy || undefined)?.source?.id;
     if (!playable) paused = true;
+    behavior?.setPaused?.(paused);
     return {
       playable,
       isContextLost: () => renderer.getContext().isContextLost(),
@@ -999,6 +1000,7 @@ export async function startView(
           playback.resumePlayback?.();
         }
         paused = v;
+        behavior?.setPaused?.(v);
         studio.resetHistory();
         requestDraw();
       },

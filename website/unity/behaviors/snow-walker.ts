@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { loadQuinnRig } from "../../../skills/instanced-grass/src/companions";
+import { mouseLook } from "../../../skills/instanced-grass/src/mouse-look";
 import { meadowModelSources } from "../../catalog/meadow-models";
 import { winterGrove } from "./winter-grove";
 import type { UnityBehaviorContext } from "./types";
@@ -10,7 +11,8 @@ export type Footfall = { center: T.Vector2; axis: T.Vector2; side: number; radiu
 const scale = 1.55;
 const walkSpeed = 3.2, runSpeed = 6.9;
 
-function movementPad(canvas: HTMLElement, orbit: OrbitControls, toggle: (next: boolean) => void) {
+function movementPad(ctx: UnityBehaviorContext, orbit: OrbitControls, toggle: (next: boolean) => void) {
+  const canvas = ctx.renderer.domElement;
   const host = document.createElement("div");
   host.className = "snow-walk";
   const zh = document.documentElement.lang.startsWith("zh");
@@ -19,21 +21,24 @@ function movementPad(canvas: HTMLElement, orbit: OrbitControls, toggle: (next: b
   pad.setAttribute("aria-label", zh ? "拖动摇杆移动" : "Drag to move");
   pad.append(handle);
   const hint = document.createElement("span");
-  hint.textContent = zh ? "WASD 移动 · Shift 奔跑 · 拖动转视角 · 滚轮缩放" : "WASD to move · Shift to run · Drag to look · Scroll to zoom";
   const button = document.createElement("button");
   button.type = "button";
   host.append(pad, hint, button);
   canvas.parentElement!.append(host);
   const controller = new AbortController(), { signal } = controller;
-  // OrbitControls swaps rotate and pan on Shift. Keep rotation available
-  // when the player starts a drag while holding the sprint key.
-  canvas.addEventListener("pointerdown", e => {
-    if (e.pointerType === "touch") return;
-    orbit.mouseButtons.LEFT = orbit.mouseButtons.RIGHT = e.shiftKey ? T.MOUSE.PAN : T.MOUSE.ROTATE;
-  }, { capture: true, signal });
   const keys = new Set<string>(), stick = new T.Vector2();
-  let pointer: number | undefined, shown = true;
+  let pointer: number | undefined, shown = true, paused = false;
+  const enabled = () => shown && !paused && !host.hidden && orbit.enabled && !document.hidden &&
+    document.documentElement.dataset.previewSuspended !== "true" && !canvas.closest("[inert]");
+  const look = mouseLook(canvas, orbit, signal, enabled, () => ctx.invalidateHistory?.(), undefined, release, mode => {
+    const active = mode === "locked" || mode === "canvas";
+    canvas.classList.toggle("snow-looking", active);
+    const action = active ? (zh ? "移鼠转向 · Esc 释放鼠标" : "Mouse to look · Esc to release")
+      : (zh ? "点击画面开始环视" : "Click to look around");
+    hint.textContent = (zh ? "WASD 移动 · Shift 奔跑 · " : "WASD to move · Shift to run · ") + action;
+  }, "canvas");
   function release() {
+    look.leave();
     keys.clear();
     if (pointer !== undefined && pad.hasPointerCapture(pointer)) pad.releasePointerCapture(pointer);
     pointer = undefined;
@@ -44,7 +49,7 @@ function movementPad(canvas: HTMLElement, orbit: OrbitControls, toggle: (next: b
     shown = next;
     release();
     toggle(next);
-    hint.hidden = pad.hidden = !next;
+    hint.hidden = pad.hidden = !next || paused;
     button.textContent = next ? (zh ? "隐藏角色" : "Hide character") : (zh ? "显示角色" : "Show character");
   }
   change(true);
@@ -56,7 +61,7 @@ function movementPad(canvas: HTMLElement, orbit: OrbitControls, toggle: (next: b
     handle.style.transform = `translate(${stick.x*radius}px,${stick.y*radius}px)`;
   }
   pad.onpointerdown = e => {
-    if (pointer !== undefined) return;
+    if (!enabled() || pointer !== undefined) return;
     e.preventDefault();
     pad.setPointerCapture(e.pointerId);
     pointer = e.pointerId;
@@ -69,16 +74,37 @@ function movementPad(canvas: HTMLElement, orbit: OrbitControls, toggle: (next: b
   const editing = (node: EventTarget | null) => node instanceof HTMLElement &&
     (node.isContentEditable || !!node.closest("input,textarea,select,[role=slider]"));
   window.addEventListener("keydown", e => {
-    if (!shown || host.hidden || e.ctrlKey || e.metaKey || e.altKey || editing(e.target) ||
+    if (e.code === "Escape" && look.ownsPointer()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      release();
+      return;
+    }
+    if (!enabled() || e.isComposing || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || editing(e.target) ||
+        (e.repeat && !keys.has(e.code)) ||
         !/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) return;
-    if (!e.code.startsWith("Shift")) e.preventDefault();
+    const modal = e.target instanceof Element && e.target.closest("dialog,[aria-modal=true]");
+    if (modal && !modal.contains(canvas)) return;
+    if (!e.code.startsWith("Shift")) {
+      e.preventDefault();
+      if (!e.repeat && e.isTrusted && (e.target === canvas || e.target === document.body)) look.startMoving();
+    }
     keys.add(e.code);
-  }, {signal});
+  }, {capture: true, signal});
   window.addEventListener("keyup", e => keys.delete(e.code), {signal});
   window.addEventListener("blur", release, {signal});
   document.addEventListener("visibilitychange", release, {signal});
-  document.addEventListener("focusin", e => { if (editing(e.target)) release(); }, {signal});
-  return { keys, stick, host, release, dispose() { release(); controller.abort(); host.remove(); } };
+  document.addEventListener("gallerypreviewvisibility", release, {signal});
+  document.addEventListener("focusin", e => {
+    if (editing(e.target) || (look.ownsPointer() && e.target !== canvas)) release();
+  }, {signal});
+  return { keys, stick, host, release, updateLook: look.update,
+    setPaused(value:boolean) {
+      paused = value;
+      if (paused) release();
+      hint.hidden = pad.hidden = !shown || paused;
+    },
+    dispose() { release(); controller.abort(); host.remove(); } };
 }
 
 export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitControls,
@@ -135,7 +161,7 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
   orbit.dampingFactor = .18;
   const grove = winterGrove(ctx.scene,ground);
   ctx.scene.add(body);
-  const {keys,stick,host,release,dispose} = movementPad(ctx.element, orbit, shown => {
+  const {keys,stick,host,release,updateLook,setPaused,dispose} = movementPad(ctx, orbit, shown => {
     body.visible = shown;
     ground.uniforms.walker.value.y = shown ? 1 : 0;
     ctx.invalidateHistory?.();
@@ -246,6 +272,7 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
   }
   return {
     position: player,
+    setPaused,
     setInspecting(active:boolean) { release(); host.hidden = active; },
     update(dt:number) {
       if (host.hidden || dt<=0) return;
@@ -254,6 +281,7 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
         if (!reduced.matches) grove.update(time);
         return;
       }
+      updateLook();
       if (reduced.matches && !keys.size && !stick.lengthSq() && walking<.001) return;
       const count = Math.max(1,Math.ceil(dt*60-1e-6));
       for(let i=0;i<count;i++) advance(dt/count);
