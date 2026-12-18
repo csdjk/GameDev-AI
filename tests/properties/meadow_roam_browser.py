@@ -86,6 +86,7 @@ async def exercise(page, source, key):
 
     forward = await drive("w")
     await wait_lock(True)
+    assert await page.evaluate("getComputedStyle(liveMeadow.renderer.domElement).cursor === 'none'")
     # Chrome can clear pointerLockElement before notifying listeners. Deliver
     # the unlock between two movement keys to exercise this ordering reliably.
     await page.wait_for_function("""()=>document.querySelector('.roam-lock')?.getAttribute('aria-pressed')==='true'""", polling=20)
@@ -105,6 +106,7 @@ async def exercise(page, source, key):
     await page.keyboard.press("Escape")
     await wait_lock(False)
     await page.wait_for_function("window.deferredUnlock",polling=20,timeout=3000)
+    assert await page.evaluate("getComputedStyle(liveMeadow.renderer.domElement).cursor !== 'none'")
     hx,hz=await heading()
     assert -hz > abs(hx), ("Quinn walk heading",hx,hz)
     assert forward["position"][2] < -.6 and max(forward["trail"]) > .4
@@ -607,6 +609,28 @@ async def exercise(page, source, key):
           round(delta, 3), "orbit delta", mouse_delta)
 
 
+async def check_grove(page):
+    await CAPTURE["open_preview"](page, BASE, "urp", "f6814e41738e8324fa69d4d07f79df95")
+    await page.evaluate("checkTravelerShadow(liveMeadow)")
+    await page.evaluate("""() => {
+        liveMeadow.renderer.domElement.requestPointerLock = async () => {
+            throw new DOMException("Embedded preview", "WrongDocumentError");
+        };
+    }""")
+    await page.mouse.click(320, 200)
+    origin = await page.evaluate("readWalk().direction")
+    await page.mouse.move(404, 226, steps=4)
+    turned = await page.evaluate("() => { galleryStep(.05); return readWalk().direction; }")
+    assert math.dist(origin, turned) > .1
+    assert await page.evaluate("getComputedStyle(liveMeadow.renderer.domElement).cursor === 'none'")
+    await page.keyboard.press("Escape")
+    await page.mouse.move(465, 216)
+    stopped = await page.evaluate("() => { galleryStep(.05); return readWalk().direction; }")
+    assert math.dist(turned, stopped) < .002
+    assert await page.evaluate("getComputedStyle(liveMeadow.renderer.domElement).cursor !== 'none'")
+    print("Grove shadow, bounded mouse look and release OK")
+
+
 async def check_gallery_lock(browser):
     # Use the real dialog and normal browser clock: the first Esc belongs
     # to the scene. Only a subsequent Esc should leave the gallery preview.
@@ -649,6 +673,8 @@ async def main():
             for source, key in CASES.items():
                 await exercise(page, source, key)
                 assert not errors, errors
+            await check_grove(page)
+            assert not errors, errors
             await context.close()
             await check_gallery_lock(browser)
         finally:

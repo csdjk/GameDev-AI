@@ -1,5 +1,3 @@
-/* The viewer sets cursor: auto inline on the shared canvas. */
-canvas.snow-looking {cursor:none !important}
 .snow-walk {
   position:absolute; z-index:3; bottom:64px; left:12px;
   display:grid; grid-template-columns:auto auto; gap:8px; align-items:center;

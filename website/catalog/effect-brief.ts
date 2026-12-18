@@ -30,11 +30,11 @@ const wetFloorStage = {
   zh: "用连续的石板地面铺满视野，初始镜头从近处斜看积水里的冷暖灯光倒影。支持环绕、缩放、复位和点按地面。切换深色石砖、雨滴涟漪和浅色石块时保持镜头位置和雨滴的播放进度。",
 };
 export const meadowStage = {
-  en: "Look across rolling grassland toward hazy mountain ridges, with low sunlight, cool skylight and moving cloud shadows. Use world-anchored tiles and blend into low-poly tufts without exposing bare slopes. Propagate gusts through the blades and treetops, pin the roots and let tips lag and settle. Walk with WASD or arrows and run with Shift. Use SKM_Quinn_Simple (Quinn.glb) and optional RobotExpressive when available. Otherwise use redistributable animated equivalents. Blend idle/walk/run, follow the terrain, leave a recovering trail and let the camera orbit, zoom and reset.",
-  zh: "沿起伏的草坡望向远山，用低角度阳光、冷色天光和移动的云影区分层次。分块铺草，保持草根的世界坐标稳定，远景用简化草簇保持草坡和山脊连续覆盖。让阵风沿草地和树冠推进，根部固定，叶尖稍后跟上并回弹。用 WASD 或方向键行走、Shift 奔跑，默认使用 SKM_Quinn_Simple（Quinn.glb），可切换到 RobotExpressive。缺少模型时选用可分发、动作相近的角色。角色贴地移动并混合待机与走跑动作，身后草叶逐渐回弹。镜头跟随并支持环绕、缩放和复位。",
+  en: "Look across rolling grassland toward hazy mountain ridges, with low sunlight, cool skylight and moving cloud shadows. Use world-anchored tiles and blend into low-poly tufts without exposing bare slopes. Propagate gusts through the blades and treetops, pin the roots and let tips lag and settle. Walk with WASD or arrows and run with Shift. Use SKM_Quinn_Simple (Quinn.glb) and optional RobotExpressive when available. Otherwise use redistributable animated equivalents. Blend idle/walk/run, follow the terrain, leave a recovering trail and cast the animated mesh’s shadow onto the terrain and wind-bent blades in the sun’s direction. Hide the cursor on the first movement key or canvas click. Look around with mouse motion alone, release with Esc and click to resume. Keep touch drag, zoom and camera reset.",
+  zh: "沿起伏的草坡望向远山，用低角度阳光、冷色天光和移动的云影区分层次。分块铺草，保持草根的世界坐标稳定，远景用简化草簇保持草坡和山脊连续覆盖。让阵风沿草地和树冠推进，根部固定，叶尖稍后跟上并回弹。用 WASD 或方向键行走、Shift 奔跑，默认使用 SKM_Quinn_Simple（Quinn.glb），可切换到 RobotExpressive。缺少模型时选用可分发、动作相近的角色。角色贴地移动并混合待机与走跑动作，身后草叶逐渐回弹。用太阳光的阴影贴图把角色动作投射到起伏地面和随风弯曲的草叶上。首次按移动键或点击画面后隐藏光标，移鼠即可环视，按 Esc 释放，点击恢复。保留触屏拖动、镜头跟随、缩放和复位。",
 };
 export const meadowSources = [
-  ...["meadow.ts", "landscape.ts", "wind.ts", "grove.ts", "roam.ts", "roam.css", "traveler.ts", "companions.ts", "field-controls.ts",
+  ...["meadow.ts", "landscape.ts", "wind.ts", "grove.ts", "roam.ts", "roam.css", "mouse-look.ts", "traveler.ts", "companions.ts", "field-controls.ts",
     "cloud-regalia.ts", "flame-arc.ts", "blade-fire.ts"]
     .map(name => "skills/instanced-grass/src/" + name),
   "skills/instanced-grass/assets/eclipse.glb",

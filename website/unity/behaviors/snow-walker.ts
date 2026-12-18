@@ -32,11 +32,10 @@ function movementPad(ctx: UnityBehaviorContext, orbit: OrbitControls, toggle: (n
     document.documentElement.dataset.previewSuspended !== "true" && !canvas.closest("[inert]");
   const look = mouseLook(canvas, orbit, signal, enabled, () => ctx.invalidateHistory?.(), undefined, release, mode => {
     const active = mode === "locked" || mode === "canvas";
-    canvas.classList.toggle("snow-looking", active);
     const action = active ? (zh ? "移鼠转向 · Esc 释放鼠标" : "Mouse to look · Esc to release")
       : (zh ? "点击画面开始环视" : "Click to look around");
     hint.textContent = (zh ? "WASD 移动 · Shift 奔跑 · " : "WASD to move · Shift to run · ") + action;
-  }, "canvas");
+  });
   function release() {
     look.leave();
     keys.clear();

@@ -1,6 +1,6 @@
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-export type LookMode = "ready" | "locked" | "denied" | "unavailable" | "canvas";
+export type LookMode = "ready" | "locked" | "canvas";
 
 export function mouseLook(
   canvas: HTMLCanvasElement,
@@ -11,7 +11,6 @@ export function mouseLook(
   attack: ((held: boolean) => void) | undefined,
   release: () => void,
   status: (mode: LookMode) => void,
-  fallback: "drag" | "canvas" = "drag",
 ) {
   const doc = canvas.ownerDocument;
   const supported = typeof canvas.requestPointerLock === "function";
@@ -19,17 +18,14 @@ export function mouseLook(
   let pending = false,
     acquired = false,
     canvasOnly = false,
-    firstEntry = true,
-    denied = false;
-  let pointer = -1,
+    firstEntry = true;
+  let cursor = "",
     pressed = false,
     firstMotion = false;
   let dx = 0,
     dy = 0;
 
   function end() {
-    if (pointer >= 0 && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
-    pointer = -1;
     if (pressed) attack?.(false);
     pressed = false;
   }
@@ -41,36 +37,34 @@ export function mouseLook(
     // after the next keydown, when release() would clear the new movement.
     if (acquired || canvasOnly) {
       acquired = canvasOnly = false;
+      canvas.style.cursor = cursor;
       if (!signal.aborted) status("ready");
     }
     if (locked()) doc.exitPointerLock();
   }
-  // Embedded previews can reject pointer lock even after a trusted click.
-  // Keep relative motion inside the canvas only, without capturing the pointer.
-  function enterCanvas() {
-    if (!enabled()) return;
-    canvasOnly = firstMotion = true;
-    status("canvas");
+  function activate(mode: "locked" | "canvas") {
+    pending = false;
+    acquired = mode === "locked";
+    canvasOnly = mode === "canvas";
+    firstMotion = true;
+    cursor = canvas.style.cursor;
+    canvas.style.cursor = "none";
+    status(mode);
   }
   function refused(error: unknown) {
     if (!pending || signal.aborted) return;
     pending = false;
-    denied = true;
-    console.warn("Pointer lock denied, using " + fallback + " mouse control", error);
-    if (fallback === "canvas") return enterCanvas();
-    status("denied");
+    console.warn("Pointer lock denied, limiting mouse look to the canvas", error);
+    if (enabled()) activate("canvas");
   }
   function enter() {
     if (!enabled() || pending || acquired || canvasOnly || doc.pointerLockElement) return;
     firstEntry = false;
-    if (!supported) {
-      if (fallback === "canvas") enterCanvas();
-      return;
-    }
     pending = true;
     end();
     dx = dy = 0;
     canvas.focus({ preventScroll: true });
+    if (!supported) return activate("canvas");
     try {
       canvas.requestPointerLock()?.then(() => {
         if (signal.aborted && locked()) doc.exitPointerLock();
@@ -85,7 +79,7 @@ export function mouseLook(
     if (firstEntry && matchMedia("(any-pointer: fine)").matches) enter();
   }
   doc.addEventListener("pointerlockerror", refused, { signal });
-  if (fallback === "canvas") canvas.addEventListener("mouseleave", () => {
+  canvas.addEventListener("mouseleave", () => {
     if (canvasOnly) release();
   }, { signal });
   doc.addEventListener(
@@ -97,9 +91,7 @@ export function mouseLook(
           leave();
           return;
         }
-        acquired = firstMotion = true;
-        pending = denied = false;
-        status("locked");
+        activate("locked");
       } else if (acquired) {
         // An external unlock still needs the host to cancel input and leave.
         release();
@@ -111,7 +103,7 @@ export function mouseLook(
   // Chrome can clear pointerLockElement before dispatching Escape and
   // deliver pointerlockchange afterwards. Own that key until cleanup.
   function ownsPointer() {
-    return acquired || canvasOnly || pending || locked() || pointer >= 0;
+    return acquired || canvasOnly || pending || locked();
   }
 
   // Coalesce high-frequency motion into one orbit change before locomotion.
@@ -143,7 +135,7 @@ export function mouseLook(
   doc.addEventListener(
     "mousemove",
     (e) => {
-      if (!enabled() || (canvasOnly ? e.target !== canvas : !acquired || !locked())) return;
+      if ((canvasOnly ? e.target !== canvas : !acquired || !locked()) || !enabled()) return;
       // Ignore a cursor warp on entry without discarding normal first motion.
       if (firstMotion) {
         firstMotion = false;
@@ -166,36 +158,20 @@ export function mouseLook(
       if (e.button !== 0 && e.button !== 2) return;
       e.preventDefault();
       if (pending) return;
-      if (e.button === 0 && (supported || fallback === "canvas") && !locked()) {
-        enter();
-        return;
-      }
-      if (!locked()) {
-        if (supported && !denied) return;
-        canvas.focus({ preventScroll: true });
-        pointer = e.pointerId;
-        canvas.setPointerCapture(pointer);
-      }
-      if (e.button === 0 && (!supported || acquired)) {
+      if (e.button === 0 && !acquired && !canvasOnly) return enter();
+      if (e.button === 0 && attack) {
         pressed = true;
-        attack?.(true);
+        attack(true);
       }
     }
-    if (pointer === e.pointerId && e.type === "pointermove" && e.buttons & 2)
-      rotate(e.movementX, e.movementY);
     if (e.type === "pointerup" || (pressed && !(e.buttons & 1))) end();
   }
   for (const type of ["pointerdown", "pointermove", "pointerup"] as const)
     canvas.addEventListener(type, input, { capture: true, signal });
-  for (const type of ["pointercancel", "lostpointercapture"] as const)
-    canvas.addEventListener(
-      type,
-      (e) => {
-        if (e.pointerId === pointer || (e.type === "pointercancel" && e.pointerType === "mouse")) end();
-      },
-      { signal },
-    );
+  canvas.addEventListener("pointercancel", e => {
+    if (e.pointerType === "mouse") end();
+  }, { signal });
   signal.addEventListener("abort", leave, { once: true });
-  status(supported || fallback === "canvas" ? "ready" : "unavailable");
+  status("ready");
   return { leave, ownsPointer, enter, startMoving, update };
 }

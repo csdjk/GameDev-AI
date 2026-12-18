@@ -140,18 +140,13 @@ export async function mountRoam(
   function localize() {
     const zh = document.documentElement.lang.startsWith("zh");
     labels[0].textContent = zh ? "移动" : "Move";
-    const locked = lookMode === "locked";
-    const fallback = lookMode === "unavailable" || lookMode === "denied";
-    labels[1].textContent = fallback
-      ? (zh ? "奔跑 · 右键拖动转向" : "Run · Right drag to look")
-      : (zh ? "奔跑" : "Run");
-    lock.hidden = lookMode === "unavailable";
-    lock.setAttribute("aria-pressed", String(locked));
-    if (locked) lock.textContent = zh ? "Esc 释放鼠标" : "Esc to release";
-    else if (fallback) lock.textContent = zh ? "重试锁定" : "Retry lock";
-    else lock.textContent = zh ? "点击画面锁定鼠标" : "Click scene to lock";
+    const looking = lookMode !== "ready";
+    labels[1].textContent = zh ? "奔跑" : "Run";
+    lock.setAttribute("aria-pressed", String(looking));
+    lock.textContent = looking ? (zh ? "Esc 释放鼠标" : "Esc to release")
+      : (zh ? "点击画面开始环视" : "Click to look around");
     lock.title = zh
-      ? "锁定后移动鼠标转向，按 Esc 释放"
+      ? "移动鼠标转向，按 Esc 释放"
       : "Move the mouse to look. Esc to release.";
     leap.querySelector("span")!.textContent = zh ? "跳跃" : "Jump";
     leap.title = zh ? "空格跳跃" : "Space to jump";
@@ -728,6 +723,10 @@ export async function mountRoam(
   }
   advance(0);
   return {
+    interactionHint: {
+      zh: "WASD、方向键或摇杆移动，Shift 奔跑。移动鼠标环视，Esc 释放，点击画面继续。触屏拖动转向，滚轮或双指缩放。",
+      en: "Move with WASD, arrows or the stick. Shift to run. Move the mouse to look, Esc to release, click to resume. Drag on touchscreens. Scroll or pinch to zoom.",
+    },
     reset,
     hud,
     get companion() {

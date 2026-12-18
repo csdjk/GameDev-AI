@@ -1159,6 +1159,7 @@ export async function renderDetail(
         kit.refresh();
       });
       if (!alive) { roam.dispose(); return; }
+      $("#stage-hint").textContent = localized(roam.interactionHint, lang);
     }
     if (instance.previewModel) {
       const model = instance.previewModel;

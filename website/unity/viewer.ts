@@ -902,17 +902,17 @@ export async function startView(
       },
       referenceImage,
       modelCreditURL: animatedGeometry?.creditURL ?? (scene.userData.gallerySceneCharacters || walker ? import.meta.env.BASE_URL + "models/Quinn-SOURCE.md" : undefined),
-      walkerNavigation: !!walker,
+      walkerNavigation: !!walker || !!roam,
       previewModel: animatedGeometry?.model,
       modelRotation,
       surfacePresets: bloomPresets ?? animatedGeometry?.presets,
-      interactionHint: modelRotation && matchMedia("(any-pointer: fine)").matches
+      interactionHint: roam?.interactionHint ?? (modelRotation && matchMedia("(any-pointer: fine)").matches
         ? editor ? { zh: "绘制时拖动上色，切到「观察」后左右拖动旋转模型", en: "Drag to paint. In Orbit mode, drag horizontally to turn the model" }
           : { zh: "按住左键左右拖动旋转模型", en: "Drag left or right to turn the model" }
         : editor ? editor.interactionHint : referenceImage || behavior?.mountWalker ? interactionHint : interactionHint && {
         en: interactionHint.en + " · Drag empty space to orbit",
         zh: interactionHint.zh + " · 拖动空白处环绕",
-      },
+      }),
       activeMaterials: contextData ? activeMaterials : new Set(sampleId ? [sampleId] : []),
       onOrbitPause(listener) { orbitPaused = listener; },
       onParameterChange(listener, commit) { notify = listener; commitField = commit; },
