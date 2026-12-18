@@ -351,6 +351,7 @@ export function createStudio(
   slug: string,
   sharedOutput = true,
   filmStudio = slug === "thin-film",
+  shadow?: { type: T.ShadowMapType; position: T.Vector3 },
 ) {
   const root = new T.Group();
   root.name = "Preview studio";
@@ -387,8 +388,9 @@ export function createStudio(
   renderer.toneMapping = imageReference ? T.NoToneMapping : filmStudio ? T.NeutralToneMapping : T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = imageReference ? 1 : filmStudio ? 1.16 : 1.02;
   renderer.shadowMap.enabled = !benchmark && !selfLit && !meadow && !orbitalField;
-  renderer.shadowMap.type = hdr ? T.VSMShadowMap : T.PCFShadowMap;
+  renderer.shadowMap.type = shadow?.type ?? (hdr ? T.VSMShadowMap : T.PCFShadowMap);
   const { key, fill, rim } = createStageLights(options);
+  if (shadow) key.position.copy(shadow.position);
   const coarse =
     typeof matchMedia !== "undefined" && matchMedia("(pointer:coarse)").matches;
   const surface = makeFloor(slug, hdr && !coarse && !selfLit && !meadow && !ssprCourtyard && !rainFloor && !orbitalField, geometryStudio, backdropUniforms, poolStudio);
@@ -527,6 +529,7 @@ export function createStudio(
     pipeline.setScale(scale);
   }
   return {
+    shadowLight: key,
     get floorY() {
       return y;
     },

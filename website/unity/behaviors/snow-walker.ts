@@ -82,7 +82,7 @@ function movementPad(canvas: HTMLElement, orbit: OrbitControls, toggle: (next: b
 }
 
 export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitControls,
-  ground: T.ShaderMaterial, stamp: (step: Footfall) => void) {
+  light: T.DirectionalLight, ground: T.ShaderMaterial, stamp: (step: Footfall) => void) {
   const sources = await meadowModelSources();
   const asset = await loadQuinnRig(sources.quinnModel, {
     sun: { value: new T.Vector3(.43,.195,-1).normalize() },
@@ -91,6 +91,27 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
     bladeLight: { value: new T.Vector4(0,0,0,0) }, emberColor: { value: new T.Color() },
   }, sources.quinn);
   const rig = asset.actor;
+  // The studio fitted the terrain before this asynchronous rig existed.
+  rig.traverse(node => { if (node instanceof T.Mesh) node.castShadow = true; });
+  ctx.scene.traverse(node => {
+    if (node instanceof T.Mesh && node.material === ground) {
+      node.castShadow = false;
+      node.receiveShadow = true;
+    }
+  });
+  // Follow the walker with a tight shadow frustum in world units. The
+  // studio scales the light's parent to the size of the full clearing.
+  light.shadow.radius = 2;
+  const camera = light.shadow.camera;
+  camera.left = camera.bottom = -4.5;
+  camera.right = camera.top = 4.5;
+  camera.updateProjectionMatrix();
+  const anchor = new T.Vector3();
+  function trackShadow() {
+    light.parent!.worldToLocal(anchor.copy(body.position));
+    light.position.sub(light.target.position).add(anchor);
+    light.target.position.copy(anchor);
+  }
   const mixer = new T.AnimationMixer(rig);
   const [idle, walk, run] = ["Idle","Walking","Running"].map(name => {
     const clip = T.AnimationClip.findByName(asset.animations,name);
@@ -193,6 +214,7 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
     pose(0,0,true);
   }
   approach();
+  trackShadow();
   const down = (a:string,b:string) => Number(keys.has(a) || keys.has(b));
   function advance(dt:number) {
     const x = down("KeyD","ArrowRight") - down("KeyA","ArrowLeft") + stick.x;
@@ -235,6 +257,7 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
       if (reduced.matches && !keys.size && !stick.lengthSq() && walking<.001) return;
       const count = Math.max(1,Math.ceil(dt*60-1e-6));
       for(let i=0;i<count;i++) advance(dt/count);
+      trackShadow();
       grove.update(time);
     },
     dispose() {

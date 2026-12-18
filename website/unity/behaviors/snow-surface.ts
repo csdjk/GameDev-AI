@@ -45,7 +45,10 @@ const vertex = `
   precision highp float;
   in vec3 position, normal;
   in vec2 uv;
-  uniform mat4 modelViewMatrix, projectionMatrix;
+  uniform mat4 modelMatrix, modelViewMatrix, projectionMatrix;
+  #define varying out
+  #define USE_SHADOWMAP
+  #include <shadowmap_pars_vertex>
   out vec2 st;
   out vec3 eye;
   ${relief}
@@ -54,7 +57,11 @@ const vertex = `
     vec2 edge = min(uv, 1. - uv) * 50.;
     float depth = thickness() * drift(uv) * profile(textureLod(_MaskTex, uv, 0.).r);
     depth *= smoothstep(0., 1.2, min(edge.x,edge.y));
-    vec4 view = modelViewMatrix * vec4(position + normal * depth, 1.);
+    vec4 displaced = vec4(position + normal * depth, 1.);
+    #if NUM_DIR_LIGHT_SHADOWS > 0
+      vDirectionalShadowCoord[0] = directionalShadowMatrix[0] * modelMatrix * displaced;
+    #endif
+    vec4 view = modelViewMatrix * displaced;
     eye = -view.xyz;
     gl_Position = projectionMatrix * view;
   }
@@ -62,6 +69,13 @@ const vertex = `
 
 const fragment = `
   precision highp float;
+  precision highp sampler2DShadow;
+  precision highp samplerCubeShadow;
+  #define varying in
+  #define USE_SHADOWMAP
+  #define SHADOWMAP_TYPE_PCF
+  #include <common>
+  #include <shadowmap_pars_fragment>
   in vec2 st;
   in vec3 eye;
   uniform sampler2D _FloorTex;
@@ -111,12 +125,15 @@ const fragment = `
     color += (1. - packedSnow) * (.08 * sheen + glint * .24);
     color *= 1. - .35 * max(0., .25 * (left+right+back+front) - profile(press));
     vec2 world = (st - .5) * vec2(-50.,50.);
-    vec2 local = world - walker.xz;
-    vec2 shadow = vec2(dot(local,vec2(.8,.6)), dot(local,vec2(-.6,.8)));
     float feet = min(length(world-leftSole.xz)+leftSole.y, length(world-rightSole.xz)+rightSole.y);
-    float contact = .50 * (1. - smoothstep(.04,.55,feet));
-    float bodyShade = 1. - smoothstep(.52,1.12,length((shadow-vec2(1.35,0.))*vec2(.48,1.)));
-    float shade = max(texture(canopy,st).r, max(contact,bodyShade*.42) * walker.y);
+    float contact = .50 * (1. - smoothstep(.04,.34,feet));
+    float visibility = 1.;
+    #if NUM_DIR_LIGHT_SHADOWS > 0
+      DirectionalLightShadow sunShadow = directionalLightShadows[0];
+      visibility = getShadow(directionalShadowMap[0], sunShadow.shadowMapSize,
+        sunShadow.shadowIntensity, sunShadow.shadowBias, sunShadow.shadowRadius, vDirectionalShadowCoord[0]);
+    #endif
+    float shade = max(texture(canopy,st).r, max(contact,1. - visibility) * walker.y);
     color *= mix(vec3(1.),vec3(.34,.54,.79),shade);
     SV_Target0 = vec4(color, 1.);
   }
@@ -130,7 +147,10 @@ export function prepareSnowSurface(material: T.ShaderMaterial, textures: Map<str
   const map = snow.clone();
   map.colorSpace = T.NoColorSpace;
   map.needsUpdate = true;
-  const { vertexShader, fragmentShader } = material;
+  const { vertexShader, fragmentShader, lights } = material;
+  const lightUniforms = T.UniformsUtils.clone(T.UniformsLib.lights);
+  Object.assign(material.uniforms, lightUniforms);
+  material.lights = true;
   // Keep the raised rims visible at boot scale.
   const tessellation = material.uniforms._TessellationFactors;
   const segments = tessellation.value;
@@ -147,6 +167,8 @@ export function prepareSnowSurface(material: T.ShaderMaterial, textures: Map<str
     tessellation.value = segments;
     material.vertexShader = vertexShader;
     material.fragmentShader = fragmentShader;
+    material.lights = lights;
+    for (const key of Object.keys(lightUniforms)) delete material.uniforms[key];
     delete material.uniforms._SnowTex;
     for (const key of ["walker","leftSole","rightSole","canopy"]) delete material.uniforms[key];
     material.needsUpdate = true;

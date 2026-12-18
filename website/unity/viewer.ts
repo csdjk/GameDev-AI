@@ -370,11 +370,11 @@ export async function startView(
     renderer.domElement.dataset.studioSourceColor = manifest?.colorSpace === "Linear" ? "linear" : "gamma";
     if (referenceImage) preparePostReferenceImage(scene);
     const studio = createStudio(renderer, scene, first.camera, study?.name ?? item.name,
-      !authoredRender && !overlay, !!filmSample);
+      !authoredRender && !overlay, !!filmSample, behavior?.studioShadow);
     studio.setLightOrbit(orbit);
     studio.attachSubject(framing.objects, framing.bounds);
     localDisposals.unshift(() => studio.dispose());
-    const walker = await behavior?.mountWalker?.(orbit);
+    const walker = await behavior?.mountWalker?.(orbit, studio.shadowLight);
     if (referenceImage) {
       const reference = await createPostReferenceImage(renderer, scene);
       localDisposals.push(() => reference.dispose());

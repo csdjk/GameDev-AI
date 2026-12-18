@@ -28,7 +28,8 @@ export interface UnityBehaviorContext {
 }
 
 export interface UnityBehavior {
-  mountWalker?(orbit: OrbitControls): Promise<THREE.Vector3>;
+  studioShadow?: { type: THREE.ShadowMapType; position: THREE.Vector3 };
+  mountWalker?(orbit: OrbitControls, light: THREE.DirectionalLight): Promise<THREE.Vector3>;
   implemented: string[];
   controls?: Edit[];
   controlsLabel?: { zh: string; en: string };

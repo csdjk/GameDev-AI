@@ -33,14 +33,15 @@ function snowTracks(ctx: UnityBehaviorContext, ground: T.ShaderMaterial, script:
   let walker: Awaited<ReturnType<typeof createSnowWalker>> | undefined;
   let debug = false, clear = true;
   return {
+    studioShadow: { type: T.PCFShadowMap, position: new T.Vector3(3.5, 5, 5.3) },
     implemented: [script],
     timeDependent: true,
     interactionHint: {
       en: "Move with WASD, arrows or the stick. Hold Shift or push the stick fully to run. Drag to orbit and scroll or pinch to zoom.",
       zh: "WASD、方向键或摇杆移动，按住 Shift 或推满摇杆奔跑。拖动转视角，滚轮或双指缩放。",
     },
-    async mountWalker(orbit) {
-      walker = await createSnowWalker(ctx, orbit, ground, step => steps.push(step));
+    async mountWalker(orbit, light) {
+      walker = await createSnowWalker(ctx, orbit, light, ground, step => steps.push(step));
       return walker.position;
     },
     update(_, dt) { walker?.update(dt); },
