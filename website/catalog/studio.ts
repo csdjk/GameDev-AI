@@ -387,8 +387,8 @@ export function createStudio(
   };
   renderer.toneMapping = imageReference ? T.NoToneMapping : filmStudio ? T.NeutralToneMapping : T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = imageReference ? 1 : filmStudio ? 1.16 : 1.02;
-  renderer.shadowMap.enabled = !benchmark && !selfLit && !meadow && !orbitalField;
-  renderer.shadowMap.type = shadow?.type ?? (hdr ? T.VSMShadowMap : T.PCFShadowMap);
+  renderer.shadowMap.enabled = !selfLit && !orbitalField && (!benchmark || !!meadow);
+  renderer.shadowMap.type = shadow?.type ?? (hdr && !meadow ? T.VSMShadowMap : T.PCFShadowMap);
   const { key, fill, rim } = createStageLights(options);
   if (shadow) key.position.copy(shadow.position);
   const coarse =
@@ -399,7 +399,22 @@ export function createStudio(
   scene.userData.studioBackdrop = [floor, sky];
   root.add(key, key.target, fill, rim, floor, sky);
   root.visible = !selfLit;
-  if (meadow) floor.visible = sky.visible = false;
+  if (meadow) {
+    floor.visible = sky.visible = false;
+    // Only the meadow sun casts. Keep the original front fill and its
+    // direction independent of the moving, character-sized shadow frustum.
+    key.castShadow = false;
+    rim.castShadow = true;
+    root.add(rim.target);
+    const shadow = rim.shadow;
+    shadow.camera.left = shadow.camera.bottom = -2.8;
+    shadow.camera.right = shadow.camera.top = 2.8;
+    shadow.camera.near = .1;
+    shadow.camera.far = 48;
+    shadow.camera.updateProjectionMatrix();
+    shadow.bias = -.0003;
+    shadow.radius = 2;
+  }
   scene.add(root);
   const mainPipeline = createStudioPipeline(
     renderer,
@@ -570,7 +585,11 @@ export function createStudio(
       if (skyLight && meadow) {
         // MeshStandard companions use the same moving sun and skylight as
         // the foliage. Keep a soft front fill for the backlit starting view.
-        rim.position.copy(skyLight.sun.value).multiplyScalar(6);
+        const actor = scene.userData.meadowView.travelerRoot;
+        rim.target.position.copy(actor.position);
+        rim.target.position.y += .9;
+        rim.position.copy(rim.target.position).addScaledVector(skyLight.sun.value, 8);
+        rim.shadow.intensity = Math.min(.78, .86 * skyLight.daylight.value.x);
         rim.color.copy(skyLight.solarTint.value);
         rim.intensity = 1.4 * skyLight.daylight.value.x;
         key.intensity = keyPower * skyLight.daylight.value.y;
@@ -593,6 +612,7 @@ export function createStudio(
       }
       for (const mat of depthMaterials) mat.dispose();
       key.shadow.dispose();
+      if (meadow) rim.shadow.dispose();
       surface.dispose();
       sky.geometry.dispose();
       sky.material.dispose();

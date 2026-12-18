@@ -34,7 +34,8 @@ export function createDemo({
   const grass = benchmarkClump();
   const shader = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: meadow.uniforms,
+    lights: true,
+    uniforms: { ...meadow.uniforms, ...T.UniformsUtils.clone(T.UniformsLib.lights) },
     defines: { BENCH_CLUMP: 1, INTERACTIVE: 1 },
     vertexShader: bladeVertex,
     fragmentShader: bladeFragment,

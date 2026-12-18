@@ -1,5 +1,5 @@
 import * as T from "three";
-import { field, burnGLSL } from "./wind";
+import { field, burnGLSL, travelerShadow } from "./wind";
 
 export function randomStream(seed: number) {
   return () => {
@@ -72,10 +72,12 @@ export function landscape(uniforms: Uniforms) {
   for (let i = 0; i < points.count; i++)
     points.setXYZ(i, stretch(points.getX(i)), 0, -stretch(points.getY(i)));
   const mat = new T.ShaderMaterial({
-    uniforms,
+    lights: true,
+    uniforms: { ...uniforms, ...T.UniformsUtils.clone(T.UniformsLib.lights) },
     vertexShader:
       field +
       /* glsl */ `
+    #include <shadowmap_pars_vertex>
     varying vec2 fieldUV, rootXZ;
     varying float grainFade;
     void main(){
@@ -86,6 +88,9 @@ export function landscape(uniforms: Uniforms) {
       float wind=air.x*strength;
       vec3 world=vec3(p.x,elevation,p.y);
       world.y+=smoothstep(21.,84.,dist)*(.18-.046*wind)*grassHeight;
+      #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+        vDirectionalShadowCoord[0] = directionalShadowMatrix[0] * vec4(world,1.);
+      #endif
       float hill=clamp(.52+.082*elevation,0.,1.);
       float farField=smoothstep(4.,38.,dist);
       vec3 c=meadowColor(air,.57,.23+.35*farField,.21+.36*wind+.32*hill);
@@ -100,6 +105,7 @@ export function landscape(uniforms: Uniforms) {
       gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
     }`,
     fragmentShader: /* glsl */ `
+      ${travelerShadow}
       varying vec2 fieldUV, rootXZ;
       varying float grainFade;
       varying vec3 radiance;
@@ -115,7 +121,7 @@ export function landscape(uniforms: Uniforms) {
         float strokes=texture2D(landscapeNoise,grain*vec2(1.43,.64)).b;
         float patches=texture2D(landscapeNoise,grain*vec2(.057,.043)).g;
         vec4 scar=scarsAt(rootXZ);
-        vec3 color=scorch(radiance,rootXZ,scar,.05);
+        vec3 color=scorch(radiance*travelerVisibility(),rootXZ,scar,.05);
         float detail=mix(strokes,groundCoal,grainFade);
         float surface=mix(.38+.72*detail+.52*patches,.71+.65*groundCoal,scar.g);
         gl_FragColor=vec4(color*surface,1.);

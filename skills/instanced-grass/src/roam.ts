@@ -42,9 +42,14 @@ export async function mountRoam(
     sources,
     meadow.characterLight,
   );
-  const actor = new T.Group();
-  actor.name = "Meadow traveler";
-  actor.add(traveler.actor);
+  const actor = meadow.travelerRoot;
+  function attachTraveler() {
+    traveler.actor.traverse(node => {
+      if (node instanceof T.Mesh) node.castShadow = true;
+    });
+    actor.add(traveler.actor);
+  }
+  attachTraveler();
   const { trees, uniforms } = meadow;
   const trail = uniforms.trail.value;
   const camera = orbit.object;
@@ -218,7 +223,7 @@ export async function mountRoam(
         traveler.dispose();
         traveler = replacement;
         companion = next;
-        actor.add(traveler.actor);
+        attachTraveler();
         replacement.pose(
           0,
           velocity.length(),

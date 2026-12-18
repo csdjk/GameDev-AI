@@ -5,21 +5,21 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-from meadow_roam_browser import BASE, CAPTURE
+from meadow_roam_browser import BASE, CAPTURE, SHADOW_PROBE
 
 PROBE = Path(__file__).with_name("snow-roam-probe.js").read_text(encoding="utf-8")
 
 
 async def exercise(page):
     await CAPTURE["open_preview"](page, BASE, "unity", "626f74928aede7549953dc6119b9aefa")
-    await page.evaluate("checkSnowShadow()")
+    await page.evaluate("checkTravelerShadow(snow)")
     await page.keyboard.down("Shift")
     await page.keyboard.down("w")
     try:
         await page.wait_for_function("document.pointerLockElement === snow.renderer.domElement", polling=20, timeout=3000)
         await page.evaluate("() => { for(let i=0; i<36; i++) galleryStep(.05); }")
         assert await page.evaluate("snow.actor.position.length() > 8")
-        await page.evaluate("checkSnowShadow()")
+        await page.evaluate("checkTravelerShadow(snow)")
     finally:
         await page.keyboard.up("w")
         await page.keyboard.up("Shift")
@@ -65,6 +65,7 @@ async def main():
             page = await browser.new_page(viewport={"width": 1152, "height": 760})
             await page.add_init_script(CAPTURE["INIT"])
             await page.add_init_script(PROBE)
+            await page.add_init_script(SHADOW_PROBE)
             await exercise(page)
         finally:
             await browser.close()

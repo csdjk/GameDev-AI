@@ -52,16 +52,13 @@ uniform float flutter, glow, grassDry, pushRadius, pushForce;
 uniform vec2 flow;
 uniform vec2 daylight;
 uniform vec3 sun;
-// xy: world XZ. z: radius squared. w: pressure. The same ellipse casts
-// soft contact shade on both the terrain and the blades above it.
+// xy: world XZ. z: radius squared. w: pressure. Only contact darkening
+// belongs to the trail. Airborne poses still cast a full silhouette.
 uniform vec4 trail[4];
 float footShade(vec2 p) {
   vec2 d=p-trail[0].xy;
-  vec2 q=d+sun.xz*.55;
   float contact=1.-smoothstep(.0,.56,dot(d,d));
-  float along=dot(q,sun.xz);
-  float shade=1.-smoothstep(.0,1.,dot(q,q)-.65*along*along);
-  return 1.-trail[0].w*(.33*contact+.29*shade);
+  return 1.-trail[0].w*.33*contact;
 }
 uniform sampler2D landscapeNoise;
 varying vec3 radiance;
@@ -156,10 +153,27 @@ vec3 meadowColor(vec4 air,float variation,float h,float facing) {
 }
 `;
 
+export const travelerShadow = /* glsl */ `
+#include <common>
+#include <shadowmap_pars_fragment>
+float travelerVisibility() {
+  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+    DirectionalLightShadow s = directionalLightShadows[0];
+    return getShadow(directionalShadowMap[0], s.shadowMapSize, s.shadowIntensity,
+      s.shadowBias, s.shadowRadius, vDirectionalShadowCoord[0]);
+  #else
+    return 1.;
+  #endif
+}
+`;
+
 export const bladeVertex =
   field +
   /* glsl */ `
 // position: anchored root XZ and blade height. shape: side, weight, yaw, seed.
+#ifdef INTERACTIVE
+  #include <shadowmap_pars_vertex>
+#endif
 attribute vec4 shape;
 uniform vec4 sphereContact, cutWave;
 uniform vec3 reach;
@@ -280,6 +294,9 @@ void main() {
     side*=facing<0.?-1.:1.;
   #endif
   world.xz+=mix(side,right,.53+.42*clump)*width*shape.x;
+  #if defined(INTERACTIVE) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+    vDirectionalShadowCoord[0] = directionalShadowMatrix[0] * vec4(world,1.);
+  #endif
   float sheen=.07+.36*abs(dot(side,sun.xz))+.44*bend+.09*spring*power;
   vec3 color=meadowColor(air,seed,h,sheen);
   float back=clamp(dot(normalize(world-cameraPosition),sun),0.,1.);
@@ -314,6 +331,9 @@ void main() {
 `;
 
 export const bladeFragment = /* glsl */ `
+#ifdef INTERACTIVE
+  ${travelerShadow}
+#endif
 varying vec3 radiance;
 #ifdef DISTANT_TUFT
   varying vec2 bladeUV;
@@ -336,6 +356,9 @@ void main(){
     float u=bladeUV.x*3.4+bladeUV.y*.46;
     float resolved=1.-smoothstep(.24,.86,fwidth(u));
     c*=1.+resolved*.19*sin(6.283*u);
+  #endif
+  #ifdef INTERACTIVE
+    c *= travelerVisibility();
   #endif
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>

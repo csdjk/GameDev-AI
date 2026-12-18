@@ -9,6 +9,7 @@ from PIL import ImageChops, ImageStat
 from playwright.async_api import async_playwright
 
 BASE = os.environ["PROPERTY_BASE_URL"].rstrip("/") + "/"
+SHADOW_PROBE = Path(__file__).with_name("traveler-shadow.js").read_text(encoding="utf-8")
 CAPTURE = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tools/capture-effect-covers.py"))
 CASES = {"urp": "ad1a8d08174bcef4ebabbf60cfe8f8b3", "unity": "98e86a5e8b2c4c54e85b1b38e49c1393"}
 # Observe the rendered Three scene rather than binding tests to a keyboard controller.
@@ -64,6 +65,7 @@ async def exercise(page, source, key):
         )
 
     start = await step()
+    await page.evaluate("checkTravelerShadow(liveMeadow)")
     assert start["model"] == "quinn"
     assert await page.locator(".field-seasons a img").count() == 3
     assert await page.locator(".field-seasons a[aria-current]").count() == 1
@@ -152,6 +154,7 @@ async def exercise(page, source, key):
         await page.wait_for_function("()=>!document.querySelector('.roam-model').disabled", polling=50)
         switched = await step()
         assert switched["model"] == choice
+        await page.evaluate("checkTravelerShadow(liveMeadow)")
         await check_character(choice)
         assert math.dist(switched["position"],still["position"]) < .001
         assert math.dist(switched["eye"],still["eye"]) < .01
@@ -638,6 +641,7 @@ async def main():
             context = await browser.new_context(viewport={"width": 1152, "height": 760})
             await context.add_init_script(CAPTURE["INIT"])
             await context.add_init_script(PROBE)
+            await context.add_init_script(SHADOW_PROBE)
             page = await context.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))

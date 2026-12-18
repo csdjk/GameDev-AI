@@ -130,6 +130,8 @@ export function createMeadow(options: MeadowOptions) {
   if (!options.collider) collider.position.set(1.45,.4,1.25);
   const root = new T.Group();
   root.name = "Wind meadow";
+  const travelerRoot = new T.Group();
+  travelerRoot.name = "Meadow traveler";
   const grove = season === "grove";
   const target = new T.Vector3(0, grove ? 1.58 : 1.25, 0);
   const eye = new T.Vector3(
@@ -179,7 +181,8 @@ export function createMeadow(options: MeadowOptions) {
     const material = new T.ShaderMaterial({
       name: bloom ? "Meadow flowers" : "Wind-swept blades",
       side: T.DoubleSide,
-      uniforms: { ...uniforms },
+      lights: level !== 2,
+      uniforms: { ...uniforms, ...(level !== 2 && T.UniformsUtils.clone(T.UniformsLib.lights)) },
       defines: {
         ...(level < 2 || bloom ? { INTERACTIVE: 1 } : {}),
         ...(level === 2 ? { DISTANT_TUFT: 1 } : {}),
@@ -322,7 +325,7 @@ export function createMeadow(options: MeadowOptions) {
   const axis = new T.Vector3(0,1,0);
   let colorDirty = true;
   // Sample the same scrolling cloud field and canopy mask as windAt().
-  // One sample per actor, not one shadow-map render or readback per frame.
+  // The cloud and canopy contribution only needs one CPU sample per actor.
   const characterLight = {
     fireCenter:uniforms.fireCenter, bladeLight:uniforms.bladeLight,
     emberColor:uniforms.emberColor, fireLight:uniforms.fireLight,
@@ -462,5 +465,5 @@ export function createMeadow(options: MeadowOptions) {
     scars.map.dispose();
     weather.dispose();
   }
-  return { root, eye, target, trees, scars, uniforms, characterLight, initial, values, eventsChanged, transition, advanceClimate, configure, update, snapshot, dispose };
+  return { root, travelerRoot, eye, target, trees, scars, uniforms, characterLight, initial, values, eventsChanged, transition, advanceClimate, configure, update, snapshot, dispose };
 }
