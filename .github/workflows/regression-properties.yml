@@ -8,7 +8,8 @@ permissions:
   contents: read
 jobs:
   properties:
-    runs-on: ubuntu-latest
+    # Playwright 1.60 ships Chromium for Ubuntu 24.04, not 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       PROPERTY_SEED: ${{ github.run_number }}

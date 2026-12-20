@@ -11,6 +11,9 @@ const mode = process.argv[2] ?? 'all';
 if (!['all','unit','browser','editor'].includes(mode)) throw new Error('Expected all, unit, browser or editor');
 const seed = process.env.PROPERTY_SEED ?? '20261209';
 if (!/^\d+$/.test(seed) || Number(seed) > 0xffffffff) throw new Error('Expected a uint32 PROPERTY_SEED');
+// Use the isolated heat API even when website/.env.local points at production.
+process.env.VITE_SUPABASE_URL = '';
+process.env.VITE_SUPABASE_PUBLISHABLE_KEY = '';
 const env = { ...process.env, PROPERTY_SEED: seed, PYTHONUTF8: '1', PYTHONUNBUFFERED: '1' };
 const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const files = (await readdir(here)).sort();
