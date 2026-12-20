@@ -3,12 +3,47 @@ import asyncio
 import math
 import os
 import runpy
+import subprocess
 from pathlib import Path
 
 from PIL import ImageChops, ImageStat
 from playwright.async_api import async_playwright
 
 BASE = os.environ["PROPERTY_BASE_URL"].rstrip("/") + "/"
+X11 = os.environ.get("ROAM_X11") == "1"
+
+
+async def locked_move(page, x, y, dx, dy, steps=4):
+    if not X11:
+        await page.mouse.move(x, y, steps=steps)
+        return
+    # Headless Chromium's absolute CDP moves report zero deltas under pointer
+    # lock on Linux. Send a relative device move inside the CI virtual display.
+    await page.evaluate("""() => {
+        if (!document.pointerLockElement) throw Error("Mouse is not locked");
+        window.relativeMotion = new Promise(resolve => {
+            function observe(e) {
+                if (!e.isTrusted || !(e.movementX || e.movementY)) return;
+                document.removeEventListener('mousemove', observe, true);
+                resolve([e.movementX, e.movementY]);
+            }
+            document.addEventListener('mousemove', observe, true);
+        });
+    }""")
+    subprocess.run(["xdotool", "mousemove_relative", "--", str(dx), str(dy)], check=True)
+    motion = await asyncio.wait_for(page.evaluate("window.relativeMotion"), timeout=10)
+    print("Locked mouse movement", motion, flush=True)
+
+
+async def locked_button(page, down, button="left"):
+    if X11:
+        subprocess.run(["xdotool", "mousedown" if down else "mouseup", "1" if button == "left" else "3"], check=True)
+    elif down:
+        await page.mouse.down(button=button)
+    else:
+        await page.mouse.up(button=button)
+
+
 SHADOW_PROBE = Path(__file__).with_name("traveler-shadow.js").read_text(encoding="utf-8")
 CAPTURE = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tools/capture-effect-covers.py"))
 CASES = {"urp": "ad1a8d08174bcef4ebabbf60cfe8f8b3", "unity": "98e86a5e8b2c4c54e85b1b38e49c1393"}
@@ -393,20 +428,20 @@ async def exercise(page, source, key):
     await wait_lock(True)
     assert math.dist((await step(6))["direction"],origin["direction"]) < .002
     assert not (await fire_state())["arc"]
-    await page.mouse.move(x + 76, y - 20, steps=4)
+    await locked_move(page, x + 76, y - 20, 76, -20)
     orbit = await step()
     mouse_delta = math.dist(orbit["direction"],origin["direction"])
     assert mouse_delta > .15 and orbit["position"] == origin["position"]
     assert not (await fire_state())["arc"] and (await fire_state())["cut"] == grid["cut"]
-    await page.mouse.down()
+    await locked_button(page, True)
     try:
-        await page.mouse.move(x + 95, y, steps=5)
+        await locked_move(page, x + 95, y, 19, 20, steps=5)
         await step(6)
         assert (await fire_state())["arc"]
         await step(12)
         assert (await fire_state())["arc"], "Holding left did not continue the combo"
     finally:
-        await page.mouse.up()
+        await locked_button(page, False)
     end=await step(19)
     assert not (await fire_state())["arc"]
     assert math.dist(orbit["direction"],end["direction"])>.05
@@ -530,10 +565,10 @@ async def exercise(page, source, key):
     await page.mouse.click(x, y)
     await wait_lock(True)
     await page.keyboard.down("Shift")
-    await page.mouse.down(button="right")
+    await locked_button(page, True, "right")
     try:
         origin = await step()
-        await page.mouse.move(x + 60, y - 40, steps=4)
+        await locked_move(page, x + 60, y - 40, 60, -40)
         turned = await step()
         assert math.dist(origin["eye"], turned["eye"]) > .1
         assert math.dist(origin["direction"], turned["direction"]) > .1
@@ -545,7 +580,7 @@ async def exercise(page, source, key):
         assert sum(a*b for a,b in zip(travel, turned["direction"])) > .1
         assert not (await fire_state())["arc"]
     finally:
-        await page.mouse.up(button="right")
+        await locked_button(page, False, "right")
         await page.keyboard.up("Shift")
     await page.evaluate("window.dispatchEvent(new Event('blur'))")
     await wait_lock(False)
@@ -660,7 +695,7 @@ async def check_gallery_lock(browser):
 
 async def main():
     async with async_playwright() as driver:
-        browser = await driver.chromium.launch(args=["--enable-webgl","--use-angle=d3d11"] if os.name=="nt" else ["--enable-unsafe-swiftshader"])
+        browser = await driver.chromium.launch(headless=not X11, args=["--enable-webgl","--use-angle=d3d11"] if os.name=="nt" else ["--enable-unsafe-swiftshader"])
         try:
             context = await browser.new_context(viewport={"width": 1152, "height": 760})
             await context.add_init_script(CAPTURE["INIT"])

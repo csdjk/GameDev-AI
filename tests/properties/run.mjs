@@ -19,7 +19,9 @@ const shard = process.env.PROPERTY_SHARD ?? '1/1';
 if (!/^[1-9]\d*\/[1-9]\d*$/.test(shard)) throw new Error('Expected PROPERTY_SHARD=index/count');
 const [index, count] = shard.split('/').map(Number);
 const files = (await readdir(here)).sort();
-const browserFiles = files.filter(name => name.endsWith('_browser.py'));
+// Start the long software-rendered walks first, on separate workers.
+const browserFiles = files.filter(name => name.endsWith('_browser.py'))
+  .sort((a, b) => Number(b.endsWith('_roam_browser.py')) - Number(a.endsWith('_roam_browser.py')));
 if (index > count || count > browserFiles.length) throw new Error('Invalid PROPERTY_SHARD: ' + shard);
 const env = { ...process.env, PROPERTY_SEED: seed, PYTHONUTF8: '1', PYTHONUNBUFFERED: '1' };
 const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');

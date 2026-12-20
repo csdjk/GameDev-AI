@@ -36,4 +36,8 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - if: matrix.shard == 1
         run: npm run test:properties:unit
-      - run: npm run test:properties:browser
+      # Pointer lock needs relative device motion on Linux.
+      - run: sudo apt-get install -y xdotool xauth
+      - run: xvfb-run -a npm run test:properties:browser
+        env:
+          ROAM_X11: "1"

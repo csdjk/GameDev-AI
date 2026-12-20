@@ -93,6 +93,7 @@ async def verify(context, source, key, full=False):
             ultra=await bound_sky(page,stage,4096)
             print(f"1K/4K pixel difference: {changed(ultra,low)}",flush=True)
             out=ROOT/"Temp/environment-presets"
+            out.mkdir(parents=True, exist_ok=True)
             high.save(out/"skybox-check-2k.png")
             ultra.save(out/"skybox-check-4k.png")
             low.save(out/"skybox-check-1k.png")

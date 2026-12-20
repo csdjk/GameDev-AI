@@ -5,7 +5,7 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-from meadow_roam_browser import BASE, CAPTURE, SHADOW_PROBE
+from meadow_roam_browser import BASE, CAPTURE, SHADOW_PROBE, X11, locked_move
 
 PROBE = Path(__file__).with_name("snow-roam-probe.js").read_text(encoding="utf-8")
 
@@ -26,8 +26,9 @@ async def exercise(page):
     await page.evaluate("() => { for (let i=0; i<20; i++) galleryStep(.05); }")
     assert await page.evaluate("!snow.scene.getObjectByName('Kicked snow').visible")
     before = await page.evaluate("checkSnowLook(true)")
-    await page.mouse.move(320, 200)
-    await page.mouse.move(404, 232, steps=4)
+    if not X11:
+        await page.mouse.move(320, 200)
+    await locked_move(page, 404, 232, 84, 32)
     after = await page.evaluate("before => { galleryStep(.05); return checkSnowLook(true, before); }", before)
     await page.keyboard.press("Escape")
     await page.wait_for_function("!document.pointerLockElement", polling=20, timeout=3000)
@@ -62,7 +63,7 @@ async def exercise(page):
 async def main():
     async with async_playwright() as driver:
         args = ["--enable-webgl", "--use-angle=d3d11"] if os.name == "nt" else ["--enable-unsafe-swiftshader"]
-        browser = await driver.chromium.launch(args=args)
+        browser = await driver.chromium.launch(headless=not X11, args=args)
         try:
             page = await browser.new_page(viewport={"width": 1152, "height": 760})
             await page.add_init_script(CAPTURE["INIT"])

@@ -68,8 +68,16 @@ async def texture_bindings(browser, c):
                 await language.select_option(next_locale)
                 await expect(language).to_have_attribute("data-current", next_locale)
             elif action in ("collapse", "expand"):
-                if await page.locator("#effect-parameters .parameter-module:not([hidden])[open]").count() != (await page.locator("#effect-parameters .parameter-module:not([hidden])").count() if action == "expand" else 0):
-                    await page.locator(".parameter-scope-tools .parameter-modules-toggle").click()
+                toggle = page.locator(".parameter-scope-tools .parameter-modules-toggle")
+                # Opening the texture or ripple group can leave a mixed selection.
+                # In that state the first click expands all groups.
+                if await toggle.get_attribute("aria-expanded") == "false":
+                    await toggle.click()
+                    await expect(toggle).to_have_attribute("aria-expanded", "true")
+                    await expect(controls.locator(".parameter-module[open]")).to_have_count(len(expected_rows))
+                if action == "collapse":
+                    await toggle.click()
+                    await expect(toggle).to_have_attribute("aria-expanded", "false")
                 await expect(controls.locator(".parameter-module[open]")).to_have_count(len(expected_rows) if action == "expand" else 0)
             else:
                 await ring.locator("summary").click()
