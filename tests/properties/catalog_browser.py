@@ -67,6 +67,11 @@ def gallery(browser):
             assert MEADOW in show({"q": name, "tag": "interaction", "shown": 3000})
         page.evaluate("key => localStorage.setItem('gamedev.preview.favorites.v1',JSON.stringify([key]))", GROVE)
         assert show({"favorites": "1"}) == [MEADOW]
+        # Favorites sort first. Check the migrated key, then restore the baseline
+        # before comparing tag intersections and retry order with the original list.
+        assert show({"shown": 3000}) == [MEADOW] + [key for key in full if key != MEADOW]
+        page.evaluate("localStorage.removeItem('gamedev.preview.favorites.v1')")
+        assert show({"shown": 3000}) == full
         page.goto(BASE + "terms/gpu-instancing/?lang=zh")
         expect(page.locator("#term-example-strip")).to_have_attribute("aria-busy", "false")
         examples = page.locator("#term-example-strip article")
