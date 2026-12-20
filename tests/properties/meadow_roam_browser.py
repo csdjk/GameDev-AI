@@ -18,26 +18,36 @@ async def locked_move(page, x, y, dx, dy, steps=4):
         await page.mouse.move(x, y, steps=steps)
         return
     # Headless Chromium's absolute CDP moves report zero deltas under pointer
-    # lock on Linux. Send a relative device move inside the CI virtual display.
-    await page.evaluate("""() => {
+    # lock on Linux. Preserve the full gesture: the first X11 event can be a
+    # cursor warp from the virtual desktop, which the controller discards.
+    moves = []
+    for i in range(steps):
+        def delta(d):
+            return str(round(d * (i + 1) / steps) - round(d * i / steps))
+        moves.append(await x11_input(page, "mousemove", "mousemove_relative", "--", delta(dx), delta(dy)))
+    print("Locked mouse movement", moves, flush=True)
+
+
+async def x11_input(page, event, *command):
+    await page.evaluate("""type => {
         if (!document.pointerLockElement) throw Error("Mouse is not locked");
-        window.relativeMotion = new Promise(resolve => {
+        window.lockedInput = new Promise(resolve => {
             function observe(e) {
-                if (!e.isTrusted || !(e.movementX || e.movementY)) return;
-                document.removeEventListener('mousemove', observe, true);
+                if (!e.isTrusted || (type === 'mousemove' && !(e.movementX || e.movementY))) return;
+                document.removeEventListener(type, observe, true);
                 resolve([e.movementX, e.movementY]);
             }
-            document.addEventListener('mousemove', observe, true);
+            document.addEventListener(type, observe, true);
         });
-    }""")
-    subprocess.run(["xdotool", "mousemove_relative", "--", str(dx), str(dy)], check=True)
-    motion = await asyncio.wait_for(page.evaluate("window.relativeMotion"), timeout=10)
-    print("Locked mouse movement", motion, flush=True)
+    }""", event)
+    subprocess.run(["xdotool", *command], check=True)
+    return await asyncio.wait_for(page.evaluate("window.lockedInput"), timeout=10)
 
 
 async def locked_button(page, down, button="left"):
     if X11:
-        subprocess.run(["xdotool", "mousedown" if down else "mouseup", "1" if button == "left" else "3"], check=True)
+        action = "down" if down else "up"
+        await x11_input(page, "pointer" + action, "mouse" + action, "1" if button == "left" else "3")
     elif down:
         await page.mouse.down(button=button)
     else:

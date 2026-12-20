@@ -38,7 +38,11 @@ window.checkSnowRun = () => {
     galleryStep(.05);
     sprayed ||= powder.visible;
   }
-  if (!sprayed) throw Error("No powder during sprint");
+  if (!sprayed) throw Error("No powder during sprint: " + JSON.stringify({
+    distance: actor.position.distanceTo(start), reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    locked: document.pointerLockElement === renderer.domElement, focused: document.hasFocus(),
+    hidden: document.hidden, contextLost: renderer.getContext().isContextLost()
+  }));
   const end = actor.position;
   const mask = scene.getObjectByName("floor / 0").material.uniforms._MaskTex.value.renderTarget;
   const gl = renderer.getContext(), previous = renderer.getRenderTarget();

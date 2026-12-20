@@ -13,10 +13,13 @@ PROBE = Path(__file__).with_name("snow-roam-probe.js").read_text(encoding="utf-8
 async def exercise(page):
     await CAPTURE["open_preview"](page, BASE, "unity", "626f74928aede7549953dc6119b9aefa")
     await page.evaluate("checkTravelerShadow(snow)")
+    await page.mouse.move(320, 200)
+    await page.evaluate("snow.renderer.domElement.focus({preventScroll:true})")
     await page.keyboard.down("Shift")
     await page.keyboard.down("w")
     try:
-        await page.wait_for_function("document.pointerLockElement === snow.renderer.domElement", polling=20, timeout=3000)
+        await page.wait_for_function("""document.pointerLockElement === snow.renderer.domElement &&
+            getComputedStyle(snow.renderer.domElement).cursor === 'none'""", polling=20, timeout=3000)
         await page.evaluate("checkSnowRun()")
         assert await page.evaluate("snow.actor.position.length() > 8")
         await page.evaluate("checkTravelerShadow(snow)")
@@ -26,8 +29,6 @@ async def exercise(page):
     await page.evaluate("() => { for (let i=0; i<20; i++) galleryStep(.05); }")
     assert await page.evaluate("!snow.scene.getObjectByName('Kicked snow').visible")
     before = await page.evaluate("checkSnowLook(true)")
-    if not X11:
-        await page.mouse.move(320, 200)
     await locked_move(page, 404, 232, 84, 32)
     after = await page.evaluate("before => { galleryStep(.05); return checkSnowLook(true, before); }", before)
     await page.keyboard.press("Escape")
@@ -65,7 +66,8 @@ async def main():
         args = ["--enable-webgl", "--use-angle=d3d11"] if os.name == "nt" else ["--enable-unsafe-swiftshader"]
         browser = await driver.chromium.launch(headless=not X11, args=args)
         try:
-            page = await browser.new_page(viewport={"width": 1152, "height": 760})
+            # Snow spray is deliberately disabled for reduced motion.
+            page = await browser.new_page(viewport={"width": 1152, "height": 760}, reduced_motion="no-preference")
             await page.add_init_script(CAPTURE["INIT"])
             await page.add_init_script(PROBE)
             await page.add_init_script(SHADOW_PROBE)
