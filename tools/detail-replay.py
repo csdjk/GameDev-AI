@@ -28,7 +28,8 @@ def exercise(ctx, root, case, route):
     page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.route('**/api/effect-heat/copy', lambda r: r.fulfill(json={'counted':False,'week':0,'total':0}))
+    page.route(lambda url: url.endswith(('/api/effect-heat/copy', '/rest/v1/rpc/gallery_copy')),
+               lambda r: r.fulfill(json={'counted':False,'week':0,'total':0}))
     kit['open_page'](page, site + paths[case] + '&lang=zh&paused=1&time=1.4&studio.key=0.85&studio.fill=0.75&pipeline=' + route)
     expect(page.locator('#demo-canvas')).to_have_attribute('data-renderer-route', route)
     text, recipe = kit['copy'](page)

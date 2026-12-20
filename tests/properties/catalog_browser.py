@@ -18,6 +18,8 @@ SEED = int(os.environ.get("PROPERTY_SEED", "20261209"))
 BASE = os.environ.get("PROPERTY_BASE_URL", "http://localhost:5173/GameDev-AI/").rstrip("/") + "/"
 MEADOW = "urp:ad1a8d08174bcef4ebabbf60cfe8f8b3"
 GROVE = "urp:f6814e41738e8324fa69d4d07f79df95"
+HEAT_PATHS = ("/api/effect-heat", "/rest/v1/rpc/gallery_heat")
+COPY_PATHS = ("/api/effect-heat/copy", "/rest/v1/rpc/gallery_copy")
 
 
 def content(name):
@@ -44,7 +46,7 @@ def gallery(browser):
                              reduced_motion="reduce") as context:
         page = context.new_page()
         heat = {}
-        page.route("**/api/effect-heat", lambda route: route.fulfill(json={"stats": heat}))
+        page.route(lambda url: url.endswith(HEAT_PATHS), lambda route: route.fulfill(json={"stats": heat}))
 
         def show(params):
             page.goto(BASE + "?" + urlencode(params, doseq=True), wait_until="domcontentloaded")
@@ -185,12 +187,15 @@ def clipboard_heat(browser):
           }});
           document.execCommand = command => command === 'copy' && window.copyPath === 'fallback';
         })()""")
-        page.route("**/api/effect-heat", lambda route: route.fulfill(json={"stats": {}}))
+        page.route(lambda url: url.endswith(HEAT_PATHS), lambda route: route.fulfill(json={"stats": {}}))
         events = []
         def intercept(route):
-            events.append(route.request.post_data_json)
+            data = route.request.post_data_json
+            if route.request.url.endswith("/rest/v1/rpc/gallery_copy"):
+                data = {"key": data["item"], "visitorId": data["visitor"]}
+            events.append(data)
             route.fulfill(status=response_status, json={"counted": True, "week": 1, "total": 1})
-        page.route("**/api/effect-heat/copy", intercept)
+        page.route(lambda url: url.endswith(COPY_PATHS), intercept)
         for collection, slug, button, panel in cases:
             key = collection + ":" + slug
             path = slug + "/?lang=en" if collection == "skills" else "effects/?" + urlencode(
@@ -229,7 +234,7 @@ def clipboard_heat(browser):
             for i, response_status in enumerate([503, 200]):
                 mode = first if i == 0 else "modern" if first == "fallback" else "fallback"
                 page.evaluate("mode => window.copyPath = mode", mode)
-                with page.expect_response(lambda res: res.url.endswith("/api/effect-heat/copy")) as received:
+                with page.expect_response(lambda res: res.url.endswith(COPY_PATHS)) as received:
                     click_control(copy)
                 assert received.value.status == response_status
                 expect(copy).to_have_attribute("data-copy-state", "success")

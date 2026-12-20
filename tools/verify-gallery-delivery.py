@@ -71,8 +71,8 @@ async def run(args):
                 nonlocal done, failed
                 context = await browser.new_context()
                 # This bulk audit copies every prompt in both languages.
-                await context.route("**/api/effect-heat/copy", lambda route: route.fulfill(
-                    json={"counted": False, "week": 0, "total": 0}))
+                await context.route(lambda url: url.endswith(("/api/effect-heat/copy", "/rest/v1/rpc/gallery_copy")),
+                                    lambda route: route.fulfill(json={"counted": False, "week": 0, "total": 0}))
                 await context.add_init_script("""const get=HTMLCanvasElement.prototype.getContext;
                   HTMLCanvasElement.prototype.getContext=function(k,...opts){return k.includes('webgl')?null:get.call(this,k,...opts)};
                   Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>{window.lastCopy=v}}});""")

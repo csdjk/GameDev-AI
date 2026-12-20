@@ -50,11 +50,13 @@ def main():
                 };
             })()""")
             posts = []
-            page.route("**/api/effect-heat", lambda route: route.fulfill(json={"stats": {}}))
+            page.route(lambda url: url.endswith(("/api/effect-heat", "/rest/v1/rpc/gallery_heat")),
+                       lambda route: route.fulfill(json={"stats": {}}))
             def heat_copy(route):
-                posts.append(route.request.post_data_json["key"])
+                field = "item" if route.request.url.endswith("/rest/v1/rpc/gallery_copy") else "key"
+                posts.append(route.request.post_data_json[field])
                 route.fulfill(json={"counted": True, "week": 1, "total": 1})
-            page.route("**/api/effect-heat/copy", heat_copy)
+            page.route(lambda url: url.endswith(("/api/effect-heat/copy", "/rest/v1/rpc/gallery_copy")), heat_copy)
             ready(page)
             available = keys(page)
             assert available

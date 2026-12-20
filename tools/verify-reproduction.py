@@ -154,7 +154,8 @@ def verify(site):
         ctx = browser.new_context(viewport={"width": 1280, "height": 840}, accept_downloads=True)
         ctx.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>window.lastCopy=v}})")
         page = ctx.new_page()
-        page.route("**/api/effect-heat/copy", lambda r: r.fulfill(json={"counted": False, "week": 0, "total": 0}))
+        page.route(lambda url: url.endswith(("/api/effect-heat/copy", "/rest/v1/rpc/gallery_copy")),
+                   lambda r: r.fulfill(json={"counted": False, "week": 0, "total": 0}))
         shared = root / "source.zip"
         for i, route in enumerate(SAMPLES):
             open_page(page, site + route + "&token=secret-test-token")

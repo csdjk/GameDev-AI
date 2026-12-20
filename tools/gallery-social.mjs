@@ -11,7 +11,8 @@ if (!keys.length || keys.some(key => !/^(skills:[a-z0-9-]+|(?:urp|unity):[a-f0-9
 
 if (process.argv[2] === "schema" || process.argv[2] === "sync") {
   const schema = process.argv[2] === "schema"
-    ? readFileSync("supabase/migrations/202612200001_gallery.sql", "utf8") : "";
+    ? ["202612200001_gallery.sql", "202612200002_gallery_heat.sql"]
+      .map(name => readFileSync("supabase/migrations/" + name, "utf8")).join("\n") : "";
   mkdirSync("Temp", { recursive: true });
   const file = "Temp/gallery-" + process.argv[2] + ".sql";
   writeFileSync(file, schema + `

@@ -17,7 +17,8 @@ def exercise(ctx, key, site, kit, href):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.route("**/api/effect-heat/copy", lambda r: r.fulfill(json={"counted":False,"week":0,"total":0}))
+    page.route(lambda url: url.endswith(("/api/effect-heat/copy", "/rest/v1/rpc/gallery_copy")),
+               lambda r: r.fulfill(json={"counted":False,"week":0,"total":0}))
     try:
         kit["open_page"](page, href(site, family, name) + state + at)
         text, recipe = kit["copy"](page)

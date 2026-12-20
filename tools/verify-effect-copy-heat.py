@@ -5,6 +5,8 @@ from uuid import UUID
 
 from playwright.async_api import async_playwright, expect
 
+COPY_PATHS = ("/api/effect-heat/copy", "/rest/v1/rpc/gallery_copy")
+
 CASES = [
     ("thin-film/", "skills:thin-film", "#copy-prompt", "#tab-resources"),
     ("ink-slash/", "skills:ink-slash", "#ink-copy", "#ink-guide-tab"),
@@ -23,10 +25,12 @@ async def run(site):
 
             async def heat_copy(route):
                 payload = route.request.post_data_json
+                if route.request.url.endswith("/rest/v1/rpc/gallery_copy"):
+                    payload = {"key": payload["item"], "visitorId": payload["visitor"]}
                 requests.append(payload)
                 await route.fulfill(json={"counted": True, "total": 1, "week": 1})
 
-            await context.route("**/api/effect-heat/copy", heat_copy)
+            await context.route(lambda url: url.endswith(COPY_PATHS), heat_copy)
             page = await context.new_page()
             await page.goto(site + "terms/view-direction/", wait_until="domcontentloaded")
             await expect(page.locator("h1:visible")).to_be_visible()
@@ -61,7 +65,7 @@ async def run(site):
                     if (!useFallback) navigator.clipboard.writeText = window.writeOriginal;
                     document.execCommand = window.execOriginal;
                 }""", button == "#ink-copy")
-                async with page.expect_response(lambda res: res.url.endswith("/api/effect-heat/copy")):
+                async with page.expect_response(lambda res: res.url.endswith(COPY_PATHS)):
                     await copy.click()
                 await expect(copy).to_have_attribute("data-copy-state", "success")
                 prompt = await page.evaluate("navigator.clipboard.readText()")

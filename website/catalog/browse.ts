@@ -8,7 +8,7 @@ import { effectSkillPackages } from "./effect-delivery";
 import { watchSearch } from "../search-input";
 import { observeMoreCards } from "../ui/more-cards";
 import { animateAppended, captureLayout } from "../ui/motion";
-import { effectHeat } from "./heat";
+import { effectHeat, loadEffectHeat } from "./heat";
 import { bindCardHeat, cardHeatBadge } from "./card-heat";
 import { listed, visibleKey } from "./visibility";
 import { icon } from "../ui/action-icons";
@@ -599,6 +599,7 @@ export async function showGallery(
   sort.onchange = () => {
     limit = batch;
     if (rankedByLikes(sort.value)) social?.refresh();
+    if (sort.value === "heat") void loadEffectHeat();
     const needle = field.value.trim();
     applyOrder(needle);
     saveQuery(needle, true);
