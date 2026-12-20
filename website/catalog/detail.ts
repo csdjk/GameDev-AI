@@ -122,7 +122,9 @@ export async function renderDetail(
     ? t("Left drag to orbit", "左键拖动环绕") + panHint + t(" · Scroll to zoom", " · 滚轮缩放")
     : t("Drag to orbit · Pinch to zoom", "单指环绕 · 双指缩放");
   const tapCopy = urp ? tapHintFor(urp.kernel, urp.variant) : undefined;
-  const tapHint = entry.elemental ? t("Tap to replay", "轻点重播") : tapCopy ? localized(tapCopy, lang) : undefined;
+  const rift = urp?.kernel === "crack";
+  const tapReplay = !!entry.elemental || rift;
+  const tapHint = tapReplay ? t("Tap to replay", "轻点重播") : tapCopy ? localized(tapCopy, lang) : undefined;
   const sceneHint = tapHint ? tapHint + " · " + orbitHint : orbitHint;
   const actionLabel =
     entry.interaction ? t("Interact", "交互") : entry.category === "tool" ? t("Paint", "绘制") : t("Play", "试玩");
@@ -343,11 +345,12 @@ export async function renderDetail(
   );
   const dissolve = entry.slug === "noise-dissolve";
   if (entry.elemental && !initialURL.searchParams.has("time")) time = entry.elemental.peak;
-  const stillFrame = (entry.slug === "rainbow-black-hole" || !!entry.elemental) && !capture &&
+  const stillFrame = (entry.slug === "rainbow-black-hole" || tapReplay) && !capture &&
     !initialURL.searchParams.has("paused") && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (stillFrame && !entry.elemental && !initialURL.searchParams.has("time")) time = 3.5;
+  if (stillFrame && entry.slug === "rainbow-black-hole" && !initialURL.searchParams.has("time")) time = 3.5;
   let paused = stillFrame || initialURL.searchParams.get("paused") === "1" ||
     (dissolve && initialURL.searchParams.has("threshold") && !initialURL.searchParams.has("paused"));
+  if (rift && paused && !initialURL.searchParams.has("time")) time = 1.8 / (Number(values.speed) || 1);
   let sweepStart = time, sweepPhase = 0;
   function resumeSweep() {
     sweepStart = time;
@@ -1213,11 +1216,16 @@ export async function renderDetail(
         stage.addEventListener("pointercancel", textures.refresh, eventOptions);
       }
     }
-    if (instance.timeline) {
+    if (instance.timeline || rift) {
       const replay = document.createElement("button");
       replay.type = "button";
       setIconAction(replay, "replay", t("Replay", "重播"));
       const restart = () => {
+        if (rift) instance?.resetInteraction?.();
+        if (rift && values.speed === 0) {
+          setValue("speed", 1);
+          setForm();
+        }
         time = 0;
         paused = false;
         studio.resetHistory();
@@ -1226,9 +1234,14 @@ export async function renderDetail(
         requestDraw();
       };
       replay.onclick = restart;
-      if (entry.elemental) {
+      if (tapReplay) {
         let start: PointerEvent | undefined;
         canvas.addEventListener("pointerdown", e => { start = e.isPrimary && e.button === 0 ? e : undefined; }, eventOptions);
+        canvas.addEventListener("pointermove", e => {
+          if (start?.pointerId === e.pointerId && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) >= 5)
+            start = undefined;
+        }, eventOptions);
+        canvas.addEventListener("pointercancel", () => { start = undefined; }, eventOptions);
         canvas.addEventListener("pointerup", e => {
           if (start?.pointerId === e.pointerId && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 5) restart();
           start = undefined;
@@ -1325,6 +1338,7 @@ export async function renderDetail(
       resize();
       updatePrompt();
     });
+    const renderStudio = () => studio.render();
     let lastMetrics = 0;
     const monitor = runtime.performance({ scene, camera: cam, invalidate: requestDraw,
       geometry: !imageReference && entry.category !== "game-feel" && entry.category !== "tool", buffers: baseline?.diagnosticBuffers });
@@ -1373,7 +1387,8 @@ export async function renderDetail(
         followSubject();
         scene.userData.studioTime = time;
         scene.userData.studioPaused = paused || staticFrame;
-        studio.render();
+        if (instance!.renderShot) instance!.renderShot(cam, orbit.target, renderStudio);
+        else renderStudio();
       });
       if (instance!.metrics && (paused || capture || now - lastMetrics > 240)) {
         const value = instance!.metrics!();

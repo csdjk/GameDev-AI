@@ -21,13 +21,14 @@ export type Control = {
 };
 export type Entry = {
   slug: string;
+  independentPage?: boolean;
   category: string;
   title: Text;
   summary: Text;
   aliases: Aliases;
   terms: string[];
   controls: Control[];
-  elemental?: { peak: number; model: boolean; parts?: string[] };
+  elemental?: { peak: number; model: boolean; caster?: boolean; parts?: string[] };
   sourcePaths?: string[];
   sourceRepo?: string;
   sourceRevision?: string;
@@ -61,6 +62,7 @@ export function referenceURL(entry: Entry, path: string): string {
 }
 export const ink: Entry = {
   slug: "ink-slash",
+  independentPage: true,
   category: "vfx",
   title: { en: "Ink Slash", zh: "水墨挥斩" },
   summary: {

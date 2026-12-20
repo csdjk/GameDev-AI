@@ -6,8 +6,8 @@
     "en": "Basalt Tide"
   },
   "summary": {
-    "zh": "地缝先亮，成簇的玄武岩依次冲出地面，喷出火星与碎石。",
-    "en": "A glowing fault races ahead of a wave of basalt spires, hot grit and flying rocks."
+    "zh": "施法者踏地推掌，熔岩裂缝向前蔓延，七簇玄武岩相继破土。",
+    "en": "The caster stamps and thrusts a palm forward. A molten fault races ahead of seven clusters of erupting basalt."
   },
   "aliases": {
     "zh": [
@@ -27,6 +27,15 @@
     "particle-system"
   ],
   "controls": [
+    {
+      "key": "caster",
+      "type": "toggle",
+      "label": {
+        "zh": "显示施法者",
+        "en": "Show caster"
+      },
+      "default": true
+    },
     {
       "key": "spireHeight",
       "type": "range",
@@ -99,6 +108,7 @@
   ],
   "elemental": {
     "peak": 2.03,
-    "model": false
+    "model": false,
+    "caster": true
   }
 }

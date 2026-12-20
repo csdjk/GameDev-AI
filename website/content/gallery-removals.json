@@ -1,12 +1,14 @@
 {
   "removed": [
     "skills:coyote-time",
+    "skills:crescent-wake",
     "skills:flow-map",
     "skills:fresnel-rim",
     "skills:instanced-grass",
     "skills:matcap-lookdev",
     "skills:mesh-painter",
     "skills:noise-dissolve",
+    "skills:prism-forge",
     "skills:shader-variant-stripping",
     "skills:software-rasterizer",
     "skills:thin-film",

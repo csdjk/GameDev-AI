@@ -32,7 +32,7 @@ export function previewSources(slug: string, urp?: UrpEntry) {
   if (urp?.kernel === "sspr" || urp?.kernel === "ssr")
     sources.push("website/urp/" + urp.kernel + ".ts", "website/urp/reflection-filter.ts", "website/urp/sspr-courtyard.ts");
   if (urp?.kernel === "diamond") sources.push("website/catalog/brilliant-cut.ts", "website/urp/diamond.ts");
-  if (urp?.kernel === "wet") sources.push("website/urp/wet-floor.ts", "website/water-impulses.ts");
+  if (urp?.kernel === "wet") sources.push("website/urp/wet-floor.ts", "website/urp/rain-street.ts", "website/water-impulses.ts");
   if (urp?.kernel === "ripple") sources.push("website/urp/water-input.ts", "website/water-impulses.ts");
   if (urp?.kernel === "parallax") sources.push("website/urp/brick-relief.ts");
   if (urp?.kernel === "crack" || urp?.kernel === "fire") sources.push("website/urp/trails.ts");

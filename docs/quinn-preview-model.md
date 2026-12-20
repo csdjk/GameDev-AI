@@ -2,7 +2,7 @@
 
 ## Source and scope
 
-The project owner selected `I:\LiChangLong\LearnURP\Assets\CommonRaw\Models\Actor\FBX\SKM_Quinn_Simple.FBX` as the default model for material previews. The 4,154,976-byte FBX is not edited. The web asset is `website/public/models/Quinn.glb`, with source information in `website/public/models/Quinn-SOURCE.md`.
+Material previews use `Assets/CommonRaw/Models/Actor/FBX/SKM_Quinn_Simple.FBX` from the LearnURP project. The 4,154,976-byte FBX is not edited. The web asset is `website/public/models/Quinn.glb`, with source information in `website/public/models/Quinn-SOURCE.md`.
 
 The FBX provides a Humanoid skeleton. The four actions come from separate Unity `.anim` files in the same Actor folder; they are not embedded FBX clips. Unity 2021.3.11f1 evaluates the clips through the model's valid Humanoid Avatar before export. Exporting muscle curves directly to glTF would not reproduce that retargeting.
 

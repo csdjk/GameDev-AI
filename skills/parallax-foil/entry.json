@@ -1,0 +1,112 @@
+{
+  "slug": "parallax-foil",
+  "independentPage": true,
+  "category": "material",
+  "title": {
+    "zh": "视差闪卡",
+    "en": "Parallax Foil Card"
+  },
+  "summary": {
+    "zh": "拖动五层卡面，让镭射虹彩和流金高光扫过双角与刀锋，单独查看每一层。",
+    "en": "Tilt a five-layer card to sweep iridescent reflections across the horns and blade. Inspect each layer separately."
+  },
+  "aliases": {
+    "zh": [
+      "闪卡",
+      "流金闪卡",
+      "镭射卡",
+      "黑崎一护",
+      "牛头虚",
+      "全息卡",
+      "卡牌",
+      "反光",
+      "死神"
+    ],
+    "en": [
+      "holographic card",
+      "Ichigo Kurosaki",
+      "Vasto Lorde",
+      "foil",
+      "parallax",
+      "trading card"
+    ]
+  },
+  "terms": [
+    "thin-film",
+    "bloom"
+  ],
+  "controls": [
+    {
+      "key": "depth",
+      "type": "range",
+      "label": {
+        "zh": "视差深度",
+        "en": "Parallax depth"
+      },
+      "default": 106,
+      "min": 0,
+      "max": 130,
+      "step": 1
+    },
+    {
+      "key": "foil",
+      "type": "range",
+      "label": {
+        "zh": "镭射强度",
+        "en": "Holofoil"
+      },
+      "default": 112,
+      "min": 0,
+      "max": 160,
+      "step": 1
+    },
+    {
+      "key": "sparkle",
+      "type": "range",
+      "label": {
+        "zh": "碎闪强度",
+        "en": "Glitter"
+      },
+      "default": 128,
+      "min": 0,
+      "max": 150,
+      "step": 1
+    },
+    {
+      "key": "outline",
+      "type": "range",
+      "label": {
+        "zh": "流金描边",
+        "en": "Gold rim"
+      },
+      "default": 145,
+      "min": 0,
+      "max": 180,
+      "step": 1
+    },
+    {
+      "key": "bloom",
+      "type": "range",
+      "label": {
+        "zh": "辉光强度",
+        "en": "Bloom"
+      },
+      "default": 145,
+      "min": 0,
+      "max": 180,
+      "step": 1
+    },
+    {
+      "key": "speed",
+      "type": "range",
+      "label": {
+        "zh": "光效速度",
+        "en": "Light speed"
+      },
+      "default": 100,
+      "min": 25,
+      "max": 200,
+      "step": 5
+    }
+  ]
+}

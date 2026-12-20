@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <!--meta:start--><title>视差闪卡 · GameDev-AI</title><!--meta:end-->
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 30 30" aria-hidden="true"><path fill="#fa523d" d="M1 24 13 6l10-4-12 18z"/><path fill="currentColor" d="m9 28 11-17 9-4-11 17z"/></svg>
+      <span>GameDev-AI</span><i></i><span data-en="Parallax foil">视差闪卡</span>
+    </div>
+    <nav>
+      <button id="share" data-label="复制当前视角链接" data-en="Copy link to this view"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 1 0 7 7l1.8-1.8"/></svg></button>
+      <button id="capture" disabled data-label="将当前视角导出为透明 PNG" data-en="Export this view as a transparent PNG"><svg viewBox="0 0 24 24"><path d="M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg><span data-en="Save view">保存当前视角</span></button>
+      <button id="undo" disabled data-label="撤销" data-en="Undo"><svg viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button id="reset" data-label="全部重置" data-en="Reset all"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 .8 6"/></svg></button>
+      <button id="focus" aria-pressed="false" data-label="专注查看" data-en="Focus view"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+      <button id="language">EN</button>
+    </nav>
+  </header>
+  <div id="share-result" role="status" hidden><span></span><input type="text" readonly hidden></div>
+  <main>
+    <section id="stage">
+      <div id="preview-stage">
+        <canvas tabindex="0" data-label="拖动查看不同角度，双击回正" data-en="Drag to change view, double-click to center"></canvas>
+        <div id="status" role="status"><span data-en="Loading print…">载入卡面中…</span><button hidden id="retry" data-en="Retry">重试</button></div>
+      </div>
+      <div class="angles">
+        <button id="play" disabled aria-label="暂停光效"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+        <button id="left" data-label="查看左侧" data-en="Left view"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+        <button id="center" data-en="Front">正面</button>
+        <button id="right" data-label="查看右侧" data-en="Right view"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+        <span data-en="Drag to tilt">拖动卡面调整视角</span>
+      </div>
+    </section>
+    <aside>
+      <div class="title">
+        <small>VASTO LORDE</small>
+        <h1 data-en="Ichigo Kurosaki">黑崎一护</h1>
+      </div>
+      <div class="params motion" id="controls"></div>
+      <div class="plates">
+        <div class="row">
+          <span data-en="Layers">分层查看</span>
+          <button id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-en="Export layer">导出图层</span></button>
+        </div>
+        <div id="layers"></div>
+      </div>
+    </aside>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

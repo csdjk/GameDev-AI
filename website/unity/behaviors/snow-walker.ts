@@ -5,9 +5,10 @@ import { mouseLook } from "../../../skills/instanced-grass/src/mouse-look";
 import { meadowModelSources } from "../../catalog/meadow-models";
 import { winterGrove } from "./winter-grove";
 import type { UnityBehaviorContext } from "./types";
+import { snowHeightAt } from "./snow-surface";
+import { snowPowder } from "./snow-powder";
 import "./snow-walker.css";
 
-export type Footfall = { center: T.Vector2; axis: T.Vector2; side: number; radius: number };
 const scale = 1.55;
 const walkSpeed = 3.2, runSpeed = 6.9;
 
@@ -107,7 +108,8 @@ function movementPad(ctx: UnityBehaviorContext, orbit: OrbitControls, toggle: (n
 }
 
 export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitControls,
-  light: T.DirectionalLight, ground: T.ShaderMaterial, stamp: (step: Footfall) => void) {
+  light: T.DirectionalLight, ground: T.ShaderMaterial,
+  trace: (player: T.Vector3, left: T.Vector3, right: T.Vector3) => void) {
   const sources = await meadowModelSources();
   const asset = await loadQuinnRig(sources.quinnModel, {
     sun: { value: new T.Vector3(.43,.195,-1).normalize() },
@@ -132,7 +134,11 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
   camera.right = camera.top = 4.5;
   camera.updateProjectionMatrix();
   const anchor = new T.Vector3();
-  function trackShadow() {
+  function placeOnSnow() {
+    // The planted ankle is about .13 rig units above the origin. Use
+    // undisturbed snow here so stepping into an existing print never sinks twice.
+    const depth = snowHeightAt(ground, player.x, player.z);
+    player.y = depth - Math.min(.138 * scale, depth * .82);
     light.parent!.worldToLocal(anchor.copy(body.position));
     light.position.sub(light.target.position).add(anchor);
     light.target.position.copy(anchor);
@@ -146,7 +152,7 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
   const feet = ["l","r"].map((side,i) => {
     const ankle = rig.getObjectByName("foot_"+side), ball = rig.getObjectByName("ball_"+side);
     if (!ankle || !ball) throw Error("Missing Quinn foot: " + side);
-    return { ankle, ball, side: i ? -1 : 1, raised: false, reach: 0, last: new T.Vector2(Infinity,Infinity),
+    return { ankle, ball, side: i ? -1 : 1, raised: false, reach: 0,
       heel: new T.Vector3(), toe: new T.Vector3(),
       shadow: ground.uniforms[i ? "rightSole" : "leftSole"].value as T.Vector3 };
   });
@@ -159,16 +165,19 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
   orbit.maxPolarAngle = Math.PI * .44;
   orbit.dampingFactor = .18;
   const grove = winterGrove(ctx.scene,ground);
+  let time = 0;
+  const powder = snowPowder(ctx.scene, ground);
   ctx.scene.add(body);
   const {keys,stick,host,release,updateLook,setPaused,dispose} = movementPad(ctx, orbit, shown => {
     body.visible = shown;
+    powder.update(time, shown);
     ground.uniforms.walker.value.y = shown ? 1 : 0;
     ctx.invalidateHistory?.();
   });
   const player = body.position, offset = new T.Vector3(), forward = new T.Vector3();
   const target = new T.Vector3(), delta = new T.Vector3();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let phase = 0, time = 0, speed = 0, walking = 0, fast = 0;
+  let phase = 0, speed = 0, walking = 0, fast = 0;
 
   function pose(dt: number, distance: number, settle=false) {
     time += dt;
@@ -183,11 +192,11 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
     walk.setEffectiveWeight(walking*(1-fast));
     run.setEffectiveWeight(walking*fast);
     mixer.update(0);
-    const displacement = ground.uniforms._Displacement.value;
-    const depth = .005 + .54 * (1-Math.exp(-10*displacement)) + .14 * Math.log1p(displacement);
-    player.y = depth * .36 + .03*walking;
     body.updateMatrixWorld(true);
     ground.uniforms.walker.value.set(player.x,body.visible ? 1 : 0,player.z);
+    // The introductory walk only shapes the snow. Use actual movement
+    // after collision constraints for the live spray, including analog input.
+    const energy = speed > 0 && dt > 0 && !reduced.matches ? Math.min(1, distance / dt / runSpeed) : 0;
     for (const foot of feet) {
       const heel = foot.heel.setFromMatrixPosition(foot.ankle.matrixWorld);
       const toe = foot.toe.setFromMatrixPosition(foot.ball.matrixWorld);
@@ -199,24 +208,16 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
       const reach = (toe.x-player.x)*Math.sin(body.rotation.y) + (toe.z-player.z)*Math.cos(body.rotation.y);
       const swinging = reach > foot.reach;
       foot.reach = reach;
-      if (ankleHeight > .175 && ballHeight > .055) foot.raised = true;
-      if (settle) {
-        // Blending into Idle slides the supporting boot toward the hips.
-        // Only the lifted boot makes a new contact as the hiker stops.
-        if (!foot.raised || ankleHeight > .15 || ballHeight > .055) continue;
-      } else {
-        if (walking < .5 || distance === 0) continue;
-        if (!foot.raised || swinging || ankleHeight > .15 || ballHeight > .04) continue;
+      const lifting = ankleHeight > .175 && ballHeight > .055;
+      const landing = !swinging && ankleHeight <= .15 && ballHeight <= .04;
+      if (foot.raised ? landing : lifting) {
+        foot.raised = lifting;
+        if (walking >= .5 && energy > 0)
+          powder.burst(foot.shadow, heel, toe, foot.side, energy, time, lifting);
       }
-      foot.raised = false;
-      const axis = new T.Vector2(toe.x-heel.x,toe.z-heel.z).normalize();
-      // In Quinn LOD2 the back and tip are -0.086 and +0.283 from
-      // the ankle along this axis (measured in unscaled model units).
-      const center = new T.Vector2(heel.x,heel.z).addScaledVector(axis,.099*scale);
-      if (settle && center.distanceToSquared(foot.last) < .09) continue;
-      foot.last.copy(center);
-      stamp({center,axis,side:foot.side,radius:.18*scale});
+      if (settle) foot.raised = false;
     }
+    if (distance > 0 || settle) trace(player, feet[0].shadow, feet[1].shadow);
     // Start the next stride just as the free foot lifts, even if the
     // previous input stopped halfway through a swing.
     if (settle) phase = .38;
@@ -235,11 +236,10 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
       pose(1/30,stride);
     }
     walking = 0;
-    for (const foot of feet) foot.raised = true;
     pose(0,0,true);
   }
   approach();
-  trackShadow();
+  placeOnSnow();
   const down = (a:string,b:string) => Number(keys.has(a) || keys.has(b));
   function advance(dt:number) {
     const x = down("KeyD","ArrowRight") - down("KeyA","ArrowLeft") + stick.x;
@@ -271,24 +271,28 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
   }
   return {
     position: player,
+    prepareRender: placeOnSnow,
     setPaused,
     setInspecting(active:boolean) { release(); host.hidden = active; },
     update(dt:number) {
       if (host.hidden || dt<=0) return;
       if (!body.visible) {
+        powder.update(time, false);
         time += dt;
         if (!reduced.matches) grove.update(time);
         return;
       }
       updateLook();
+      if (reduced.matches) powder.update(time, false);
       if (reduced.matches && !keys.size && !stick.lengthSq() && walking<.001) return;
       const count = Math.max(1,Math.ceil(dt*60-1e-6));
       for(let i=0;i<count;i++) advance(dt/count);
-      trackShadow();
+      powder.update(time, !reduced.matches);
       grove.update(time);
     },
     dispose() {
       dispose();
+      powder.dispose();
       grove.dispose();
       body.removeFromParent();
       mixer.stopAllAction();

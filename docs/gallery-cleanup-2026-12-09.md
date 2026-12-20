@@ -49,8 +49,8 @@
 
 删除前已备份原始字节，包括本轮开始前的未提交修改。备份位置记录在对应本地清理报告中：
 
-- 主清理：I:\LiChangLong\自媒体\GameDev-AI\Temp\gallery-prune\20261209T125738-v1i1s7nt
-- 独占包清理：I:\LiChangLong\自媒体\GameDev-AI\Temp\gallery-prune\20261209T124348-cpg8xuux
+- 主清理备份位于 Temp/gallery-prune/20261209T125738-v1i1s7nt
+- 独占包清理备份位于 Temp/gallery-prune/20261209T124348-cpg8xuux
 - 原始下架/索引快照：Temp/gallery-prune/before/ 与 Temp/gallery-prune/curation-before.json
 - 文档备份：Temp/gallery-prune/docs-before/
 

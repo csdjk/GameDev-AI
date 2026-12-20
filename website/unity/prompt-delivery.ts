@@ -52,7 +52,7 @@ export function makeUnityDelivery(item: Item, study: Study | undefined, programs
   if (item.path.endsWith("/SnowGround/SnowGround.unity")) {
     sources.push("website/unity/effect-samples.ts", "website/unity/behaviors/snow.ts",
       "website/unity/behaviors/snow-surface.ts", "website/unity/behaviors/snow-walker.ts",
-      "website/unity/behaviors/snow-walker.css",
+      "website/unity/behaviors/snow-walker.css", "website/unity/behaviors/snow-powder.ts",
       "skills/instanced-grass/src/mouse-look.ts",
       "website/unity/behaviors/winter-grove.ts", "website/catalog/meadow-models.ts",
       "skills/instanced-grass/src/companions.ts", "skills/instanced-grass/src/armor.ts",

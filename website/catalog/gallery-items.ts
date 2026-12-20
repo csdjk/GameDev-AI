@@ -419,6 +419,7 @@ export function galleryScore(item: GalleryItem, query: string) {
 // Give the first screen a range of subjects. Source loading, visibility and
 // popularity sorting still operate on the actual, curated inventory.
 const showcase = [
+  "parallax-foil",
   "c0a98ebe50e106b4b80c9f737e91af2d", // interactive water
   "be6e1db7f55e03c49970d1fff643f9c1", // brilliant cut
   "78a6f75efd6ad1946875c0a0e01c5de8", // iridescent Fresnel

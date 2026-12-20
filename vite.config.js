@@ -14,6 +14,7 @@ import { localUnityAssets } from "./tools/unity-local.js";
 import { reproductionSource } from "./tools/reproduction-source.mjs";
 import { effectSources } from "./tools/effect-sources.mjs";
 import {
+  createReadStream,
   existsSync,
   readdirSync,
   readFileSync,
@@ -162,7 +163,8 @@ export function archive(name, skillsDirectory = folder) {
     }
     write("src/index.ts", localModule(files[name + "/src/index.ts"].toString()));
     write("src/elemental.ts", readFileSync("website/rendering/elemental.ts","utf8"));
-    if (entry.elemental.model) {
+    // A choreographed caster uses the cached rig without a selectable target.
+    if (entry.elemental.model || entry.elemental.caster) {
       for (const unit of ["preview-model","local-preview-model","preview-model-options","brilliant-cut","lotus-bowl"]) {
         const path = "website/catalog/" + unit + ".ts";
         write(path, readFileSync(path,"utf8"));
@@ -283,6 +285,10 @@ function shareCover(slugs, examples = [], curation = readCuration(resolve(".")))
 }
 const catalog = {
   name: "effect-catalog",
+  configResolved(config) {
+    // Keep the original plates and the offline lab outside the public gallery.
+    config.server.fs.deny.push("**/LocalArt/parallax-foil/**");
+  },
   config(config, { command }) {
     if (command === "serve" && !config.cacheDir) {
       // Independent gallery previews can discover Three.js modules in different orders.
@@ -315,6 +321,17 @@ const catalog = {
       const url = new URL(req.url || "/", "http://local");
       if (!url.pathname.startsWith(base)) return next();
       const part = url.pathname.slice(base.length).replace(/(?:^|\/)index\.html$/, "").replace(/^\/+|\/+$/g, "");
+      if (part === "render-lab/parallax-foil" || part === "render-lab/parallax-foil/eclipse") {
+        const file = resolve("LocalArt/parallax-foil/preview", part.endsWith("/eclipse") ? "eclipse.html" : "index.html");
+        const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
+        if (!local || req.method !== "GET" || !existsSync(file)) return res.writeHead(404).end();
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "private, no-store",
+          "Cross-Origin-Resource-Policy": "same-origin",
+        });
+        return createReadStream(file).on("error", error => res.destroy(error)).pipe(res);
+      }
       if (part === "urp-index.json" || part === "unity-cards.json") {
         res.setHeader("Content-Type", "application/json; charset=utf-8");
         return res.end(part === "urp-index.json" ? urpCards : unityCardIndex());
@@ -352,7 +369,8 @@ const catalog = {
       if (
         part === "terms" ||
         (part.startsWith("terms/") && terms().some((t) => part === "terms/" + t.slug)) ||
-        (validSlug(part) && existsSync(join(folder, part, "entry.json"))) ||
+        (validSlug(part) && existsSync(join(folder, part, "entry.json")) &&
+          !json(join(folder, part, "entry.json")).independentPage) ||
         (part === "ink-slash" && readCuration(resolve(".")).hidden.includes("skills:ink-slash"))
       )
         req.url = base + "index.html" + url.search;
@@ -427,7 +445,7 @@ const catalog = {
         continue;
       }
       const card = curation.cards?.[key];
-      const template = item === ink ? readFileSync(join(dist, path, "index.html"), "utf8") : home;
+      const template = item === ink || item.independentPage ? readFileSync(join(dist, path, "index.html"), "utf8") : home;
       page(path, card?.title?.en ?? item.title.en, card?.summary?.en ?? item.summary.en,
         shareCover([item.slug], [], curation), template);
     }
@@ -492,6 +510,7 @@ export default defineConfig({
         community: resolve("website/community/index.html"),
         contribute: resolve("website/contribute/index.html"),
         slash: resolve("website/ink-slash/index.html"),
+        foil: resolve("website/parallax-foil/index.html"),
         unity: resolve("website/unity/index.html"),
       },
     },

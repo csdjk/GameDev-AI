@@ -4,7 +4,7 @@ The supported Unity and URP surface-material previews use **Quinn** as their def
 
 ## Model source
 
-- Input: `I:\LiChangLong\LearnURP\Assets\CommonRaw\Models\Actor\FBX\SKM_Quinn_Simple.FBX`.
+- The input file is `Assets/CommonRaw/Models/Actor/FBX/SKM_Quinn_Simple.FBX` in the LearnURP project.
 - Runtime asset: `website/public/models/Quinn.glb`.
 - Selected mesh: source LOD2, **7,683 vertices / 12,998 triangles**, with 70 exported joints.
 - Source UVs, normals, tangents and four skin weights per vertex are retained.

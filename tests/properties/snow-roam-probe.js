@@ -25,3 +25,37 @@ window.checkSnowLook = (locked, before, bounded = false) => {
   }
   return direction;
 };
+
+// Exercise a straight run with long frames. Check the actual pressure
+// buffer between poses, including the gaps between successive footfalls.
+window.checkSnowRun = () => {
+  const { actor, renderer, scene } = snow;
+  const start = actor.position.clone();
+  const powder = scene.getObjectByName("Kicked snow");
+  if (powder.visible) throw Error("Powder active before movement");
+  let sprayed = false;
+  for (let i = 0; i < 36; i++) {
+    galleryStep(.05);
+    sprayed ||= powder.visible;
+  }
+  if (!sprayed) throw Error("No powder during sprint");
+  const end = actor.position;
+  const mask = scene.getObjectByName("floor / 0").material.uniforms._MaskTex.value.renderTarget;
+  const gl = renderer.getContext(), previous = renderer.getRenderTarget();
+  const width = mask.width, height = mask.height;
+  const pixels = new Uint8Array(width * height * 4);
+  try {
+    renderer.setRenderTarget(mask);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  } finally {
+    renderer.setRenderTarget(previous);
+  }
+  const steps = Math.ceil(start.distanceTo(end) * Math.max(width, height) / 50);
+  const point = start.clone();
+  for (let i = 0; i <= steps; i++) {
+    point.lerpVectors(start, end, i / steps);
+    const x = Math.floor((.5 - point.x / 50) * width);
+    const y = Math.floor((.5 + point.z / 50) * height);
+    if (pixels[(y * width + x) * 4] < 90) throw Error("Gap in snow trail at " + [x,y]);
+  }
+};

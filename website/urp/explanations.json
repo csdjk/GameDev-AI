@@ -187,22 +187,23 @@
   },
   "crack:0": {
     "what": {
-      "zh": "一条发光裂隙露出内部星空，镜头移动时内部图案与裂口错开。",
-      "en": "A glowing fissure opens onto a starfield whose contents shift relative to the rim as the camera moves."
+      "zh": "刀痕突然崩开，两侧碎片翻转着飞出。透过裂口，能看见金色光带绕过星海中的暗核。",
+      "en": "A slash splits open and shards tumble away. A golden stream bends around a dark core among the stars."
     },
     "use": {
       "zh": "适合传送门、空间破裂或展示异空间的表面特效。",
       "en": "Create portals, dimensional tears or a surface that appears to open into another space."
     },
     "principle": {
-      "zh": "极坐标噪声扭曲椭圆遮罩，两道相邻阈值之间形成发光边缘。裂口内部按视线方向投影星空纹理。",
-      "en": "Polar noise distorts an elliptical mask. Two nearby thresholds define the luminous rim, while the view direction projects the star texture inside the opening."
+      "zh": "刀痕两边的缺口相互错开，噪声刻出细小的断纹。裂口从中段向两端扩张，碎片随之翻转。沿视线在不同深度取样星点和云带，暗核附近再弯折采样方向，让星光看起来绕过暗核。",
+      "en": "Offset notches and fine noise break up each edge. The cut opens from the middle out and releases spinning shards. Stars and clouds are sampled at different depths along the view ray. Warping the samples near the core makes the starlight appear to bend."
     },
     "tryIt": {
-      "zh": "固定时间，侧向环绕裂缝，盯住缝内的一颗亮点。比较亮点相对裂口边沿的位移，再提高「效果强度」检查裂口的宽度。",
-      "en": "Pause and orbit sideways while tracking a bright spot inside the crack. Compare its motion with the edge of the opening, then increase “Effect amount” and inspect the width."
+      "zh": "轻点画面重播斩击。等裂口张开后暂停，左右拖动视角，观察亮星和云带如何错开。将「星空视差」从零调高，再做一次对比。",
+      "en": "Tap to replay the cut. Pause once the rift opens and drag sideways to compare the bright stars with the clouds. Try again with Parallax depth at zero, then increase it."
     },
     "controls": [
+      "parallaxDepth",
       "strength"
     ]
   },

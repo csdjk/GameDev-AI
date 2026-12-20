@@ -6,8 +6,8 @@
     "en": "Tidal Lance"
   },
   "summary": {
-    "zh": "悬浮水珠聚成一团，迸出的水束裹着螺旋薄膜，撞出扇形水花。",
-    "en": "Droplets collect in a suspended sphere. A jet wrapped in spiral sheets erupts into a fan of spray."
+    "zh": "施法者推掌射出水束，红色胶囊受击后倾、滑退，水花沿弧面向两侧迸开。",
+    "en": "The caster launches a jet of water. A red capsule rocks back and slides as spray splits around its curved surface."
   },
   "aliases": {
     "zh": [
@@ -28,6 +28,24 @@
   ],
   "controls": [
     {
+      "key": "caster",
+      "type": "toggle",
+      "label": {
+        "zh": "显示施法者",
+        "en": "Show caster"
+      },
+      "default": true
+    },
+    {
+      "key": "receiver",
+      "type": "toggle",
+      "label": {
+        "zh": "显示受击胶囊",
+        "en": "Show target capsule"
+      },
+      "default": true
+    },
+    {
       "key": "jet",
       "type": "range",
       "label": {
@@ -43,8 +61,8 @@
       "key": "twists",
       "type": "range",
       "label": {
-        "zh": "绕流圈数",
-        "en": "Helix turns"
+        "zh": "内部涡流圈数",
+        "en": "Internal swirl turns"
       },
       "default": 2.5,
       "min": 0.5,
@@ -99,6 +117,7 @@
   ],
   "elemental": {
     "peak": 1.12,
-    "model": false
+    "model": false,
+    "caster": true
   }
 }

@@ -117,10 +117,13 @@ export async function showGallery(
       <button id="favorites-filter" class="favorites-filter" type="button" aria-pressed="false">${icon("star").outerHTML}<span>${t("My favorites", "我的收藏")}</span><span class="filter-count"></span></button>
       <select id="gallery-sort" aria-label="${t("Sort effects", "效果排序")}" title="${t("7-day popularity counts copies. All-time copies break ties.", "热度按近 7 天复制次数排序，同分时比较累计次数。")}">
         ${option("", t("Default order", "默认排序"))}${option("heat", t("7-day popularity", "近 7 天热度"))}</select></div>
-      ${searchBox(t("Search a look, technique or effect", "搜索效果"))}
+      ${searchBox(t("Search effects", "搜索效果"))}
     </div>
     ${new URLSearchParams(location.search).get("unlisted")==="1" ? `<p role="status">${t("This effect has been unlisted. Browse other effects below.","该效果已下架，可以在这里浏览其他效果。")}</p>` : ""}
     <div class="category-bar">
+      <button type="button" id="toggle-categories" aria-controls="filters" aria-expanded="false" aria-label="${t("Filter by tags", "按标签筛选")}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
       <div class="filters" id="filters" role="group" aria-label="${t("Filter by tags", "按标签筛选")}"></div>
       <select id="tag-filter" aria-label="${t("Add a tag", "添加标签")}" disabled></select>
     </div>
@@ -238,7 +241,8 @@ export async function showGallery(
     skillFilter.disabled = false;
     draw();
   }
-  $("filters").innerHTML = ["", ...Object.keys(categories)]
+  const filters = $("filters");
+  filters.innerHTML = ["", ...Object.keys(categories)]
     .map(id => `<button type="button" data-tag="${esc(id)}">${categoryIcon(id)}${id ? esc(tagLabel(id)) : t("All", "全部")} <span class="filter-count"></span></button>`)
     .join("");
   retry.onclick = () => { void loadCollections(); };
@@ -275,7 +279,11 @@ export async function showGallery(
   function applyOrder(needle: string) {
     matching = filtered;
     // Sorting is independent of the search, selected facets, counts, and related terms.
-    if (sort.value === "heat" && filtered.length && effectHeat(filtered[0].collection + ":" + filtered[0].id)) {
+    if (sort.value === "" && !favoritesOnly) {
+      // Keep the catalog or search ranking within each group, without mutating cached results.
+      matching = filtered.slice().sort((a, b) =>
+        Number(favorites.has(effectKey(b))) - Number(favorites.has(effectKey(a))));
+    } else if (sort.value === "heat" && filtered.length && effectHeat(filtered[0].collection + ":" + filtered[0].id)) {
       const counted = filtered.map(item => ({ item, heat: effectHeat(item.collection + ":" + item.id)! }));
       counted.sort((a, b) => b.heat.week - a.heat.week || b.heat.total - a.heat.total);
       matching = counted.map(entry => entry.item);
@@ -292,7 +300,7 @@ export async function showGallery(
     const counts = new Map<string, number>();
     for (const item of filtered)
       for (const id of item.tags) counts.set(id, (counts.get(id) ?? 0) + 1);
-    for (const button of $("filters").querySelectorAll<HTMLButtonElement>("button")) {
+    for (const button of filters.querySelectorAll<HTMLButtonElement>("button")) {
       const id = button.dataset.tag!;
       const count = id ? counts.get(id) ?? 0 : matches.length;
       button.hidden = !!id && !supported.has(id) && !selected.has(id);
@@ -322,6 +330,7 @@ export async function showGallery(
       selectedTags.innerHTML = markup;
       finishMotion();
       selectedMarkup = markup;
+      if (!filters.contains(document.activeElement)) revealSelection();
     }
     applyOrder(needle);
     $("clear-browse").hidden = !activeFilters.length && !skillFilter.checked && !favoritesOnly && !needle;
@@ -469,9 +478,45 @@ export async function showGallery(
   function clickedTag(event: Event) {
     return (event.target as Element).closest<HTMLButtonElement>("button[data-tag]");
   }
-  $("filters").onclick = event => {
+  const toggleCategories = $("toggle-categories");
+  function revealCategory(button: HTMLElement) {
+    if (filters.scrollWidth <= filters.clientWidth) return;
+    const left = button.offsetLeft - filters.scrollLeft;
+    if (left >= 0 && left + button.offsetWidth <= filters.clientWidth - 18) return;
+    filters.scrollTo({
+      left: button.offsetLeft - (filters.clientWidth - button.offsetWidth) / 2,
+      behavior: uiMotionEnabled() ? "smooth" : "instant",
+    });
+  }
+  function revealSelection() {
+    const active = filters.querySelector<HTMLElement>('button[aria-pressed=true]');
+    if (active) revealCategory(active);
+  }
+  toggleCategories.onclick = () => {
+    const expand = toggleCategories.ariaExpanded !== "true";
+    toggleCategories.ariaExpanded = String(expand);
+    if (!expand) revealSelection();
+  };
+  filters.onkeydown = event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     const button = clickedTag(event);
-    if (button) toggleTag(button.dataset.tag!);
+    if (!button) return;
+    const buttons = [...filters.querySelectorAll<HTMLButtonElement>("button:enabled:not([hidden])")];
+    const index = buttons.indexOf(button);
+    event.preventDefault();
+    buttons[index + (event.key === "ArrowLeft" ? -1 : 1)]?.focus();
+  };
+  filters.addEventListener("focusin", event => {
+    const button = clickedTag(event);
+    if (button?.matches(":focus-visible")) revealCategory(button);
+  });
+  filters.onclick = event => {
+    const button = clickedTag(event);
+    if (button) {
+      toggleTag(button.dataset.tag!);
+      revealCategory(button);
+    }
   };
   $("selected-tags").onclick = event => {
     const button = (event.target as Element).closest<HTMLButtonElement>("button");
@@ -498,7 +543,8 @@ export async function showGallery(
           : t("Storage unavailable. Favorites are saved for this page only.", "浏览器存储不可用，收藏仅在本页生效。");
         searches.clear();
         draw();
-        if (!action.isConnected) favoritesFilter.focus({preventScroll:true});
+        if (!action.isConnected) favoritesFilter.focus({ preventScroll: true });
+        else if (document.activeElement === document.body) action.focus({ preventScroll: true });
       } else void copyCardPrompt(item, action, actionStatus);
       return;
     }

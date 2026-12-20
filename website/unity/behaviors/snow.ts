@@ -1,6 +1,6 @@
 import * as T from "three";
-import { bootStamp } from "./snow-surface";
-import { createSnowWalker, type Footfall } from "./snow-walker";
+import { sweepHelpers, sweepSnow } from "./snow-surface";
+import { createSnowWalker } from "./snow-walker";
 import { CameraPasses } from "./renderer";
 import { bindCanvasTap } from "../../ui/canvas-tap";
 import { bindSampler } from "./commands";
@@ -20,15 +20,25 @@ function snowTracks(ctx: UnityBehaviorContext, ground: T.ShaderMaterial, script:
   const passes = new CameraPasses(ctx, false, true);
   const mask = new T.WebGLRenderTarget(2048, 2560, { depthBuffer: false, format: T.RedFormat });
   const restore = bindSampler(ground, "_MaskTex", mask.texture);
-  const steps: Footfall[] = [];
-  const boot = passes.pass(bootStamp, {
-    center: { value: new T.Vector2() }, axis: { value: new T.Vector2() },
-    side: { value: 1 }, radius: { value: 1 },
-  });
-  // Maximum blending retains the deeper impression where footprints cross.
-  // Only rasterize a sole-sized rectangle, independent of clearing size.
-  boot.blending = T.CustomBlending;
-  boot.blendEquation = T.MaxEquation;
+  // Retain the last pose across render frames and reuse substep storage.
+  const path: { root: T.Vector3; left: T.Vector3; right: T.Vector3 }[] = [];
+  let count = 0;
+  function trace(player: T.Vector3, left: T.Vector3, right: T.Vector3) {
+    const sample = path[count++] ??= { root: new T.Vector3(), left: new T.Vector3(), right: new T.Vector3() };
+    sample.root.set(player.x, .68, player.z);
+    // Sole.y measures clearance above the planted pose. A high swing
+    // leaves only the loose powder collapsing from either side.
+    sample.left.copy(left).y = .96 * (1 - T.MathUtils.smoothstep(left.y, .02, .21));
+    sample.right.copy(right).y = .96 * (1 - T.MathUtils.smoothstep(right.y, .02, .21));
+  }
+  const sweep = passes.pass(sweepSnow, {
+    startPath: { value: new T.Vector3() }, endPath: { value: new T.Vector3() },
+    startLeft: { value: new T.Vector3() }, endLeft: { value: new T.Vector3() },
+    startRight: { value: new T.Vector3() }, endRight: { value: new T.Vector3() },
+    drift: ground.uniforms.deposits,
+  }, false, sweepHelpers);
+  sweep.blending = T.CustomBlending;
+  sweep.blendEquation = T.MaxEquation;
   const copy = passes.pass("return sampleInput(uv);");
   let walker: Awaited<ReturnType<typeof createSnowWalker>> | undefined;
   let debug = false, clear = true;
@@ -41,7 +51,7 @@ function snowTracks(ctx: UnityBehaviorContext, ground: T.ShaderMaterial, script:
       zh: "WASD、方向键或摇杆移动，按住 Shift 或推满摇杆奔跑。移动鼠标转向，Esc 释放，点击画面继续。触屏拖动转向，滚轮或双指缩放。",
     },
     async mountWalker(orbit, light) {
-      walker = await createSnowWalker(ctx, orbit, light, ground, step => steps.push(step));
+      walker = await createSnowWalker(ctx, orbit, light, ground, trace);
       return walker.position;
     },
     update(_, dt) { walker?.update(dt); },
@@ -61,23 +71,33 @@ function snowTracks(ctx: UnityBehaviorContext, ground: T.ShaderMaterial, script:
         renderer.setClearColor(color,alpha);
         clear = false;
       }
-      if (steps.length) {
+      if (count > 1) {
         const auto = renderer.autoClear;
         renderer.autoClear = false;
         mask.scissorTest = true;
         try {
-          for (const step of steps) {
-            boot.uniforms.center.value.copy(step.center);
-            boot.uniforms.axis.value.copy(step.axis);
-            boot.uniforms.side.value = step.side;
-            boot.uniforms.radius.value = step.radius;
-            const x = (.5 - step.center.x / 50) * mask.width;
-            const y = (.5 + step.center.y / 50) * mask.height;
-            const r = Math.ceil(1.4 * step.radius * mask.height / 50);
-            mask.scissor.set(Math.floor(x)-r,Math.floor(y)-r,r*2+1,r*2+1);
-            passes.draw(boot, passes.original, mask);
+          const u = sweep.uniforms;
+          for (let i = 1; i < count; i++) {
+            const a = path[i - 1], b = path[i];
+            u.startPath.value = a.root;
+            u.endPath.value = b.root;
+            u.startLeft.value = a.left;
+            u.endLeft.value = b.left;
+            u.startRight.value = a.right;
+            u.endRight.value = b.right;
+            // Scissor the swept soles, including their loose shoulders.
+            const minX = Math.min(a.root.x,b.root.x,a.left.x,b.left.x,a.right.x,b.right.x) - .8;
+            const maxX = Math.max(a.root.x,b.root.x,a.left.x,b.left.x,a.right.x,b.right.x) + .8;
+            const minZ = Math.min(a.root.z,b.root.z,a.left.z,b.left.z,a.right.z,b.right.z) - .8;
+            const maxZ = Math.max(a.root.z,b.root.z,a.left.z,b.left.z,a.right.z,b.right.z) + .8;
+            const x = Math.floor((.5 - maxX / 50) * mask.width);
+            const y = Math.floor((.5 + minZ / 50) * mask.height);
+            mask.scissor.set(x, y, Math.ceil((.5 - minX / 50) * mask.width) - x,
+              Math.ceil((.5 + maxZ / 50) * mask.height) - y);
+            passes.draw(sweep, passes.original, mask);
           }
-          steps.length = 0;
+          [path[0], path[count-1]] = [path[count-1], path[0]];
+          count = 1;
         } finally {
           mask.scissorTest = false;
           renderer.autoClear = auto;
@@ -87,6 +107,7 @@ function snowTracks(ctx: UnityBehaviorContext, ground: T.ShaderMaterial, script:
       if (debug) passes.draw(copy, mask, dest);
       else {
         renderer.setRenderTarget(dest);
+        walker?.prepareRender();
         renderer.render(ctx.scene, ctx.camera);
       }
     },

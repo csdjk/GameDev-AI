@@ -35,6 +35,7 @@ PUBLIC = ROOT / "website/public"
 WIDTH, HEIGHT, FPS, CLIP_SECONDS = 640, 360, 18, 3
 POSTER_SIZES = {"standard": (1920, 1080), "wide": (2560, 1080), "mobile": (720, 1280)}
 HBAO_SCENE = "63196961dad9e694f855ee7003ae6361"
+STARFIELD_RIFT = "e4f2160a60338774299b65736d5bba57"
 UNITY_ANIMATED_SCENES = {
     # Full depth scan cycle, starting partway through the sweep.
     "d0d8a7a7a7f3f2349a187574cd2e8d1a": 3.5,
@@ -222,6 +223,8 @@ async def open_preview(page, base, source, key, href=None):
     if source == "skills" and key == "rainbow-black-hole":
         # The sequence opens on an empty studio before the first rift.
         query.append(("time", "3.5"))
+    if source == "urp" and key == STARFIELD_RIFT:
+        query.append(("time", "1.8"))
     if not any(k == "compare" for k, _ in query):
         query.append(("compare", "0"))
     await page.goto(
@@ -427,7 +430,12 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
         # Sample the ordinary animation first. Stationary studies use their
         # comparison slider or a short reversible camera orbit.
         frame_count = max(1, round(FPS * duration))
-        probe = FPS // 3
+        rift = path.stem == STARFIELD_RIFT
+        probe = round(FPS * 1.25) if rift else FPS // 3
+        if rift:
+            # Keep the open pose for posters. Replay the cut before orbiting.
+            await page.locator('button[data-action-icon="replay"]').evaluate("button => button.click()")
+            first = await frame(page, cdp, selector, layered, 1 / FPS)
         tool = SURFACE_TOOLS.get(path.stem)
         taps = POOL_TAPS.get(path.stem, {})
         motion = tool[0] if tool else "water" if taps else "play"
@@ -467,7 +475,7 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
             elif index == probe and not (compare_occlusion or taps or tool):
                 if control:
                     motion = "inspector"
-                elif path.stem in (MOTION_BLUR, "79d5895c217959d43afbd2f5731fa137"):  # Orbit the static cloth swatch.
+                elif rift or path.stem in ("parallax-foil", MOTION_BLUR, "79d5895c217959d43afbd2f5731fa137"):
                     motion = "drag"
                 elif peak < .45:
                     if await page.locator("#compare-original").count():
@@ -500,7 +508,9 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
             elif motion == "bypass" and index in (FPS, 2 * FPS):
                 await bypass.evaluate("input => input.click()")
             elif motion == "drag":
-                await page.mouse.move(*coords(.40 + .13 * progress, .48 + .018 * progress))
+                # The print starts at -17 degrees. Drag left across the frontal highlight.
+                distance = -.22 if path.stem == "parallax-foil" else .052 if rift else .13
+                await page.mouse.move(*coords(.40 + distance * progress, .48 + .018 * progress))
             image = first if not index else await frame(page, cdp, selector, layered, duration / frame_count)
             if index and (index < probe or index % 5 == 0):
                 diff = ImageChops.difference(baseline, image.resize(baseline.size))

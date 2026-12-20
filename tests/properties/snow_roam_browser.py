@@ -17,12 +17,14 @@ async def exercise(page):
     await page.keyboard.down("w")
     try:
         await page.wait_for_function("document.pointerLockElement === snow.renderer.domElement", polling=20, timeout=3000)
-        await page.evaluate("() => { for(let i=0; i<36; i++) galleryStep(.05); }")
+        await page.evaluate("checkSnowRun()")
         assert await page.evaluate("snow.actor.position.length() > 8")
         await page.evaluate("checkTravelerShadow(snow)")
     finally:
         await page.keyboard.up("w")
         await page.keyboard.up("Shift")
+    await page.evaluate("() => { for (let i=0; i<20; i++) galleryStep(.05); }")
+    assert await page.evaluate("!snow.scene.getObjectByName('Kicked snow').visible")
     before = await page.evaluate("checkSnowLook(true)")
     await page.mouse.move(320, 200)
     await page.mouse.move(404, 232, steps=4)

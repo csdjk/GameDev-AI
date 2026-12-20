@@ -458,7 +458,7 @@ async function mountCatalogEffect(url: URL) {
     activeDetail = await renderDetail(entry, render);
     return true;
   }
-  const entry = entries.find(e => e.slug === path && e.slug !== "ink-slash");
+  const entry = entries.find(e => e.slug === path && !e.independentPage);
   if (!entry) return false;
   preloadPreview("skills:" + entry.slug);
   const detailPromise = import("./detail");
@@ -487,7 +487,7 @@ function exposeCatalogAdapter() {
       const path = catalogRoute(url);
       if (path === "effects") return url.searchParams.get("collection") === "urp" &&
         !!url.searchParams.get("case") && listed("urp", url.searchParams.get("case")!);
-      return entries.some(e => e.slug === path && e.slug !== "ink-slash" && listed("skills", path));
+      return entries.some(e => e.slug === path && !e.independentPage && listed("skills", path));
     },
     open(href: string) {
       if (!adapter.canOpen(href)) return false;
@@ -525,7 +525,7 @@ else {
   const entry = entries.find((e) => e.slug === route);
   if (redirectUnlisted("skills", route)) {
     // The gallery explains the status of a saved link.
-  } else if (entry && entry.slug !== "ink-slash") {
+  } else if (entry && !entry.independentPage) {
     await mountCatalogEffect(new URL(location.href));
     exposeCatalogAdapter();
   } else {

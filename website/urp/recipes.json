@@ -167,12 +167,12 @@
   "crack": {
     "category": "vfx",
     "summary": {
-      "zh": "在裂缝的细亮边缘内显现深色星空。",
-      "en": "Reveal a star field inside a narrow glowing fissure."
+      "zh": "刀痕从中段崩开，碎片翻飞，星海深处的金色光带绕过一颗暗核。",
+      "en": "A slash bursts open, scattering shards and revealing a golden arc around a dark core deep in the starfield."
     },
     "method": {
-      "zh": "用噪声扭曲的距离场分别取内外阈值，两者之差成为发光边；内部星点按视向错位。",
-      "en": "Distort a distance field, subtract its inner and outer threshold masks for the rim, and shift the stars inside with view direction."
+      "zh": "让刀锋从左下划向右上，短暂留痕。裂口从中段向两端猛然撑开，上下断边分别错位，形成大小不一的尖角和分叉。蓝紫光沿断面游走，爆开时射出短促光束，棱角碎片向外翻转。裂口稍微回弹后保持张开。沿视线分层采样亮星、星云与远星，在暗核周围弯折背景，让倾斜的金色光带掠过暗核。轻点重播，暂停后拖动环绕仍能看清视差。",
+      "en": "Sweep a blade from lower left to upper right and briefly hold the incision. Split from the middle towards both tips, offsetting the two jagged edges independently. Trace the edges in blue and violet. Send out brief rays and tumbling angular shards as the opening overshoots and settles. Sample stars and clouds at different depths along the view ray. Bend the background around a dark core and wrap it in an inclined golden stream. Tap to replay. Drag to orbit and check parallax even while paused."
     }
   },
   "fur": {

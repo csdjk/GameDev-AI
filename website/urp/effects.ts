@@ -472,6 +472,8 @@ async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
     preview?.update(time);
     if (time < lastTime) uniforms.clock.value = time * speed;
     else uniforms.clock.value += (time - lastTime) * speed;
+    // A frozen rift opened from a speed=0 link needs a visible pose.
+    if (kernel === "crack" && speed === 0 && uniforms.clock.value === 0) uniforms.clock.value = 1.8;
     lastTime = time;
     meadow?.update(time);
     for (const tick of tickers) tick();
@@ -489,7 +491,7 @@ async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
     if (kernel === "planar") return new T.Vector3(.36,.51,1);
     if (kernel === "shafts" || kernel === "taa") return new T.Vector3(.08,.075,1);
     if (courtyard) return ssr ? new T.Vector3(.55,1.77,6.4) : new T.Vector3(-3.1,1.72,6.4);
-    if (wetFloor) return new T.Vector3(-.8,.61,-.26);
+    if (wetFloor) return new T.Vector3(.41,.365,1);
   }
   // A probe layout compares several spatially separated samples. Other
   // material presets share a single pivot, including shell and outline passes.
