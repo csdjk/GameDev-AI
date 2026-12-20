@@ -12,6 +12,7 @@ window.checkTravelerShadow = ({ renderer, scene, camera, actor }) => {
     renderer.render(scene, camera);
     const pixels = new Uint8Array(w * h * 4);
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    if (gl.isContextLost()) throw Error(actor.name + " lost WebGL context during shadow comparison");
     return pixels;
   }
   try {

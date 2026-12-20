@@ -13,6 +13,14 @@ BASE = os.environ["PROPERTY_BASE_URL"].rstrip("/") + "/"
 X11 = os.environ.get("ROAM_X11") == "1"
 
 
+async def launch_roam_browser(driver):
+    args = ["--enable-webgl", "--use-angle=d3d11"] if os.name == "nt" else ["--enable-unsafe-swiftshader"]
+    if X11:
+        # Use SwiftShader for WebGL and keep Xvfb desktop compositing on the CPU.
+        args += ["--use-gl=angle", "--use-angle=swiftshader", "--disable-gpu-compositing"]
+    return await driver.chromium.launch(headless=not X11, args=args)
+
+
 async def locked_move(page, x, y, dx, dy, steps=4):
     if not X11:
         await page.mouse.move(x, y, steps=steps)
@@ -90,6 +98,7 @@ async def exercise(page, source, key):
     async def step(count=1):
         return await page.evaluate("""n => {
             for(let i=0;i<n;i++) galleryStep(.05);
+            if (liveMeadow.renderer.getContext().isContextLost()) throw Error("Lost meadow WebGL context");
             return readWalk();
         }""", count)
 
@@ -705,7 +714,7 @@ async def check_gallery_lock(browser):
 
 async def main():
     async with async_playwright() as driver:
-        browser = await driver.chromium.launch(headless=not X11, args=["--enable-webgl","--use-angle=d3d11"] if os.name=="nt" else ["--enable-unsafe-swiftshader"])
+        browser = await launch_roam_browser(driver)
         try:
             context = await browser.new_context(viewport={"width": 1152, "height": 760})
             await context.add_init_script(CAPTURE["INIT"])
