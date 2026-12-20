@@ -13,6 +13,10 @@ PROBE = Path(__file__).with_name("snow-roam-probe.js").read_text(encoding="utf-8
 async def exercise(page):
     await CAPTURE["open_preview"](page, BASE, "unity", "626f74928aede7549953dc6119b9aefa")
     await page.evaluate("checkTravelerShadow(snow)")
+    await page.evaluate("""() => {
+        const gl = snow.renderer.getContext();
+        if (gl.isContextLost()) throw Error("Lost snow WebGL context during shadow comparison");
+    }""")
     await page.mouse.move(320, 200)
     await page.evaluate("snow.renderer.domElement.focus({preventScroll:true})")
     await page.keyboard.down("Shift")
@@ -64,10 +68,15 @@ async def exercise(page):
 async def main():
     async with async_playwright() as driver:
         args = ["--enable-webgl", "--use-angle=d3d11"] if os.name == "nt" else ["--enable-unsafe-swiftshader"]
+        if X11:
+            # Use SwiftShader for WebGL and keep Xvfb desktop compositing on the CPU.
+            args += ["--use-gl=angle", "--use-angle=swiftshader", "--disable-gpu-compositing"]
         browser = await driver.chromium.launch(headless=not X11, args=args)
         try:
             # Snow spray is deliberately disabled for reduced motion.
             page = await browser.new_page(viewport={"width": 1152, "height": 760}, reduced_motion="no-preference")
+            page.on("console", lambda message: print(message.text, flush=True)
+                    if "context lost" in message.text.lower() or message.type == "error" else None)
             await page.add_init_script(CAPTURE["INIT"])
             await page.add_init_script(PROBE)
             await page.add_init_script(SHADOW_PROBE)
