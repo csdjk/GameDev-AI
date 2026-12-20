@@ -13,6 +13,7 @@ import { bindCardHeat, cardHeatBadge } from "./card-heat";
 import { listed, visibleKey } from "./visibility";
 import { icon } from "../ui/action-icons";
 import { createFavorites, favoritesStorageKey } from "./favorites";
+import { accountControls, createSocial, likeButton, rankedByLikes, socialEnabled } from "./gallery-social";
 import { cardActions, copyCardPrompt, effectKey, paintFavorite } from "./card-quick-actions";
 import {
   base,
@@ -78,7 +79,7 @@ function cardMarkup(item: GalleryItem, index: number, selected?: ReadonlySet<str
       <div class="thumb"><span class="card-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${cardHeatBadge(item.collection + ":" + item.id)}<img src="${esc(cardThumbnailURL(item.collection+":"+item.id,item.image))}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async" width="512" height="288"></div>
       <div class="card-copy"><h3>${esc(title)}</h3>${englishSubtitle(item)}</div>
     </a>
-    ${cardActions(item)}<div class="card-tags">${tags}</div></article>`;
+    ${selected ? likeButton : ""}${cardActions(item)}<div class="card-tags">${tags}</div></article>`;
 }
 export function effectCard(item: GalleryItem, index: number) {
   return cardMarkup(item, index);
@@ -110,13 +111,16 @@ export async function showGallery(
     </a>` : ""}
   </section>
     <section class="catalogue" id="catalog" aria-labelledby="catalog-title">
+    ${accountControls}
     <div class="catalog-toolbar">
       <div class="section-head"><h2 id="catalog-title" tabindex="-1">${t("Effect library", "效果馆")}</h2><div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear filters", "清除筛选")}</button></div></div>
       <div class="library-facets">
       <label class="skill-filter"><input id="skill-filter" type="checkbox" disabled>${t("Has Skill", "有 Skill")}</label>
       <button id="favorites-filter" class="favorites-filter" type="button" aria-pressed="false">${icon("star").outerHTML}<span>${t("My favorites", "我的收藏")}</span><span class="filter-count"></span></button>
       <select id="gallery-sort" aria-label="${t("Sort effects", "效果排序")}" title="${t("7-day popularity counts copies. All-time copies break ties.", "热度按近 7 天复制次数排序，同分时比较累计次数。")}">
-        ${option("", t("Default order", "默认排序"))}${option("heat", t("7-day popularity", "近 7 天热度"))}</select></div>
+        ${option("", t("Default order", "默认排序"))}
+        ${socialEnabled ? option("weekly", t("Top this week", "近 7 天点赞榜")) + option("likes", t("Most liked", "累计点赞榜")) : ""}
+        ${option("heat", t("7-day popularity", "近 7 天热度"))}</select></div>
       ${searchBox(t("Search effects", "搜索效果"))}
     </div>
     ${new URLSearchParams(location.search).get("unlisted")==="1" ? `<p role="status">${t("This effect has been unlisted. Browse other effects below.","该效果已下架，可以在这里浏览其他效果。")}</p>` : ""}
@@ -157,7 +161,12 @@ export async function showGallery(
   const field = $<HTMLInputElement>("search");
   const skillFilter = $<HTMLInputElement>("skill-filter");
   const favoritesFilter = $<HTMLButtonElement>("favorites-filter");
-  const favorites = createFavorites();
+  const local = createFavorites();
+  const social = socialEnabled ? createSocial(local, () => {
+    searches.clear();
+    draw();
+  }, () => all.map(effectKey)) : undefined;
+  const favorites = social ?? local;
   let favoritesOnly = false;
   const actionStatus = $("card-action-status");
   const tagFilter = $<HTMLSelectElement>("tag-filter");
@@ -169,7 +178,8 @@ export async function showGallery(
   function readQuery() {
     const query = new URLSearchParams(location.search);
     field.value = query.get("q") ?? "";
-    sort.value = query.get("sort") === "heat" ? "heat" : "";
+    const order = query.get("sort") ?? "";
+    sort.value = order === "heat" || (social && rankedByLikes(order)) ? order : "";
     const collection = query.get("collection"), kind = query.get("kind");
     skillFilter.checked = query.get("skill") === "1" || collection === "skills" || kind === "skill";
     favoritesOnly = query.get("favorites") === "1";
@@ -278,11 +288,22 @@ export async function showGallery(
   }
   function applyOrder(needle: string) {
     matching = filtered;
+    if (social) {
+      social.controls();
+      sort.title = sort.value === "heat"
+        ? t("7-day popularity counts copies. All-time copies break ties.", "热度按近 7 天复制次数排序，同分时比较累计次数。")
+        : sort.selectedOptions[0].text;
+    }
     // Sorting is independent of the search, selected facets, counts, and related terms.
     if (sort.value === "" && !favoritesOnly) {
       // Keep the catalog or search ranking within each group, without mutating cached results.
       matching = filtered.slice().sort((a, b) =>
         Number(favorites.has(effectKey(b))) - Number(favorites.has(effectKey(a))));
+    } else if (social && rankedByLikes(sort.value)) {
+      const order = sort.value;
+      matching = filtered.slice().sort((a, b) =>
+        social.count(effectKey(b), order) - social.count(effectKey(a), order) ||
+        social.count(effectKey(b), "likes") - social.count(effectKey(a), "likes"));
     } else if (sort.value === "heat" && filtered.length && effectHeat(filtered[0].collection + ":" + filtered[0].id)) {
       const counted = filtered.map(item => ({ item, heat: effectHeat(item.collection + ":" + item.id)! }));
       counted.sort((a, b) => b.heat.week - a.heat.week || b.heat.total - a.heat.total);
@@ -424,6 +445,10 @@ export async function showGallery(
     for (let i = firstToSync; i < shown.length; i++) {
       const button = results.children[i].querySelector<HTMLButtonElement>(".card-favorite");
       const selected = favorites.has(effectKey(shown[i]));
+      if (social) {
+        if (button) button.disabled = social.busy();
+        social.paint(results.children[i].querySelector<HTMLButtonElement>(".card-like")!, effectKey(shown[i]), sort.value, i);
+      }
       if (button && button.getAttribute("aria-pressed") !== String(selected)) paintFavorite(button, selected);
     }
     results.setAttribute("aria-busy", String(pending > 0));
@@ -438,6 +463,8 @@ export async function showGallery(
       : message("Showing {shown} of {total} effects", { shown: shown.length, total: matching.length }, "共 {total} 项，已显示 {shown} 项", lang);
     if (sort.value === "heat" && heatSettled && shown.length && !effectHeat(shown[0].collection + ":" + shown[0].id))
       status += t(" · Popularity unavailable", " · 热度暂无数据");
+    if (social && rankedByLikes(sort.value) && shown.length && social.ready() && !social.count(effectKey(shown[0]), sort.value))
+      status += t(" · No likes yet", " · 暂无点赞");
     if ($("search-status").textContent !== status) $("search-status").textContent = status;
     if (appending) animateAppended(results, firstToSync);
     else finishMotion?.();
@@ -528,7 +555,7 @@ export async function showGallery(
     ($("selected-tags").querySelector<HTMLButtonElement>("button") ?? $("filters").querySelector("button"))?.focus();
   };
   $("results").onclick = event => {
-    const action = (event.target as Element).closest<HTMLButtonElement>(".card-favorite,.card-prompt-copy");
+    const action = (event.target as Element).closest<HTMLButtonElement>(".card-favorite,.card-prompt-copy,.card-like");
     if (action) {
       event.preventDefault();
       event.stopPropagation();
@@ -536,8 +563,13 @@ export async function showGallery(
       const key = card?.dataset.collection + ":" + card?.dataset.caseId;
       const item = rendered.find(item => effectKey(item) === key);
       if (!item) return;
-      if (action.classList.contains("card-favorite")) {
-        const result = favorites.toggle(key);
+      if (social && (action.classList.contains("card-like") || (action.classList.contains("card-favorite") && social.cloud()))) {
+        const request = action.classList.contains("card-like") ? social.like(key) : social.favorite(key);
+        void request.then(() => {
+          if (document.activeElement === document.body) (action.isConnected ? action : favoritesFilter).focus({ preventScroll: true });
+        });
+      } else if (action.classList.contains("card-favorite")) {
+        const result = local.toggle(key);
         actionStatus.textContent = result.saved
           ? (result.selected ? t("Added to favorites", "已收藏") : t("Removed from favorites", "已取消收藏"))
           : t("Storage unavailable. Favorites are saved for this page only.", "浏览器存储不可用，收藏仅在本页生效。");
@@ -561,11 +593,12 @@ export async function showGallery(
   };
   skillFilter.onchange = () => resetPage(true);
   favoritesFilter.onclick = () => { favoritesOnly = !favoritesOnly; resetPage(true); };
-  const refreshFavorites = () => { favorites.refresh(); searches.clear(); draw(); };
+  const refreshFavorites = () => { local.refresh(); searches.clear(); draw(); };
   window.addEventListener("storage", event => { if (event.key === favoritesStorageKey || event.key === null) refreshFavorites(); });
   window.addEventListener("pageshow", event => { if (event.persisted) refreshFavorites(); });
   sort.onchange = () => {
     limit = batch;
+    if (rankedByLikes(sort.value)) social?.refresh();
     const needle = field.value.trim();
     applyOrder(needle);
     saveQuery(needle, true);
@@ -616,6 +649,7 @@ export async function showGallery(
     }, "");
   });
   const loading = loadCollections();
+  const socialLoading = social?.start();
   const heatLoading = bindCardHeat(() => { if (sort.value === "heat") applyOrder(field.value.trim()); }).then(() => {
     heatSettled = true;
     if (sort.value === "heat") updateCards(field.value.trim());
@@ -628,6 +662,7 @@ export async function showGallery(
   // The result that led to a preview can arrive after native history restoration.
   const savedScroll = history.state?.catalogScrollY;
   if (returning) {
+    if (history.state?.catalogFocus) await socialLoading;
     if (sort.value === "heat" && history.state?.catalogFocus) await heatLoading;
     if (document.activeElement === document.body) {
       restoreCard(history.state?.catalogFocus);

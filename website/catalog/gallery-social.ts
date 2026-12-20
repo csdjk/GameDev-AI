@@ -1,0 +1,235 @@
+import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import { base, lang, t } from "./data";
+import { galleryCallback, returnKey } from "./oauth-return";
+import { galleryReturnURL } from "./study-route";
+import type { createFavorites } from "./favorites";
+import "./gallery-social.css";
+
+const url = import.meta.env.VITE_SUPABASE_URL;
+export const socialEnabled = !!url;
+const changedKey = "gamedev.gallery.changed";
+const cacheKey = "gamedev.gallery.ranking:" + url;
+const cacheLifetime = 15 * 60_000;
+type Counts = [number, number];
+type Action = "like" | "favorite";
+export const rankedByLikes = (sort: string) => sort === "weekly" || sort === "likes";
+
+export const likeButton = socialEnabled ? `<button type="button" class="card-like" disabled>
+  <span class="like-rank" hidden></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.7C-2 7 5.8-1 12 5.5 18.2-1 26 7 20.5 12.7Z"/></svg><span class="like-count">—</span></button>` : "";
+export const accountControls = socialEnabled ? `<div class="gallery-account">
+  <button type="button" id="gallery-login" disabled>GitHub…</button>
+  <button type="button" id="gallery-import" hidden></button>
+  <button type="button" id="gallery-retry" hidden>${t("Retry", "重试")}</button>
+  <span role="status" id="gallery-notice"></span>
+</div>` : "";
+
+function validCounts(pair: unknown): pair is Counts {
+  return Array.isArray(pair) && pair.length === 2 && pair.every(Number.isSafeInteger)
+    && pair[0] >= 0 && pair[1] >= pair[0];
+}
+function ranking(data: unknown) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("Invalid gallery ranking");
+  const result = new Map<string, Counts>();
+  for (const [key, value] of Object.entries(data)) {
+    if (!validCounts(value)) throw Error("Invalid like totals");
+    result.set(key, value);
+  }
+  return result;
+}
+function keys(value: unknown) {
+  if (!Array.isArray(value) || value.some(key => typeof key !== "string")) throw Error("Invalid gallery marks");
+  return new Set<string>(value);
+}
+
+export function createSocial(local: ReturnType<typeof createFavorites>, redraw: () => void,
+  available: () => string[]) {
+  let callback = galleryCallback;
+  const login = document.querySelector<HTMLButtonElement>("#gallery-login")!;
+  const merge = document.querySelector<HTMLButtonElement>("#gallery-import")!;
+  const retry = document.querySelector<HTMLButtonElement>("#gallery-retry")!;
+  const notice = document.getElementById("gallery-notice")!;
+  let client: SupabaseClient;
+  let session: Session | null = null;
+  let totals: Map<string, Counts> | undefined;
+  let mine: { likes: Set<string>; favorites: Set<string> } | undefined;
+  let loading = true, writing = false, generation = 0;
+  let identifying = true;
+  let listening = false;
+  const imports = () => available().filter(key => local.has(key) && !mine?.favorites.has(key));
+  function controls() {
+    login.disabled = identifying || writing || !client;
+    login.textContent = session ? String(session.user.user_metadata.user_name ?? "GitHub") + " · " + t("Sign out", "退出登录")
+      : t("Sign in with GitHub", "GitHub 登录");
+    const count = mine ? imports().length : 0;
+    merge.hidden = !count;
+    merge.disabled = identifying || writing || loading;
+    merge.textContent = t("Import local favorites", "合并本机收藏") + " · " + count;
+    retry.disabled = identifying || writing || loading;
+  }
+  function failure(message: string, error: unknown) {
+    console.warn("Gallery social", message, error instanceof Error ? error.name :
+      (error as { code?: string })?.code ?? "request failed");
+    notice.textContent = message;
+    retry.hidden = false;
+  }
+  async function rpc(name: string, args = {}) {
+    const { data, error } = await client.rpc(name, args).abortSignal(AbortSignal.timeout(12000));
+    if (error) throw error;
+    return data;
+  }
+  async function readRanking(useCache: boolean) {
+    if (useCache) {
+      try {
+        const saved = sessionStorage.getItem(cacheKey);
+        const cached = saved ? JSON.parse(saved) : import.meta.env.VITE_GALLERY_SNAPSHOT
+          ? await fetch(base + "gallery-ranking.json", { signal: AbortSignal.timeout(5000) }).then(r => r.json()) : null;
+        if (cached && Date.now() - cached.at < cacheLifetime) return ranking(cached.ranking);
+      } catch (error) { console.warn("Gallery snapshot unavailable", error); }
+    }
+    const data = await rpc("gallery_ranking");
+    const result = ranking(data);
+    try { sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), ranking: data })); }
+    catch (error) { console.warn("Gallery cache unavailable", error); }
+    return result;
+  }
+  async function refresh(next: Session | null, useCache = false) {
+    const version = ++generation;
+    loading = true;
+    writing = false;
+    if (next?.user.id !== session?.user.id) mine = undefined;
+    session = next;
+    identifying = false;
+    retry.hidden = true;
+    notice.textContent = "";
+    redraw();
+    const [board, personal] = await Promise.allSettled([
+      readRanking(useCache && !next),
+      next ? rpc("gallery_mine", { account: next.user.id }).then(data =>
+        ({ favorites: keys(data.favorites), likes: keys(data.likes) })) : undefined,
+    ]);
+    if (generation !== version) return;
+    if (board.status === "fulfilled") totals = board.value;
+    else failure(t("Could not refresh rankings.", "榜单刷新失败。"), board.reason);
+    if (personal.status === "fulfilled") mine = personal.value;
+    else failure(t("Could not sync your account.", "账号同步失败。"), personal.reason);
+    loading = false;
+    redraw();
+  }
+  async function start() {
+    identifying = loading = true;
+    controls();
+    try {
+      if (!client) {
+        const { createClient } = await import("@supabase/supabase-js");
+        client = createClient(url, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          { auth: { flowType: "pkce", detectSessionInUrl: false } });
+      }
+      const pending = callback;
+      callback = undefined;
+      const { data, error } = pending?.code && !pending.error
+        ? await client.auth.exchangeCodeForSession(pending.code, { flowId: pending.flowId })
+        : await client.auth.getSession();
+      if (error) throw error;
+      await refresh(data.session, !rankedByLikes(new URL(location.href).searchParams.get("sort") ?? ""));
+      if (pending?.error) notice.textContent = pending.error === "access_denied"
+        ? t("GitHub sign-in cancelled.", "已取消 GitHub 登录。")
+        : t("Sign-in failed. Sign in again.", "登录失败，请重新登录。");
+    } catch (error) {
+      identifying = loading = false;
+      failure(t("Sign-in unavailable. Try again.", "暂时无法登录，请重试。"), error);
+      redraw();
+    }
+    if (client && !listening) {
+      listening = true;
+      client.auth.onAuthStateChange((event, next) => {
+        if (event === "SIGNED_OUT" || next?.user.id !== session?.user.id)
+          setTimeout(() => void refresh(next), 0);
+      });
+    }
+  }
+  async function authenticate() {
+    if (identifying || writing) return;
+    identifying = true;
+    redraw();
+    try {
+      if (session) {
+        const { error } = await client.auth.signOut({ scope: "local" });
+        if (error) throw error;
+      } else {
+        const back = new URL(galleryReturnURL());
+        back.searchParams.set("lang", lang);
+        sessionStorage.setItem(returnKey, back.href);
+        const { error } = await client.auth.signInWithOAuth({ provider: "github",
+          options: { redirectTo: new URL(base, location.origin).href } });
+        if (error) throw error;
+      }
+    } catch (error) {
+      identifying = false;
+      failure(t("Account action failed. Try again.", "账号操作失败，请重试。"), error);
+      redraw();
+    }
+  }
+  async function set(action: Action, items: string[], selected: boolean) {
+    if (identifying || loading || writing || !items.length) return;
+    if (!session) return authenticate();
+    if (!mine) return;
+    const version = generation;
+    const target = action === "like" ? mine.likes : mine.favorites;
+    writing = true;
+    notice.textContent = "";
+    redraw();
+    try {
+      const data = await rpc("gallery_set_mark", { account: session.user.id, action, items, selected });
+      if (version !== generation) return;
+      if (action === "like") {
+        if (!validCounts(data)) throw Error("Invalid like count");
+        totals?.set(items[0], data);
+      } else if (data !== true) throw Error("Favorite not saved");
+      for (const item of items) selected ? target.add(item) : target.delete(item);
+      if (items.length > 1) notice.textContent = t("Favorites merged.", "收藏已合并。");
+      try {
+        sessionStorage.removeItem(cacheKey);
+        localStorage.setItem(changedKey, crypto.randomUUID());
+      } catch (error) { console.warn("Gallery tab sync unavailable", error); }
+    } catch (error) {
+      if (version === generation) failure(t("Could not confirm save. Refresh to check.", "保存未确认，请刷新查看。"), error);
+    } finally {
+      if (version === generation) { writing = false; redraw(); }
+    }
+  }
+  login.onclick = authenticate;
+  merge.onclick = () => set("favorite", imports(), true);
+  retry.onclick = () => client && totals ? refresh(session) : start();
+  function restore() {
+    if (!client || writing) return;
+    void client.auth.getSession().then(({data}) => refresh(data.session));
+  }
+  window.addEventListener("storage", e => { if (e.key === changedKey) restore(); });
+  window.addEventListener("pageshow", e => { if (e.persisted) restore(); });
+  return {
+    start,
+    controls,
+    has: (key: string) => session ? !!mine?.favorites.has(key) : local.has(key),
+    cloud: () => !!session,
+    busy: () => identifying || writing || (!!session && (loading || !mine)),
+    favorite: (key: string) => set("favorite", [key], !mine?.favorites.has(key)),
+    like: (key: string) => set("like", [key], !mine?.likes.has(key)),
+    count: (key: string, sort: string) => totals?.get(key)?.[sort === "weekly" ? 0 : 1] ?? 0,
+    ready: () => !!totals && !loading && retry.hidden,
+    refresh: () => { if (client && !identifying && !loading && !writing) void refresh(session); },
+    paint(button: HTMLButtonElement, key: string, sort: string, index: number) {
+      const selected = !!mine?.likes.has(key);
+      const label = !session ? t("Sign in with GitHub to like", "登录 GitHub 后点赞")
+        : selected ? t("Unlike", "取消点赞") : t("Like", "点赞");
+      const count = this.count(key, sort);
+      button.disabled = this.busy() || loading || !client || !totals;
+      button.setAttribute("aria-pressed", String(selected));
+      button.title = label;
+      button.setAttribute("aria-label", totals ? label + " · " + count : label);
+      button.querySelector(".like-count")!.textContent = totals ? String(count) : "—";
+      const rank = button.querySelector<HTMLElement>(".like-rank")!;
+      rank.hidden = !rankedByLikes(sort) || !count;
+      rank.textContent = "#" + (index + 1);
+    },
+  };
+}

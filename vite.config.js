@@ -498,7 +498,16 @@ export default defineConfig({
     __PREVIEW_ASSETS__: JSON.stringify(previewAssets),
   },
   base,
-  plugins: [threeFloatAttachments, meadowAssets(base), reproductionSource(base), effectSources(base), communityCovers(resolve("community/cases")), galleryCuration(base,resolve(".")), galleryPreviewDefaults(base, resolve("."), urpEntries), galleryHeat(base, resolve(".")), catalog, localUnityAssets(base)],
+  plugins: [{
+    name: "gallery-supabase-config",
+    configResolved({ env }) {
+      const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = env;
+      if (!url && !key) return;
+      if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key ?? "") ||
+          !/^(https:\/\/[a-z0-9-]+\.supabase\.co|http:\/\/(localhost|127\.0\.0\.1):\d+)\/?$/.test(url ?? ""))
+        throw Error("Set both VITE_SUPABASE_URL and a Supabase publishable key (sb_publishable_…).");
+    },
+  }, threeFloatAttachments, meadowAssets(base), reproductionSource(base), effectSources(base), communityCovers(resolve("community/cases")), galleryCuration(base,resolve(".")), galleryPreviewDefaults(base, resolve("."), urpEntries), galleryHeat(base, resolve(".")), catalog, localUnityAssets(base)],
   build: {
     outDir: "../dist",
     emptyOutDir: true,

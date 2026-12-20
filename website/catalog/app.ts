@@ -1,3 +1,4 @@
+import "./oauth-return";
 import { bindCardLight } from "../ui/card-light";
 import { markPreviewReady } from "../ui/preview-ready";
 import { registerPreviewAdapter, type PreviewAdapter } from "../ui/preview-adapter";

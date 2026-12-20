@@ -1,0 +1,55 @@
+#catalog .gallery-account {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-block: 0 12px;
+  color: var(--gd-muted);
+  font-size: 13px;
+}
+#catalog .gallery-account button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 20px;
+  color: var(--gd-text);
+  background: var(--gd-face);
+  box-shadow: var(--gd-rim);
+  font: inherit;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+#catalog .gallery-account button:hover { background: var(--gd-hover); }
+#catalog .gallery-account :is(#gallery-login, #gallery-import) { color: var(--gd-accent); }
+#catalog .gallery-account [hidden], #catalog .card-like [hidden] { display: none; }
+#catalog .card-like {
+  position: absolute;
+  z-index: 3;
+  top: calc(56.25cqw - 45px);
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 35px;
+  border-radius: 24px;
+  padding: 5px 11px;
+  border: 1px solid #ffffff30;
+  background: #080d1ccd;
+  color: white;
+  cursor: pointer;
+  font: 600 13px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#catalog .card-like:enabled:hover { background: #342033; border-color: #ff9db9; }
+#catalog .card-like svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.8; fill: none; }
+#catalog .card-like[aria-pressed=true] svg { color: #ff779b; fill: currentColor; }
+#catalog .like-rank { color: #ffdf8f; margin-right: 2px; }
+#catalog .card-like:disabled, #catalog .gallery-account button:disabled { cursor: progress; }
+@media (max-width: 760px) {
+  #catalog .gallery-account button { min-height: 40px; }
+  #catalog .card-like { min-height: 40px; top: calc(56.25cqw - 49px); }
+  :root #catalog:has(.gallery-account) .library-facets #gallery-sort { min-width: 108px; }
+}
