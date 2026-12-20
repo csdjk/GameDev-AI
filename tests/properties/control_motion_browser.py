@@ -55,7 +55,7 @@ def check_motion(page):
     page.emulate_media(reduced_motion="no-preference")
 
 def check_range(page):
-    page.goto(BASE + "vfx-portal/?lang=zh", wait_until="domcontentloaded")
+    page.goto(BASE + "vfx-portal/?lang=zh&paused=1", wait_until="domcontentloaded")
     page.wait_for_selector("#preview-stage[data-ready=true]", timeout=70000)
     page.locator(".preview-panel-toggle").click()
     slider = page.locator(".parameter-slider-row input[type=range]:visible").first
@@ -71,8 +71,14 @@ def check_range(page):
     expect(value).to_be_visible()
     page.mouse.up()
     expect(value).to_have_count(0)
+    # Observe the transient readout in the trusted keyboard input event.
+    # Software rendering may block the next browser round trip past its expiry.
+    slider.evaluate("""slider => window.addEventListener('input', event => {
+        if (event.target === slider && event.isTrusted)
+            window.keyboardReadout = document.querySelector('.gd-range-value[data-show]')?.textContent;
+    }, {once:true})""")
     slider.press("Home")
-    expect(value).to_have_text(slider.input_value())
+    assert page.evaluate("window.keyboardReadout") == slider.input_value()
 
 if __name__ == "__main__":
     with sync_playwright() as pw, pw.chromium.launch(args=["--enable-unsafe-swiftshader"]) as browser:

@@ -32,6 +32,8 @@ let server;
 try {
   process.env.UNITY_ASSET_PROFILE = "public";
   process.env.VITE_EFFECT_HEAT_URL = "";
+  process.env.VITE_SUPABASE_URL = "";
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY = "";
   process.env.EFFECT_HEAT_DB = join(tmp, "heat.sqlite");
   for (const file of ["core.mjs", "catalog.mjs", "state.mjs", "render.mjs"])
     await run(process.execPath, file);

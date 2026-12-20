@@ -14,9 +14,15 @@ if (!/^\d+$/.test(seed) || Number(seed) > 0xffffffff) throw new Error('Expected 
 // Use the isolated heat API even when website/.env.local points at production.
 process.env.VITE_SUPABASE_URL = '';
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY = '';
+process.env.VITE_EFFECT_HEAT_URL = '';
+const shard = process.env.PROPERTY_SHARD ?? '1/1';
+if (!/^[1-9]\d*\/[1-9]\d*$/.test(shard)) throw new Error('Expected PROPERTY_SHARD=index/count');
+const [index, count] = shard.split('/').map(Number);
+const files = (await readdir(here)).sort();
+const browserFiles = files.filter(name => name.endsWith('_browser.py'));
+if (index > count || count > browserFiles.length) throw new Error('Invalid PROPERTY_SHARD: ' + shard);
 const env = { ...process.env, PROPERTY_SEED: seed, PYTHONUTF8: '1', PYTHONUNBUFFERED: '1' };
 const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
-const files = (await readdir(here)).sort();
 console.log('PROPERTY_SEED=' + seed);
 
 function run(command, args) {
@@ -35,7 +41,6 @@ async function browserProperties() {
   const folder = await mkdtemp(join(tmpdir(), 'gamedev-properties-'));
   process.env.UNITY_ASSET_PROFILE = 'public';
   process.env.EFFECT_HEAT_DB = join(folder, 'heat.sqlite');
-  process.env.VITE_EFFECT_HEAT_URL = '';
   let server;
   try {
     if (!env.PROPERTY_BASE_URL) {
@@ -46,9 +51,13 @@ async function browserProperties() {
       env.PROPERTY_BASE_URL = 'http://127.0.0.1:' + server.httpServer.address().port + '/GameDev-AI/';
     }
     console.log('Browser properties on ' + env.PROPERTY_BASE_URL);
-    for (const file of files.filter(name => name.endsWith('_browser.py'))) {
-      await run(python, [join(here,file)]);
+    const failures = [];
+    for (const file of browserFiles.filter((_, i) => i % count === index - 1)) {
+      console.log('Running ' + file);
+      try { await run(python, [join(here,file)]); }
+      catch (error) { failures.push(error); }
     }
+    if (failures.length) throw new AggregateError(failures, 'Browser regressions on shard ' + shard);
   } finally {
     try { await server?.close(); }
     finally { await rm(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 150 }); }
@@ -90,6 +99,6 @@ if (mode === 'unit' || mode === 'all') {
 }
 if (mode === 'browser' || mode === 'all') {
   await browserProperties();
-  await run(process.execPath, [fileURLToPath(import.meta.url), 'editor']);
+  if (index === 1) await run(process.execPath, [fileURLToPath(import.meta.url), 'editor']);
 }
 if (mode === 'editor') await editorProperties();

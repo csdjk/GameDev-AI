@@ -11,6 +11,8 @@ npm test
 
 `npm run test:properties:unit` 运行 Node 和 Python 的模型、编译器与发布测试。`npm run test:properties:browser` 构建公开资源版本，在临时端口运行 Chromium，再启动独立开发服务器验证本机管理界面。管理变更由浏览器内存中的模拟服务处理。热度服务使用临时 SQLite 数据库。
 
+CI 按文件名排序后轮流分配浏览器测试，各组独立构建，组内失败会汇总上报。首组还执行单元和管理界面检查。本地默认跑全部测试，指定 `PROPERTY_SHARD=2/8` 可重放第 2 组浏览器检查。
+
 本地默认种子为 `20261209`。断言失败时，日志会输出种子及对应的测试名称、输入、动作序列或效果地址。在 PowerShell 中可用同一个种子重放。
 
 ```powershell
