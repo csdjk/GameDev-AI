@@ -143,24 +143,43 @@ async def hdr_properties(browser, site, rng):
 async def film_orbit(browser, site, rng):
     # LaserPBR_Reflect historically fed negative log2 inputs when the view direction changed.
     key = "c7eb1fc7de5e35f4c822ff244cb20462"
-    context = await browser.new_context(viewport={"width": 960, "height": 650})
+    context = await browser.new_context(viewport={"width": 960, "height": 650}, has_touch=True)
     try:
         await context.add_init_script(CAPTURE["CLOCK"])
         await context.add_init_script(path=TOOLS / "studio-hdr-probe.js")
         await context.add_init_script("window.__recordOriginalGalleryItem = true")
+        await context.add_init_script("""window.__THREE_DEVTOOLS__ = new EventTarget();
+        __THREE_DEVTOOLS__.addEventListener("observe", ({detail: scene}) => {
+          if (!scene.isScene) return;
+          const original = scene.onBeforeRender;
+          scene.onBeforeRender = function(renderer, current, camera, ...rest) {
+            original.call(this, renderer, current, camera, ...rest);
+            if (camera.isPerspectiveCamera && camera.position.y > 0)
+              window.filmView = () => camera.getWorldDirection(camera.position.clone()).toArray();
+          };
+        })""")
         page = await context.new_page()
         stage = await WATER["open_at"](page, site, "unity", key, .3)
         canvas = page.locator(stage + " canvas").first
         bounds = await canvas.bounding_box()
         x, y = bounds["x"] + bounds["width"] / 2, bounds["y"] + bounds["height"] / 2
+        # Primary mouse drag rotates only the model. A single touch orbits the
+        # camera, which is the view direction this shader regression exercises.
+        cdp = await context.new_cdp_session(page)
         for _ in range(6):
             dx = rng.choice([-1, 1]) * rng.uniform(.12, .36) * bounds["width"]
             dy = rng.uniform(-.17, .17) * bounds["height"]
             before = await WATER["read"](page, stage)
-            await page.mouse.move(x, y)
-            await page.mouse.down()
-            await page.mouse.move(x + dx, y + dy, steps=6)
-            await page.mouse.up()
+            direction = await page.evaluate("filmView()")
+            for step in range(7):
+                await cdp.send("Input.dispatchTouchEvent", {
+                    "type": "touchMove" if step else "touchStart",
+                    "touchPoints": [{"x": x + dx * step / 6, "y": y + dy * step / 6}],
+                })
+            await cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            # Check before advancing the clock: damping from the previous drag
+            # can change the image even when this gesture never reached the canvas.
+            assert math.dist(direction, await page.evaluate("filmView()")) > .001, (key, dx, dy, direction)
             await page.evaluate("() => {for(let i=0;i<8;i++) galleryStep(0)}")
             changed = WATER["difference"](before, await WATER["read"](page, stage)).histogram()[255]
             sampled = await page.evaluate("measureStudioHDR()")
@@ -238,7 +257,16 @@ async def pool_lifecycle(browser, site, rng):
                     await WATER["tap"](page, stage, x, y, touch=use_touch)
                 frames = []
                 for steps in (age, after - age):
-                    await page.evaluate("n => { for (let i=0;i<n;i++) galleryStep(.08); }", steps)
+                    # Keep the same simulated time without queuing the whole
+                    # wave behind one synchronous canvas read on SwiftShader.
+                    await page.evaluate("""async ([stage, n]) => {
+                        const gl = document.querySelector(stage + ' canvas').getContext('webgl2');
+                        for (let i = 0; i < n; i++) {
+                            galleryStep(.08);
+                            await galleryComposited();
+                            if (gl.isContextLost()) throw Error('Lost pool WebGL context at step ' + (i + 1) + '/' + n);
+                        }
+                    }""", [stage, steps])
                     frames.append(await WATER["read"](page, stage))
                 return frames
             idle, tapped = await sample(False), await sample(True)

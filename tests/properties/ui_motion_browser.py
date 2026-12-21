@@ -6,7 +6,46 @@ ROOT=Path(__file__).resolve().parents[2]
 CAP=runpy.run_path(str(ROOT/"tools/capture-effect-covers.py"))
 BASE=os.environ.get("PROPERTY_BASE_URL","http://localhost:5189/GameDev-AI/").rstrip("/")+"/"
 KEY="c0a98ebe50e106b4b80c9f737e91af2d"
+LIGHTS='[data-parameter-module="studio-lights"]'
 async def click(page,sel):await page.locator(sel).evaluate("e=>e.click()")
+
+async def collapse_details(page, group):
+    # Chromium exposes ::details-content transitions through the animation
+    # domain, but not via details.getAnimations(). Sample the actual timeline.
+    cdp=await page.context.new_cdp_session(page)
+    try:
+        root=(await cdp.send("DOM.getDocument",{"depth":0}))["root"]
+        node=await cdp.send("DOM.querySelector",{"nodeId":root["nodeId"],"selector":LIGHTS})
+        details=(await cdp.send("DOM.describeNode",{**node,"depth":2,"pierce":True}))["node"]
+        # Ignore simultaneous height transitions elsewhere in the workspace.
+        content,=[slot["backendNodeId"] for tree in details["shadowRoots"] for slot in tree["children"]
+                  if "details-content" in slot.get("attributes",[])]
+        height=asyncio.get_running_loop().create_future()
+        def started(event):
+            animation=event["animation"]
+            if animation["name"]=="height" and animation.get("source",{}).get("backendNodeId")==content and not height.done():
+                height.set_result(animation)
+        await cdp.send("Animation.enable")
+        await cdp.send("Animation.setPlaybackRate",{"playbackRate":0})
+        cdp.on("Animation.animationStarted",started)
+        h=await group.evaluate("e=>{const h=e.offsetHeight;e.querySelector('summary').click();return h}")
+        try:
+            animation=await asyncio.wait_for(height,timeout=5)
+        except asyncio.TimeoutError as exc:
+            raise AssertionError("Missing height transition on studio lights ::details-content") from exc
+        await cdp.send("Animation.seekAnimations",{
+            "animations":[animation["id"]],"currentTime":animation["source"]["duration"]/2,
+        })
+        mid=await group.evaluate("e=>e.offsetHeight")
+    finally:
+        await cdp.send("Animation.setPlaybackRate",{"playbackRate":1})
+        await cdp.detach()
+    await page.wait_for_function("e=>!e.open && getComputedStyle(e,'::details-content').blockSize==='0px'",
+                                 arg=await group.element_handle(),polling=20)
+    end=await group.evaluate("e=>e.offsetHeight")
+    assert h>mid>end,(h,mid,end)
+    return h,mid,end
+
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--enable-unsafe-swiftshader"])
@@ -17,7 +56,7 @@ async def main():
             await page.goto(BASE+"?lang=zh&shown=48#catalog",wait_until="domcontentloaded")
             await expect(page.locator("#results")).to_have_attribute("aria-busy","false",timeout=45000)
             await expect(page.locator("html")).to_have_attribute("data-ui-motion","on")
-            await page.wait_for_timeout(450)
+            await expect(page.locator("#results [data-motion-animating]")).to_have_count(0)
             await page.locator("#catalog").evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
             data=await page.evaluate("""()=>{
               const cards=[...document.querySelectorAll('#results .effect-card')];
@@ -56,24 +95,15 @@ async def main():
             await CAP["open_preview"](page,BASE,"unity",KEY,CAP["default_url"](BASE,"unity",KEY)+"&t=0")
             await expect(page.locator("html")).to_have_attribute("data-ui-motion","on")
             await click(page,".preview-scene-toggle")
-            await page.wait_for_timeout(400)
-            group=page.locator('[data-parameter-module="studio-lights"]')
+            group=page.locator(LIGHTS)
             await expect(group).to_be_visible()
             assert await group.evaluate("e=>e.open")
+            await group.evaluate("e=>Promise.all(e.closest('.preview-inspector').getAnimations().map(a=>a.finished))")
             # Native details animates the measured height, not just opacity.
-            native=await group.evaluate("""async e=>{
-              const h=e.offsetHeight;
-              e.querySelector('summary').click();
-              await new Promise(r=>setTimeout(r,85));
-              const mid=e.offsetHeight;
-              await new Promise(r=>setTimeout(r,360));
-              const end=e.offsetHeight;
-              return {h,mid,end,open:e.open,supported:CSS.supports('selector(details::details-content)')&&CSS.supports('interpolate-size: allow-keywords')};
-            }""")
-            if native["supported"]:assert native["h"]>native["mid"]>native["end"],native
-            assert not native["open"],native
+            native=await collapse_details(page,group)
             await group.locator("summary").evaluate("e=>e.click()")
-            await page.wait_for_timeout(380)
+            await page.wait_for_function("([e,h])=>e.open && e.offsetHeight===h",
+                                         arg=[await group.element_handle(),native[0]],polling=20)
             await page.locator("[data-select-studio-light=rim]").evaluate("e=>e.click()")
             list_=page.locator(".studio-light-list")
             await expect(list_).to_have_attribute("data-motion-selection","")
@@ -87,9 +117,8 @@ async def main():
             await click(page,".preview-panel-toggle")
             await expect(page.locator(".preview-debug-toggle")).to_have_attribute("aria-expanded","false")
             await expect(page.locator(".preview-panel-toggle")).to_have_attribute("aria-expanded","true")
-            await page.wait_for_timeout(450)
-            assert await page.locator(".preview-performance").is_hidden()
-            assert await page.locator(".preview-debug-menu").is_hidden()
+            await expect(page.locator(".preview-performance")).to_be_hidden()
+            await expect(page.locator(".preview-debug-menu")).to_be_hidden()
             # Motion uses only inspector/card nodes, never the live canvas.
             assert await page.locator("canvas[data-motion-animating]").count()==0
             assert not errors,errors

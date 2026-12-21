@@ -72,8 +72,9 @@ async def main():
     await expect(canvas).to_have_attribute("data-debug-view",first_mode)
     print(source,key,"independent diagnostic and frame counters passed",flush=True)
     heading=panel.locator(".perf-heading")
+    inside="e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.left>=p.left-1&&r.right<=p.right+1&&r.top>=p.top-1&&r.bottom<=p.bottom+1}"
     async def contained():
-     assert await panel.evaluate("e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.left>=p.left-1&&r.right<=p.right+1&&r.top>=p.top-1&&r.bottom<=p.bottom+1}")
+     assert await panel.evaluate(inside)
     if key=="fresnel-rim":
      start=await panel.bounding_box()
      header=await heading.bounding_box()
@@ -101,12 +102,16 @@ async def main():
      reopened=await panel.bounding_box()
      assert abs(reopened["x"]-persisted["x"])<2 and abs(reopened["y"]-persisted["y"])<2
      await page.set_viewport_size({"width":375,"height":780})
-     await page.wait_for_timeout(350)
+     # ResizeObserver repositions the panel after layout, independently of the viewport event.
+     await page.wait_for_function(inside,arg=await panel.element_handle())
      assert await toggle.evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}")
      assert await debug_toggle.evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}")
      await contained()
      await page.set_viewport_size({"width":1200,"height":800})
-     await page.wait_for_timeout(350)
+     await page.wait_for_function("""([panel,stored])=>{
+       const r=panel.getBoundingClientRect();
+       return Math.abs(r.x-stored.x)<3 && Math.abs(r.y-stored.y)<3;
+     }""",arg=[await panel.element_handle(),persisted])
      await contained()
      await page.reload(wait_until="domcontentloaded")
      await page.wait_for_function("document.documentElement.dataset.previewReady==='true'",timeout=60000)

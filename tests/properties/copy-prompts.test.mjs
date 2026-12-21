@@ -29,7 +29,7 @@ function checkCopy(text, key, lang, mode) {
 test('every gallery copy is usable outside the authoring project', async t => {
   const vite = await createServer({
     configFile: false, logLevel: 'error', appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, hmr: false, watch: null, ws: false },
     optimizeDeps: { noDiscovery: true, include: [] },
   });
   t.after(() => vite.close());

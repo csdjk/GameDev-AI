@@ -9,7 +9,7 @@ import { property } from './property.mjs';
 
 const vite = await createServer({
   configFile: false, logLevel: 'error', appType: 'custom',
-  server: { middlewareMode: true, hmr: false, watch: null },
+  server: { middlewareMode: true, hmr: false, watch: null, ws: false },
   optimizeDeps: { noDiscovery: true, include: [] },
 });
 const { makeInkPrompt } = await vite.ssrLoadModule('/website/ink-prompt.ts');
