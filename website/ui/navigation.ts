@@ -1,6 +1,8 @@
 import { changeSiteLanguage, isLocale, localLanguage, type Locale } from "../language";
 import { managerLink, renderHeader, type Section } from "./header";
 import { motionControl } from "./preferences";
+import { isAccountPage } from "../catalog/oauth-return";
+import { siteAccount } from "./account";
 import "./sponsor";
 import "./control-motion";
 
@@ -15,6 +17,10 @@ export function siteHeader(
   lang: Locale,
   languageID: "language" | "lang" = "language",
 ) {
+  if (import.meta.env.VITE_SUPABASE_URL && isAccountPage(location.pathname)) {
+    // Attach after the caller inserts the header, reusing the same menu on redraw.
+    queueMicrotask(() => document.querySelector(".gd-header .gd-actions")?.append(siteAccount(lang).element));
+  }
   return renderHeader(section, lang, {
     base: import.meta.env.BASE_URL,
     location: new URL(location.href),
