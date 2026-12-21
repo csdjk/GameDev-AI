@@ -106,6 +106,7 @@
   margin-bottom: 26px;
 }
 .admin-head p { line-height: 1.55; }
+.admin #summary { white-space: pre-line; max-height: 24vh; overflow: auto; }
 .admin-tools {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) minmax(115px, 160px) auto;

@@ -1,26 +1,42 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { knownGalleryKeys, readCuration } from "./gallery-curation.mjs";
-import { autumnId } from "../website/catalog/field-presets.ts";
+import { autumnId, meadowKey } from "../website/catalog/field-presets.ts";
+import { categories, effectTagLabels } from "../website/catalog/effect-tags.ts";
 import compositions from "../website/content/gallery-compositions.json" with { type: "json" };
 
 const root = process.cwd();
-const excluded = new Set([...readCuration(root).hidden, ...Object.keys(compositions), "unity:" + autumnId]);
-const keys = [...knownGalleryKeys(root)].filter(key => !excluded.has(key)).sort();
+const { hidden, cards } = readCuration(root);
+const excluded = new Set([...Object.keys(compositions), "unity:" + autumnId]);
+const editable = [...knownGalleryKeys(root)].filter(key => !excluded.has(key)).sort();
+const keys = editable.filter(key => !hidden.includes(key));
 if (!keys.length || keys.some(key => !/^(skills:[a-z0-9-]+|(?:urp|unity):[a-f0-9]{32})$/.test(key)))
   throw Error("Unexpected gallery key");
 
 if (process.argv[2] === "schema" || process.argv[2] === "sync") {
   const schema = process.argv[2] === "schema"
-    ? ["202612200001_gallery.sql", "202612200002_gallery_heat.sql", "202612210001_gallery_stats.sql", "202612210002_online_stats.sql"]
+    ? ["202612200001_gallery.sql", "202612200002_gallery_heat.sql", "202612210001_gallery_stats.sql", "202612210002_online_stats.sql", "202612210003_gallery_editor.sql"]
       .map(name => readFileSync("supabase/migrations/" + name, "utf8")).join("\n") : "";
   mkdirSync("Temp", { recursive: true });
   const file = "Temp/gallery-" + process.argv[2] + ".sql";
+  const catalog = Object.fromEntries(editable.map(key => [key, {
+    hidden: hidden.includes(key), card: cards[key],
+  }]));
+  const json = value => JSON.stringify(value).replaceAll("'", "''");
   writeFileSync(file, schema + `
 begin;
-update gallery_private.effects set listed = false where listed;
-insert into gallery_private.effects(effect) values
-${keys.map(key => "('" + key + "')").join(",\n")}
-on conflict (effect) do update set listed = true;
+update gallery_private.curation set
+  catalog = '${json(catalog)}', categories = '${json(Object.keys(categories))}',
+  tags = '${json(Object.keys(effectTagLabels))}', protected_key = '${meadowKey}',
+  revision = gen_random_uuid();
+update gallery_private.effects set listed = false where listed and not exists (
+  select from gallery_private.curation where catalog ? effect
+);
+insert into gallery_private.effects(effect, listed)
+select k, not coalesce((changes->k->>'hidden')::boolean, (v->>'hidden')::boolean)
+from gallery_private.curation, lateral jsonb_each(catalog) as entry(k,v)
+where not coalesce((changes->k->>'hidden')::boolean, (v->>'hidden')::boolean)
+   or exists (select from gallery_private.effects where effect=k)
+on conflict (effect) do update set listed = excluded.listed;
 commit;
 `);
   console.log(file, keys.length, "effects");

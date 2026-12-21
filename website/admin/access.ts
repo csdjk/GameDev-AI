@@ -2,6 +2,7 @@ import { localLanguage, translate, htmlLanguage } from "../language";
 import { siteHeader } from "../ui/navigation";
 import type { Snapshot } from "./main";
 import "./curation.css";
+import "./stats.css";
 
 const base = import.meta.env.BASE_URL;
 const lang = localLanguage();
@@ -22,14 +23,30 @@ function status(message: string, retry = false) {
 
 async function open() {
   const unavailable = t("Management is available on the maintainer’s local development server.", "管理功能仅在维护者电脑的本地开发服务中开放。");
-  if (!local && import.meta.env.VITE_SUPABASE_URL && new URL(location.href).searchParams.get("panel") === "stats") {
+  const panel = new URL(location.href).searchParams.get("panel");
+  if (!local && import.meta.env.VITE_SUPABASE_URL && panel === "manage") {
+    status(t("Checking access…", "正在验证账号…"));
+    try {
+      const { openEditor } = await import("./online");
+      await openEditor();
+    } catch (error) {
+      console.warn("Gallery editor unavailable", error);
+      status(t("Could not load entries.", "无法加载条目。"), true);
+    }
+    return;
+  }
+  if (!local && import.meta.env.VITE_SUPABASE_URL && panel === "stats") {
     status(t("Checking access…", "正在验证账号…"));
     try {
       const { mountStats } = await import("./stats");
       root.innerHTML = siteHeader("admin", lang) +
         `<main class="admin online-stats" id="main-content" tabindex="-1">
           <header class="admin-head"><h1>${t("Analytics", "数据统计")}</h1>
-            <button type="button" id="stats-logout" hidden>${t("Sign out", "退出登录")}</button></header>
+            <nav class="admin-sections" id="stats-nav" hidden>
+              <button type="button" id="stats-manage" hidden>${t("Manage entries", "条目管理")}</button>
+              <button type="button" aria-pressed="true">${t("Analytics", "数据统计")}</button>
+              <button type="button" id="stats-logout" hidden>${t("Sign out", "退出登录")}</button>
+            </nav></header>
           <section id="stats"></section></main>`;
       document.title = t("Analytics", "数据统计") + " · GameDev-AI";
       mountStats();

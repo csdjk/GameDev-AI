@@ -11,7 +11,7 @@ import {
   rawSkills,
   type GalleryItem,
 } from "../catalog/gallery-items";
-import { siteHeader } from "../ui/navigation";
+import { localGalleryEditor, siteHeader } from "../ui/navigation";
 import { showCopyFeedback } from "../ui/feedback";
 import { copyText } from "../clipboard";
 import { effectKey, nearDuplicates } from "./duplicates";
@@ -20,8 +20,14 @@ import { editCard, sameCard } from "./card-editor";
 import { adminSearchText, mountStats } from "./stats";
 import "./curation.css";
 
-type Change = { key: string; hidden?: boolean; card?: CardOverride | null; expectedCard?: CardOverride | null };
-export type Snapshot = { hidden: string[]; revision: string; cards?: CardOverrides; baseline?: string[]; baselineCards?: CardOverrides };
+export type Change = { key: string; hidden?: boolean; card?: CardOverride | null; expectedCard?: CardOverride | null };
+export type Snapshot = { hidden: string[]; revision: string; cards?: CardOverrides; baseline?: string[]; baselineCards?: CardOverrides; keys?: Set<string> };
+type RemoteEditor = {
+  request: (revision?: string, changes?: Change[]) => Promise<{snapshot: Snapshot; saved: boolean}>;
+  signOut: () => Promise<void>;
+};
+let remote: RemoteEditor | undefined;
+const online = !localGalleryEditor;
 const endpoint = base + "__admin/curation";
 const workflow =
   "https://github.com/csdjk/GameDev-AI/actions/workflows/curate-gallery.yml";
@@ -35,11 +41,14 @@ root.innerHTML =
   `<main class="admin" id="main-content" tabindex="-1">
   <header class="admin-head"><h1>${t("Manage effects", "效果馆管理")}</h1>
     <nav class="admin-sections"><button type="button" id="edit-section" aria-controls="editor" aria-pressed="true">${t("Manage entries","条目管理")}</button>
-    <button type="button" id="stats-section" aria-controls="stats" aria-pressed="false">${t("Analytics","数据统计")}</button></nav>
+    <button type="button" id="stats-section" aria-controls="stats" aria-pressed="false">${t("Analytics","数据统计")}</button>
+    ${online ? `<button id="editor-logout">${t("Sign out", "退出登录")}</button>` : ""}</nav>
   </header>
   <section id="stats" hidden></section>
   <div id="editor">
-  <p class="admin-instructions">${t("Edit cards and visibility locally. Publish your changes to update the public gallery.", "在本机编辑卡片、管理上下架，发布后对所有访客生效。")}</p>
+  <p class="admin-instructions">${online
+    ? t("Save a card to publish it. Review listing changes before publishing them together.", "卡片保存后直接发布。上下架可先暂存，核对后一起发布。")
+    : t("Edit cards and visibility locally. Publish your changes to update the public gallery.", "在本机编辑卡片、管理上下架，发布后对所有访客生效。")}</p>
   <div class="admin-tools">
     <label class="admin-field">${t("Search entries", "搜索条目")}<input id="search-admin" type="search" aria-keyshortcuts="/" placeholder="${t("Name, original path or ID", "效果名称、原始路径或 ID")}"></label>
     <label class="admin-field">${t("Visibility", "上架状态")}<select id="visibility"><option value="all">${t("All entries", "全部条目")}</option><option value="visible">${t("Listed", "已上架")}</option><option value="hidden">${t("Unlisted", "已下架")}</option></select></label>
@@ -54,7 +63,7 @@ root.innerHTML =
       <h2>${t("Changes", "变更管理")}</h2>
       <div class="admin-ops" id="admin-ops"><p id="selection"></p><button id="hide">${t("Unlist selected", "下架所选")}</button><button id="restore">${t("Restore selected", "恢复所选")}</button><button id="clear-selection" hidden>${t("Clear selection", "清除选择")}</button><div class="history-ops"><button type="button" id="undo-stage" hidden>${t("Undo", "撤销上一步")}</button><button type="button" id="redo-stage" hidden>${t("Redo", "重做")}</button></div><button type="button" id="show-pending" hidden>${t("Review changes", "查看变更")}</button></div>
       <div class="commit" id="commit-tools" tabindex="-1" hidden><p id="summary"></p>
-      <button id="save-local" class="primary">${t("Save locally", "保存到本机")}</button>
+      <button id="save-local" class="primary">${online ? t("Publish changes", "发布上下架变更") : t("Save locally", "保存到本机")}</button>
       <button id="prepare">${t("Copy publishing list", "复制发布清单")}</button><button id="discard">${t("Discard all pending changes", "清空全部暂存")}</button>
       <details id="review" hidden><summary>${t("Review publishing list", "查看发布清单")}</summary><textarea id="commands" readonly rows="4" aria-label="${t("Publishing list", "发布清单")}"></textarea></details>
       <div id="release" hidden><p class="note">${t("In GitHub Actions, choose Run workflow on main, paste the list and confirm. Publishing requires repository write access.", "进入 GitHub Actions，点击 Run workflow，在 main 分支粘贴清单并运行。发布需要仓库写入权限。")}</p><a class="release-link" target="_blank" rel="noopener" href="${workflow}">${t("Open GitHub to publish ↗", "前往 GitHub 发布 ↗")}</a></div>
@@ -100,6 +109,7 @@ function effective(key: string) {
 }
 
 function publishingChanges(): Change[] {
+  if (online) return [];
   const touched = new Set([...baseHidden, ...listedHidden, ...pending.keys(), ...Object.keys(baselineCards), ...Object.keys(cards)]);
   const result: Change[] = [];
   for (const key of [...touched].sort()) {
@@ -122,12 +132,14 @@ function commands(changes: Change[]) {
 }
 const draftKey = "gallery-curation-draft:" + base;
 function saveDraft() {
+  if (online) return;
   try {
     if(pending.size) sessionStorage.setItem(draftKey,JSON.stringify([...pending]));
     else sessionStorage.removeItem(draftKey);
   } catch { /* In-memory editing is available when storage is disabled. */ }
 }
 function loadDraft() {
+  if (online) return;
   try {
     const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? "[]");
     for(const [key, hidden] of saved) {
@@ -173,7 +185,10 @@ function toolbar() {
   el<HTMLButtonElement>("save-local").disabled = busy || !pending.size;
   el<HTMLButtonElement>("prepare").disabled = busy || !changes.length;
   el<HTMLButtonElement>("discard").disabled = busy || !pending.size;
-  el("summary").textContent = message("{pending} unsaved · {changes} to publish",
+  el("summary").textContent = online ? [...pending].map(([key, hidden]) =>
+    (hidden ? t("Unlist · ", "下架 · ") : t("Restore · ", "上架 · ")) +
+    (byId.has(key) ? localized(byId.get(key)!.title, lang) : key)).join("\n") :
+    message("{pending} unsaved · {changes} to publish",
         { pending: pending.size, changes: changes.length },
         "待保存 {pending} 项 · 待发布 {changes} 项", lang);
   el("review").hidden = !changes.length;
@@ -304,6 +319,7 @@ function adopt(state: Snapshot) {
 }
 async function start(snapshot?: Snapshot) {
   feedback(t("Loading entries…", "正在加载条目…"));
+  if (online && !snapshot) snapshot = (await remote!.request()).snapshot;
   const [unity, urp, state] = await Promise.all([
     loadUnityCards(true),
     loadUrpCards(true),
@@ -312,7 +328,8 @@ async function start(snapshot?: Snapshot) {
       return await r.json() as Snapshot;
     }),
   ]);
-  originals = new Map([...rawSkills, ...unity, ...urp].filter(i => !compositionChildren(effectKey(i)).length).map(i => [effectKey(i), i]));
+  originals = new Map([...rawSkills, ...unity, ...urp].filter(i => state.keys
+    ? state.keys.has(effectKey(i)) : !compositionChildren(effectKey(i)).length).map(i => [effectKey(i), i]));
   adopt(state);
   if (!state.baseline) baseHidden = new Set(state.hidden);
   loadDraft();
@@ -320,7 +337,7 @@ async function start(snapshot?: Snapshot) {
   loaded = true;
   render();
   feedback("");
-  mountStats({ items: () => byId, names: searchNames });
+  if (!online) mountStats({ items: () => byId, names: searchNames });
 }
 
 el("rows").addEventListener("change", (e) => {
@@ -339,7 +356,7 @@ el("rows").addEventListener("click", (e) => {
     const original = originals.get(key);
     if (original) editCard(original, () => cards[key], card => saveCard(key, card), () => {
       (el("rows").querySelector<HTMLButtonElement>(`[data-edit="${CSS.escape(key)}"]`) ?? query).focus({ preventScroll: true });
-    });
+    }, online);
     return;
   }
   if (button.id === "all-groups" && groupOrigin) {
@@ -451,6 +468,12 @@ el("prepare").onclick = async () => {
   );
 };
 async function persist(changes: Change[]) {
+  if (remote) {
+    const { snapshot, saved } = await remote.request(revision, changes);
+    adopt(snapshot);
+    if (!saved) reconcile();
+    return saved;
+  }
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -458,14 +481,15 @@ async function persist(changes: Change[]) {
   });
   if (!response.ok && response.status !== 409) throw Error(String(response.status));
   adopt(await response.json());
-  if (response.status === 409) {
-    for (const [key, value] of pending) {
-      if (listedHidden.has(key) === value) pending.delete(key);
-    }
-    undoStack.length = redoStack.length = 0;
-    saveDraft();
-  }
+  if (response.status === 409) reconcile();
   return response.ok;
+}
+function reconcile() {
+  for (const [key, value] of pending) {
+    if (listedHidden.has(key) === value) pending.delete(key);
+  }
+  undoStack.length = redoStack.length = 0;
+  saveDraft();
 }
 async function saveCard(key: string, card: CardOverride | null) {
   if (busy) throw Error(t("Another save is in progress.", "正在保存其他改动。"));
@@ -473,7 +497,8 @@ async function saveCard(key: string, card: CardOverride | null) {
   clearRelease();
   try {
     const saved = await persist([{ key, card }]);
-    if (saved) feedback(t("Card saved locally. Publish to update the public gallery.", "卡片已保存到本机，发布后同步到公开效果馆。"));
+    if (saved) feedback(online ? t("Card published.", "卡片已发布。") :
+      t("Card saved locally. Publish to update the public gallery.", "卡片已保存到本机，发布后同步到公开效果馆。"));
     return saved;
   } finally {
     busy = false;
@@ -500,7 +525,7 @@ el("save-local").onclick = async () => {
       pending.clear();
       undoStack.length = redoStack.length = 0;
       saveDraft();
-      feedback(
+      feedback(online ? t("Listing changes published.", "上下架变更已发布。") :
         t(
           "Saved locally. Copy the publishing list to update the public site.",
           "已保存到本机。复制发布清单即可更新公开站点。",
@@ -508,7 +533,7 @@ el("save-local").onclick = async () => {
       );
     }
   } catch (e) {
-    feedback(
+    feedback(online ? t("Publication not confirmed. Refresh to check the latest entries.", "未能确认发布结果，请刷新核对最新条目。") :
       t(
         "Could not save. Retry after checking the dev server.",
         "保存失败，请检查本机开发服务后重试。",
@@ -524,7 +549,23 @@ el("save-local").onclick = async () => {
   }
 };
 document.addEventListener("beforelanguagechange", saveDraft);
-export async function loadAdmin(snapshot?: Snapshot) {
+export async function loadAdmin(snapshot?: Snapshot, editor?: RemoteEditor) {
+  if (editor) {
+    remote = editor;
+    el("stats-section").onclick = () => { location.href = base + "admin/?panel=stats&lang=" + lang; };
+    el("editor-logout").onclick = async () => {
+      if (busy) return;
+      if (pending.size && !confirm(t("Sign out and discard staged changes?", "退出登录并放弃暂存的变更？"))) return;
+      try { await editor.signOut(); }
+      catch { feedback(t("Could not sign out. Try again.", "退出失败，请重试。"), true); }
+    };
+    window.addEventListener("beforeunload", event => {
+      if (!root.childElementCount) return;
+      if (!busy && !pending.size && !document.querySelector(".card-editor[open]")) return;
+      event.preventDefault();
+      event.returnValue = true;
+    });
+  }
   const retryFocused = document.activeElement === el("retry-admin");
   el("retry-admin").hidden = true;
   try {

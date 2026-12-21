@@ -49,6 +49,9 @@ export function mountStats(local?: Catalog) {
   let catalog = local;
   const panel = document.getElementById("stats")!;
   const logout = document.querySelector<HTMLButtonElement>("#stats-logout");
+  const navigation = document.getElementById("stats-nav");
+  const manage = document.getElementById("stats-manage");
+  if (manage) manage.onclick = () => { location.href = base + "admin/?panel=manage&lang=" + lang; };
   const format = new Intl.NumberFormat(lang);
   const size = 15;
   let page = 0, version = 0;
@@ -124,6 +127,8 @@ export function mountStats(local?: Catalog) {
     version++;
     heading.hidden = data.hidden = true;
     if (logout) logout.hidden = true;
+    if (navigation) navigation.hidden = true;
+    if (manage) manage.hidden = true;
     rows = [];
     panel.querySelector("tbody")!.replaceChildren();
     panel.querySelector("#stats-range")!.textContent = "";
@@ -197,6 +202,15 @@ export function mountStats(local?: Catalog) {
       status.textContent = t("Updated ", "更新于 ") + new Date().toLocaleTimeString(lang);
       action.disabled = heading.hidden = data.hidden = false;
       if (logout) logout.hidden = false;
+      if (navigation) navigation.hidden = false;
+      if (manage) {
+        void client.rpc("gallery_mine", { account: session.user.id }).abortSignal(AbortSignal.timeout(10000))
+          .then(({data, error}) => {
+            if (version !== request) return;
+            if (error) console.warn("Could not check editor access", error.code);
+            manage.hidden = error !== null || data?.manage !== true;
+          });
+      }
       action.textContent = t("Refresh", "刷新");
       action.onclick = refresh;
     } catch (error) {

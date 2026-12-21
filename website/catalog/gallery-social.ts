@@ -18,6 +18,7 @@ export const likeButton = socialEnabled ? `<button type="button" class="card-lik
   <span class="like-rank" hidden></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.7C-2 7 5.8-1 12 5.5 18.2-1 26 7 20.5 12.7Z"/></svg><span class="like-count">—</span></button>` : "";
 export const accountControls = socialEnabled ? `<div class="gallery-account">
   <button type="button" id="gallery-login" disabled>GitHub…</button>
+  <a id="gallery-manage" href="${base}admin/?panel=manage&lang=${lang}" hidden>${t("Manage entries", "条目管理")}</a>
   <a id="gallery-stats" href="${base}admin/?panel=stats&lang=${lang}" hidden>${t("Analytics", "数据统计")}</a>
   <button type="button" id="gallery-import" hidden></button>
   <button type="button" id="gallery-retry" hidden>${t("Retry", "重试")}</button>
@@ -47,19 +48,21 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
   let callback = galleryCallback;
   const login = document.querySelector<HTMLButtonElement>("#gallery-login")!;
   const analytics = document.getElementById("gallery-stats")!;
+  const manage = document.getElementById("gallery-manage")!;
   const merge = document.querySelector<HTMLButtonElement>("#gallery-import")!;
   const retry = document.querySelector<HTMLButtonElement>("#gallery-retry")!;
   const notice = document.getElementById("gallery-notice")!;
   let client: SupabaseClient;
   let session: Session | null = null;
   let totals: Map<string, Counts> | undefined;
-  let mine: { likes: Set<string>; favorites: Set<string>; stats: boolean } | undefined;
+  let mine: { likes: Set<string>; favorites: Set<string>; stats: boolean; manage: boolean } | undefined;
   let loading = true, writing = false, generation = 0;
   let identifying = true;
   let listening = false;
   const imports = () => available().filter(key => local.has(key) && !mine?.favorites.has(key));
   function controls() {
     analytics.hidden = identifying || loading || !session || !mine?.stats;
+    manage.hidden = identifying || loading || !session || !mine?.manage;
     login.disabled = identifying || writing || !client;
     login.textContent = session ? String(session.user.user_metadata.user_name ?? "GitHub") + " · " + t("Sign out", "退出登录")
       : t("Sign in with GitHub", "GitHub 登录");
@@ -108,14 +111,14 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
     const [board, personal] = await Promise.allSettled([
       readRanking(useCache && !next),
       next ? rpc("gallery_mine", { account: next.user.id }).then(data =>
-        ({ favorites: keys(data.favorites), likes: keys(data.likes), stats: data.stats === true })) : undefined,
+        ({ favorites: keys(data.favorites), likes: keys(data.likes), stats: data.stats === true, manage: data.manage === true })) : undefined,
     ]);
     if (generation !== version) return;
     if (board.status === "fulfilled") totals = board.value;
     else failure(t("Could not refresh rankings.", "榜单刷新失败。"), board.reason);
     if (personal.status === "fulfilled") mine = personal.value;
     else {
-      if (mine) mine.stats = false;
+      if (mine) mine.stats = mine.manage = false;
       failure(t("Could not sync your account.", "账号同步失败。"), personal.reason);
     }
     loading = false;
@@ -136,8 +139,8 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
         ? await client.auth.exchangeCodeForSession(pending.code, { flowId: pending.flowId })
         : await client.auth.getSession();
       if (error) throw error;
-      if (pending?.stats && !pending.error && data.session) {
-        location.replace(base + "admin/?panel=stats&lang=" + lang);
+      if (pending?.panel && !pending.error && data.session) {
+        location.replace(base + "admin/?panel=" + pending.panel + "&lang=" + lang);
         return;
       }
       await refresh(data.session, !rankedByLikes(new URL(location.href).searchParams.get("sort") ?? ""));
@@ -153,7 +156,7 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
       listening = true;
       client.auth.onAuthStateChange((event, next) => {
         if (event === "SIGNED_OUT" || next?.user.id !== session?.user.id) {
-          analytics.hidden = true;
+          analytics.hidden = manage.hidden = true;
           setTimeout(() => void refresh(next), 0);
         }
       });
@@ -217,7 +220,7 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
     void client.auth.getSession().then(({data}) => refresh(data.session));
   }
   window.addEventListener("storage", e => { if (e.key === changedKey) restore(); });
-  window.addEventListener("pagehide", () => { analytics.hidden = true; });
+  window.addEventListener("pagehide", () => { analytics.hidden = manage.hidden = true; });
   window.addEventListener("pageshow", e => { if (e.persisted) restore(); });
   return {
     start,

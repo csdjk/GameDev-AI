@@ -21,6 +21,7 @@ export function editCard(
   current: () => CardOverride | undefined,
   save: (card: CardOverride | null) => Promise<boolean>,
   restoreFocus: () => void,
+  online = false,
 ) {
   let baseline = current();
   let language: Language = sourceLanguage(lang);
@@ -53,7 +54,7 @@ export function editCard(
     <footer class="edit-foot"><p class="edit-feedback" role="status" aria-live="polite"></p>
       <div class="edit-actions"><button type="button" id="card-defaults">${t("Restore defaults", "恢复默认")}</button>
       <button type="button" data-close>${t("Cancel", "取消")}</button>
-      <button type="submit" id="card-save" class="primary">${t("Save locally", "保存到本机")}</button></div></footer>
+      <button type="submit" id="card-save" class="primary">${online ? t("Save and publish", "保存并发布") : t("Save locally", "保存到本机")}</button></div></footer>
   </form>`;
   document.querySelector(".admin")!.append(dialog);
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!;
@@ -201,7 +202,8 @@ export function editCard(
       update();
     } catch {
       lock(false);
-      message.textContent = t("Could not save. Check the local server and retry.", "保存失败，请检查本机服务后重试。");
+      message.textContent = online ? t("Publication not confirmed. Check the card and retry.", "未能确认发布结果，请核对卡片后重试。") :
+        t("Could not save. Check the local server and retry.", "保存失败，请检查本机服务后重试。");
     }
   };
   populate(baseline);
