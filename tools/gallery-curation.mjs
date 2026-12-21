@@ -162,6 +162,19 @@ export function applyCuration(current, changes, allowed) {
   return normalizeState({ hidden: [...hidden], cards });
 }
 
+// Supabase keeps card overrides and listing decisions independently. An
+// omitted field belongs to the repository, while card: null resets a card.
+export function applyGalleryExport(current, patches, allowed) {
+  if (!record(patches)) throw new Error("Invalid gallery export");
+  const edits = Object.entries(patches).map(([key, patch]) => {
+    if (!record(patch) || Object.keys(patch).some(field => field !== "hidden" && field !== "card") ||
+        (record(patch.card) && !Object.keys(patch.card).length))
+      throw new Error("Invalid gallery patch");
+    return { key, ...patch };
+  });
+  return edits.length ? applyCuration(current, edits, allowed) : current;
+}
+
 export function writeCuration(root, state) {
   const file = join(root, curationPath);
   const temp = file + "." + randomUUID() + ".tmp";

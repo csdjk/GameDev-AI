@@ -1,0 +1,62 @@
+name: Sync gallery from Supabase
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-gallery.yml'
+      - 'tools/gallery-social.mjs'
+      - 'website/content/gallery-curation.json'
+
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: sync-gallery
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /tools/gallery-social.mjs
+            /tools/gallery-curation.mjs
+            /skills/*/entry.json
+            /website/catalog/card-image.ts
+            /website/catalog/effect-tags.ts
+            /website/catalog/field-presets.ts
+            /website/content/film-methods.json
+            /website/content/gallery-*.json
+            /website/public/unity-index.json
+            /website/urp/source-index.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Pull published card and visibility changes
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          GALLERY_SYNC_TOKEN: ${{ secrets.GALLERY_SYNC_TOKEN }}
+        run: node tools/gallery-social.mjs pull
+      - name: Commit only the catalog and refresh Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=website/content/gallery-curation.json
+          if git diff --quiet -- "$file"; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "同步线上效果馆卡片和上下架状态" -- "$file"
+          git push origin HEAD:main
+          gh workflow run pages.yml --ref main

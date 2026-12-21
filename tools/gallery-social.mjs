@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { knownGalleryKeys, readCuration } from "./gallery-curation.mjs";
+import { applyGalleryExport, knownGalleryKeys, readCuration, writeCuration } from "./gallery-curation.mjs";
 import { autumnId, meadowKey } from "../website/catalog/field-presets.ts";
 import { categories, effectTagLabels } from "../website/catalog/effect-tags.ts";
 import compositions from "../website/content/gallery-compositions.json" with { type: "json" };
@@ -14,7 +14,7 @@ if (!keys.length || keys.some(key => !/^(skills:[a-z0-9-]+|(?:urp|unity):[a-f0-9
 
 if (process.argv[2] === "schema" || process.argv[2] === "sync") {
   const schema = process.argv[2] === "schema"
-    ? ["202612200001_gallery.sql", "202612200002_gallery_heat.sql", "202612210001_gallery_stats.sql", "202612210002_online_stats.sql", "202612210003_gallery_editor.sql"]
+    ? ["202612200001_gallery.sql", "202612200002_gallery_heat.sql", "202612210001_gallery_stats.sql", "202612210002_online_stats.sql", "202612210003_gallery_editor.sql", "202612210004_gallery_export.sql"]
       .map(name => readFileSync("supabase/migrations/" + name, "utf8")).join("\n") : "";
   mkdirSync("Temp", { recursive: true });
   const file = "Temp/gallery-" + process.argv[2] + ".sql";
@@ -40,6 +40,24 @@ on conflict (effect) do update set listed = excluded.listed;
 commit;
 `);
   console.log(file, keys.length, "effects");
+} else if (process.argv[2] === "pull") {
+  const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: apikey, GALLERY_SYNC_TOKEN: reader_token } = process.env;
+  if (!url || !apikey || !reader_token) throw Error("Missing gallery export configuration");
+  const endpoint = new URL("/rest/v1/rpc/gallery_export", url);
+  if (endpoint.protocol !== "https:") throw Error("Gallery export requires HTTPS");
+  const response = await fetch(endpoint, {
+    method: "POST", headers: { apikey, "Content-Type": "application/json" },
+    body: JSON.stringify({ reader_token }), redirect: "error", signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw Error("Gallery export failed: " + response.status);
+  const patches = await response.json();
+  const current = { hidden, cards };
+  const next = applyGalleryExport(current, patches, new Set(editable));
+  const count = Object.keys(patches).length;
+  if (JSON.stringify(next) !== JSON.stringify(current)) {
+    writeCuration(root, next);
+    console.log("Updated gallery from", count, "online overrides.");
+  } else console.log("Gallery already in sync.", count, "online overrides.");
 } else if (process.argv[2] === "snapshot") {
   const url = process.env.VITE_SUPABASE_URL;
   const apikey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -61,4 +79,4 @@ commit;
     }
     writeFileSync("dist/gallery-ranking.json", JSON.stringify({ at: Date.now(), ranking }));
   }
-} else throw Error("Expected schema, sync or snapshot");
+} else throw Error("Expected schema, sync, pull or snapshot");

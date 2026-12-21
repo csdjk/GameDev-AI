@@ -4,12 +4,22 @@ insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001'), ('10
 insert into gallery_private.stats_readers values ('10000000-0000-4000-8000-000000000002');
 update gallery_private.curation set editor = '10000000-0000-4000-8000-000000000001',
   catalog = '{"skills:test":{"hidden":false},"skills:other":{"hidden":true},"skills:required":{"hidden":false}}',
-  protected_key = 'skills:required', changes = '{}';
+  protected_key = 'skills:required', changes = '{}', export_token_hash = null;
 insert into gallery_private.effects(effect, copies) values ('skills:test', 7);
+set local role anon;
+do $$ begin
+  begin perform public.gallery_export(null); raise exception 'export enabled by default';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+update gallery_private.curation set export_token_hash = sha256(convert_to('test-only', 'UTF8'));
 set local role anon;
 do $$
 begin
   assert public.gallery_catalog() = '{}'::jsonb;
+  assert public.gallery_export('test-only') = '{}'::jsonb;
+  begin perform public.gallery_export('wrong'); raise exception 'unauthorized export';
+  exception when insufficient_privilege then null; end;
   begin perform public.gallery_editor(); raise exception 'anonymous editor read';
   exception when insufficient_privilege then null; end;
   begin perform public.gallery_publish(null,'[]'); raise exception 'anonymous write';
@@ -45,6 +55,7 @@ begin
   latest := public.gallery_publish(previous, '[{"key":"skills:test","card":{"title":{"zh":"测试","en":"Test"},"category":"material"},"hidden":true}]');
   assert latest #>> '{entries,skills:test,card,title,en}' = 'Test';
   assert public.gallery_catalog()->'skills:test' = '{"hidden":true}'::jsonb;
+  assert not has_function_privilege(current_user, 'public.gallery_export(text)', 'EXECUTE');
   assert public.gallery_publish(previous, '[{"key":"skills:test","hidden":false}]')->'conflict' = 'true'::jsonb;
   assert public.gallery_editor() = latest;
   begin perform public.gallery_view('skills:test',gen_random_uuid()); raise exception 'hidden interaction';
@@ -70,6 +81,17 @@ begin
   assert public.gallery_view('skills:other',gen_random_uuid());
   perform public.gallery_publish((latest->>'revision')::uuid, '[{"key":"skills:test","card":null}]');
   assert public.gallery_catalog() #> '{skills:test,card}' = 'null'::jsonb;
+end $$;
+reset role;
+update gallery_private.curation set changes = changes ||
+  '{"skills:other":{"hidden":true,"card":{"title":{"zh":"下架","en":"Hidden"}}},"skills:removed":{"hidden":true}}';
+set local role anon;
+do $$ begin
+  assert public.gallery_catalog()->'skills:other' = '{"hidden":true}'::jsonb;
+  assert public.gallery_export('test-only') = '{
+    "skills:test":{"hidden":false,"card":null},
+    "skills:other":{"hidden":true,"card":{"title":{"zh":"下架","en":"Hidden"}}}
+  }'::jsonb;
 end $$;
 reset role;
 do $$ begin
