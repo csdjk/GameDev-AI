@@ -4,6 +4,43 @@
 
 由开发者共同维护的开源游戏开发案例库，收录可交互的材质与特效、开发工具、引擎插件和制作流程。
 
+## 招牌效果
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/parallax-foil/?lang=zh">
+        <img src="docs/showcase/parallax-foil.webp" width="100%" alt="闪卡正反两面的镭射光泽随角度变化"><br>
+        <strong>视差闪卡</strong>
+      </a><br>
+      轻转卡片，远景从双角之间掠过，金光沿刀锋流动。
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/effects/?collection=urp&amp;case=ad1a8d08174bcef4ebabbf60cfe8f8b3&amp;lang=zh">
+        <img src="docs/showcase/interactive-grass.webp" width="100%" alt="角色跑过草地，沿途的草叶向两侧分开"><br>
+        <strong>动态交互草海</strong>
+      </a><br>
+      跑过草坡，草叶在脚边分开，又在身后慢慢立起。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/vfx-portal/?lang=zh">
+        <img src="docs/showcase/vortex-portal.webp" width="100%" alt="青紫色旋涡与地面上的倒影"><br>
+        <strong>旋涡传送门</strong>
+      </a><br>
+      星尘卷入旋涡。绕到侧面，门内只剩一线微光。
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/ember-brand/?lang=zh">
+        <img src="docs/showcase/flame-enchant.webp" width="100%" alt="火焰从脚下升起，炭化的身躯透出火光"><br>
+        <strong>焰纹附魔与碳化</strong>
+      </a><br>
+      调大烧蚀范围，看发亮的炭纹从脚下蔓延到肩头。
+    </td>
+  </tr>
+</table>
+
 ## 效果馆与术语图鉴
 
 可以搜“敌人消失”“边缘发光”等口语，也可以用中英文术语查询。打开效果、调整参数，即可复制带当前数值的完整提示词。有配套 Skill 的效果也可以单独下载。

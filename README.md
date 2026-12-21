@@ -4,6 +4,43 @@
 
 A community-maintained game development library of interactive shaders and VFX, development tools, engine plugins and production workflows.
 
+## Featured effects
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/parallax-foil/?lang=en">
+        <img src="docs/showcase/parallax-foil.webp" width="100%" alt="Front and back of a foil card catching the light"><br>
+        <strong>Parallax Foil Card</strong>
+      </a><br>
+      Tilt the card to see the sky shift and gold sweep along the blade.
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/effects/?collection=urp&amp;case=ad1a8d08174bcef4ebabbf60cfe8f8b3&amp;lang=en">
+        <img src="docs/showcase/interactive-grass.webp" width="100%" alt="A runner carving a path through tall grass"><br>
+        <strong>Interactive Grasslands</strong>
+      </a><br>
+      Run through the field and watch the grass spring back behind you.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/vfx-portal/?lang=en">
+        <img src="docs/showcase/vortex-portal.webp" width="100%" alt="A blue and violet vortex reflected on the ground"><br>
+        <strong>Vortex Portal</strong>
+      </a><br>
+      Circle the portal until the vortex narrows to a sliver of light.
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/ember-brand/?lang=en">
+        <img src="docs/showcase/flame-enchant.webp" width="100%" alt="Flames climb a figure and leave glowing cracks"><br>
+        <strong>Ember Brand</strong>
+      </a><br>
+      Increase the burn to spread glowing cracks from feet to shoulders.
+    </td>
+  </tr>
+</table>
+
 ## Explore the atlas
 
 Search the visual atlas by a term or a description such as “enemy disappears”. Open a demo, adjust its parameters and copy a complete prompt with those values. Some demos also offer an independent Skill package.
