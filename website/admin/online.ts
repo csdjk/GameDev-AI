@@ -3,11 +3,13 @@ import { base, lang, t } from "../catalog/data";
 import { returnKey } from "../catalog/oauth-return";
 import { siteHeader } from "../ui/navigation";
 import type { Change, Snapshot } from "./main";
+import { mountGitHubSync } from "./github-sync";
 
 const client = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   { auth: { flowType: "pkce", detectSessionInUrl: false } });
 const root = document.getElementById("admin-root")!;
 let user: string | undefined;
+let refreshSync: (() => void) | undefined;
 
 function leaveEditor() {
   root.replaceChildren();
@@ -32,6 +34,7 @@ async function request(expected?: string, changes?: Change[]) {
     if (entry.hidden) snapshot.hidden.push(key);
     if (entry.card) snapshot.cards![key] = entry.card;
   }
+  if (changes) refreshSync?.();
   return { snapshot, saved: !conflict };
 }
 
@@ -55,6 +58,7 @@ export async function openEditor() {
       window.addEventListener("pageshow", e => { if (e.persisted) leaveEditor(); });
       const { loadAdmin } = await import("./main");
       await loadAdmin(snapshot, { request, signOut });
+      refreshSync = mountGitHubSync(document.getElementById("github-sync")!, client, leaveEditor);
       return;
     } catch (cause) {
       if ((cause as {code?: string}).code !== "42501") throw cause;

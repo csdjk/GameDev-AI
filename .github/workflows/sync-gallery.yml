@@ -60,3 +60,11 @@ jobs:
           git commit -m "同步线上效果馆卡片和上下架状态" -- "$file"
           git push origin HEAD:main
           gh workflow run pages.yml --ref main
+      - name: Report the verified repository snapshot
+        if: always()
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          GALLERY_SYNC_TOKEN: ${{ secrets.GALLERY_SYNC_TOKEN }}
+          GALLERY_SYNC_RESULT: ${{ job.status }}
+        run: node tools/gallery-social.mjs report

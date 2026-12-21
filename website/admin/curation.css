@@ -106,6 +106,32 @@
   margin-bottom: 26px;
 }
 .admin-head p { line-height: 1.55; }
+#github-sync {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 15px 18px;
+  margin-bottom: 18px;
+  border-radius: var(--gd-radius);
+  background: var(--gd-surface);
+  font-size: 14px;
+}
+#github-sync .sync-info {
+  display: flex;
+  flex: 1 1 310px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+}
+#github-sync h2 { font-size: 16px; }
+#github-sync span { color: var(--gd-accent); font-weight: 550; }
+#github-sync[data-state="ok"] span { color: var(--gd-success); }
+#github-sync[data-state="error"] span { color: var(--gd-error); }
+#github-sync small { flex-basis: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+#github-sync :is(small, a) { color: var(--gd-muted); }
+#github-sync a { margin-left: auto; text-underline-offset: 3px; }
+#github-sync button:disabled { opacity: .76; }
 .admin #summary { white-space: pre-line; max-height: 24vh; overflow: auto; }
 .admin-tools {
   display: grid;

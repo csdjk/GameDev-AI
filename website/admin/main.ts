@@ -49,6 +49,7 @@ root.innerHTML =
   <p class="admin-instructions">${online
     ? t("Save a card to publish it. Review listing changes before publishing them together.", "卡片保存后直接发布。上下架可先暂存，核对后一起发布。")
     : t("Edit cards and visibility locally. Publish your changes to update the public gallery.", "在本机编辑卡片、管理上下架，发布后对所有访客生效。")}</p>
+  ${online ? '<section id="github-sync"></section>' : ""}
   <div class="admin-tools">
     <label class="admin-field">${t("Search entries", "搜索条目")}<input id="search-admin" type="search" aria-keyshortcuts="/" placeholder="${t("Name, original path or ID", "效果名称、原始路径或 ID")}"></label>
     <label class="admin-field">${t("Visibility", "上架状态")}<select id="visibility"><option value="all">${t("All entries", "全部条目")}</option><option value="visible">${t("Listed", "已上架")}</option><option value="hidden">${t("Unlisted", "已下架")}</option></select></label>
