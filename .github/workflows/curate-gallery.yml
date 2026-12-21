@@ -42,7 +42,7 @@ jobs:
         run: node tools/check-gallery-curation.mjs
       - name: Apply gallery card and visibility changes
         env:
-          GALLERY_CHANGES: ${{ github.event_name == 'push' && '-skills:noise-dissolve' || inputs.changes }}
+          GALLERY_CHANGES: ${{ github.event_name == 'push' && '-skills:ink-slash' || inputs.changes }}
           GALLERY_PREVIEW: ${{ github.event_name == 'push' || inputs.preview_only }}
         run: node tools/curate-gallery-cli.mjs
       - name: Verify the preview left the catalog unchanged
