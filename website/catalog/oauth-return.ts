@@ -12,19 +12,21 @@ function restoreGallery() {
   const error = query.get("error") ?? new URLSearchParams(location.hash.slice(1)).get("error");
   if (!code && !error) return;
   const target = new URL(base, location.origin);
+  target.hash = "catalog";
   let panel: "stats" | "manage" | undefined;
   try {
     const saved = sessionStorage.getItem(returnKey);
     if (saved) {
       const back = new URL(saved);
       copyGalleryFilters(back, target);
+      // Keep the avatar in view after signing in from the header.
+      if (!error && back.origin === target.origin && back.pathname === base && !back.hash) target.hash = "";
       const dest = back.searchParams.get("panel");
       if (back.origin === location.origin && back.pathname === base + "admin/" &&
           (dest === "stats" || dest === "manage")) panel = dest;
     }
     sessionStorage.removeItem(returnKey);
   } catch (cause) { console.warn("Gallery return filters unavailable", cause); }
-  target.hash = "catalog";
   history.replaceState(history.state, "", target);
   return { code, error, panel, flowId: query.get("sb_flow_id") ?? undefined };
 }

@@ -231,7 +231,7 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
       });
     }
   }
-  async function authenticate() {
+  async function authenticate(fromHeader = false) {
     if (identifying || writing) return;
     identifying = true;
     redraw();
@@ -241,6 +241,7 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
         if (error) throw error;
       } else {
         const back = new URL(galleryReturnURL());
+        if (fromHeader) back.hash = "";
         back.searchParams.set("lang", lang);
         sessionStorage.setItem(returnKey, back.href);
         const { error } = await client.auth.signInWithOAuth({ provider: "github",
@@ -281,7 +282,7 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
       if (version === generation) { writing = false; redraw(); }
     }
   }
-  login.onclick = () => session ? profile.toggle() : authenticate();
+  login.onclick = () => session ? profile.toggle() : authenticate(true);
   logout.onclick = () => { profile.close(); void authenticate(); };
   profile.favorites.onclick = () => { profile.close(); showFavorites(); };
   merge.onclick = () => set("favorite", imports(), true);
