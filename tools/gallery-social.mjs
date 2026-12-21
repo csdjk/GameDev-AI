@@ -16,7 +16,7 @@ if (process.argv[2] === "schema" || process.argv[2] === "sync") {
   const schema = process.argv[2] === "schema"
     ? ["202612200001_gallery.sql", "202612200002_gallery_heat.sql", "202612210001_gallery_stats.sql",
        "202612210002_online_stats.sql", "202612210003_gallery_editor.sql", "202612210004_gallery_export.sql",
-       "202612210005_gallery_sync.sql", "202612210006_gallery_dispatch.sql"]
+       "202612210005_gallery_sync.sql", "202612210006_gallery_dispatch.sql", "202612210007_gallery_singleton_updates.sql"]
       .map(name => readFileSync("supabase/migrations/" + name, "utf8")).join("\n") : "";
   mkdirSync("Temp", { recursive: true });
   const file = "Temp/gallery-" + process.argv[2] + ".sql";
@@ -29,7 +29,7 @@ begin;
 update gallery_private.curation set
   catalog = '${json(catalog)}', categories = '${json(Object.keys(categories))}',
   tags = '${json(Object.keys(effectTagLabels))}', protected_key = '${meadowKey}',
-  revision = gen_random_uuid();
+  revision = gen_random_uuid() where singleton;
 update gallery_private.effects set listed = false where listed and not exists (
   select from gallery_private.curation where catalog ? effect
 );
