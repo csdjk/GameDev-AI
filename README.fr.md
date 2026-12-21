@@ -152,3 +152,12 @@ Ouvrez l’URL indiquée dans le terminal. Utilisez `npm run build` pour compile
 [MIT](LICENSE) · [Crédits des ressources](tools/unity-assets/CREDITS.md) · [Licences des shaders](website/public/unity-shader-notices.md)
 
 Les modèles, textures et shaders adaptés conservent leurs crédits et conditions de licence d’origine.
+
+## Évolution des étoiles GitHub
+
+<a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date&amp;theme=dark">
+    <img alt="GameDev-AI · Évolution des étoiles GitHub" src="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date">
+  </picture>
+</a>

@@ -152,3 +152,12 @@ npm run dev
 [MIT](LICENSE) · [리소스 출처](tools/unity-assets/CREDITS.md) · [셰이더 이용 조건](website/public/unity-shader-notices.md)
 
 모델과 텍스처, 이식한 셰이더에는 각각 원저작자의 표시 및 라이선스 조건이 적용됩니다.
+
+## GitHub 스타 수 추이
+
+<a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date&amp;theme=dark">
+    <img alt="GameDev-AI · GitHub 스타 수 추이" src="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date">
+  </picture>
+</a>

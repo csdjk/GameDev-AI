@@ -152,3 +152,12 @@ npm run dev
 [MIT](LICENSE) · [素材の出典](tools/unity-assets/CREDITS.md) · [シェーダーの利用条件](website/public/unity-shader-notices.md)
 
 モデル、テクスチャ、移植したシェーダーには各作者のクレジットとライセンス条件が適用されます。
+
+## GitHub スター数の推移
+
+<a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date&amp;theme=dark">
+    <img alt="GameDev-AI · GitHub スター数の推移" src="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date">
+  </picture>
+</a>

@@ -152,3 +152,12 @@ Open the URL printed in the terminal. Use `npm run build` to build the site, `np
 [MIT](LICENSE) · [Asset credits](tools/unity-assets/CREDITS.md) · [Shader notices](website/public/unity-shader-notices.md)
 
 Models, textures and adapted shaders retain their original credits and license terms.
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date&amp;theme=dark">
+    <img alt="GameDev-AI · Star History" src="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date">
+  </picture>
+</a>

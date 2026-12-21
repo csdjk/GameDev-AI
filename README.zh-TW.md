@@ -154,3 +154,12 @@ npm run dev
 [MIT](LICENSE) · [素材出處](tools/unity-assets/CREDITS.md) · [著色器授權](website/public/unity-shader-notices.md)
 
 模型、貼圖及移植的著色器均沿用各自的原作者署名及授權條款。
+
+## Star 成長趨勢
+
+<a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date&amp;theme=dark">
+    <img alt="GameDev-AI · Star 成長趨勢" src="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date">
+  </picture>
+</a>

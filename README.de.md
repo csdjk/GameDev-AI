@@ -152,3 +152,12 @@ npm run dev
 [MIT](LICENSE) · [Quellen der Ressourcen](tools/unity-assets/CREDITS.md) · [Shader-Lizenzen](website/public/unity-shader-notices.md)
 
 Für Modelle, Texturen und portierte Shader gelten die jeweiligen Urheberangaben und Lizenzbedingungen.
+
+## Entwicklung der GitHub-Sterne
+
+<a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date&amp;theme=dark">
+    <img alt="GameDev-AI · Entwicklung der GitHub-Sterne" src="https://api.star-history.com/chart?repos=csdjk/GameDev-AI&amp;type=date">
+  </picture>
+</a>
