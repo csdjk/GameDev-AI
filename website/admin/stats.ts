@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { base, esc, lang, localized, t } from "../catalog/data";
 import { cardThumbnailURL } from "../catalog/card-media";
-import { collectionNames, type GalleryItem } from "../catalog/gallery-items";
+import { collectionNames, loadUnityCards, loadUrpCards, skills, type GalleryItem } from "../catalog/gallery-items";
+import { effectKey } from "./duplicates";
 import { returnKey } from "../catalog/oauth-return";
 import { watchSearch } from "../search-input";
 import { icon } from "../ui/action-icons";
@@ -28,11 +29,26 @@ function parseStats(value: unknown) {
   });
 }
 
-export function mountStats(items: () => Map<string, GalleryItem>, names: Map<string, string>) {
+export function adminSearchText(item: GalleryItem, key: string) {
+  return [item.title.zh, item.title.en, localized(item.title, lang), localized(item.summary, lang),
+    key, item.path, item.slug, ...item.aliases.zh, ...item.aliases.en, ...localized(item.aliases, lang)]
+    .join(" ").normalize("NFKC").toLowerCase();
+}
+
+type Catalog = { items: () => Map<string, GalleryItem>; names: Map<string, string> };
+
+async function publishedCatalog(): Promise<Catalog> {
+  const [unity, urp] = await Promise.all([loadUnityCards(), loadUrpCards()]);
+  const cards = [...skills, ...unity, ...urp];
+  const items = new Map(cards.map(item => [effectKey(item), item]));
+  const names = new Map(cards.map(item => [effectKey(item), adminSearchText(item, effectKey(item))]));
+  return { items: () => items, names };
+}
+
+export function mountStats(local?: Catalog) {
+  let catalog = local;
   const panel = document.getElementById("stats")!;
-  const edit = document.getElementById("edit-section")!;
-  const stats = document.getElementById("stats-section")!;
-  const editor = document.getElementById("editor")!;
+  const logout = document.querySelector<HTMLButtonElement>("#stats-logout");
   const format = new Intl.NumberFormat(lang);
   const size = 15;
   let page = 0, version = 0;
@@ -40,7 +56,7 @@ export function mountStats(items: () => Map<string, GalleryItem>, names: Map<str
   let descending = true;
   let rows: ReturnType<typeof parseStats> = [];
   let client: SupabaseClient | undefined;
-  panel.innerHTML = `<div class="stats-head"><h2>${t("All effects", "全馆概览")}</h2>
+  panel.innerHTML = `<div class="stats-head"><h2 hidden>${t("All effects", "全馆概览")}</h2>
     <span id="stats-status" role="status"></span><button id="stats-refresh">${t("Refresh","刷新")}</button></div>
     <div id="stats-data" hidden>
       <div class="stats-summary">${metrics.map(k => `<div class="stat-${k}"><span>${glyphs[k]}${labels[k]}</span><strong id="total-${k}"></strong></div>`).join("")}</div>
@@ -54,6 +70,7 @@ export function mountStats(items: () => Map<string, GalleryItem>, names: Map<str
       <span id="stats-range" role="status"></span><button id="stats-next">${t("Next","下一页")}</button></nav></div>
     </div>`;
   const data = panel.querySelector<HTMLElement>("#stats-data")!;
+  const heading = panel.querySelector("h2")!;
   const status = panel.querySelector<HTMLElement>("#stats-status")!;
   const action = panel.querySelector<HTMLButtonElement>("#stats-refresh")!;
   const search = panel.querySelector<HTMLInputElement>("#stats-search")!;
@@ -62,6 +79,8 @@ export function mountStats(items: () => Map<string, GalleryItem>, names: Map<str
   const controls = panel.querySelectorAll<HTMLButtonElement>("[data-sort]");
 
   function render() {
+    if (!catalog) return;
+    const { items, names } = catalog;
     const q = search.value.trim().normalize("NFKC").toLowerCase();
     const matches = rows.filter(r => (names.get(r.key) ?? r.key).includes(q));
     matches.sort((a, b) => (a.counts[sort] - b.counts[sort]) * (descending ? -1 : 1) || a.key.localeCompare(b.key));
@@ -103,12 +122,16 @@ export function mountStats(items: () => Map<string, GalleryItem>, names: Map<str
 
   function clear() {
     version++;
-    data.hidden = true;
+    heading.hidden = data.hidden = true;
+    if (logout) logout.hidden = true;
     rows = [];
     panel.querySelector("tbody")!.replaceChildren();
+    panel.querySelector("#stats-range")!.textContent = "";
     for (const k of metrics) panel.querySelector("#total-" + k)!.textContent = "";
   }
   function prompt(message: string, login = false) {
+    panel.classList.toggle("stats-signin", login);
+    action.classList.toggle("primary", login);
     status.textContent = message;
     action.disabled = false;
     action.textContent = login ? t("Sign in with GitHub", "GitHub 登录") : t("Retry", "重试");
@@ -129,6 +152,8 @@ export function mountStats(items: () => Map<string, GalleryItem>, names: Map<str
   async function refresh() {
     clear();
     const request = version;
+    panel.classList.remove("stats-signin");
+    action.classList.remove("primary");
     action.disabled = true;
     status.textContent = t("Loading…", "正在读取统计…");
     const url = import.meta.env.VITE_SUPABASE_URL;
@@ -159,7 +184,10 @@ export function mountStats(items: () => Map<string, GalleryItem>, names: Map<str
       if (result.error?.code === "42501")
         return prompt(t("This account cannot view analytics.", "当前账号没有查看统计的权限。"), true);
       if (result.error) throw result.error;
-      rows = parseStats(result.data);
+      const counts = parseStats(result.data);
+      catalog ??= await publishedCatalog();
+      if (version !== request) return;
+      rows = counts;
       for (const k of metrics) {
         const total = rows.reduce((sum, r) => sum + r.counts[k], 0);
         panel.querySelector("#total-" + k)!.textContent = format.format(total);
@@ -167,7 +195,8 @@ export function mountStats(items: () => Map<string, GalleryItem>, names: Map<str
       page = 0;
       render();
       status.textContent = t("Updated ", "更新于 ") + new Date().toLocaleTimeString(lang);
-      action.disabled = data.hidden = false;
+      action.disabled = heading.hidden = data.hidden = false;
+      if (logout) logout.hidden = false;
       action.textContent = t("Refresh", "刷新");
       action.onclick = refresh;
     } catch (error) {
@@ -176,6 +205,31 @@ export function mountStats(items: () => Map<string, GalleryItem>, names: Map<str
       prompt(t("Could not load analytics.", "读取统计失败。"));
     }
   }
+  window.addEventListener("pagehide", clear);
+  window.addEventListener("pageshow", event => {
+    if (event.persisted && !panel.hidden) void refresh();
+  });
+  if (!local) {
+    const signOut = async () => {
+      clear();
+      action.disabled = true;
+      status.textContent = t("Signing out…", "正在退出…");
+      try {
+        const { error } = await client!.auth.signOut({ scope: "local" });
+        if (error) throw error;
+      } catch (error) {
+        console.warn("Analytics sign-out failed", error);
+        prompt(t("Could not sign out.", "退出登录失败。"));
+        action.onclick = signOut;
+      }
+    };
+    logout!.onclick = signOut;
+    void refresh();
+    return;
+  }
+  const edit = document.getElementById("edit-section")!;
+  const stats = document.getElementById("stats-section")!;
+  const editor = document.getElementById("editor")!;
   function select(show: boolean) {
     editor.hidden = show;
     panel.hidden = !show;

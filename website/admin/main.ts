@@ -17,7 +17,7 @@ import { copyText } from "../clipboard";
 import { effectKey, nearDuplicates } from "./duplicates";
 import { applyCardOverride, type CardOverride, type CardOverrides } from "../catalog/card-overrides";
 import { editCard, sameCard } from "./card-editor";
-import { mountStats } from "./stats";
+import { adminSearchText, mountStats } from "./stats";
 import "./curation.css";
 
 type Change = { key: string; hidden?: boolean; card?: CardOverride | null; expectedCard?: CardOverride | null };
@@ -298,7 +298,7 @@ function adopt(state: Snapshot) {
   items = Array.from(originals, ([key, item]) => applyCardOverride(item, cards[key]));
   byId = new Map(items.map((i) => [effectKey(i), i]));
   for (const [key, item] of byId) {
-    searchNames.set(key, [item.title.zh, item.title.en, localized(item.title, lang), localized(item.summary, lang), key, item.path, item.slug, ...item.aliases.zh, ...item.aliases.en, ...localized(item.aliases, lang)].join(" ").normalize("NFKC").toLowerCase());
+    searchNames.set(key, adminSearchText(item, key));
   }
   peers = nearDuplicates(items);
 }
@@ -320,7 +320,7 @@ async function start(snapshot?: Snapshot) {
   loaded = true;
   render();
   feedback("");
-  mountStats(() => byId, searchNames);
+  mountStats({ items: () => byId, names: searchNames });
 }
 
 el("rows").addEventListener("change", (e) => {

@@ -32,6 +32,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"10000000-0000-4000-8000-000000000002","app_metadata":{"provider":"github"}}';
 do $$
 begin
+  assert not (public.gallery_mine(auth.uid()) ? 'stats');
   begin
     insert into gallery_private.stats_readers values (auth.uid());
     raise exception 'self enrollment allowed';
@@ -47,6 +48,7 @@ end $$;
 set local request.jwt.claims = '{"sub":"10000000-0000-4000-8000-000000000001","app_metadata":{"provider":"github"}}';
 do $$
 begin
+  assert public.gallery_mine(auth.uid())->'stats' = 'true'::jsonb;
   perform public.gallery_set_mark(auth.uid(),'favorite',array['skills:view-one'],true);
   assert public.gallery_stats()->'skills:view-one' =
     '{"views":2,"likes":1,"favorites":2,"copies":1,"listed":true}'::jsonb;
@@ -65,5 +67,14 @@ begin
     perform public.gallery_view('skills:view-two',gen_random_uuid());
     raise exception 'rate limit not applied';
   exception when sqlstate 'PT429' then null; end;
+end $$;
+set local request.jwt.claims = '{"sub":"10000000-0000-4000-8000-000000000001","user_metadata":{"provider":"github"}}';
+do $$
+begin
+  assert not (public.gallery_mine(auth.uid()) ? 'stats');
+  begin
+    perform public.gallery_stats();
+    raise exception 'unverified provider allowed';
+  exception when insufficient_privilege then null; end;
 end $$;
 rollback;

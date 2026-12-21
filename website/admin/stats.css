@@ -5,6 +5,18 @@
 .admin-sections button { background:transparent; color:var(--gd-muted); }
 .admin-sections button[aria-pressed=true] { background:var(--gd-tint); color:var(--gd-accent); }
 #stats { font-variant-numeric:tabular-nums; }
+.online-stats:has(.stats-signin) {
+  max-width: 560px;
+  padding-top: clamp(64px, 18svh, 180px);
+  text-align: center;
+}
+.online-stats:has(.stats-signin) .admin-head { justify-content: center; }
+.online-stats .stats-signin .stats-head {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.stats-signin #stats-refresh { padding-inline: 32px; }
 .stats-head, .stats-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; }
 .stats-head h2, .stats-tools h2 { margin-right:auto; }
 #stats-status, .stats-note, #stats small { color:var(--gd-muted); font-size:13px; }

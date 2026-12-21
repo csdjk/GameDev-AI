@@ -22,6 +22,23 @@ function status(message: string, retry = false) {
 
 async function open() {
   const unavailable = t("Management is available on the maintainer’s local development server.", "管理功能仅在维护者电脑的本地开发服务中开放。");
+  if (!local && import.meta.env.VITE_SUPABASE_URL && new URL(location.href).searchParams.get("panel") === "stats") {
+    status(t("Checking access…", "正在验证账号…"));
+    try {
+      const { mountStats } = await import("./stats");
+      root.innerHTML = siteHeader("admin", lang) +
+        `<main class="admin online-stats" id="main-content" tabindex="-1">
+          <header class="admin-head"><h1>${t("Analytics", "数据统计")}</h1>
+            <button type="button" id="stats-logout" hidden>${t("Sign out", "退出登录")}</button></header>
+          <section id="stats"></section></main>`;
+      document.title = t("Analytics", "数据统计") + " · GameDev-AI";
+      mountStats();
+    } catch (error) {
+      console.warn("Analytics unavailable", error);
+      status(t("Could not load analytics.", "读取统计失败。"), true);
+    }
+    return;
+  }
   if (!local) { status(unavailable); return; }
   status(t("Connecting to the local editor…", "正在连接本机管理服务…"));
   try {

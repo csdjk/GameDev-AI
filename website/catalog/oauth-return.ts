@@ -18,7 +18,7 @@ function restoreGallery() {
     if (saved) {
       const back = new URL(saved);
       copyGalleryFilters(back, target);
-      stats = import.meta.env.DEV && back.origin === location.origin &&
+      stats = back.origin === location.origin &&
         back.pathname === base + "admin/" && back.searchParams.get("panel") === "stats";
     }
     sessionStorage.removeItem(returnKey);

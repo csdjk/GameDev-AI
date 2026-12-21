@@ -7,7 +7,7 @@
   color: var(--gd-muted);
   font-size: 13px;
 }
-#catalog .gallery-account button {
+#catalog .gallery-account :is(button, a) {
   min-height: 36px;
   padding: 6px 14px;
   border: 0;
@@ -20,7 +20,8 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-#catalog .gallery-account button:hover { background: var(--gd-hover); }
+#catalog .gallery-account a { display: inline-flex; align-items: center; text-decoration: none; }
+#catalog .gallery-account :is(button, a):hover { background: var(--gd-hover); }
 #catalog .gallery-account :is(#gallery-login, #gallery-import) { color: var(--gd-accent); }
 #catalog .gallery-account [hidden], #catalog .card-like [hidden] { display: none; }
 #catalog .card-like {
@@ -49,7 +50,7 @@
 #catalog .like-rank { color: #ffdf8f; margin-right: 2px; }
 #catalog .card-like:disabled, #catalog .gallery-account button:disabled { cursor: progress; }
 @media (max-width: 760px) {
-  #catalog .gallery-account button { min-height: 40px; }
+  #catalog .gallery-account :is(button, a) { min-height: 40px; }
   #catalog .card-like { min-height: 40px; top: calc(56.25cqw - 49px); }
   :root #catalog:has(.gallery-account) .library-facets #gallery-sort { min-width: 108px; }
 }
