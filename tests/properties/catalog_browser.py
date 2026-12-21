@@ -35,13 +35,18 @@ def card_keys(page):
         "cards => cards.map(c => c.dataset.collection + ':' + c.dataset.caseId)")
 
 
+def excluded_gallery_keys():
+    # Archived comparisons retain their URLs, but cannot duplicate independent cards.
+    hidden = set(content("gallery-curation")["hidden"])
+    hidden.update(content("gallery-removals")["removed"])
+    hidden.update(content("gallery-compositions"))
+    return hidden
+
+
 def gallery(browser):
     """Tag intersection, old URLs, stable heat ties, scroll prefixes, retry and search-cache order."""
     rng = case_seed("gallery")
-    hidden = set(content("gallery-curation")["hidden"])
-    # Archived comparisons retain their URLs, but cannot duplicate independent cards.
-    hidden.update(content("gallery-removals")["removed"])
-    hidden.update(content("gallery-compositions"))
+    hidden = excluded_gallery_keys()
     with browser.new_context(viewport={"width": rng.randint(500, 1200), "height": 730},
                              reduced_motion="reduce") as context:
         page = context.new_page()
@@ -161,7 +166,7 @@ def unity_index():
 def clipboard_heat(browser):
     """Count only a copied prompt; a service failure stays retryable and a confirmed copy deduplicates."""
     rng = case_seed("clipboard-heat")
-    hidden = set(content("gallery-curation")["hidden"])
+    hidden = excluded_gallery_keys()
     skills = sorted(p.parent.name for p in (ROOT / "skills").glob("*/entry.json")
                     if "skills:" + p.parent.name not in hidden and p.parent.name != "ink-slash")
     unity = sorted(row["id"] for row in unity_index()["scenes"] if "unity:" + row["id"] not in hidden)
