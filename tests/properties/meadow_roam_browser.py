@@ -697,16 +697,48 @@ async def check_gallery_lock(browser):
         frame = dialog.locator('.gallery-preview-frame[data-preview-ready="true"]:not([hidden])')
         child = await (await frame.element_handle()).content_frame()
         canvas = child.locator("canvas").first
-        for _ in range(2):
-            await canvas.click(position={"x": 400, "y": 310})
-            await child.wait_for_function("!!document.pointerLockElement", timeout=3000)
+        # SwiftShader can keep the next animation frame busy past the lock
+        # deadline. Observe native transitions, including ones during click().
+        transitions = asyncio.Queue()
+        await page.expose_function("reportGalleryEvent", transitions.put_nowait)
+        await dialog.evaluate("""dialog => {
+            dialog.addEventListener("close", () => window.reportGalleryEvent("closed"));
+        }""")
+        await canvas.evaluate("""canvas => {
+            document.addEventListener("pointerlockchange", () => {
+                const target = document.pointerLockElement;
+                window.reportGalleryEvent(!target ? "released" : target === canvas ? "locked" : "wrong element");
+            });
+            document.addEventListener("pointerlockerror", () => window.reportGalleryEvent("denied"));
+        }""")
+
+        async def expect_event(expected):
+            try:
+                actual = await asyncio.wait_for(transitions.get(), timeout=10)
+            except asyncio.TimeoutError as error:
+                raise AssertionError(f"Gallery preview: no {expected} event") from error
+            assert actual == expected, (expected, actual)
+
+        # Both targets are in the ready iframe. Use their actual screen
+        # positions without waiting for extra frames to sample layout stability.
+        async def click_preview(target):
+            box = await target.bounding_box()
+            assert box and box["width"] and box["height"], box
+            await page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+
+        for index in (1, 0):
+            await click_preview(canvas)
+            await expect_event("locked")
             await page.keyboard.press("Escape")
-            await child.wait_for_function("!document.pointerLockElement")
+            await expect_event("released")
             assert await dialog.is_visible()
-            await child.locator(".field-seasons a").nth(1).click()
+            preset = child.locator(".field-seasons a").nth(index)
+            await click_preview(preset)
+            assert await preset.get_attribute("aria-current") == "true"
             assert not await child.evaluate("!!document.pointerLockElement")
         await page.keyboard.press("Escape")
-        await dialog.wait_for(state="hidden", timeout=3000)
+        await expect_event("closed")
+        assert not await dialog.is_visible()
         print("Gallery lock, Esc, presets and re-entry OK")
     finally:
         await page.close()

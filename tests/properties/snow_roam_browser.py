@@ -25,7 +25,7 @@ async def exercise(page):
     finally:
         await page.keyboard.up("w")
         await page.keyboard.up("Shift")
-    await page.evaluate("() => { for (let i=0; i<20; i++) galleryStep(.05); }")
+    await page.evaluate("stepSnow(20)")
     assert await page.evaluate("!snow.scene.getObjectByName('Kicked snow').visible")
     before = await page.evaluate("checkSnowLook(true)")
     await locked_move(page, 404, 232, 84, 32)

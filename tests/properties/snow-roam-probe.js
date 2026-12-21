@@ -26,18 +26,29 @@ window.checkSnowLook = (locked, before, bounded = false) => {
   return direction;
 };
 
+// Advance the fixed simulation clock, but let Chromium present each frame.
+// Otherwise SwiftShader queues the whole sprint behind one blocking readPixels.
+window.stepSnow = async count => {
+  const gl = snow.renderer.getContext();
+  const powder = snow.scene.getObjectByName("Kicked snow");
+  let sprayed = false;
+  for (let i = 0; i < count; i++) {
+    galleryStep(.05);
+    sprayed ||= powder.visible;
+    await galleryComposited();
+    if (gl.isContextLost()) throw Error("Lost snow WebGL context at step " + (i + 1) + "/" + count);
+  }
+  return sprayed;
+};
+
 // Exercise a straight run with long frames. Check the actual pressure
 // buffer between poses, including the gaps between successive footfalls.
-window.checkSnowRun = () => {
+window.checkSnowRun = async () => {
   const { actor, renderer, scene } = snow;
   const start = actor.position.clone();
   const powder = scene.getObjectByName("Kicked snow");
   if (powder.visible) throw Error("Powder active before movement");
-  let sprayed = false;
-  for (let i = 0; i < 36; i++) {
-    galleryStep(.05);
-    sprayed ||= powder.visible;
-  }
+  const sprayed = await stepSnow(36);
   if (!sprayed) throw Error("No powder during sprint: " + JSON.stringify({
     distance: actor.position.distanceTo(start), reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
     locked: document.pointerLockElement === renderer.domElement, focused: document.hasFocus(),
@@ -51,6 +62,7 @@ window.checkSnowRun = () => {
   try {
     renderer.setRenderTarget(mask);
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    if (gl.isContextLost()) throw Error("Lost snow WebGL context reading the pressure mask");
   } finally {
     renderer.setRenderTarget(previous);
   }
