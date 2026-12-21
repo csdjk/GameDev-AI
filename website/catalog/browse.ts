@@ -13,7 +13,7 @@ import { bindCardHeat, cardHeatBadge } from "./card-heat";
 import { listed, visibleKey } from "./visibility";
 import { icon } from "../ui/action-icons";
 import { createFavorites, favoritesStorageKey } from "./favorites";
-import { accountControls, createSocial, likeButton, rankedByLikes, socialEnabled } from "./gallery-social";
+import { accountFeedback, createSocial, likeButton, rankedByLikes, socialEnabled } from "./gallery-social";
 import { cardActions, copyCardPrompt, effectKey, paintFavorite } from "./card-quick-actions";
 import {
   base,
@@ -111,7 +111,7 @@ export async function showGallery(
     </a>` : ""}
   </section>
     <section class="catalogue" id="catalog" aria-labelledby="catalog-title">
-    ${accountControls}
+    ${accountFeedback}
     <div class="catalog-toolbar">
       <div class="section-head"><h2 id="catalog-title" tabindex="-1">${t("Effect library", "效果馆")}</h2><div class="filter-status"><p id="search-status" class="search-status" role="status"></p><button type="button" id="clear-browse" hidden>${t("Clear filters", "清除筛选")}</button></div></div>
       <div class="library-facets">
@@ -165,7 +165,10 @@ export async function showGallery(
   const social = socialEnabled ? createSocial(local, () => {
     searches.clear();
     draw();
-  }, () => all.map(effectKey)) : undefined;
+  }, () => all.map(effectKey), () => {
+    if (!favoritesOnly) favoritesFilter.click();
+    browse.click();
+  }) : undefined;
   const favorites = social ?? local;
   let favoritesOnly = false;
   const actionStatus = $("card-action-status");

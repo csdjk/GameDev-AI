@@ -16,14 +16,80 @@ export const rankedByLikes = (sort: string) => sort === "weekly" || sort === "li
 
 export const likeButton = socialEnabled ? `<button type="button" class="card-like" disabled>
   <span class="like-rank" hidden></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.7C-2 7 5.8-1 12 5.5 18.2-1 26 7 20.5 12.7Z"/></svg><span class="like-count">—</span></button>` : "";
-export const accountControls = socialEnabled ? `<div class="gallery-account">
-  <button type="button" id="gallery-login" disabled>GitHub…</button>
-  <a id="gallery-manage" href="${base}admin/?panel=manage&lang=${lang}" hidden>${t("Manage entries", "条目管理")}</a>
-  <a id="gallery-stats" href="${base}admin/?panel=stats&lang=${lang}" hidden>${t("Analytics", "数据统计")}</a>
+export const accountFeedback = socialEnabled ? `<div class="gallery-account">
   <button type="button" id="gallery-import" hidden></button>
   <button type="button" id="gallery-retry" hidden>${t("Retry", "重试")}</button>
   <span role="status" id="gallery-notice"></span>
 </div>` : "";
+
+function mountAccount() {
+  const account = document.createElement("div");
+  account.className = "gallery-profile";
+  account.innerHTML = `<button type="button" id="gallery-login" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="8" r="3.65"/><path d="M4.8 20c.45-4.1 3.1-6.1 7.2-6.1s6.75 2 7.2 6.1"/>
+    </svg>
+    <span aria-hidden="true" hidden></span>
+    <img alt="" width="36" height="36" referrerpolicy="no-referrer" hidden>
+  </button>
+  <div id="gallery-profile-menu" hidden>
+    <strong></strong>
+    <button type="button" id="gallery-favorites">${t("My favorites", "我的收藏")}</button>
+    <a id="gallery-manage" href="${base}admin/?panel=manage&lang=${lang}" hidden>${t("Manage entries", "条目管理")}</a>
+    <a id="gallery-stats" href="${base}admin/?panel=stats&lang=${lang}" hidden>${t("Analytics", "数据统计")}</a>
+    <button type="button" id="gallery-logout">${t("Sign out", "退出登录")}</button>
+  </div>`;
+  document.querySelector(".gd-header .gd-actions")!.append(account);
+  const login = account.querySelector<HTMLButtonElement>("#gallery-login")!;
+  const avatar = account.querySelector("img")!;
+  const initial = login.querySelector("span")!;
+  const menu = account.querySelector<HTMLElement>("#gallery-profile-menu")!;
+  const name = menu.querySelector("strong")!;
+  const logout = menu.querySelector<HTMLButtonElement>("#gallery-logout")!;
+  const favorites = menu.querySelector<HTMLButtonElement>("#gallery-favorites")!;
+  function close() {
+    menu.hidden = true;
+    if (login.hasAttribute("aria-expanded")) login.setAttribute("aria-expanded", "false");
+  }
+  function dismiss(event: Event) {
+    if (!menu.hidden && !account.contains(event.target as Node)) close();
+  }
+  document.addEventListener("click", dismiss);
+  document.addEventListener("focusin", dismiss);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !menu.hidden) {
+      close();
+      login.focus();
+    }
+  });
+  avatar.onload = () => { avatar.hidden = false; initial.hidden = true; };
+  avatar.onerror = () => { console.warn("GitHub avatar unavailable"); };
+  function identify(session: Session | null) {
+    close();
+    const metadata = session?.user.user_metadata;
+    name.textContent = session ? String(metadata?.user_name || metadata?.preferred_username || "GitHub") : "";
+    login.title = session ? t("Account", "我的账号") + " · " + name.textContent : t("Sign in with GitHub", "GitHub 登录");
+    login.setAttribute("aria-label", login.title);
+    if (session) {
+      login.setAttribute("aria-controls", menu.id);
+      login.setAttribute("aria-expanded", "false");
+    } else {
+      login.removeAttribute("aria-controls");
+      login.removeAttribute("aria-expanded");
+    }
+    const src = metadata?.avatar_url;
+    initial.textContent = Array.from(name.textContent)[0]?.toUpperCase() ?? "";
+    initial.hidden = !session;
+    avatar.hidden = true;
+    if (typeof src === "string" && src.startsWith("https://avatars.githubusercontent.com/")) avatar.src = src;
+    else avatar.removeAttribute("src");
+  }
+  identify(null);
+  return { login, logout, favorites, identify, close, toggle() {
+    menu.hidden = !menu.hidden;
+    login.setAttribute("aria-expanded", String(!menu.hidden));
+  } };
+}
 
 function validCounts(pair: unknown): pair is Counts {
   return Array.isArray(pair) && pair.length === 2 && pair.every(Number.isSafeInteger)
@@ -44,9 +110,10 @@ function keys(value: unknown) {
 }
 
 export function createSocial(local: ReturnType<typeof createFavorites>, redraw: () => void,
-  available: () => string[]) {
+  available: () => string[], showFavorites: () => void) {
   let callback = galleryCallback;
-  const login = document.querySelector<HTMLButtonElement>("#gallery-login")!;
+  const profile = mountAccount();
+  const { login, logout } = profile;
   const analytics = document.getElementById("gallery-stats")!;
   const manage = document.getElementById("gallery-manage")!;
   const merge = document.querySelector<HTMLButtonElement>("#gallery-import")!;
@@ -64,8 +131,7 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
     analytics.hidden = identifying || loading || !session || !mine?.stats;
     manage.hidden = identifying || loading || !session || !mine?.manage;
     login.disabled = identifying || writing || !client;
-    login.textContent = session ? String(session.user.user_metadata.user_name ?? "GitHub") + " · " + t("Sign out", "退出登录")
-      : t("Sign in with GitHub", "GitHub 登录");
+    logout.disabled = login.disabled;
     const count = mine ? imports().length : 0;
     merge.hidden = !count;
     merge.disabled = identifying || writing || loading;
@@ -102,7 +168,10 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
     const version = ++generation;
     loading = true;
     writing = false;
-    if (next?.user.id !== session?.user.id) mine = undefined;
+    if (next?.user.id !== session?.user.id) {
+      mine = undefined;
+      profile.identify(next);
+    }
     session = next;
     identifying = false;
     retry.hidden = true;
@@ -212,7 +281,9 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
       if (version === generation) { writing = false; redraw(); }
     }
   }
-  login.onclick = authenticate;
+  login.onclick = () => session ? profile.toggle() : authenticate();
+  logout.onclick = () => { profile.close(); void authenticate(); };
+  profile.favorites.onclick = () => { profile.close(); showFavorites(); };
   merge.onclick = () => set("favorite", imports(), true);
   retry.onclick = () => client && totals ? refresh(session) : start();
   function restore() {
@@ -220,7 +291,7 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
     void client.auth.getSession().then(({data}) => refresh(data.session));
   }
   window.addEventListener("storage", e => { if (e.key === changedKey) restore(); });
-  window.addEventListener("pagehide", () => { analytics.hidden = manage.hidden = true; });
+  window.addEventListener("pagehide", () => { profile.close(); analytics.hidden = manage.hidden = true; });
   window.addEventListener("pageshow", e => { if (e.persisted) restore(); });
   return {
     start,
