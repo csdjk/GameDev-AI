@@ -17,6 +17,7 @@ import { copyText } from "../clipboard";
 import { effectKey, nearDuplicates } from "./duplicates";
 import { applyCardOverride, type CardOverride, type CardOverrides } from "../catalog/card-overrides";
 import { editCard, sameCard } from "./card-editor";
+import { mountStats } from "./stats";
 import "./curation.css";
 
 type Change = { key: string; hidden?: boolean; card?: CardOverride | null; expectedCard?: CardOverride | null };
@@ -32,7 +33,13 @@ document.title = t("Manage effects", "效果馆管理") + " · GameDev-AI";
 root.innerHTML =
   siteHeader("admin", lang) +
   `<main class="admin" id="main-content" tabindex="-1">
-  <header class="admin-head"><h1>${t("Manage effects", "效果馆管理")}</h1><p>${t("Edit cards and visibility locally. Publish your changes to update the public gallery.", "在本机编辑卡片、管理上下架，发布后对所有访客生效。")}</p></header>
+  <header class="admin-head"><h1>${t("Manage effects", "效果馆管理")}</h1>
+    <nav class="admin-sections"><button type="button" id="edit-section" aria-controls="editor" aria-pressed="true">${t("Manage entries","条目管理")}</button>
+    <button type="button" id="stats-section" aria-controls="stats" aria-pressed="false">${t("Analytics","数据统计")}</button></nav>
+  </header>
+  <section id="stats" hidden></section>
+  <div id="editor">
+  <p class="admin-instructions">${t("Edit cards and visibility locally. Publish your changes to update the public gallery.", "在本机编辑卡片、管理上下架，发布后对所有访客生效。")}</p>
   <div class="admin-tools">
     <label class="admin-field">${t("Search entries", "搜索条目")}<input id="search-admin" type="search" aria-keyshortcuts="/" placeholder="${t("Name, original path or ID", "效果名称、原始路径或 ID")}"></label>
     <label class="admin-field">${t("Visibility", "上架状态")}<select id="visibility"><option value="all">${t("All entries", "全部条目")}</option><option value="visible">${t("Listed", "已上架")}</option><option value="hidden">${t("Unlisted", "已下架")}</option></select></label>
@@ -53,7 +60,7 @@ root.innerHTML =
       <div id="release" hidden><p class="note">${t("In GitHub Actions, choose Run workflow on main, paste the list and confirm. Publishing requires repository write access.", "进入 GitHub Actions，点击 Run workflow，在 main 分支粘贴清单并运行。发布需要仓库写入权限。")}</p><a class="release-link" target="_blank" rel="noopener" href="${workflow}">${t("Open GitHub to publish ↗", "前往 GitHub 发布 ↗")}</a></div>
       </div><p class="admin-status" role="status" aria-live="polite" id="feedback"></p><button id="retry-admin" type="button" hidden>${t("Retry", "重试")}</button>
     </aside>
-  </div></main>`;
+  </div></div></main>`;
 
 const selected = new Set<string>();
 const pending = new Map<string, boolean>();
@@ -313,6 +320,7 @@ async function start(snapshot?: Snapshot) {
   loaded = true;
   render();
   feedback("");
+  mountStats(() => byId, searchNames);
 }
 
 el("rows").addEventListener("change", (e) => {

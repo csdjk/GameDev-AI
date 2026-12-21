@@ -130,6 +130,10 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
         ? await client.auth.exchangeCodeForSession(pending.code, { flowId: pending.flowId })
         : await client.auth.getSession();
       if (error) throw error;
+      if (pending?.stats && !pending.error && data.session) {
+        location.replace(base + "admin/?panel=stats&lang=" + lang);
+        return;
+      }
       await refresh(data.session, !rankedByLikes(new URL(location.href).searchParams.get("sort") ?? ""));
       if (pending?.error) notice.textContent = pending.error === "access_denied"
         ? t("GitHub sign-in cancelled.", "已取消 GitHub 登录。")

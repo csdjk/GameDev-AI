@@ -436,7 +436,7 @@ async function start() {
   animate();
   message("");
   surface.dataset.ready = "true";
-  markPreviewReady();
+  markPreviewReady("skills:parallax-foil");
 }
 
 start().catch((error) => {

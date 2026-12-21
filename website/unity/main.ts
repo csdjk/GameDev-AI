@@ -804,7 +804,7 @@ async function detail(item: Item, seq: number) {
     await opened.finishInitialFrame();
     if (seq !== ticket) return;
     el("stage").dataset.ready = "true";
-    markPreviewReady();
+    markPreviewReady(visibleKey("unity:" + item.id));
     if (item.id === autumnId) return;
     const removeDefaultsAdmin = mountPreviewDefaultsAdmin(document.querySelector<HTMLElement>(".preview-inspector")!,
       "unity:" + item.id, lang, currentURL, [], () => maps.files().length > 0 || Boolean(opened.previewModel?.localModelFile) || mount.querySelector("canvas")?.dataset.previewImageId === "local");

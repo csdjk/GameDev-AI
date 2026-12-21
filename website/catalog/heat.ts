@@ -1,3 +1,5 @@
+import { galleryVisitor } from "./visitor";
+
 export type EffectHeat = { week: number; total: number };
 
 const zero: EffectHeat = { week: 0, total: 0 };
@@ -90,31 +92,12 @@ export function onEffectHeatChange(listener: () => void): () => void {
   };
 }
 
-const visitorKey = storagePrefix + "visitor";
-const identPattern = /^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i;
-
-function existingVisitor() {
-  const saved = localStorage.getItem(visitorKey);
-  return saved && identPattern.test(saved) ? saved : undefined;
-}
-
-function createVisitor() {
-  // Another tab may have initialized the identifier while this tab waited for the lock.
-  const saved = existingVisitor();
-  if (saved) return saved;
-  const id = crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
-    byte => byte.toString(16).padStart(2, "0")).join("");
-  localStorage.setItem(visitorKey, id);
-  return id;
-}
-
 const acknowledged = new Map<string, string>();
 const sending = new Set<string>();
 
 async function sendCopy(key: string, day: string) {
   try {
-    const id = existingVisitor() ?? (navigator.locks
-      ? await navigator.locks.request(visitorKey, createVisitor) : createVisitor());
+    const id = await galleryVisitor();
     const response = await fetch(copyEndpoint, {
       method: "POST", credentials: "omit", keepalive: true, referrerPolicy: "strict-origin",
       headers: { ...headers, "Content-Type": "application/json" },

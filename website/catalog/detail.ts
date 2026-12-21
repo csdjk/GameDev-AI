@@ -1402,7 +1402,7 @@ export async function renderDetail(
         // The poster stays above the canvas until the first real frame is rendered.
         // CSS then removes it from view, including when motion is disabled.
         message.hidden = true;
-        markPreviewReady();
+        markPreviewReady(defaultsKey);
       }
     }
     function frame(now: number, elapsed: number) {

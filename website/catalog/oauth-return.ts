@@ -12,14 +12,20 @@ function restoreGallery() {
   const error = query.get("error") ?? new URLSearchParams(location.hash.slice(1)).get("error");
   if (!code && !error) return;
   const target = new URL(base, location.origin);
+  let stats = false;
   try {
     const saved = sessionStorage.getItem(returnKey);
-    if (saved) copyGalleryFilters(new URL(saved), target);
+    if (saved) {
+      const back = new URL(saved);
+      copyGalleryFilters(back, target);
+      stats = import.meta.env.DEV && back.origin === location.origin &&
+        back.pathname === base + "admin/" && back.searchParams.get("panel") === "stats";
+    }
     sessionStorage.removeItem(returnKey);
   } catch (cause) { console.warn("Gallery return filters unavailable", cause); }
   target.hash = "catalog";
   history.replaceState(history.state, "", target);
-  return { code, error, flowId: query.get("sb_flow_id") ?? undefined };
+  return { code, error, stats, flowId: query.get("sb_flow_id") ?? undefined };
 }
 
 export const galleryCallback = restoreGallery();

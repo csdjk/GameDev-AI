@@ -86,7 +86,7 @@ async function startInkPage() {
       });
       playback.finishInitialFrame();
       viewport.dataset.ready = "true";
-      markPreviewReady();
+      markPreviewReady(key);
       const removeDefaultsAdmin = mountPreviewDefaultsAdmin(document.querySelector<HTMLElement>(".preview-inspector")!, key, language,
         () => new URL(resources.shareURL()), resources.controlKeys(), () => playback.maps.files().length > 0);
       window.addEventListener("pagehide", event => { if (!event.persisted) removeDefaultsAdmin(); });
