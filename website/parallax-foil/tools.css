@@ -1,0 +1,46 @@
+.foil-angles {
+  position: absolute;
+  z-index: 13;
+  inset: auto 50% var(--preview-edge) auto;
+  transform: translateX(50%);
+  width: max-content;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  color: #f5f7fa;
+  background: #080c15da;
+  border: 1px solid #dae8ff25;
+  border-radius: 28px;
+  backdrop-filter: blur(12px);
+}
+.foil-angles button, .foil-tools button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.foil-angles button {
+  border-radius: 18px;
+  font-size: .75rem;
+  line-height: 30px;
+  padding-inline: 10px;
+}
+.foil-angles button:hover, .foil-angles button:focus-visible { color: #101627; background: #bedbff; }
+.foil-tools { display: grid; gap: 9px; padding-block: 4px 8px; }
+.foil-exports { display: flex; gap: 6px; }
+.foil-exports button {
+  flex: 1;
+  color: var(--gd-accent);
+  font-size: .74rem;
+  padding: 6px 3px;
+  border-radius: 6px;
+  border: 1px solid var(--gd-border);
+}
+.foil-exports button:hover { background: var(--gd-hover); }
+.foil-exports button:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 700px) {
+  .foil-angles { inset: auto auto var(--preview-edge) var(--preview-edge); transform: none; }
+  .foil-angles button { line-height: 34px; padding-inline: clamp(5px, 2.3vw, 10px); }
+}

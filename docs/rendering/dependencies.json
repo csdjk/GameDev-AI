@@ -1,5 +1,5 @@
 {
-  "sourceFiles": 452,
+  "sourceFiles": 458,
   "summary": {
     "routes": 220,
     "listings": {
@@ -493,7 +493,9 @@
       "programs": [],
       "refs": [
         "skills/parallax-foil/src/index.ts",
-        "skills/ink-slash/src/studio-bloom.ts"
+        "skills/ink-slash/src/studio-bloom.ts",
+        "skills/parallax-foil/src/card.ts",
+        "skills/parallax-foil/src/reverse.ts"
       ]
     },
     {
@@ -4290,8 +4292,8 @@
       "website/catalog/studio-depth-effects.ts:66",
       "website/catalog/studio-optics.ts:89",
       "website/catalog/studio-post.ts:173",
-      "website/catalog/studio-radiance.ts:45",
-      "website/catalog/studio.ts:249",
+      "website/catalog/studio-radiance.ts:77",
+      "website/catalog/studio.ts:250",
       "website/rendering/elemental.ts:132",
       "website/ui/preview-diagnostics.ts:22",
       "website/ui/preview-diagnostics.ts:65",
@@ -4379,9 +4381,11 @@
       "skills/mesh-particles/src/index.ts:180",
       "skills/mesh-particles/src/index.ts:201",
       "skills/noise-dissolve/src/index.ts:61",
-      "skills/parallax-foil/src/index.ts:160",
-      "skills/parallax-foil/src/index.ts:179",
-      "skills/parallax-foil/src/index.ts:208",
+      "skills/parallax-foil/src/card.ts:45",
+      "skills/parallax-foil/src/card.ts:49",
+      "skills/parallax-foil/src/index.ts:170",
+      "skills/parallax-foil/src/index.ts:191",
+      "skills/parallax-foil/src/reverse.ts:101",
       "skills/prismatic-black-hole/src/index.ts:361",
       "skills/prismatic-black-hole/src/index.ts:387",
       "skills/rainbow-black-hole/src/index.ts:37",
@@ -4425,7 +4429,7 @@
       "website/urp/ssr.ts:110",
       "skills/ink-slash/src/antialias.ts:106",
       "skills/ink-slash/src/render.ts:124",
-      "skills/parallax-foil/src/index.ts:236",
+      "skills/parallax-foil/src/index.ts:219",
       "skills/rainbow-black-hole/examples/main.ts:89",
       "skills/rainbow-black-hole/src/index.ts:139"
     ],
@@ -4435,11 +4439,11 @@
       "website/catalog/studio-post.ts:155",
       "website/catalog/studio-post.ts:155",
       "website/catalog/studio-post.ts:185",
-      "website/catalog/studio-post.ts:347",
       "website/catalog/studio-post.ts:356",
-      "website/catalog/studio-post.ts:359",
-      "website/catalog/studio-post.ts:363",
-      "website/catalog/studio-post.ts:361",
+      "website/catalog/studio-post.ts:365",
+      "website/catalog/studio-post.ts:368",
+      "website/catalog/studio-post.ts:372",
+      "website/catalog/studio-post.ts:370",
       "website/rendering/capture.ts:47",
       "website/rendering/capture.ts:63",
       "website/rendering/capture.ts:63",
@@ -4485,7 +4489,7 @@
     "WebGLRenderTarget": [
       "website/catalog/studio-depth-effects.ts:85",
       "website/catalog/studio-optics.ts:76",
-      "website/catalog/studio-radiance.ts:36",
+      "website/catalog/studio-radiance.ts:59",
       "website/rendering/capture.ts:61",
       "website/ui/preview-diagnostics.ts:16",
       "website/unity/camera-effects.ts:27",
@@ -4525,7 +4529,9 @@
       "skills/ink-slash/src/render.ts:92",
       "skills/ink-slash/src/studio-bloom.ts:56",
       "skills/instanced-grass/src/canopy-impostor.ts:70",
-      "skills/parallax-foil/src/index.ts:204",
+      "skills/parallax-foil/src/card.ts:40",
+      "skills/parallax-foil/src/card.ts:100",
+      "skills/parallax-foil/src/index.ts:188",
       "skills/prismatic-black-hole/src/index.ts:418",
       "skills/rainbow-black-hole/examples/main.ts:77",
       "skills/rainbow-black-hole/src/index.ts:133",
@@ -4544,7 +4550,8 @@
       "website/catalog/studio.ts:131",
       "website/catalog/studio.ts:136",
       "website/catalog/studio.ts:188",
-      "website/catalog/studio.ts:241",
+      "website/catalog/studio.ts:240",
+      "website/catalog/studio.ts:242",
       "website/rendering/node-stage.ts:25",
       "website/rendering/node-stage.ts:25",
       "website/rendering/node-stage.ts:316"
@@ -4556,7 +4563,7 @@
     ],
     "onBeforeCompile": [
       "website/catalog/studio.ts:111",
-      "website/catalog/studio.ts:291",
+      "website/catalog/studio.ts:292",
       "website/unity/material-studies.ts:224",
       "website/unity/shaders.ts:401",
       "website/unity/studio-reflections.ts:48",

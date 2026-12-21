@@ -6,18 +6,28 @@ import paths from "./layers.json";
 import original from "./print.webp";
 import sky from "./background.webp";
 import robe from "./repair.webp";
+import reverse from "./reverse.png";
 import vertexShader from "./print.vert.glsl?raw";
 import fragmentShader from "./foil.frag.glsl?raw";
+import { mountCard } from "./card";
+import type { WebGLContext } from "../../../website/rendering/effect";
+
+export async function createDemo(ctx: WebGLContext) {
+  const [face, background, repair, back] = await loadArt();
+  return mountCard(ctx, createPrint([face, background, repair]), back);
+}
 
 const W = 1024,
   H = 1536;
 const distance = 6.5;
+const faceAngle = T.MathUtils.degToRad(24);
+const faceSlope = Math.tan(faceAngle);
 export const parts = ["all", "background", "figure", "blade", "chips", "frame"] as const;
 export type Part = (typeof parts)[number];
 
 export async function loadArt() {
   return Promise.all(
-    [original, sky, robe].map(async (src) => {
+    [original, sky, robe, reverse].map(async (src) => {
       const image = new Image();
       image.src = src;
       await image.decode();
@@ -142,6 +152,7 @@ export function createPrint(images: HTMLImageElement[]) {
     lightMask: { value: light },
     phaseMap: { value: phases },
     seconds: { value: -1 },
+    foilEye: { value: new T.Vector2() },
     distanceToPrint: { value: distance },
     foil: { value: 0 },
     sparkle: { value: 0 },
@@ -150,11 +161,10 @@ export function createPrint(images: HTMLImageElement[]) {
     composite: { value: true },
   };
 
-  // Flat plates only need two triangles. Share the relief mesh for the hem
-  // and the shards.
+  // The sky, hem and shards all ease back into the print near their cut edges.
   const sheet = new T.PlaneGeometry(2, 3);
   const relief = new T.PlaneGeometry(2, 3, 48, 64);
-  const geometry = { background: sheet, frame: sheet, figure: relief, chips: relief, blade: sheet };
+  const geometry = { background: relief, frame: sheet, figure: relief, chips: relief, blade: sheet };
   const heights = { background: -0.196, figure: 0.076, blade: 0.182, chips: 0.238, frame: 0 };
   const layers = (["background", "figure", "blade", "frame", "chips"] as const).map((part, i) => {
     const material = new T.ShaderMaterial({
@@ -173,37 +183,10 @@ export function createPrint(images: HTMLImageElement[]) {
     return mesh;
   });
 
-  // Thin laminated edge, visible at oblique angles only.
-  const edge = new T.Mesh(
-    new T.BoxGeometry(2, 3, 0.024),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      vertexShader: `
-        varying float face;
-        void main() {
-          // Fade edge-on metal as its projected thickness drops below a pixel.
-          float angle = dot(normal, normalize(cameraPosition - position));
-          face = (1. - abs(normal.z)) * smoothstep(.025, .34, angle);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-        }`,
-      fragmentShader: `
-        varying float face;
-        layout(location=1) out vec4 emission;
-        void main() {
-          gl_FragColor = vec4(mix(vec3(.1, .07, .06), vec3(.79, .54, .21), face), 1.);
-          emission = vec4(0., 0., 0., 1.);
-        }`,
-    }),
-  );
-  edge.position.z = -0.012;
-  scene.add(edge);
-
   // One geometry pass writes the print and its registered highlights together.
   // Normal alpha blending masks light behind opaque layers before blurring.
   const target = new T.WebGLRenderTarget(1, 1, { count: 2, depthBuffer: false, samples: 2 });
   const bloom = createStudioBloom(T.UnsignedByteType, 0.025, false);
-  const viewport = new T.Vector4();
   bloom.controls.bloomRadius.apply(0.82);
   const resolve = new T.ShaderMaterial({
     uniforms: {
@@ -245,23 +228,25 @@ export function createPrint(images: HTMLImageElement[]) {
   ) {
     const a = T.MathUtils.degToRad(state.yaw);
     const b = T.MathUtils.degToRad(state.pitch);
-    camera.position.set(
+    const eye = camera.position.set(
       distance * Math.sin(a) * Math.cos(b),
       distance * Math.sin(b),
       distance * Math.cos(a) * Math.cos(b),
     );
+    // Continue tan(theta) along its tangent at 24 degrees. The displacement
+    // and its rate stay continuous, with a finite slope even at the card edge.
+    const transverse = Math.hypot(eye.x, eye.y);
+    const grazing = Math.atan2(transverse, eye.z) - faceAngle;
+    const light = shared.foilEye.value.set(eye.x, eye.y);
+    if (grazing > 0) {
+      const extra = grazing * (1 + faceSlope * faceSlope);
+      eye.z = transverse / (faceSlope + extra);
+      eye.setLength(distance);
+      // Keep the reflection bands in view as the deeper layers travel further.
+      light.multiplyScalar((faceSlope + extra / (1 + 2 * extra)) / transverse);
+    } else light.divideScalar(eye.z);
     camera.lookAt(0, 0, 0);
-    const scale = proof ? width / 2 : Math.max(1, Math.floor(Math.min(height / 3.38, width / 2.26)));
-    // Skip empty stage space in the bloom passes. Crop by even pixel
-    // counts to keep the same pixel centres with Bloom disabled or enabled.
     const lit = !proof && state.bloom > 0 && state.foil > 0 && (a !== 0 || b !== 0 || seconds >= 0);
-    const left = lit ? Math.max(0, Math.floor((width - scale * 2.26) / 2)) : 0;
-    const bottom = lit ? Math.max(0, Math.floor((height - scale * 3.38) / 2)) : 0;
-    const w = width - 2 * left;
-    const h = height - 2 * bottom;
-    camera.aspect = w / h;
-    camera.fov = T.MathUtils.radToDeg(2 * Math.atan(h / (2 * distance * scale)));
-    camera.updateProjectionMatrix();
     shared.depth.value = state.depth / 100;
     shared.foil.value = state.foil / 100;
     shared.sparkle.value = state.sparkle / 100;
@@ -269,17 +254,16 @@ export function createPrint(images: HTMLImageElement[]) {
     shared.seconds.value = proof ? -1 : seconds;
     shared.composite.value = state.part === "all";
     for (const layer of layers) layer.visible = state.part === "all" || state.part === layer.name;
-    edge.visible = !proof && state.part === "all";
     if (!lit) {
       renderer.render(scene, camera);
       return;
     }
-    target.setSize(w, h);
+    target.setSize(width, height);
     const previous = renderer.getRenderTarget();
     try {
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
-      resolve.uniforms.halo.value = bloom.render(target.textures[1], w, h, false, (pass, level) => {
+      resolve.uniforms.halo.value = bloom.render(target.textures[1], width, height, false, (pass, level) => {
         renderer.setRenderTarget(level);
         quad.material = pass;
         quad.render(renderer);
@@ -289,23 +273,17 @@ export function createPrint(images: HTMLImageElement[]) {
     }
     resolve.uniforms.intensity.value = state.bloom * 0.048;
     quad.material = resolve;
-    renderer.getViewport(viewport);
-    try {
-      renderer.setViewport(left, bottom, w, h);
-      quad.render(renderer);
-    } finally {
-      renderer.setViewport(viewport);
-    }
+    quad.render(renderer);
   }
   return {
+    camera,
+    distance,
     render,
     dispose() {
       for (const t of [art, background, repair, masks, light, phases]) t.dispose();
       for (const layer of layers) layer.material.dispose();
       sheet.dispose();
       relief.dispose();
-      edge.geometry.dispose();
-      edge.material.dispose();
       target.dispose();
       bloom.dispose();
       resolve.dispose();

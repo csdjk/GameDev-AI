@@ -211,6 +211,15 @@ export function createStudioPipeline(
     if (!reference) scene.userData.paniniParameters = parameters;
   }
   const quad = new FullScreenQuad(resolve);
+  // Drop the old allocation listeners while their context is still lost.
+  // The next render binds the same targets again at the current resolution.
+  function releaseFrameTargets() {
+    beauty.dispose();
+    displayCopy?.dispose();
+    bloom.dispose();
+    depthEffects.dispose();
+  }
+  renderer.domElement.addEventListener("webglcontextlost", releaseFrameTargets);
   function pass(shader: T.ShaderMaterial, target: T.WebGLRenderTarget | null) {
     quad.material = shader;
     renderer.setRenderTarget(target);
@@ -373,6 +382,7 @@ export function createStudioPipeline(
       }
     },
     dispose() {
+      renderer.domElement.removeEventListener("webglcontextlost", releaseFrameTargets);
       aa.dispose();
       depthEffects.dispose();
       displayCopy?.dispose();

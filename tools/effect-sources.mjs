@@ -38,6 +38,12 @@ export function sourceFiles(base) {
     if (removed.has("skills:" + slug) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) continue;
     const key = "skills/" + slug + "/src/index.ts";
     if (existsSync(key)) files.set(key + ".txt", read(key));
+    if (slug === "parallax-foil") {
+      for (const file of ["card.ts", "print.vert.glsl", "foil.frag.glsl", "surface.frag.glsl", "reverse.ts", "reverse.frag.glsl"]) {
+        const path = "skills/parallax-foil/src/" + file;
+        files.set(path + ".txt", read(path));
+      }
+    }
     if (slug === "rainbow-black-hole") {
       for (const file of ["layers", "glsl", "gpu", "wgsl"]) {
         const path = "skills/" + slug + "/src/" + file + ".ts";

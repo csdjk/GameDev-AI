@@ -237,6 +237,7 @@ float tileCoverage(vec2 uv) {
     tileSize,
     origin,
     contact,
+    releaseReflection() { reflector?.getRenderTarget().dispose(); },
     dispose() {
       reflector?.dispose();
       geometry.dispose();
@@ -398,6 +399,17 @@ export function createStudio(
   const sky = makeSky(backdropUniforms);
   scene.userData.studioBackdrop = [floor, sky];
   root.add(key, key.target, fill, rim, floor, sky);
+  // A restored WebGLShadowMap must not delete targets from the lost context.
+  function releaseStageTargets() {
+    surface.releaseReflection();
+    root.traverse(node => {
+      if (!(node instanceof T.DirectionalLight || node instanceof T.PointLight || node instanceof T.SpotLight)) return;
+      const { shadow } = node;
+      shadow.dispose();
+      shadow.map = shadow.mapPass = null;
+    });
+  }
+  renderer.domElement.addEventListener("webglcontextlost", releaseStageTargets);
   root.visible = !selfLit;
   if (meadow) {
     floor.visible = sky.visible = false;
@@ -601,6 +613,7 @@ export function createStudio(
     resetHistory: pipeline.resetHistory,
     needsSamples: pipeline.needsSamples,
     dispose() {
+      renderer.domElement.removeEventListener("webglcontextlost", releaseStageTargets);
       unregisterLights?.(); lightRig?.dispose();
       pipeline.dispose();
       scene.remove(root);

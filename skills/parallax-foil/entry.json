@@ -1,14 +1,13 @@
 {
   "slug": "parallax-foil",
-  "independentPage": true,
   "category": "material",
   "title": {
     "zh": "视差闪卡",
     "en": "Parallax Foil Card"
   },
   "summary": {
-    "zh": "拖动五层卡面，让镭射虹彩和流金高光扫过双角与刀锋，单独查看每一层。",
-    "en": "Tilt a five-layer card to sweep iridescent reflections across the horns and blade. Inspect each layer separately."
+    "zh": "拖动环绕闪卡，看远景从双角间掠过，金光沿刀锋流动。翻到背面，观察虚面上的金色裂纹与背后变彩的赤红斩痕。",
+    "en": "Orbit the card to see the sky shift behind the horns and gold sweep along the blade. Turn it over to see light trace the mask’s gold seams as the red slash behind it shifts in color."
   },
   "aliases": {
     "zh": [

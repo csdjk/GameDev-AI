@@ -31,7 +31,30 @@ vec3 defaultSky(vec3 ray, float blur) {
 }
 `;
 
-/** Bake once on the renderer that samples it. No CPU panorama loop or readback. */
+// GPU render targets lose their contents on a context reset. Refill the same
+// textures so the scene, materials and cached environment still share them.
+export function bakeStudioLighting(renderer: T.WebGLRenderer, source: T.Texture,
+  owner: T.Texture | T.WebGLRenderTarget = source, prepare?: () => void) {
+  function bake(previous?: T.WebGLCubeRenderTarget) {
+    prepare?.();
+    const generator = new T.PMREMGenerator(renderer);
+    try { return generator.fromEquirectangular(source, previous); }
+    finally { generator.dispose(); }
+  }
+  const target = bake();
+  const release = () => { target.dispose(); owner.dispose(); };
+  const restore = () => { bake(target); };
+  const canvas = renderer.domElement;
+  canvas.addEventListener("webglcontextlost", release);
+  canvas.addEventListener("webglcontextrestored", restore);
+  return { source, target, dispose() {
+    canvas.removeEventListener("webglcontextlost", release);
+    canvas.removeEventListener("webglcontextrestored", restore);
+    release();
+  } };
+}
+
+/** Bake once per GPU context. No CPU panorama loop or readback. */
 export function createSoftboxEnvironment(renderer: T.WebGLRenderer) {
   const panorama = new T.WebGLRenderTarget(512, 256, {
     type: T.HalfFloatType, colorSpace: T.LinearSRGBColorSpace,
@@ -41,6 +64,15 @@ export function createSoftboxEnvironment(renderer: T.WebGLRenderer) {
   const source = panorama.texture;
   source.name = "Default studio lighting panorama";
   source.mapping = T.EquirectangularReflectionMapping;
+  try {
+    return bakeStudioLighting(renderer, source, panorama, () => drawSoftbox(renderer, panorama));
+  } catch (error) {
+    panorama.dispose();
+    throw error;
+  }
+}
+
+function drawSoftbox(renderer: T.WebGLRenderer, panorama: T.WebGLRenderTarget) {
   const geometry = new T.PlaneGeometry(2, 2);
   const material = new T.ShaderMaterial({
     depthTest: false, depthWrite: false, toneMapped: false,
@@ -57,21 +89,13 @@ export function createSoftboxEnvironment(renderer: T.WebGLRenderer) {
   });
   const quad = new T.Mesh(geometry, material);
   quad.frustumCulled = false;
-  const generator = new T.PMREMGenerator(renderer);
   const previous = renderer.getRenderTarget();
   try {
     renderer.setRenderTarget(panorama);
     renderer.render(quad, new T.Camera());
-    renderer.setRenderTarget(previous);
-    const target = generator.fromEquirectangular(source);
-    return { source, target, dispose() { target.dispose(); panorama.dispose(); } };
-  } catch (error) {
-    panorama.dispose();
-    throw error;
   } finally {
     renderer.setRenderTarget(previous);
     geometry.dispose();
     material.dispose();
-    generator.dispose();
   }
 }

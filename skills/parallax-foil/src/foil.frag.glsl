@@ -1,6 +1,7 @@
 uniform sampler2D art, background, repair, masks, lightMask, phaseMap;
 uniform float foil, sparkle, outline, depth, distanceToPrint, seconds;
 uniform bool composite;
+uniform vec2 foilEye;
 varying vec3 point;
 layout(location=1) out vec4 emission;
 
@@ -235,7 +236,7 @@ void main() {
   vec2 aperture = (point.xy * cameraPosition.z - cameraPosition.xy * point.z)
                 / (cameraPosition.z - point.z);
   if (abs(aperture.x) > 1. || abs(aperture.y) > 1.5) discard;
-  vec2 eye = cameraPosition.xy / cameraPosition.z;
+  vec2 eye = foilEye;
   // Project the surface back onto the original print, after interpolation.
   // This keeps each pixel registered even on the sloping edges of the dies.
   vec2 tex = .5 + point.xy / (2. * aspect * (1. - point.z / distanceToPrint));

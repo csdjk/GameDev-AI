@@ -82,6 +82,8 @@ export async function renderDetail(
 ) {
   const urp = "sourcePath" in entry && "kernel" in entry ? entry as UrpEntry : undefined;
   entry = { ...entry, controls: [...entry.controls, ...toneControls] };
+  const foil = entry.slug === "parallax-foil" ? await import("../parallax-foil/main") : undefined;
+  const printView = foil?.readPrintLink(entry.controls);
   let tonalRanges: import("three").Vector3 | undefined;
   const defaultsKey = urp ? "urp:" + urp.id : "skills:" + entry.slug;
   await preparePreviewDefaults(defaultsKey);
@@ -253,6 +255,8 @@ export async function renderDetail(
       if (row) row.dataset.parameterGroup = group;
     }
   }
+  if (foil) for (const key of ["foil", "sparkle", "outline", "bloom"])
+    document.getElementById(pid(key))!.closest<HTMLElement>(".control-row")!.dataset.parameterGroup = "lighting";
   groupParameterRows($("#controls"), { prefix: "effect", kind: "effect" });
   groupParameterRows($("#preview-controls"), { prefix: "preview", kind: "scene" });
   let textures: ReturnType<typeof mountMaterialTextures>;
@@ -348,7 +352,8 @@ export async function renderDetail(
   const stillFrame = (entry.slug === "rainbow-black-hole" || tapReplay) && !capture &&
     !initialURL.searchParams.has("paused") && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (stillFrame && entry.slug === "rainbow-black-hole" && !initialURL.searchParams.has("time")) time = 3.5;
-  let paused = stillFrame || initialURL.searchParams.get("paused") === "1" ||
+  const stillPrint = !!foil && !capture && !initialURL.searchParams.has("paused") && foil.prefersStill();
+  let paused = stillFrame || stillPrint || initialURL.searchParams.get("paused") === "1" ||
     (dissolve && initialURL.searchParams.has("threshold") && !initialURL.searchParams.has("paused"));
   if (rift && paused && !initialURL.searchParams.has("time")) time = 1.8 / (Number(values.speed) || 1);
   let sweepStart = time, sweepPhase = 0;
@@ -596,7 +601,7 @@ export async function renderDetail(
       history.replaceState(history.state, "", url);
     };
     values = { ...defaults };
-    paused = false;
+    paused = !!foil && foil.prefersStill();
     time = 0;
     userOrbit = false;
     if (dissolve) resumeSweep();
@@ -1198,7 +1203,7 @@ export async function renderDetail(
     const subjects = scene.children.filter(object => !studioObjects.has(object));
     // Weather and the black hole's shared brush noise are simulation inputs.
     // Character maps are owned and released by the selected companion.
-    textures = imageReference || roam || entry.slug === "rainbow-black-hole" ? undefined : mountMaterialTextures($("#effect-parameters"), subjects, urp?.kernel ?? entry.slug, maps);
+    textures = imageReference || roam || foil || entry.slug === "rainbow-black-hole" ? undefined : mountMaterialTextures($("#effect-parameters"), subjects, urp?.kernel ?? entry.slug, maps);
     if (instance.surfacePresets) surfacePreset = mountSurfacePresets($("#effect-parameters"), instance.surfacePresets, parameterEdits, () => {
       instance!.update(time, 0); frameModels(); requestDraw(); updatePrompt(); kit.refresh();
     });
@@ -1313,6 +1318,11 @@ export async function renderDetail(
     }
     }
     restoreOrbit(initialURL.searchParams);
+    if (foil) foil.mountPrintTools({
+      instance, orbit, canvas, stage, signal: historyEvents.signal, printView, capture, t,
+      changed() { studio.resetHistory(); requestDraw(); sync(true); updatePrompt(); },
+      motion(still) { paused = still; updatePause(); sync(); requestDraw(); },
+    });
     kit.refresh();
     updatePrompt();
     focusButton.disabled = false;

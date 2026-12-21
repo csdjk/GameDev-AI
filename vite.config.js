@@ -321,8 +321,12 @@ const catalog = {
       const url = new URL(req.url || "/", "http://local");
       if (!url.pathname.startsWith(base)) return next();
       const part = url.pathname.slice(base.length).replace(/(?:^|\/)index\.html$/, "").replace(/^\/+|\/+$/g, "");
-      if (part === "render-lab/parallax-foil" || part === "render-lab/parallax-foil/eclipse") {
-        const file = resolve("LocalArt/parallax-foil/preview", part.endsWith("/eclipse") ? "eclipse.html" : "index.html");
+      if (part === "render-lab/parallax-foil") {
+        // The browser carries the legacy #yaw=…&pitch=… fragment through this redirect.
+        return res.writeHead(302, { Location: base + "parallax-foil/" + url.search, "Cache-Control": "no-store" }).end();
+      }
+      if (part === "render-lab/parallax-foil/eclipse") {
+        const file = resolve("LocalArt/parallax-foil/preview/eclipse.html");
         const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
         if (!local || req.method !== "GET" || !existsSync(file)) return res.writeHead(404).end();
         res.writeHead(200, {
@@ -519,7 +523,6 @@ export default defineConfig({
         community: resolve("website/community/index.html"),
         contribute: resolve("website/contribute/index.html"),
         slash: resolve("website/ink-slash/index.html"),
-        foil: resolve("website/parallax-foil/index.html"),
         unity: resolve("website/unity/index.html"),
       },
     },

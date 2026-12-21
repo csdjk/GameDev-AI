@@ -1,6 +1,34 @@
 {
   "version": 1,
   "defaults": {
+    "skills:astral-seal": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:basalt-tide": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
     "skills:channel-mixer": [
       [
         "studio.referenceImage",
@@ -27,16 +55,72 @@
         "cool"
       ]
     ],
+    "skills:ember-brand": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
     "skills:film-grain": [
       [
         "studio.referenceImage",
         "game-02"
       ]
     ],
+    "skills:frost-shatter": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
     "skills:image-sharpening": [
       [
         "studio.referenceImage",
         "game-04"
+      ]
+    ],
+    "skills:lava-flow": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:leaf-cyclone": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
       ]
     ],
     "skills:lens-distortion": [
@@ -93,6 +177,76 @@
         "0.405,1.815,3.706"
       ]
     ],
+    "skills:meteor-fall": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:mirror-fracture": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:molten-cleave": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:parallax-foil": [
+      [
+        "focus",
+        "0.000,0.000,0.000"
+      ],
+      [
+        "orbit",
+        "1.584,1.152,5.374"
+      ],
+      [
+        "studio.environment",
+        "rain-night"
+      ]
+    ],
+    "skills:perfect-parry": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
     "skills:prismatic-black-hole": [
       [
         "studio.stageBrightness",
@@ -107,6 +261,76 @@
       [
         "studio.stageBrightness",
         "0.48"
+      ]
+    ],
+    "skills:rift-strike": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:rose-aegis": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:rose-shafts": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:tidal-lance": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.42"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
+      ]
+    ],
+    "skills:vesper-duel": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.29"
+      ],
+      [
+        "studio.bloom",
+        "0.32"
       ]
     ],
     "skills:vfx-portal": [
@@ -413,216 +637,6 @@
       [
         "studio.referenceImage",
         "game-01"
-      ]
-    ],
-    "skills:frost-shatter": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:rift-strike": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:tidal-lance": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:lava-flow": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:perfect-parry": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:leaf-cyclone": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:astral-seal": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:mirror-fracture": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:ember-brand": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:meteor-fall": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:rose-aegis": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.29"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:basalt-tide": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.29"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:molten-cleave": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.29"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:rose-shafts": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.29"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
-      ]
-    ],
-    "skills:vesper-duel": [
-      [
-        "studio.environment",
-        "rain-night"
-      ],
-      [
-        "studio.stageBrightness",
-        "0.29"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ]
   }

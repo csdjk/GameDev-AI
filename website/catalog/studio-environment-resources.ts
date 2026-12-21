@@ -1,4 +1,5 @@
 import * as T from "three";
+import { bakeStudioLighting } from "./studio-radiance";
 import { previewEnvironmentPresets, type PreviewEnvironmentId } from "./studio-environment-presets";
 
 export type SkyboxWidth = 1024 | 2048 | 4096;
@@ -48,19 +49,13 @@ export async function loadStudioLighting(renderer: T.WebGLRenderer, id: PreviewE
   const preset = previewEnvironmentPresets.find(p => p.id === id);
   if (!preset?.lighting) throw Error("Unknown lighting preset");
   const source = await loadHDR(preset.lighting, signal, "Preview lighting: " + id);
-  const generator = new T.PMREMGenerator(renderer);
   try {
     // Three uses equirectangular width / 4 for its cube face size.
     if (source.image.width !== 512 || source.image.height !== 256) throw Error("Lighting HDR must be 512x256");
-    const target = generator.fromEquirectangular(source);
-    target.texture.name = source.name + " (128 PMREM)";
-    let disposed = false;
-    return { source, target, dispose() {
-      if (disposed) return; disposed = true;
-      target.dispose(); source.dispose();
-    } };
+    const lighting = bakeStudioLighting(renderer, source);
+    lighting.target.texture.name = source.name + " (128 PMREM)";
+    return lighting;
   } catch (error) { source.dispose(); throw error; }
-  finally { generator.dispose(); }
 }
 
 export const loadStudioSky: SkyboxLoader = async (id, width, signal) => {

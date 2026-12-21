@@ -11,6 +11,9 @@ export function skillSourcePaths(slug: string) {
   const files = ["skills/" + slug + "/src/index.ts"];
   if (packageEntries.find(e => e.slug === slug)?.elemental) files.push("website/rendering/elemental.ts");
   if (slug === "vfx-portal") files.push("skills/vfx-portal/src/vortex.ts");
+  if (slug === "parallax-foil")
+    for (const file of ["card.ts", "print.vert.glsl", "foil.frag.glsl", "surface.frag.glsl", "reverse.ts", "reverse.frag.glsl"])
+      files.push("skills/parallax-foil/src/" + file);
   if (slug === "rainbow-black-hole")
     for (const file of ["layers", "glsl", "gpu", "wgsl"]) files.push("skills/" + slug + "/src/" + file + ".ts");
   return files;
