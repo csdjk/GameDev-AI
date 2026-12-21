@@ -1,8 +1,8 @@
 # GameDev-AI
 
-[中文](README.zh-CN.md) · [Gallery](https://csdjk.github.io/GameDev-AI/) · [Community cases](https://csdjk.github.io/GameDev-AI/community/?lang=en) · [Contribute a case](https://csdjk.github.io/GameDev-AI/contribute/?lang=en)
+**English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md)
 
-A community-maintained game development library of interactive shaders and VFX, development tools, engine plugins and production workflows.
+GameDev-AI is a community collection of interactive shaders, visual effects, tools and engine plugins. Open a preview to experiment in your browser, then take the settings or source into your own project.
 
 ## Featured effects
 
@@ -10,14 +10,14 @@ A community-maintained game development library of interactive shaders and VFX, 
   <tr>
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/parallax-foil/?lang=en">
-        <img src="docs/showcase/parallax-foil.webp" width="100%" alt="Front and back of a foil card catching the light"><br>
+        <img src="docs/showcase/parallax-foil.webp" width="100%" alt=""><br>
         <strong>Parallax Foil Card</strong>
       </a><br>
       Tilt the card to see the sky shift and gold sweep along the blade.
     </td>
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/effects/?collection=urp&amp;case=ad1a8d08174bcef4ebabbf60cfe8f8b3&amp;lang=en">
-        <img src="docs/showcase/interactive-grass.webp" width="100%" alt="A runner carving a path through tall grass"><br>
+        <img src="docs/showcase/interactive-grass.webp" width="100%" alt=""><br>
         <strong>Interactive Grasslands</strong>
       </a><br>
       Run through the field and watch the grass spring back behind you.
@@ -26,63 +26,129 @@ A community-maintained game development library of interactive shaders and VFX, 
   <tr>
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/vfx-portal/?lang=en">
-        <img src="docs/showcase/vortex-portal.webp" width="100%" alt="A blue and violet vortex reflected on the ground"><br>
+        <img src="docs/showcase/vortex-portal.webp" width="100%" alt=""><br>
         <strong>Vortex Portal</strong>
       </a><br>
       Circle the portal until the vortex narrows to a sliver of light.
     </td>
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/ember-brand/?lang=en">
-        <img src="docs/showcase/flame-enchant.webp" width="100%" alt="Flames climb a figure and leave glowing cracks"><br>
+        <img src="docs/showcase/flame-enchant.webp" width="100%" alt=""><br>
         <strong>Ember Brand</strong>
       </a><br>
       Increase the burn to spread glowing cracks from feet to shoulders.
     </td>
   </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/frost-shatter/?lang=en">
+        <img src="docs/showcase/frost-shatter.webp" width="100%" alt=""><br>
+        <strong>Frost Shatter</strong>
+      </a><br>
+      Ice seals the figure in a shell that cracks open from the chest.
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/mirror-fracture/?lang=en">
+        <img src="docs/showcase/mirror-fracture.webp" width="100%" alt=""><br>
+        <strong>Mirror Fracture</strong>
+      </a><br>
+      A moonlit mirror splinters to reveal a second sky.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/rift-strike/?lang=en">
+        <img src="docs/showcase/rift-strike.webp" width="100%" alt=""><br>
+        <strong>Lightning Rift</strong>
+      </a><br>
+      Violet lightning cuts a window into a field of stars.
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/rose-aegis/?lang=en">
+        <img src="docs/showcase/rose-aegis.webp" width="100%" alt=""><br>
+        <strong>Rose Aegis</strong>
+      </a><br>
+      Each hit sends fresh cracks through the stained-glass petals.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/effects/?collection=unity&amp;case=88d22ea66ff6f6744a03ea0ea3c07c19&amp;lang=en">
+        <img src="docs/showcase/point-cloud.webp" width="100%" alt=""><br>
+        <strong>Point Cloud Silhouette</strong>
+      </a><br>
+      Blue and orange points trace the figure and drift away.
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/astral-seal/?lang=en">
+        <img src="docs/showcase/astral-seal.webp" width="100%" alt=""><br>
+        <strong>Astral Seal</strong>
+      </a><br>
+      Rings of runes turn in opposite directions around a shaft of light.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/effects/?collection=unity&amp;case=626f74928aede7549953dc6119b9aefa&amp;lang=en">
+        <img src="docs/showcase/snow-ground.webp" width="100%" alt=""><br>
+        <strong>Snow Trails</strong>
+      </a><br>
+      Turn in deep snow to carve a winding trail through the powder.
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/effects/?collection=urp&amp;case=401f0a5809e790340a852c9f1388956e&amp;lang=en">
+        <img src="docs/showcase/rain-ripples.webp" width="100%" alt=""><br>
+        <strong>Rain Ripples</strong>
+      </a><br>
+      Tap a puddle to send ripples through the reflected streetlights.
+    </td>
+  </tr>
 </table>
 
-## Explore the atlas
+[Open the gallery](https://csdjk.github.io/GameDev-AI/?lang=en) · [Interactive glossary](https://csdjk.github.io/GameDev-AI/terms/?lang=en) · [Community demos](https://csdjk.github.io/GameDev-AI/community/?lang=en) · [Contribute a demo](https://csdjk.github.io/GameDev-AI/contribute/?lang=en) · [Unity studies](https://csdjk.github.io/GameDev-AI/unity/?lang=en)
 
-Search the visual atlas by a term or a description such as “enemy disappears”. Open a demo, adjust its parameters and copy a complete prompt with those values. Some demos also offer an independent Skill package.
+## Try an effect
 
-Drop a file onto a texture row or use its upload icon to try a local image. Undo the change or restore the original at any time. A lock indicates a live render target or a texture requiring a specialized format.
+**Find a starting point.** Search for a technique or describe a scene, such as “enemy disappears”. Open a demo to adjust its parameters. Some demos also include a standalone Skill.
 
-Material previews choose a suitable built-in surface by default, including a draped cloth swatch. Use the viewport model toolbar to switch surfaces, or select/drop a local GLB, GLTF, FBX or OBJ file. Select GLTF sidecar BIN files together. Imports apply the current effect to a normalized static mesh, not its original material or skeletal animation. Files are processed locally (up to 64 MiB, 300,000 vertices and 500,000 triangles); Draco-compressed GLTF is not supported.
+**Try your own textures.** Drop an image onto a texture row or use its upload button. You can undo a change or restore the original. A lock marks a live render target or a texture with special format requirements.
 
-**Copy a prompt** and give it directly to a coding agent working in an empty project. Gallery cards use published defaults. Detail pages include the current settings and camera. The text contains no local files. If an asset is missing, the agent can generate it or include a redistributable equivalent and describe visible differences.
+**Switch models.** Choose a built-in surface such as draped cloth, or drop a GLB, GLTF, FBX or OBJ into the viewport. Select external BIN files together with the GLTF. The preview applies the effect to a normalized static mesh, without the original materials or skeletal animation. Files stay on your device. Limits are 64 MiB, 300,000 vertices and 500,000 triangles. Draco-compressed GLTF is unsupported.
 
-**Download a replay kit** to run the original implementation or transfer replacement textures and custom static meshes. Check the original images and their metadata before sharing the kit. Extract it, run `npm ci` and `npm start` with Node.js 22.12+, then open the printed URL. The kit preserves interactive behavior without recording transient brush strokes or ripples.
+**Copy a prompt.** Gallery cards use the published defaults. The detail page includes your settings and camera. Give the prompt to a coding agent in an empty project. It contains no local files. Ask the agent to generate or substitute redistributable assets and note any visual differences.
+
+**Download a replay kit.** To run the original implementation with your textures or static meshes, extract the kit and run `npm ci` followed by `npm start` with Node.js 22.12 or later. Open the URL printed in the terminal. Interactions work, but individual brush strokes and ripples are not recorded. Check the included images and metadata before sharing.
+
+## Run the gallery locally
+
+Node.js 24
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the URL printed in the terminal. Use `npm run build` to build the site, `npm test` for regression tests and `npm run audit:invariants` to reproduce proofs and counterexamples.
+
+## Source and technical guides
 
 | Live demo | GitHub |
 | --- | --- |
-| [Noise dissolve](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=b0c777880bfef7648945b2a35b7d7f4e) | [Source & skill](skills/noise-dissolve) |
-| [Fresnel rim lighting](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=a1c244f88fd444c4c95f1b786eba11f7) | [Source & skill](skills/fresnel-rim) |
-| [MatCap look development](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=e0f8ed467964add44b0fae7d2087f8ad) | [Source & skill](skills/matcap-lookdev) |
-| [SDF Particle Collision](https://csdjk.github.io/GameDev-AI/sdf-particle-collision/) | [Source & skill](skills/sdf-particle-collision) |
-| [Instanced grass](https://csdjk.github.io/GameDev-AI/effects/?collection=urp&case=ad1a8d08174bcef4ebabbf60cfe8f8b3) | [Source & skill](skills/instanced-grass) |
+| [Noise dissolve](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=b0c777880bfef7648945b2a35b7d7f4e&lang=en) | [Source and Skill](skills/noise-dissolve) |
+| [Fresnel rim lighting](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=a1c244f88fd444c4c95f1b786eba11f7&lang=en) | [Source and Skill](skills/fresnel-rim) |
+| [MatCap material preview](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=e0f8ed467964add44b0fae7d2087f8ad&lang=en) | [Source and Skill](skills/matcap-lookdev) |
+| [SDF particle collision](https://csdjk.github.io/GameDev-AI/sdf-particle-collision/?lang=en) | [Source and Skill](skills/sdf-particle-collision) |
+| [Instanced grass](https://csdjk.github.io/GameDev-AI/effects/?collection=urp&case=ad1a8d08174bcef4ebabbf60cfe8f8b3&lang=en) | [Source and Skill](skills/instanced-grass) |
 
-[Interactive glossary](https://csdjk.github.io/GameDev-AI/terms/) · [Unity/WebGL comparison](docs/verification/material-reference.md) · [Release clips and X drafts](docs/x-posts.md) · [Unity migration inventory](docs/unity-migration-inventory.csv)
+- [Test setup, seed replay and coverage](tests/properties/README.md)
+- [Invariants and counterexamples](docs/invariants/README.md)
+- [Unity and WebGL visual comparison](docs/verification/material-reference.md)
+- [Unity migration inventory](docs/unity-migration-inventory.csv)
+- [Source assets and local reproduction](docs/unity-studies.md)
+- [Release clips and X drafts](docs/x-posts.md)
 
-## [Ink Slash](https://csdjk.github.io/GameDev-AI/ink-slash/)
+## License and credits
 
-![A curved ink stroke and scattered droplets](skills/ink-slash/assets/ink.jpg)
+[MIT](LICENSE) · [Asset credits](tools/unity-assets/CREDITS.md) · [Shader notices](website/public/unity-shader-notices.md)
 
-Tap to aim a three-hit combo. Two quick strokes lead into a backward leap, a suspended turn and a diving ink burst. Switch between Ink & Vermilion, Moonlit Ink and Astral Ink, pause and scrub the timeline, or tune the brush and bloom. The effect uses TypeScript, Three.js and GLSL.
-
-Copy [the entire skill directory](skills/ink-slash) to `~/.agents/skills/ink-slash` for a compatible agent, or put it in your project's skills directory. Keep the MIT license with redistributed copies. Start a new session and try this prompt.
-
-> Use $ink-slash to add a three-hit brush combo to my Three.js character. Scatter ink when the strike connects.
-
-[Integration guide](skills/ink-slash/references/integration.md) · [Standalone example](skills/ink-slash/examples)
-
-Run the gallery locally with Node 24, `npm ci` and `npm run dev`. Open the printed URL. Build with `npm run build`. To run the example independently, copy the skill to an empty directory, install three@0.187.0 and Vite there, run `npx vite` and open `/examples/`.
-
-Run `npm test` for the historical regression properties. [Setup, seed replay and coverage](tests/properties/README.md)
-
-Run `npm run audit:invariants` to reproduce the invariant proofs and counterexamples. [Scope, assumptions, findings and setup](docs/invariants/README.md)
-
-[MIT](LICENSE)
-
-[Explore curated Unity studies](https://csdjk.github.io/GameDev-AI/unity/?lang=en) · [Source assets, local edition and reproduction](docs/unity-studies.md)
-
-Models, textures and adapted shaders retain their individual credits and terms. [Asset credits](tools/unity-assets/CREDITS.md) · [Shader notices](website/public/unity-shader-notices.md)
+Models, textures and adapted shaders retain their original credits and license terms.

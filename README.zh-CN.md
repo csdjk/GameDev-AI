@@ -1,8 +1,8 @@
 # GameDev-AI
 
-[English](README.md) · [在线预览](https://csdjk.github.io/GameDev-AI/) · [社区案例](https://csdjk.github.io/GameDev-AI/community/?lang=zh) · [投稿案例](https://csdjk.github.io/GameDev-AI/contribute/?lang=zh)
+[English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md)
 
-由开发者共同维护的开源游戏开发案例库，收录可交互的材质与特效、开发工具、引擎插件和制作流程。
+GameDev-AI 是开发者共同维护的开源游戏开发案例库，收录交互式着色器、特效、工具和引擎插件。点击动图即可在线调参，再把参数或源码带回自己的项目。
 
 ## 招牌效果
 
@@ -10,14 +10,14 @@
   <tr>
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/parallax-foil/?lang=zh">
-        <img src="docs/showcase/parallax-foil.webp" width="100%" alt="闪卡正反两面的镭射光泽随角度变化"><br>
+        <img src="docs/showcase/parallax-foil.webp" width="100%" alt=""><br>
         <strong>视差闪卡</strong>
       </a><br>
       轻转卡片，远景从双角之间掠过，金光沿刀锋流动。
     </td>
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/effects/?collection=urp&amp;case=ad1a8d08174bcef4ebabbf60cfe8f8b3&amp;lang=zh">
-        <img src="docs/showcase/interactive-grass.webp" width="100%" alt="角色跑过草地，沿途的草叶向两侧分开"><br>
+        <img src="docs/showcase/interactive-grass.webp" width="100%" alt=""><br>
         <strong>动态交互草海</strong>
       </a><br>
       跑过草坡，草叶在脚边分开，又在身后慢慢立起。
@@ -26,63 +26,129 @@
   <tr>
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/vfx-portal/?lang=zh">
-        <img src="docs/showcase/vortex-portal.webp" width="100%" alt="青紫色旋涡与地面上的倒影"><br>
+        <img src="docs/showcase/vortex-portal.webp" width="100%" alt=""><br>
         <strong>旋涡传送门</strong>
       </a><br>
       星尘卷入旋涡。绕到侧面，门内只剩一线微光。
     </td>
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/ember-brand/?lang=zh">
-        <img src="docs/showcase/flame-enchant.webp" width="100%" alt="火焰从脚下升起，炭化的身躯透出火光"><br>
+        <img src="docs/showcase/flame-enchant.webp" width="100%" alt=""><br>
         <strong>焰纹附魔与碳化</strong>
       </a><br>
       调大烧蚀范围，看发亮的炭纹从脚下蔓延到肩头。
     </td>
   </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/frost-shatter/?lang=zh">
+        <img src="docs/showcase/frost-shatter.webp" width="100%" alt=""><br>
+        <strong>冰封与破冰</strong>
+      </a><br>
+      冰层从脚下合拢，一道裂光从胸前震碎冰壳。
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/mirror-fracture/?lang=zh">
+        <img src="docs/showcase/mirror-fracture.webp" width="100%" alt=""><br>
+        <strong>镜界破碎</strong>
+      </a><br>
+      映着月夜的圆镜碎裂，翻转的碎片间露出另一片星空。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/rift-strike/?lang=zh">
+        <img src="docs/showcase/rift-strike.webp" width="100%" alt=""><br>
+        <strong>次元雷斩</strong>
+      </a><br>
+      紫电斜劈而下，裂口里闪出一片星空。
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/rose-aegis/?lang=zh">
+        <img src="docs/showcase/rose-aegis.webp" width="100%" alt=""><br>
+        <strong>彩玻蔷薇盾</strong>
+      </a><br>
+      每次撞击都在彩玻花瓣上震出新的裂纹。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/effects/?collection=unity&amp;case=88d22ea66ff6f6744a03ea0ea3c07c19&amp;lang=zh">
+        <img src="docs/showcase/point-cloud.webp" width="100%" alt=""><br>
+        <strong>人形点云</strong>
+      </a><br>
+      蓝橙光点勾勒出人形，又沿着身体轮廓向外飘散。
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/astral-seal/?lang=zh">
+        <img src="docs/showcase/astral-seal.webp" width="100%" alt=""><br>
+        <strong>星轨魔法阵</strong>
+      </a><br>
+      内外两圈符文反向旋转，光柱从阵心升起。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/effects/?collection=unity&amp;case=626f74928aede7549953dc6119b9aefa&amp;lang=zh">
+        <img src="docs/showcase/snow-ground.webp" width="100%" alt=""><br>
+        <strong>积雪地面</strong>
+      </a><br>
+      在深雪里跑个弯，回头看脚下压出的长长雪痕。
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://csdjk.github.io/GameDev-AI/effects/?collection=urp&amp;case=401f0a5809e790340a852c9f1388956e&amp;lang=zh">
+        <img src="docs/showcase/rain-ripples.webp" width="100%" alt=""><br>
+        <strong>积水地面雨滴波纹</strong>
+      </a><br>
+      轻点水洼，让一圈圈涟漪揉碎路灯的倒影。
+    </td>
+  </tr>
 </table>
 
-## 效果馆与术语图鉴
+[进入效果馆](https://csdjk.github.io/GameDev-AI/?lang=zh) · [交互术语图鉴](https://csdjk.github.io/GameDev-AI/terms/?lang=zh) · [社区案例](https://csdjk.github.io/GameDev-AI/community/?lang=zh) · [投稿案例](https://csdjk.github.io/GameDev-AI/contribute/?lang=zh) · [精选 Unity 案例](https://csdjk.github.io/GameDev-AI/unity/?lang=zh)
 
-可以搜“敌人消失”“边缘发光”等口语，也可以用中英文术语查询。打开效果、调整参数，即可复制带当前数值的完整提示词。有配套 Skill 的效果也可以单独下载。
+## 体验与复用
 
-在参数列表顶部点击上传图标或拖入图片，即可替换材质贴图。支持撤销和恢复原图。锁形图标表示该贴图由预览实时生成，或需要专用格式。
+**查找效果**　输入技术名称，或试试“敌人消失”“边缘发光”这样的描述。打开案例即可调参，部分案例还提供独立的 Skill。
 
-材质预览按效果选择适合的默认模型，并提供褶皱布料等内置网格。在预览工具栏切换模型，或点击导入图标、拖入本地 GLB、GLTF、FBX、OBJ。GLTF 的 BIN 文件需一同选择。导入的静态网格会自动归一化并使用当前效果材质，不继承原材质或骨骼动画。文件仅在本机处理（最多 64 MiB、30 万顶点、50 万三角形）；暂不支持 Draco 压缩的 GLTF。
+**替换贴图**　把图片拖到对应的贴图栏，或点击上传按钮。可撤销修改或恢复原图。锁形图标表示贴图由预览实时生成，或需要专用格式。
 
-**复制提示词**　把文字直接交给开发者的 Agent，即可从空项目开始实现。卡片提供默认设置，详情页带上当前参数和镜头。提示词不含本地文件。缺少原素材时，Agent 可生成或选用可分发的替代素材，并说明视觉差异。
+**切换模型**　选择褶皱布料等内置模型，或拖入 GLB、GLTF、FBX、OBJ 文件。GLTF 的外部 BIN 文件需一同选择。预览将效果应用到归一化的静态网格，不继承原材质或骨骼动画。文件仅在本机处理，上限为 64 MiB、30 万顶点、50 万三角形，暂不支持 Draco 压缩的 GLTF。
 
-**下载复现包**　如需运行原实现，或传递替换贴图和自定义静态网格，请单独导出复现包。包内保留替换原图及其元数据，分享前请检查。解压后使用 Node.js 22.12+ 依次运行 `npm ci` 和 `npm start`，打开终端给出的地址。复现包保留交互功能，不记录临时笔迹和水面波纹。
+**复制提示词**　卡片使用发布时的默认值，详情页会带上当前参数和镜头。把提示词交给编程智能体，即可从空项目开始实现。文字中不含本地文件。缺少素材时，可让智能体生成素材或选用允许再分发的替代品，并说明画面差异。
 
-| 在线预览 | GitHub |
+**下载复现包**　要运行原实现并保留替换的贴图和静态网格，解压后使用 Node.js 22.12 或更高版本，依次运行 `npm ci` 和 `npm start`，再打开终端显示的网址。复现包保留交互功能，不记录临时笔迹或水波。分享前请检查包内原图及其元数据。
+
+## 本地运行效果馆
+
+Node.js 24
+
+```sh
+npm ci
+npm run dev
+```
+
+打开终端显示的网址。用 `npm run build` 构建网站，`npm test` 运行回归测试，`npm run audit:invariants` 复核不变量证明与反例。
+
+## 源码与技术文档
+
+| 在线体验 | GitHub |
 | --- | --- |
-| [噪声溶解](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=b0c777880bfef7648945b2a35b7d7f4e) | [实现与 Skill](skills/noise-dissolve) |
-| [菲涅尔边缘光](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=a1c244f88fd444c4c95f1b786eba11f7) | [实现与 Skill](skills/fresnel-rim) |
-| [MatCap 材质捕捉](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=e0f8ed467964add44b0fae7d2087f8ad) | [实现与 Skill](skills/matcap-lookdev) |
-| [SDF 粒子碰撞](https://csdjk.github.io/GameDev-AI/sdf-particle-collision/) | [实现与 Skill](skills/sdf-particle-collision) |
-| [实例化草场](https://csdjk.github.io/GameDev-AI/effects/?collection=urp&case=ad1a8d08174bcef4ebabbf60cfe8f8b3) | [实现与 Skill](skills/instanced-grass) |
+| [噪声溶解](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=b0c777880bfef7648945b2a35b7d7f4e&lang=zh) | [源码与 Skill](skills/noise-dissolve) |
+| [菲涅尔边缘光](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=a1c244f88fd444c4c95f1b786eba11f7&lang=zh) | [源码与 Skill](skills/fresnel-rim) |
+| [MatCap 材质预览](https://csdjk.github.io/GameDev-AI/effects/?collection=unity&case=e0f8ed467964add44b0fae7d2087f8ad&lang=zh) | [源码与 Skill](skills/matcap-lookdev) |
+| [SDF 粒子碰撞](https://csdjk.github.io/GameDev-AI/sdf-particle-collision/?lang=zh) | [源码与 Skill](skills/sdf-particle-collision) |
+| [实例化草场](https://csdjk.github.io/GameDev-AI/effects/?collection=urp&case=ad1a8d08174bcef4ebabbf60cfe8f8b3&lang=zh) | [源码与 Skill](skills/instanced-grass) |
 
-[交互术语图鉴](https://csdjk.github.io/GameDev-AI/terms/) · [Unity 与 WebGL 同条件对照](docs/verification/material-reference.md) · [投稿短片与 X 草稿](docs/x-posts.md) · [Unity 迁移清单](docs/unity-migration-inventory.csv)
+- [测试环境、种子重放与覆盖范围](tests/properties/README.md)
+- [不变量与反例](docs/invariants/README.md)
+- [Unity 与 WebGL 画面对照](docs/verification/material-reference.md)
+- [Unity 迁移清单](docs/unity-migration-inventory.csv)
+- [原始资源与本机复现](docs/unity-studies.md)
+- [演示短片与 X 草稿](docs/x-posts.md)
 
-## [水墨挥斩](https://csdjk.github.io/GameDev-AI/ink-slash/)
+## 许可与署名
 
-![水墨挥斩与命中溅墨](skills/ink-slash/assets/ink.jpg)
+[MIT](LICENSE) · [资源署名](tools/unity-assets/CREDITS.md) · [着色器许可](website/public/unity-shader-notices.md)
 
-点击场景朝指定方向打出三连击。角色横扫、逆挑后跃向空中，短暂悬停，再俯冲落地，泼墨收招。可切换玄墨、月白和幻彩，暂停拖动时间轴，调整笔宽、飞白、粒子、辉光和镜头震动。使用 TypeScript、Three.js 和 GLSL 实现。
-
-将[完整目录](skills/ink-slash)复制到支持该格式的智能体技能目录，例如 `~/.agents/skills/ink-slash`。再分发时保留 MIT 许可。开启新会话后可以这样使用。
-
-> 使用 $ink-slash 给我的 Three.js 角色添加水墨三连击，沿攻击方向展开笔触，命中时溅墨。
-
-[接入说明](skills/ink-slash/references/integration.md) · [独立示例](skills/ink-slash/examples)
-
-本地使用 Node 24，依次运行 `npm ci` 和 `npm run dev`，打开终端显示的地址。运行 `npm run build` 构建网站。独立运行时，将 Skill 复制到空目录，在其中安装 three@0.187.0 和 Vite，运行 `npx vite` 后访问 `/examples/`。
-
-历史修复的属性回归可用 `npm test` 运行。[测试环境、种子重放和覆盖清单](tests/properties/README.md)
-
-隐含不变量的证明与反例可用 `npm run audit:invariants` 复核。[审计范围、证明、反例与运行方法](docs/invariants/README.md)
-
-[MIT 许可](LICENSE)
-
-[浏览精选 Unity 案例](https://csdjk.github.io/GameDev-AI/unity/?lang=zh) · [原始资源、本机完整版与复现方法](docs/unity-studies.md)
-
-模型、贴图及移植的着色器沿用各自的原作者署名和许可。[资源署名](tools/unity-assets/CREDITS.md) · [着色器许可](website/public/unity-shader-notices.md)
+模型、贴图及移植的着色器沿用各自的原作者署名和许可。
