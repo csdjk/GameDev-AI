@@ -55,7 +55,13 @@ commit;
     method: "POST", headers: { apikey, "Content-Type": "application/json" },
     body: JSON.stringify(body), redirect: "error", signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok) throw Error("Gallery " + process.argv[2] + " failed: " + response.status);
+  if (!response.ok) {
+    // Never include a request, catalog or arbitrary API message in the public log.
+    const error = await response.json();
+    const code = /^(PGRST\d+|[0-9A-Z]{5})$/.test(error.code) ? error.code : "unknown";
+    const cause = /requires a where clause/i.test(error.message) ? " (missing WHERE)" : "";
+    throw Error(`Gallery ${process.argv[2]} failed: HTTP ${response.status}, ${code}${cause}`);
+  }
   if (report) process.exit(0);
   const patches = await response.json();
   const current = { hidden, cards };
