@@ -100,7 +100,8 @@ export function mountParameterGroups(
   for (const panel of [effect, scene])
     observer.observe(panel, { subtree: true, childList: true, attributes: true, attributeFilter: ["open", "hidden"] });
   function onScope(event: Event) {
-    navigate((event as CustomEvent).detail === "scene" ? "scene" : "effect");
+    const { scope, offset } = (event as CustomEvent<{scope: Scope; offset?: number}>).detail;
+    navigate(scope, offset);
   }
   host.addEventListener("previewparameterscope", onScope);
   const cleanup = () => { observer.disconnect(); host.removeEventListener("previewparameterscope", onScope); };
@@ -117,10 +118,10 @@ export function mountParameterGroups(
     heading.textContent = localized(labels[active], lang);
     updateToggle();
   }
-  function navigate(scope: Scope) {
+  function navigate(scope: Scope, offset?: number) {
     if (scope === active) return;
     const body = host.closest<HTMLElement>(".inspector-scroll");
-    if (body) scroll[active] = body.scrollTop;
+    if (body) scroll[active] = offset ?? body.scrollTop;
     select(scope);
     if (body) body.scrollTop = scroll[scope];
     animateArrival(panels[scope], "x", scope === "scene" ? 7 : -7);

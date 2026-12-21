@@ -71,6 +71,10 @@ export function mountPreviewWorkspace(surface: HTMLElement, options: WorkspaceOp
     return !!pane?.querySelector("#parameter-categories,#ink-parameter-categories,.parameter-scopes");
   });
   function setScope(next: InspectorScope) {
+    // Switching the heading can shrink the scroll range before the old panel is hidden.
+    const groups = inspector.querySelector<HTMLElement>(".parameter-scopes");
+    const scroller = groups?.closest<HTMLElement>(".inspector-scroll");
+    const offset = scope !== next && scroller?.clientHeight ? scroller.scrollTop : undefined;
     if (scope !== next) {
       if (next === "scene") {
         effectTab = tabs.find(tab => tab.getAttribute("aria-selected") === "true");
@@ -86,9 +90,7 @@ export function mountPreviewWorkspace(surface: HTMLElement, options: WorkspaceOp
     sceneHeading.hidden = next !== "scene";
     // Keep the original parameter DOM and event targets; only the selected
     // content view is visible, including its own reset and scroll state.
-    for (const host of inspector.querySelectorAll<HTMLElement>(".parameter-scopes")) {
-      host.dispatchEvent(new CustomEvent("previewparameterscope", {detail: next}));
-    }
+    groups?.dispatchEvent(new CustomEvent("previewparameterscope", {detail: {scope: next, offset}}));
   }
   let overPanel = false, pressed: number | undefined;
   let reveal = 0, dismiss = 0;
