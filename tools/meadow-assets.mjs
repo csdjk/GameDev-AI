@@ -1,11 +1,28 @@
 import { existsSync, createReadStream } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+
+const quinnMaps = ["01", "02"].flatMap(slot =>
+  ["D", "BN", "MSA"].map(kind => `T_Quinn_${slot}ID_${kind}.png`));
+
+function quinnDirectory(checkout) {
+  // Nested worktrees and replay kits can use the enclosing checkout's
+  // LearnURP project. Never combine slots from different copies.
+  const relative = "../../LearnURP/Assets/CommonRaw/Models/Actor/Textures/Quinn";
+  let partial;
+  for (let dir = checkout; dir !== dirname(dir); dir = dirname(dir)) {
+    if (dir !== checkout && !existsSync(resolve(dir, "tools/meadow-assets.mjs"))) continue;
+    const candidate = resolve(dir, relative);
+    if (!existsSync(candidate)) continue;
+    if (quinnMaps.every(name => existsSync(resolve(candidate, name)))) return candidate;
+    partial ??= candidate;
+  }
+  return partial;
+}
 
 // Private reference models never enter public/, build manifests or ZIPs.
 // Only serve named inputs to a local developer, not to LAN clients.
-export function meadowAssets(base) {
-  const projects = resolve("../..");
-  const quinn = resolve(projects, "LearnURP/Assets/CommonRaw/Models/Actor/Textures/Quinn");
+function localModels(checkout) {
+  const projects = resolve(checkout, "../..");
   // The same Unity checkout has been used under both directory names.
   // Always take the complete set from one project, never mix its textures.
   const yae = ["miHoYoTestTA", "LcL-SilkAndShade"]
@@ -23,13 +40,16 @@ export function meadowAssets(base) {
     return true;
   };
   const available = {
-    quinn: add(quinn, ["01","02"].flatMap(slot =>
-      ["D","BN","MSA"].map(kind => "T_Quinn_" + slot + "ID_" + kind + ".png"))),
+    quinn: add(quinnDirectory(checkout), quinnMaps),
     yae: add(yae, ["YaeMiko.fbx", "MaterialParams.json", ...[
       "Body_Diffuse", "Hair_Diffuse", "Face_Diffuse", "Body_LightMap", "Hair_LightMap",
       "Face_LightMap", "FaceMap", "Body_Ramp", "Hair_Ramp", "MetalMap",
     ].map(name => "Textures/" + name + ".png")]),
   };
+  return { files, available };
+}
+
+export function meadowAssets(base) {
   return {
     name: "local-meadow-models",
     apply: "serve",
@@ -38,6 +58,7 @@ export function meadowAssets(base) {
       config.server.fs.deny.push("**/LocalArt/instanced-grass/**");
     },
     configureServer(server) {
+      const { files, available } = localModels(dirname(server.config.root));
       server.middlewares.use(base + "local-meadow", (req, res) => {
         const local = ["::1","127.0.0.1","::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
         const key = req.url.slice(1);
