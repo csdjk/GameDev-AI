@@ -1,5 +1,5 @@
 import { categories, esc, lang, t, type Text } from "../catalog/data";
-import { effectTagLabels } from "../catalog/effect-tags";
+import { effectTagLabels, isDisplayTag } from "../catalog/effect-tags";
 import { applyCardOverride, cardCoverURL, cardTags, type CardOverride } from "../catalog/card-overrides";
 import type { GalleryItem } from "../catalog/gallery-items";
 import { localized, sourceLanguage, type Language } from "../language";
@@ -87,7 +87,7 @@ export function editCard(
     const alternate = get(".edit-english");
     alternate.textContent = item.title.en;
     alternate.hidden = language !== "zh" || item.title.zh === item.title.en;
-    get(".preview-tags").innerHTML = item.tags.slice(0, 3).map(id => `<span>${esc(effectTagLabels[id]?.[language] ?? id)}</span>`).join("");
+    get(".preview-tags").innerHTML = item.tags.filter(isDisplayTag).slice(0, 3).map(id => `<span>${esc(effectTagLabels[id]?.[language] ?? id)}</span>`).join("");
     saveButton.disabled = busy || sameCard(card, baseline);
     resets.disabled = busy || !card;
   }
@@ -103,8 +103,8 @@ export function editCard(
     }
   }
   function renderTags() {
-    get(".edit-chips").innerHTML = selectedTags.filter(id => id !== category.value).map(id => `<button type="button" data-remove="${esc(id)}" aria-label="${esc(t("Remove tag", "移除标签") + " · " + tagLabel(id))}">${esc(tagLabel(id))} <span aria-hidden="true">×</span></button>`).join("");
-    const available = Object.keys(effectTagLabels).filter(id => id !== category.value && !selectedTags.includes(id));
+    get(".edit-chips").innerHTML = selectedTags.filter(id => isDisplayTag(id) && id !== category.value).map(id => `<button type="button" data-remove="${esc(id)}" aria-label="${esc(t("Remove tag", "移除标签") + " · " + tagLabel(id))}">${esc(tagLabel(id))} <span aria-hidden="true">×</span></button>`).join("");
+    const available = Object.keys(effectTagLabels).filter(id => isDisplayTag(id) && id !== category.value && !selectedTags.includes(id));
     available.sort((a, b) => tagLabel(a).localeCompare(tagLabel(b), lang));
     addTag.innerHTML = `<option value="">${t("Add a tag…", "添加标签…")}</option>` + available.map(id => `<option value="${esc(id)}">${esc(tagLabel(id))}</option>`).join("");
     addTag.disabled = selectedTags.length >= 32;

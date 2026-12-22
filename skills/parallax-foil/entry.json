@@ -90,7 +90,7 @@
         "zh": "辉光强度",
         "en": "Bloom"
       },
-      "default": 145,
+      "default": 70,
       "min": 0,
       "max": 180,
       "step": 1

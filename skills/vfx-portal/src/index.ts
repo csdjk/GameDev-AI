@@ -233,7 +233,11 @@ export function createDemo({ THREE: T, scene, camera, lang = "zh" }: Host) {
         vAxis=axis*inversesqrt(max(.00001,dot(axis,axis)));
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
-        gl_PointSize=clamp(scale*uSparkScale*22./max(.5,-mv.z),1.,22.);
+        #ifdef WIREFRAME_VIEW
+          gl_PointSize=1.;
+        #else
+          gl_PointSize=clamp(scale*uSparkScale*22./max(.5,-mv.z),1.,22.);
+        #endif
       }
     `,
     fragmentShader: `
@@ -251,6 +255,7 @@ export function createDemo({ THREE: T, scene, camera, lang = "zh" }: Host) {
       }
     `,
   });
+  for (const mat of [funnelMaterial, seamMaterial, sparkMat]) mat.userData.previewDeformation = true;
   const sparks = new T.Points(particles, sparkMat);
   sparks.onBeforeRender = (renderer) => {
     const height = renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).y;

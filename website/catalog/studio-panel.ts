@@ -18,7 +18,7 @@ type Binding = { initial: number; apply(value: number): void; options?: readonly
 export type StudioEffectOverrides = Partial<Record<Key, number>>;
 export type StudioBindings = Partial<Record<Key, Binding>>;
 const bindings = new WeakMap<HTMLCanvasElement, StudioBindings>();
-type PreviewModelBinding = { initial?: BuiltinPreviewModelId; controller?: PreviewModelController; apply(value: PreviewModelId): void };
+type PreviewModelBinding = { initial?: BuiltinPreviewModelId; controller?: PreviewModelController; knot?: boolean; apply(value: PreviewModelId): void };
 const previewModels = new WeakMap<HTMLCanvasElement, PreviewModelBinding>();
 const modelToolbarCleanup = new WeakMap<HTMLCanvasElement, () => void>();
 export type StudioEnvironmentStatus = {
@@ -261,8 +261,9 @@ export function mountStudioPanel(host: HTMLElement, canvas: HTMLCanvasElement | 
     select.dataset.previewModel = "true";
     select.dataset.initial = initial;
     const vessel = authored === "vessel" || initial === "vessel" || requested === "vessel";
-    for (const option of [...previewModelOptions, ...(binding.controller ? [localPreviewModelOption] : [])]) {
-      if (option.id === "vessel" && !vessel) continue;
+    const knot = binding.knot || initial === "knot" || requested === "knot";
+    const choices = previewModelOptions.filter(o => (o.id !== "vessel" || vessel) && (o.id !== "knot" || knot));
+    for (const option of [...choices, ...(binding.controller ? [localPreviewModelOption] : [])]) {
       const node = translated("option", option);
       node.value = option.id;
       select.add(node);
@@ -316,7 +317,7 @@ export function mountStudioPanel(host: HTMLElement, canvas: HTMLCanvasElement | 
     const toolbarHost = targetCanvas.closest(".preview-main, #live-frame")?.querySelector<HTMLElement>(".preview-model-tools");
     if (toolbarHost) {
       toolbar = mountPreviewModelToolbar(toolbarHost, {
-        read: () => value, select: edit, missingLocal, vessel,
+        read: () => value, select: edit, missingLocal, choices,
         hasLocal: () => !!binding.controller?.hasLocalModel,
         importFiles: binding.controller ? async files => {
           ++selectionRevision; delete targetCanvas.dataset.modelLoading;

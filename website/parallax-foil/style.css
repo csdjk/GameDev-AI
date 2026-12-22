@@ -4,9 +4,9 @@
 :root {
   color: #f5f3ee;
   background: #0e0e11;
-  --accent: #ff614c;
-  --muted: #aaa9b0;
-  --line: #ffffff1c;
+  --accent: #acd1ff;
+  --muted: #a0aabd;
+  --line: #a1b4d22e;
   --head: clamp(56px, 8vh, 76px);
   font:
     14px/1.45 "Segoe UI",
@@ -40,10 +40,8 @@ header {
   font-size: 14px;
   letter-spacing: 0.05em;
 }
-.brand svg {
-  width: 27px;
-  height: 27px;
-  stroke: none;
+.brand img {
+  height: auto;
 }
 .brand span:first-of-type {
   font-weight: 650;
@@ -115,11 +113,12 @@ nav {
 }
 main {
   display: grid;
+  column-gap: clamp(20px, 3vw, 48px);
   grid-template-columns: minmax(0, 1fr) clamp(294px, 25vw, 356px);
-  max-width: min(1420px, 150vh);
+  max-width: min(1536px, 170vh);
   min-height: 540px;
   height: calc(100svh - var(--head));
-  padding: 0 5vw 0 1vw;
+  padding: 0 3.6vw;
   margin: 0 auto;
 }
 #stage {
@@ -141,19 +140,13 @@ main {
   width: min(64vw, 370px);
   margin-left: 8px;
 }
-#preview-stage {
+#preview-stage,
+#surface {
   position: relative;
   isolation: isolate;
-}
-#preview-stage::before {
-  position: absolute;
-  inset: -8% 0 max(-7%, -90px);
-  content: "";
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 44% 50% at 54% 50%, #531d1da1, transparent),
-    radial-gradient(ellipse 40% 46% at 40% 46%, #53333680, transparent),
-    radial-gradient(ellipse 25% 27% at 68% 68%, #41314d64, transparent);
+  overflow: hidden;
+  border-radius: 14px;
+  background: #101a2b;
 }
 canvas {
   position: absolute;
@@ -162,7 +155,9 @@ canvas {
   inset: 0;
   touch-action: none;
   cursor: grab;
-  filter: drop-shadow(0 15px 17px #0007);
+}
+canvas:focus-visible {
+  outline-offset: -3px;
 }
 canvas:active {
   cursor: grabbing;
@@ -184,7 +179,7 @@ canvas:active {
 }
 .angles {
   justify-content: center;
-  align-self: start;
+  align-self: center;
   gap: 2px;
   font-size: 12px;
 }
@@ -293,7 +288,7 @@ input[type="range"] {
   grid-column: 1 / -1;
   appearance: none;
   cursor: pointer;
-  --track: linear-gradient(90deg, #fc5a40, #ff9e77);
+  --track: linear-gradient(90deg, #72bdfb, #bbcaff);
   background:
     var(--track) no-repeat left center / var(--progress) 3px,
     linear-gradient(#39383e, #39383e) no-repeat left center / 100% 3px;
@@ -359,11 +354,11 @@ input::-moz-range-thumb {
   object-fit: contain;
 }
 #layers [aria-pressed="true"] img {
-  border-color: #ff7464;
+  border-color: var(--accent);
   outline: 1px solid var(--accent);
 }
 #layers [aria-pressed="true"] {
-  color: #ff8778;
+  color: var(--accent);
 }
 #layers :is([data-part="blade"], [data-part="chips"]) img {
   filter: brightness(1.28);
@@ -427,7 +422,7 @@ html[data-preview-embedded] header {
     gap: 7px;
     font-size: 12px;
   }
-  .brand svg {
+  .brand img {
     width: 22px;
   }
   .brand span:first-of-type {
@@ -449,14 +444,12 @@ html[data-preview-embedded] header {
     padding: 0;
   }
   #stage {
+    margin-inline: 3vw;
     height: clamp(222px, 100svh - 320px - env(safe-area-inset-bottom), 72svh);
     grid-template-rows: 1fr 40px;
   }
   body.focus #stage {
     height: calc(100svh - var(--head));
-  }
-  #preview-stage::before {
-    inset: -6% 0;
   }
   aside {
     margin: 10px auto 0;

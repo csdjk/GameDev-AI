@@ -109,8 +109,11 @@ function editFields(
           component = (isColor ? "rgba" : "xyzw")[axis];
         // Keep the picker intact; only remove independent inputs absent from every exported pass.
         if ((!isColor || component === "a") && mask !== undefined && !(mask & (1 << axis))) return [];
-        const min = isColor ? Math.min(0, v) : Math.min(-1, -2 * Math.abs(v));
-        const max = Math.max(1, Math.abs(v) * (isColor ? 1 : 2));
+        // Cover the whole 2.4-unit pose and keep the old fighter's Z range for saved edits.
+        const origin = program.name === "DissolveEdgeColorBlendFromPoint" && p.key === "_StartPoint";
+        const extent = origin ? (axis === 2 ? 16 : 3) : 1;
+        const min = isColor ? Math.min(0, v) : Math.min(-extent, -2 * Math.abs(v));
+        const max = Math.max(extent, Math.abs(v) * (isColor ? 1 : 2));
         return [{
           label: p.key + "." + component,
           hint: p.label,

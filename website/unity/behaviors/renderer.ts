@@ -215,6 +215,7 @@ export class CameraPasses {
         this.uniforms.tOriginal.value = this.displayCopy;
       }
     }
+    this.context.onCameraCapture?.(this.uniforms.tOriginal.value, this.original.depthTexture, this.gammaCapture);
     return previous;
   }
 

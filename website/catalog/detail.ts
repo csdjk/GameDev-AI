@@ -1019,6 +1019,13 @@ export async function renderDetail(
     const modelHint = hasMouse
       ? t("Drag left or right to turn the model", "按住左键左右拖动旋转模型") + panHint + t(" · Scroll to zoom", " · 滚轮缩放")
       : orbitHint;
+    function updateModelHint() {
+      if (!modelRotation) return;
+      const dragCloth = hasMouse && urp?.kernel === "fur" && instance?.previewModel?.model === "cloth";
+      $("#stage-hint").textContent = dragCloth
+        ? t("Drag the fabric to lift it · Drag the background to turn", "拖动绒布提起，松手落下 · 拖动空白处旋转") + panHint + t(" · Scroll to zoom", " · 滚轮缩放")
+        : tapHint ? tapHint + " · " + modelHint : modelHint;
+    }
     function setMode(next: boolean) {
       if (interactive && !next && instance?.orbitAnchor) moveFocus(homeTarget);
       inspecting = !interactive || next;
@@ -1029,7 +1036,7 @@ export async function renderDetail(
       canvas.dataset.orbit = String(orbit.enabled);
       stage.dataset.mode = imageReference ? "image" : inspecting ? "orbit" : "interact";
       if (!interactive) {
-        if (modelRotation) $("#stage-hint").textContent = tapHint ? tapHint + " · " + modelHint : modelHint;
+        updateModelHint();
         return;
       }
       overlay.classList.add("input-layer");
@@ -1176,6 +1183,7 @@ export async function renderDetail(
       scene.userData.previewModel = model.state;
       const changed = () => {
         instance!.update(time, 0);
+        updateModelHint();
         frameModels();
         refreshPlayback();
         animationUI?.refresh();
@@ -1259,7 +1267,7 @@ export async function renderDetail(
       const removeComparison = mountImageComparison(stage, $(".player-actions"), split => {
         baseline?.setComparison(split);
         requestDraw();
-      });
+      }, { imageReference });
       historyEvents.signal.addEventListener("abort", removeComparison, { once: true });
     }
     if (instance.staticPreview || (urp && instance.previewModel)) {
@@ -1310,6 +1318,14 @@ export async function renderDetail(
             if (pan) orbit.target.copy(trackedCenter).add(pan);
           } else orbit.target.copy(rawFocus);
         }
+        // The spread hem spans 81% of the saved 16:9 shot. Keep a margin
+        // for wind on narrower canvases without overriding a shared close-up.
+        if (urp?.kernel === "fur" && instance?.previewModel?.model === "cloth" &&
+            query.get("orbit") === savedQuery.get("orbit") && query.get("focus") === savedQuery.get("focus")) {
+          // The front hem is about two thirds of the way to the focus point.
+          const widthScale = Math.max(1, 1.6 / cam.aspect);
+          shift.multiplyScalar(1 + (widthScale - 1) * 2 / 3);
+        }
         shift.clampLength(orbit.minDistance, orbit.maxDistance);
         includeOrbitAngle(orbit, shift);
         cam.position.copy(orbit.target).add(shift);
@@ -1350,7 +1366,7 @@ export async function renderDetail(
     });
     const renderStudio = () => studio.render();
     let lastMetrics = 0;
-    const monitor = runtime.performance({ scene, camera: cam, invalidate: requestDraw,
+    const monitor = runtime.performance({ scene, camera: cam, focus: orbit.target, invalidate: requestDraw,
       geometry: !imageReference && entry.category !== "game-feel" && entry.category !== "tool", buffers: baseline?.diagnosticBuffers });
     function draw(dt: number, now: number, skipIdle = false, flew = false) {
       modelRotation?.update();

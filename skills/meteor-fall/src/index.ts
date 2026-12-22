@@ -254,6 +254,20 @@ export function createDemo(host: Host) {
  `,
   );
 
+  // Dim the near side of the flame where it would obscure the molten seams.
+  const fireShell =
+    flight +
+    `
+ varying float limb;
+ #ifdef IS_VERTEX
+ float shellLight(vec3 v){
+   vec3 origin=center();
+   vec3 sight=normalize(cameraPosition-origin);
+   float radius=length(cross(v-origin,sight))/mass;
+   return mix(.08,1.,smoothstep(.82,1.19,radius));
+ }
+ #endif
+ `;
   // Advect the fire along earlier positions of the same trajectory.
   const wake = fx.strip(
     16,
@@ -268,40 +282,43 @@ export function createDemo(host: Host) {
  pos=prior+radial*mass*width;
  pos.x+=.13*x*sin(12.*x-12.*p+id);
  pos.y-=smoothstep(.98,1.16,p)*(mass+span);
+ limb=shellLight(pos);
  `,
     `
  if(point3.y<.01)discard;
  float k=fbm(vec2(st.x*4.-p*6.,st.y*4.+id));
  float fire=1.-abs(2.*st.y-1.)+.97*(k-.53)-.68*st.x;
  col=tint*(1.7+.82*k)+vec3(1.,.48,.07)*smoothstep(.23,.86,fire)*(1.-st.x);
- opacity=smoothstep(.02,.51,fire)*(1.-st.x)*pulse(0.,.3,.983,1.15)*sin(3.14159*st.y)*smoothstep(.0,.17,st.x);
+ opacity=limb*smoothstep(.02,.51,fire)*(1.-st.x)*pulse(0.,.3,.983,1.15)*sin(3.14159*st.y)*smoothstep(.0,.17,st.x);
  `,
     "glow",
     5,
-    flight,
+    fireShell,
   );
-  // A hot bow around the leading edge feeds the wake on both sides.
+  // Wrap the bow around the flight axis. Keep the brightest arcs on the limb.
   const bow = fx.strip(
     9,
     60,
     `
  float u=uv.x;
- float f=mod(id,2.)*2.-1.;
  float angle=u*2.23;
- float r=mass*(1.17+seed.y*.3+(uv.y-.5)*.32*sin(3.14159*u));
- vec2 v=vec2(sin(angle)*r*f,-cos(angle)*r+u*u*tail*.65);
- v.x+=.096*sin(p*7.+u*9.+id)*u;
- pos=center()+vec3(spin(.4)*v,(seed.z-.4)*mass);
+ float flow=sin(p*7.+u*9.+id);
+ vec2 azimuth=polar(id*2.4+u*(.32*flow+.46*seed.z));
+ vec3 normalBow=vec3(azimuth.x*sin(angle),-cos(angle),azimuth.y*sin(angle));
+ normalBow.xy=spin(.4)*normalBow.xy;
+ float r=mass*(1.17+seed.y*.24+(.34*(uv.y-.5)+.11*flow)*sin(3.14159*u));
+ pos=center()+r*normalBow+vec3(spin(.4)*vec2(0.,u*u*tail*.65),0.);
  pos.y=max(.008,pos.y);
+ limb=shellLight(pos);
  `,
     `
  float k=fbm(vec2(st.x*7.-p*5.,id+st.y*3.));
  col=tint*2.17+vec3(1.3,.7,.15)*sq(1.-st.x);
- opacity=sin(st.y*3.14159)*smoothstep(.19,.62,k)*(1.-st.x*st.x)*pulse(0.,.39,.98,1.14);
+ opacity=limb*sin(st.y*3.14159)*smoothstep(.19,.62,k)*(1.-st.x*st.x)*pulse(0.,.39,.98,1.14);
  `,
     "glow",
     3,
-    flight,
+    fireShell,
   );
 
   // Contract the warning marks into the perimeter just before contact.
@@ -519,13 +536,26 @@ export function createDemo(host: Host) {
     1,
     flight,
   );
-  const embers = fx.flare(
-    `float age=fract(p*1.8+seed.z);
- vec3 v=vec3((seed.x-.5)*mass*3.2,tail*age*(.41+seed.y),seed.y*mass);
- v.xy=spin(.45)*v.xy;pos=center()+v;
- radius=vec2(.019,.042)*(1.-age)*pulse(0.,.35,.99,1.32);`,
-    `col=tint*2.5+vec3(.8,.52,.08);opacity=bell(r,.6);`,
+  // Shed sparks all around the shell and carry them along the curved wake.
+  const embers = fx.strip(
     146,
+    1,
+    `
+ float age=fract(p*1.8+seed.z);
+ float u=max(0.,1.-p/.98);
+ vec2 radial=polar(id*2.4+.36*age);
+ float spread=mass*(1.08+.26*seed.x+age*(.24+seed.y));
+ vec3 offset=vec3(radial.x,.46*radial.x,radial.y);
+ vec3 trail=path(u+tail*age*(.11+.19*seed.x))-path(u);
+ pos=center()+trail+spread*offset;
+ vec2 dir=(mat3(modelViewMatrix)*(trail+offset*age*mass)).xy;
+ dir*=inversesqrt(max(dot(dir,dir),.0001));
+ vec2 q=(uv*2.-1.)*vec2(.017,.026+.047*seed.y);
+ q=mat2(dir.y,-dir.x,dir.x,dir.y)*q;
+ pos+=vec3(q,0.)*mat3(modelViewMatrix)*smoothstep(0.,.09,age)*(1.-age)*pulse(0.,.35,.99,1.32);`,
+    `col=tint*2.5+vec3(.8,.52,.08);opacity=bell(length(st*2.-1.),.56);`,
+    "glow",
+    1,
     flight,
   );
   // The ground sheds a short, fast fan of gravel underneath the slower shell.
@@ -551,21 +581,24 @@ export function createDemo(host: Host) {
     impact,
   );
 
+  // Extrude across the projected velocity so horizontal arcs retain their width.
   const streaks = fx.strip(
     87,
     10,
     `
  float u=sat((p-1.-seed.z*.09)*(.78+.84*seed.x));
- float age=u-.067*(1.-uv.x)*sin(3.14159*u);
+ float age=u-(.07+.072*seed.y)*(1.-uv.x)*sin(3.14159*u);
  float a=id*2.4;
- float r=shock*age*(.47+seed.z);
- pos=vec3(r*cos(a),.04+age*(1.-age)*(1.7+6.*seed.y)*ejecta,r*sin(a));
- pos+=vec3((uv.y-.5)*.014*uv.x,0.,0.)*mat3(modelViewMatrix);
+ vec2 travel=polar(a)*shock*(.47+seed.z);
+ float lift=(1.7+6.*seed.y)*ejecta;
+ pos=vec3(travel.x*age,.04+age*(1.-age)*lift,travel.y*age);
+ vec3 velocity=vec3(travel.x,(1.-2.*age)*lift,travel.y);
+ vec3 across=cross(velocity,cameraPosition-pos);
+ across*=inversesqrt(max(dot(across,across),.0001));
+ pos+=across*(uv.y-.5)*(.011+.012*seed.x)*uv.x;
  `,
-    `col=tint*2.+vec3(.75,.41,.05)*st.x;opacity=st.x*pulse(1.,1.1,1.48,1.96);`,
-    "glow",
-    1,
-    flight,
+    `col=tint*2.+vec3(1.4,.79,.24)*sq(st.x);
+ opacity=st.x*(1.-smoothstep(.93,1.,st.x))*pulse(1.,1.1,1.48,1.96);`,
   );
   // Separate incandescent grit from the heavy plates. Air drag bends their paths outward.
   const grit = fx.flare(

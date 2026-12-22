@@ -1,6 +1,6 @@
 import { translate, type Locale } from "../language";
 import { setIconAction } from "./action-icons";
-import { createPreviewPopup, dismissPreviewPopup } from "./preview-popups";
+import { createPreviewPopup, dismissPreviewPopup, onPreviewHover } from "./preview-popups";
 import "./preview-workspace.css";
 import "./inspector-controls.css";
 
@@ -108,7 +108,7 @@ export function mountPreviewWorkspace(surface: HTMLElement, options: WorkspaceOp
   }
   function setOpen(next: boolean, focus: boolean, hover = false, view: InspectorScope = scope) {
     cancelReveal();
-    if (disposed || (next && hover && popup.blocked)) return;
+    if (disposed) return;
     if (next) { popup.activate(); setScope(view); }
     else popup.release();
     stayOpen();
@@ -136,8 +136,10 @@ export function mountPreviewWorkspace(surface: HTMLElement, options: WorkspaceOp
   }
   setScope("effect");
   setOpen(false, false);
-  toggle.addEventListener("click", () => setOpen(!(opened && scope === "effect"), true, false, "effect"), { signal });
-  sceneToggle.addEventListener("click", () => setOpen(!(opened && scope === "scene"), true, false, "scene"), { signal });
+  for (const [button, view] of [[toggle, "effect"], [sceneToggle, "scene"]] as const) {
+    onPreviewHover(button, () => setOpen(true, false, true, view), signal);
+    button.addEventListener("click", () => setOpen(!opened || automatic || scope !== view, true, false, view), { signal });
+  }
   close.addEventListener("click", () => setOpen(false, true), { signal });
   // Explicit opens stay up until dismissed. Hover opens never move keyboard focus.
   inspector.addEventListener("previewinspectoropen", event => {
@@ -170,7 +172,7 @@ export function mountPreviewWorkspace(surface: HTMLElement, options: WorkspaceOp
     if (popup.blocked) { cancelReveal(); return; }
     if (event.buttons || !finePointer.matches) { cancelReveal(); return; }
     const target = event.target as Element;
-    if (automatic && (inspector.contains(target) || toggle.contains(target))) {
+    if (automatic && (inspector.contains(target) || toggle.contains(target) || sceneToggle.contains(target))) {
       overPanel = true;
       stayOpen();
       return;

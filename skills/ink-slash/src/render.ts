@@ -109,7 +109,7 @@ export function pipeline(renderer: T.WebGLRenderer, mobile: boolean) {
     aspect: { value: 1 },
     age: { value: 0 },
     strength: { value: 0 },
-    bloom: { value: 1 },
+    bloom: { value: 0.7 },
     saturation: { value: 1 },
     warmth: { value: 0 },
     flash: { value: 0 },

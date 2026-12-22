@@ -2,7 +2,10 @@ import { translate } from "../language";
 import { setIconAction } from "./action-icons";
 import "./image-comparison.css";
 
-export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, update: (split: number | null) => void, compareByDefault = true, initialPosition = 50) {
+type ComparisonOptions = { imageReference: boolean; compareByDefault?: boolean; initialPosition?: number };
+
+export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, update: (split: number | null) => void,
+    { imageReference, compareByDefault = true, initialPosition = 50 }: ComparisonOptions) {
   const original = translate("Original", "原图");
   const effect = translate("Effect", "效果");
   const button = document.createElement("button");
@@ -103,36 +106,70 @@ export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, u
   window.addEventListener("resize", measureLabels, { passive: true, signal: events.signal });
   document.addEventListener("fullscreenchange", measureLabels, options);
   function move(value: number) {
-    position = Math.round(Math.min(100, Math.max(0, value)));
+    position = Math.min(100, Math.max(0, value));
     overlay.style.setProperty("--split", position + "%");
-    handle.setAttribute("aria-valuenow", String(position));
-    handle.setAttribute("aria-valuetext", original + " " + position + "%");
+    handle.setAttribute("aria-valuenow", String(Math.round(position)));
+    handle.setAttribute("aria-valuetext", original + " " + Math.round(position) + "%");
     fitLabels();
     update(position / 100);
   }
   function toggle() {
     overlay.hidden = !overlay.hidden;
     button.setAttribute("aria-pressed", String(!overlay.hidden));
-    if (overlay.hidden) update(null);
+    if (overlay.hidden) { cancelDrag(); update(null); }
     else { measureLabels(); move(position); }
   }
   button.addEventListener("click", toggle, options);
   function scrub(event: PointerEvent) {
-    const box = stage.getBoundingClientRect();
+    const box = overlay.getBoundingClientRect();
     if (box.width) move((event.clientX - box.left) / box.width * 100);
   }
-  let dragging: number | undefined;
-  function startDrag(event: PointerEvent) {
-    if (!event.isPrimary || event.button !== 0) return;
+  let dragging: { id: number; target: HTMLElement } | undefined;
+  let clickStart: PointerEvent | undefined;
+  function startDrag(event: PointerEvent, target: HTMLElement = handle) {
+    if (overlay.hidden || !event.isPrimary || event.button !== 0 || dragging !== undefined) return;
     event.preventDefault();
-    handle.focus({ preventScroll: true });
-    handle.setPointerCapture(event.pointerId);
-    dragging = event.pointerId;
+    if (event.pointerType !== "touch") handle.focus({ preventScroll: true });
+    target.setPointerCapture(event.pointerId);
+    dragging = { id: event.pointerId, target };
+    scrub(event);
   }
+  // Scrub the image on contact. In an orbitable scene, wait for a single
+  // tap or click so camera drags and two-finger gestures keep their meaning.
+  const capture = { ...options, capture: true };
+  stage.addEventListener("pointerdown", event => {
+    clickStart = undefined;
+    if (overlay.hidden || !event.isPrimary || (event.pointerType !== "mouse" && event.pointerType !== "touch") ||
+        event.button !== 0 || event.buttons !== 1 ||
+        event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+        !(event.target instanceof HTMLCanvasElement) || event.target.parentElement !== stage) return;
+    if (imageReference) startDrag(event, event.target);
+    else clickStart = event;
+  }, capture);
+  function isClick(event: PointerEvent) {
+    return clickStart?.pointerId === event.pointerId &&
+      Math.hypot(event.clientX-clickStart.clientX, event.clientY-clickStart.clientY) <= (event.pointerType === "touch" ? 8 : 4);
+  }
+  stage.addEventListener("pointermove", event => {
+    if (dragging?.id === event.pointerId) scrub(event);
+    if (clickStart && !isClick(event)) clickStart = undefined;
+  }, capture);
+  stage.addEventListener("pointerup", event => {
+    if (!overlay.hidden && isClick(event)) scrub(event);
+    clickStart = undefined;
+  }, capture);
+  function cancelDrag() {
+    clickStart = undefined;
+    if (dragging?.target.hasPointerCapture(dragging.id)) dragging.target.releasePointerCapture(dragging.id);
+    dragging = undefined;
+  }
+  stage.addEventListener("pointercancel", cancelDrag, capture);
+  stage.addEventListener("lostpointercapture", event => {
+    if (event.pointerId === dragging?.id) dragging = undefined;
+  }, capture);
+  window.addEventListener("blur", cancelDrag, options);
   handle.addEventListener("pointerdown", startDrag, options);
   divider.addEventListener("pointerdown", startDrag, options);
-  handle.addEventListener("pointermove", event => { if (event.pointerId === dragging) scrub(event); }, options);
-  handle.addEventListener("lostpointercapture", () => { dragging = undefined; }, options);
   handle.addEventListener("keydown", event => {
     const step = event.shiftKey ? 10 : 1;
     const actions: Record<string, number> = { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step, PageUp: 10, PageDown: -10, Home: -100, End: 100 };
@@ -142,11 +179,11 @@ export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, u
     }
     if (!(event.key in actions)) return;
     event.preventDefault(); event.stopPropagation();
-    move(position + actions[event.key]);
+    move(Math.round(position) + actions[event.key]);
   }, options);
   // Explicit links override the viewer's opening composition.
   const query = new URLSearchParams(location.search);
   const compare = query.has("compare") ? query.get("compare") !== "0" : compareByDefault;
   if (compare && query.get("capture") !== "1") toggle();
-  return () => { events.abort(); labelObserver.disconnect(); button.remove(); overlay.remove(); };
+  return () => { cancelDrag(); events.abort(); labelObserver.disconnect(); button.remove(); overlay.remove(); };
 }

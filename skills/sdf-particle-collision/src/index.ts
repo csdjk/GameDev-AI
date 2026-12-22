@@ -67,7 +67,11 @@ export function createDemo({ THREE: T, scene, lang = "zh" }: Host) {
         hit=motion.w;
         stretch=1.+min(3.,speed*.82);
         gl_Position=projectionMatrix*mv;
-        gl_PointSize=clamp((.051+.038*hit)*stretch*.5*uHeight*projectionMatrix[1][1]/max(.5,-mv.z),2.,80.);
+        #ifdef WIREFRAME_VIEW
+          gl_PointSize=1.;
+        #else
+          gl_PointSize=clamp((.051+.038*hit)*stretch*.5*uHeight*projectionMatrix[1][1]/max(.5,-mv.z),2.,80.);
+        #endif
       }
     `,
     fragmentShader: `
@@ -87,6 +91,7 @@ export function createDemo({ THREE: T, scene, lang = "zh" }: Host) {
       }
     `,
   });
+  particleMat.userData.previewDeformation = true;
   const particles = new T.Points(particleGeo, particleMat);
   const viewport = new T.Vector4();
   particles.onBeforeRender = renderer => {

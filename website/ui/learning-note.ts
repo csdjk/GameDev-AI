@@ -1,6 +1,6 @@
 import { translate, message, htmlLanguage, type Locale } from "../language";
 import { icon } from "./action-icons";
-import { createPreviewPopup } from "./preview-popups";
+import { createPreviewPopup, onPreviewHover } from "./preview-popups";
 import { focusReadingControl, readingControls, type ReadingControl } from "./learning-parameters";
 import "./learning-note.css";
 
@@ -26,6 +26,7 @@ interface OpenReader {
   key: string;
   dialog: HTMLDialogElement;
   body: HTMLElement;
+  pin(): boolean;
   close(restoreFocus?: boolean): void;
 }
 let active: OpenReader | undefined;
@@ -134,8 +135,11 @@ export function mountLearningReader(host: HTMLElement, lang: Locale, article: Ar
   trigger.append(icon("info"));
   host.replaceChildren(trigger);
 
-  function open(restore = false) {
-    if (active?.host === host) { active.close(); return; }
+  function open(restore = false, hover = false) {
+    if (active?.host === host) {
+      if (!active.pin()) active.close();
+      return;
+    }
     active?.close(false);
     const inspector = article.kind === "term" ? null : document.querySelector<HTMLElement>(".preview-inspector");
     const dialog = element("dialog", "learning-reader");
@@ -261,10 +265,15 @@ export function mountLearningReader(host: HTMLElement, lang: Locale, article: Ar
       }
     }
     popup.activate();
-    active = { host, key: article.key, dialog, body, close };
+    active = { host, key: article.key, dialog, body, close, pin: popup.pin };
     trigger.setAttribute("aria-expanded", "true");
     trigger.setAttribute("aria-controls", dialog.id);
     body.append(element("p", "", t("Loading guide…", "正在加载说明…")));
+    // A non-modal hover preview must not run dialog.show()'s autofocus steps.
+    if (hover) {
+      dialog.open = true;
+      popup.preview(trigger, dialog);
+    }
     const fitBeside = floatReader(dialog, header, host, events.signal);
     back.onclick = () => close();
     document.addEventListener("keydown", event => {
@@ -293,6 +302,7 @@ export function mountLearningReader(host: HTMLElement, lang: Locale, article: Ar
     void read();
   }
   trigger.onclick = () => open();
+  if (article.kind !== "term") onPreviewHover(trigger, () => open(false, true));
   if (reopen) open(true);
   return () => { if (active?.host === host) active.close(false); trigger.remove(); };
 }

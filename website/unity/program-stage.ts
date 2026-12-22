@@ -153,7 +153,7 @@ export async function programSubject(
     return null;
   }
   mat.userData.unity = descriptor;
-  finishFilmPreview(program, mat);
+  finishFilmPreview(program, mat, owned);
   // Only the standalone material uses the studio swatch. The collision scene
   // keeps its original Unity program and dynamically recomputed normals.
   if (program.name === "cloth") {

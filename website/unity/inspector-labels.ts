@@ -6,6 +6,8 @@ const parameters: Record<string, string> = strings.parameters;
 const materials: Record<string, string> = strings.materials;
 // Some original inspector captions are ambiguous or share the same English label.
 const english: Record<string, string> = {
+  _Glaze: "Glaze strength",
+  _Relief: "Glaze texture",
   _FresnelPower: "Fresnel exponent", _FresnelScale: "Fresnel scale",
   _TintColor: "Tint", _Cutoff: "Alpha cutoff", _Glossiness: "Smoothness",
   _SpecColor: "Specular", _EmissionColor: "Emission", scanValue: "Scan position",
@@ -18,6 +20,7 @@ import { waterAppearanceLabels } from "./water-appearance-labels.ts";
 export { waterAppearanceLabels };
 
 function sourceParameterLabel(key: string, hint: string | undefined, lang: Language) {
+  if (key === "_Tile" && hint === "Ramp cycles") return lang === "zh" ? "色带重复次数" : hint;
   if (waterAppearanceLabels[key]) return lang === "zh" ? waterAppearanceLabels[key] : key;
   if (key === "基础细波强度" || key === "Surface ripple strength") return lang === "zh" ? "基础细波强度" : "Surface ripple strength";
   if (key === "水色吸收" || key === "Water absorption") return lang === "zh" ? "水色吸收" : "Water absorption";

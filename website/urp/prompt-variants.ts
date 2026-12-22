@@ -6,6 +6,8 @@ type Variant = [
   checkEn: string,
   checkZh: string,
 ];
+const furDragEn = " On a draped cloth, raycast a left mouse press onto the base mesh. Pull a soft patch in the view plane. Use fixed steps to constrain edges and both diagonals, separate folds and keep the fabric above the floor and outside its support. On release let gravity, damping and a weak restoring force settle the folds. Share positions and updated normals across all shells, anchor markings in rest space and reserve background drag for rotation.";
+const furDragZh = "若使用悬垂绒布，鼠标左键以射线拾取底布，在视平面内牵动一小片布面，影响随距离衰减。用固定步长约束网格边长和两条对角线，分离相碰的褶皱并处理地面和支撑球碰撞。松手后靠重力、阻尼和弱回复力回落。各层共享形变后的顶点和法线，斑纹固定在原始布面，拖动空白处旋转模型。";
 // A scene and its matching material can share the same visual algorithm.
 const variants: Record<string, Variant> = {
   "stocking:0": [
@@ -141,14 +143,14 @@ const variants: Record<string, Variant> = {
     "一帧内可以同时看到多色闪点，暂停后各自色相稳定。",
   ],
   "fur:0": [
-    "Draw an opaque undercoat and 22 cutout shells, outermost first. Use one jittered UV seed per hair for its center, length and tint. Shrink the radius toward the tip, darken the roots and bend the shafts under gravity and wind. Add a fiber highlight and a cool rim over amber stripes and a cream patch.",
-    "在不透明底绒上从外到内绘制 22 层裁剪壳体。每根毛用同一个 UV 随机种子确定中心、长度和色差，沿法线外推后按重力和风弯曲。向毛尖收细，毛根压暗，在琥珀色条纹和奶白色斑块上加纤维高光与冷色轮廓光。",
+    "Start with an opaque undercoat. Draw 22 shells from roots to tips with depth writes. Give each hair a stable jittered UV center, length and tint. Project a comb direction onto the local tangent plane, curve neighboring tips into locks with a warped UV field and apply gravity and wind. Shorten and darken the pile in creases. Taper the cross sections, filter their edges using screen derivatives and blend the tips. Light the dyed fibers with a directional sheen and cool rim. Stripe intensity blends from a solid dye to amber and cream markings." + furDragEn,
+    "先绘制不透明底绒，再从毛根到毛尖逐层绘制 22 层壳体并写入深度。用固定的 UV 随机种子确定每根毛的位置、长度和色差。将梳理方向投影到局部切平面，用扭曲的 UV 场让相邻毛尖聚成小束，叠加重力和风。褶皱深处的绒毛更短、更暗。向毛尖收细截面，用屏幕导数柔化边缘，按覆盖率混合。根据毛丝方向计算光泽，叠加冷色轮廓光。斑纹强度从纯色绒面过渡到琥珀与奶白相间的斑纹。" + furDragZh,
     "The dense base fully covers the object while the outer layers reveal the silhouette of individual hairs.",
     "根部完整覆盖主体，外层轮廓能看到分散毛丝。",
   ],
   "fur:1": [
-    "Draw an opaque undercoat and batch 22 shells as instances of one mesh. Use 1 − instance index / 22 for height. Share jittered UV hair centers, taper each strand to its own length and bend it with gravity and wind. Shade amber stripes and cream patches with dark roots and grazing sheen.",
-    "绘制不透明底绒，再将 22 层外壳作为同网格实例批量绘制。以 1 − 实例序号 / 22 计算高度，按同一组抖动 UV 毛根和随机毛长收细毛尖，叠加重力和风的弯曲。给琥珀条纹和奶白斑块加上毛根遮蔽和掠射光泽。",
+    "Draw an opaque undercoat and batch 22 shells as instances of one mesh. Set height to (instance index + 1) / 22. Share jittered UV roots, lengths and tints. Comb the pile along the surface, gather tips into locks with a warped UV field and add wind and gravity. Blend tapered cross sections from roots to tips with depth writes. Apply the base tint, adjustable amber stripes, root shadows and grazing sheen." + furDragEn,
+    "绘制不透明底绒，再将 22 层外壳作为同网格实例批量绘制。以（实例序号 + 1）/ 22 计算高度。各层共享随机偏移的 UV 毛根、长度和色差。让绒毛顺着表面倒伏，用扭曲的 UV 场让毛尖聚成小束，叠加重力和风。从根到梢收细截面，按覆盖率混合并写入深度。底色上叠加可调的琥珀斑纹、毛根遮蔽和掠射光泽。" + furDragZh,
     "Changing the coat length separates the shells while keeping the roots attached.",
     "增加毛长会拉开壳层间距，毛根仍然贴附表面。",
   ],

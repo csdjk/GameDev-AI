@@ -37,6 +37,20 @@ async def verify(page, source, key):
         assert await surface.locator(".preview-performance:not([hidden])").count() == int(name == "performance")
         assert await surface.locator(".preview-debug-menu:not([hidden])").count() == int(name == "debug")
     await only(None)
+    # Hover switches immediately without taking keyboard focus. A subsequent
+    # click pins the preview instead of undoing the pointer-enter action.
+    await page.evaluate("window.focusBeforeHover = document.activeElement")
+    for name, button in buttons.items():
+        await button.hover()
+        await only(name)
+        assert await page.evaluate("document.activeElement === window.focusBeforeHover")
+    await buttons["scene"].click()
+    area = await surface.bounding_box()
+    await page.mouse.move(area["x"] + 50, area["y"] + area["height"] / 2)
+    await page.wait_for_timeout(500)
+    await only("scene")
+    await buttons["scene"].click()
+    await only(None)
     # All twenty ordered transitions, including closing the same entry.
     for first in buttons:
         for second in buttons:

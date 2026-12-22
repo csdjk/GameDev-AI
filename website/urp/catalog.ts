@@ -94,6 +94,7 @@ function defaultStrength(kernel: UrpKernel, variant: number) {
 }
 export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
   const kernel = row.kernel as UrpKernel;
+  const courtyard = kernel === "ssr" && row.kind === "scene";
   const recipe = recipes[kernel];
   const [en, zh] =
     kernel === "pbr" && row.variant === 1
@@ -194,7 +195,7 @@ export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
       step: 0.05,
     });
   controls.push(...tuningControls(kernel, row.variant));
-  if (kernel === "cubeblur" || kernel === "pbr" || kernel === "lookdev")
+  if (kernel === "cubeblur" || kernel === "pbr" || kernel === "lookdev" || kernel === "fur")
     controls.push({key:"sampleTint", type:"color", label:{en:"Base tint", zh:"底色叠染"}, default:"#ffffff"});
   if (kernel === "grass" || kernel === "tree")
     for (const [key, en, zh, value, min, max, step] of fieldControls) {
@@ -237,8 +238,10 @@ export const urpEntries: UrpEntry[] = inventory.items.map((row) => {
     ...recipe,
     slug: "urp-" + row.id,
     aliases: {
-      en: [row.sourcePath.split("/").pop()!, row.title.en, ...(kernel === "grass" ? ["GPU-Instanced Grass", "Wind-Driven Grass Instances"] : [])],
-      zh: [row.title.zh, ...(kernel === "grass" ? ["实例化草地", "风吹实例草丛", "草原"] : [])],
+      en: [row.sourcePath.split("/").pop()!, row.title.en, ...(courtyard ? ["Courtyard Reflections"] : []),
+        ...(kernel === "grass" ? ["GPU-Instanced Grass", "Wind-Driven Grass Instances"] : [])],
+      zh: [row.title.zh, ...(courtyard ? ["镜面庭院倒影"] : []),
+        ...(kernel === "grass" ? ["实例化草地", "风吹实例草丛", "草原"] : [])],
     },
     terms: relatedTerms(kernel),
     sourcePaths: [row.sourcePath],

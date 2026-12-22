@@ -392,7 +392,8 @@ async def surface_stroke(page, tool, coords, index, count):
             await page.mouse.down()
 
 
-async def clip(page, cdp, selector, layered, first, path, compare_occlusion=False, duration=CLIP_SECONDS):
+async def clip(page, cdp, selector, layered, first, path, compare_occlusion=False, duration=CLIP_SECONDS,
+               *, demonstration="auto"):
     temp = path.with_suffix(".partial.mp4")
     encoder = await asyncio.create_subprocess_exec(
         "ffmpeg",
@@ -442,6 +443,24 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
         if await page.locator(".meadow-roam").count():
             motion = "walk-run"
         control = CONTROLS.get(path.stem)
+        if demonstration == "interaction" and not (tool or taps or motion == "walk-run"):
+            raise ValueError("未找到该场景的交互控件，请检查预览。")
+        if demonstration in ("orbit", "parameter"):
+            tool, taps, motion = None, {}, "play"
+            if demonstration == "orbit":
+                control = None
+            elif not control:
+                control = await page.evaluate("""() => {
+                  const input = [...document.querySelectorAll(
+                    'input[type=range][data-key],input[type=range][id^=parameter-slider-],#fields input[type=range],.controls input[type=range],input[type=range]#foil'
+                  )].find(i => i.id && !i.disabled && !i.closest('.control-row[hidden]') &&
+                    !/timeline|playback|timeScale|camera|rotationSpeed/i.test(i.id) && Number(i.max) > Number(i.min));
+                  if (!input) return null;
+                  const min = Number(input.min), span = Number(input.max) - min;
+                  return [input.id, min + span * (Number(input.value) < min + span / 2 ? .85 : .15)];
+                }""")
+                if not control:
+                    raise ValueError("未找到可调节的效果参数，请选择自动演示。")
         if control:
             slider = page.locator("#" + control[0])
             start = float(await slider.input_value())
@@ -475,7 +494,7 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
             elif index == probe and not (compare_occlusion or taps or tool):
                 if control:
                     motion = "inspector"
-                elif rift or path.stem in ("parallax-foil", MOTION_BLUR, "79d5895c217959d43afbd2f5731fa137"):
+                elif demonstration == "orbit" or rift or path.stem in ("parallax-foil", MOTION_BLUR, "79d5895c217959d43afbd2f5731fa137"):
                     motion = "drag"
                 elif peak < .45:
                     if await page.locator("#compare-original").count():

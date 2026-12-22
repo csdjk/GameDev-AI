@@ -502,8 +502,8 @@
       "en": "A soap bubble shifts color as it turns because reflections from its two film interfaces reinforce some wavelengths and weaken others."
     },
     "tryIt": {
-      "zh": "打开「视角色带虹彩」，固定材质参数并绕着曲面观察色带移动。这里展示用视角驱动颜色的美术近似，可用来比较虹彩外观，但不能把色带位置当成真实膜厚的测量。",
-      "en": "Open View-Angle Ramp Iridescence, keep its material settings fixed and orbit the surface. This artistic approximation uses viewing angle to move color bands; the bands do not measure physical film thickness."
+      "zh": "打开「虹彩变色釉」，保持参数不变，左右转动莲瓣盏，观察同一片花瓣怎样变色。色带由观察角度决定，无法用它测量实际膜厚。",
+      "en": "Open Iridescent Glaze. Keep the settings fixed and turn the lotus bowl to see one petal change color. The bands depend on the viewing angle and cannot measure film thickness."
     },
     "demos": [],
     "topic": "material",

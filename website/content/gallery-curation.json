@@ -1,5 +1,6 @@
 {
   "hidden": [
+    "skills:channel-mixer",
     "skills:prismatic-black-hole",
     "unity:2200aa4f6a7cfeb4c987e5db59908461",
     "unity:3e9364dc4a860f54da4dfe8c3a598cce",
@@ -55,10 +56,16 @@
         "en": "Turquoise Veins and Copper Glaze"
       }
     },
+    "urp:a62cebadf619f404ba9cb38b4f852d03": {
+      "title": {
+        "zh": "屏幕空间平面反射（SSPR）",
+        "en": "Screen-Space Planar Reflections (SSPR)"
+      }
+    },
     "urp:d266159a58a21cd47bc749136d9ecc91": {
       "title": {
-        "zh": "镜面庭院倒影",
-        "en": "Courtyard Reflections"
+        "zh": "屏幕空间反射（SSR）",
+        "en": "Screen-Space Reflections (SSR)"
       }
     }
   }

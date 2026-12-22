@@ -137,6 +137,7 @@ export function renderMaterialFields(
       const group = raw === "Tonal range" || raw === "明暗层次" ? "tone"
         : raw === "Playback" || raw === "播放" ? "animation"
         : raw === "Point cloud" ? "core"
+        : raw === "DissolveEdgeColorBlendFromPoint" && (key === "_OutlineWidth" || key === "_OutlineColor") ? "characterOutline"
         : raw === "Meadow" || raw === "草海"
           ? fireGroup(key) ?? (/Wind|Gust|flutter|Contact|Recovery|Bend on|风|颤动|拨草|压草|回弹/.test(key) ? "wind" : "field")
           : waterGroup(key, surface, ring);
@@ -151,7 +152,7 @@ export function renderMaterialFields(
   for (const body of host.querySelectorAll<HTMLElement>(".parameter-module-body")) {
     const rows = [...body.querySelectorAll<HTMLElement>(":scope > [data-material]")];
     const keys = rows.map(row => row.querySelector<HTMLElement>("[data-parameter]")?.dataset.parameter);
-    if (rows.every(row => ["tone","field","wind","arc","wildfire","harvest"].includes(row.dataset.parameterGroup ?? ""))) continue;
+    if (rows.every(row => ["tone","field","wind","arc","wildfire","harvest","characterOutline"].includes(row.dataset.parameterGroup ?? ""))) continue;
     if (rows.every(row => row.dataset.parameterGroup?.startsWith("water")) && new Set(keys).size === rows.length) continue;
     let previous: string | undefined;
     for (const row of rows) {

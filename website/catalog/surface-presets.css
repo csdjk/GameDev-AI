@@ -21,6 +21,42 @@
   .surface-preset-strip img { width:70px; height:30px; }
 }
 
+/* Keep glaze swatches compact alongside the model picker and the inspector. */
+#live-frame .surface-preset-strip:not(.bloom-algorithms) {
+  margin-inline:auto; max-width:100%; box-sizing:border-box; border-radius:13px;
+}
+#live-frame .surface-preset-strip:not(.bloom-algorithms) button {
+  display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap;
+  font:600 13px/16px var(--font-sans,sans-serif); padding:3px 9px 3px 3px; border:none;
+  min-width:0; min-height:36px; background:transparent; color:#f3f6ff;
+}
+#live-frame .surface-preset-strip:not(.bloom-algorithms) img { width:52px; height:30px; }
+#live-frame .surface-preset-strip:not(.bloom-algorithms) button:hover { background:#ffffff26; }
+#live-frame .surface-preset-strip:not(.bloom-algorithms) button[aria-pressed=true] { color:#102239; background:#c7e4ff; }
+@media (max-width:1100px) {
+  #live-frame .surface-preset-strip:not(.bloom-algorithms) { order:1; }
+}
+@media (max-width:540px) {
+  #live-frame .surface-preset-strip:not(.bloom-algorithms) button {
+    flex:1; flex-direction:column; gap:2px; font-size:11px; line-height:14px; padding:3px 5px;
+  }
+  #live-frame .surface-preset-strip:not(.bloom-algorithms) img { width:64px; height:30px; }
+}
+@media (max-width:380px) {
+  #live-frame .surface-preset-strip:not(.bloom-algorithms) { margin:0 auto; gap:1px; padding:2px; }
+  #live-frame .surface-preset-strip:not(.bloom-algorithms) button { padding:2px 3px; }
+  #live-frame .surface-preset-strip:not(.bloom-algorithms) img { width:52px; height:24px; }
+}
+@media (max-width:540px) and (max-height:660px) {
+  #live-frame .surface-preset-strip:not(.bloom-algorithms) button {
+    flex:auto; flex-direction:row; min-height:28px; padding:2px 4px; font-size:10px;
+  }
+  #live-frame .surface-preset-strip:not(.bloom-algorithms) img { width:18px; height:20px; }
+  #live-frame .preview-topbar:has(.surface-preset-strip:not(.bloom-algorithms)) .preview-fps {
+    width:48px; font-size:10px;
+  }
+}
+
 /* Equal outer columns keep the algorithm selector on the canvas centreline
    even when the left FPS badge and the right tool strip differ in width. */
 .preview-workspace > .preview-topbar:has(> .bloom-algorithms) {

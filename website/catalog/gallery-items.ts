@@ -236,6 +236,7 @@ function unityCard(item: UnityCardRow, groups: Record<string, string>): GalleryI
       : groupNotes[category];
   const groupLabel = groups[item.group] ?? splitName(item.group);
   const names = [
+    ...(film?.aliases ?? []),
     ...(film ? ["薄膜干涉", "虹彩", "镭射", "Thin-film interference", "iridescence", "holographic finish"] : []),
     ...(item.id === "c0a98ebe50e106b4b80c9f737e91af2d" ? ["粒子交互涟漪", "Particle-Driven Water Ripples", "水面波纹法线扰动", "Water Surface and Ripple Normals"] : []),
     item.name,
@@ -428,7 +429,7 @@ const showcase = [
   "vfx-portal",
   "39f7d96091b10e646a4cbcefae891adc", // fire flipbook
   "401f0a5809e790340a852c9f1388956e", // rain on stone
-  "0ba013f2912e71e419e2c97d8022d1a6", // iridescent cloth
+  "0ba013f2912e71e419e2c97d8022d1a6", // iridescent glaze
   "88d22ea66ff6f6744a03ea0ea3c07c19", // surface point cloud
   "ab82e2835bc186f479da67793983cc03", // radial dissolve
   "ink-slash",

@@ -337,6 +337,8 @@
     "_RIM_ON": "启用边缘光",
     "_RadFallOut": "径向衰减",
     "_Radius": "半径",
+    "_Glaze": "釉面光泽",
+    "_Relief": "釉面微起伏",
     "_RampOffset": "渐变带偏移",
     "_RampStep": "渐变带步长",
     "_RampTex": "渐变查找贴图",

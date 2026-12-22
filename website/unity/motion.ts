@@ -4,10 +4,12 @@ import type { UnityBehaviour } from "../unity-assets/types";
 import { bindCanvasTap } from "../ui/canvas-tap";
 import { translate } from "../language";
 import { slider } from "./behaviors/types";
+import { bindDrapeGrab, createDrape, shadeDrape } from "./cloth-drape";
 type Motion = {
   controls?: ReturnType<typeof slider>[];
   update(time: number, dt: number): void;
   pick?(ray: T.Raycaster): { distance: number; activate(): void } | undefined;
+  reset?(): void;
   dispose(): void;
 };
 const prop = (b: UnityBehaviour, name: string) =>
@@ -18,13 +20,15 @@ function dynamics(
   data: SceneResources,
   root: T.Group,
   b: UnityBehaviour,
+  camera: T.Camera,
+  canvas?: HTMLCanvasElement,
 ): Motion {
   const cloth = b.type === "Cloth",
     simple = b.type === "DemoLine1",
-    n = num(b, "massCount", 10),
+    n = cloth ? 2 * num(b, "massCount", 20) + 1 : num(b, "massCount", 10),
     rows = cloth ? n : 1,
     count = n * rows;
-  const len = num(b, "restLen", 0.3),
+  const len = cloth ? num(b, "restLen", .05) * .81 : num(b, "restLen", 0.3),
     mass = cloth
       ? num(b, "clothMass", 1) / count
       : num(b, "pointMass", simple ? 0.1 : 1);
@@ -69,11 +73,6 @@ function dynamics(
           tri.push(v, v + 1, v + rows, v + 1, v + rows + 1, v + rows);
       }
     }
-  const pin = index(n - 1, 0) * 3;
-  if (cloth) {
-    pos[pin] -= 0.3;
-    pos[pin + 2] -= 0.1;
-  }
   const owned: T.Material[] = [],
     generated: T.Object3D[] = [],
     geometries: T.BufferGeometry[] = [];
@@ -83,6 +82,7 @@ function dynamics(
   clothGeo.setAttribute("uv", new T.BufferAttribute(uv, 2));
   clothGeo.setIndex(tri);
   geometries.push(clothGeo);
+  let sheet: T.Mesh | undefined;
   if (cloth) {
     const saved = data.materials.get(String(prop(b, "clothMat")));
     const existing = root.children.find((c) => c instanceof T.Mesh) as
@@ -96,8 +96,9 @@ function dynamics(
         : undefined) ??
       new T.MeshStandardMaterial({ color: 0xc9cac9, side: T.DoubleSide });
     if (!saved && !existing) owned.push(mat);
+    if (mat instanceof T.ShaderMaterial) shadeDrape(mat);
     if (existing) existing.visible = false;
-    const sheet = new T.Mesh(clothGeo, mat);
+    sheet = new T.Mesh(clothGeo, mat);
     sheet.frustumCulled = false;
     sheet.layers.mask = root.layers.mask;
     root.add(sheet);
@@ -135,6 +136,11 @@ function dynamics(
   const radius = sphere
     ? new T.Box3().setFromObject(sphere).getSize(new T.Vector3()).x / 2
     : 0;
+  if (cloth && (!sphere || !radius)) throw Error("Cloth requires a sphere collider");
+  if (sphere) root.worldToLocal(sphere.getWorldPosition(localSphere));
+  const drape = cloth ? createDrape(n, len, pos, vel, springs, localSphere, radius) : undefined;
+  const releaseGrab = drape && canvas && sheet && sphere
+    ? bindDrapeGrab(canvas, camera, sheet, sphere, drape.grab) : undefined;
   function draw() {
     ver.needsUpdate = true;
     if (cloth) clothGeo.computeVertexNormals();
@@ -148,31 +154,34 @@ function dynamics(
     }
   }
   draw();
-  let accumulator = 0, gravity=9.81, spring=1, wind=0, resistance=1;
+  let accumulator = 0, gravity=9.81, spring=1, wind=0, resistance=1, bend=.21;
   return {
     controls: [
       slider("Gravity (m/s²)","重力 (m/s²)",9.81,0,16,.01,v=>{gravity=v;}),
       slider("Spring stiffness","弹性刚度",1,.35,1,.01,v=>{spring=v;}),
       slider("Crosswind (m/s²)","侧风加速度 (m/s²)",0,-12,12,.1,v=>{wind=v;}),
       slider("Drag multiplier","空气阻力倍率",1,.5,1.5,.05,v=>{resistance=v;}),
+      ...(cloth ? [slider("Bending stiffness","抗弯刚度",bend,.02,.95,.01,v=>{bend=v;})] : []),
     ],
+    reset() { drape?.reset(); draw(); },
     pick(ray) {
       // The cloth and mass positions change every frame. Refresh their picking bounds on demand.
       (strand ?? clothGeo).computeBoundingSphere();
+      if (cloth) clothGeo.computeBoundingBox();
       if (strand) ray.params.Line.threshold = Math.max(.04, len * .3);
       balls?.computeBoundingSphere();
       const hit = ray.intersectObjects(generated, false)[0];
-      if (!hit) return;
+      if (!hit || (drape && sphere && ray.intersectObject(sphere)[0]?.distance < hit.distance)) return;
       const center = root.worldToLocal(hit.point.clone());
       const inv = new T.Matrix4().copy(root.matrixWorld).invert();
       const push = ray.ray.direction.clone().transformDirection(inv);
       return {
         distance: hit.distance,
         activate() {
-          for (let i = 3; i < pos.length; i += 3) {
-            if (cloth && i === pin) continue;
+          for (let i = cloth ? 0 : 3; i < pos.length; i += 3) {
             const distance = Math.hypot(pos[i] - center.x, pos[i + 1] - center.y, pos[i + 2] - center.z);
-            const strength = 5 * len * Math.max(0, 1 - distance / (2.5 * len));
+            const strength = cloth ? 3.8 * Math.max(0, 1-distance/.36)
+              : 5 * len * Math.max(0, 1 - distance / (2.5 * len));
             vel[i] += strength * push.x;
             vel[i + 1] += strength * (push.y + .7);
             vel[i + 2] += strength * push.z;
@@ -181,8 +190,13 @@ function dynamics(
       };
     },
     update(_time, elapsed) {
+      if (drape && sphere) {
+        root.worldToLocal(sphere.getWorldPosition(localSphere));
+        drape.advance(elapsed, gravity, spring, wind, resistance, bend);
+        draw();
+        return;
+      }
       accumulator += Math.min(elapsed, 0.05) * 60;
-      if (sphere) root.worldToLocal(sphere.getWorldPosition(localSphere));
       while (accumulator >= 1) {
         accumulator--;
         for (let k = 0; k < loops; k++) {
@@ -213,24 +227,11 @@ function dynamics(
             forces[b + 2] -= dz * f;
           }
           for (let i = 3; i < count * 3; i += 3) {
-            if (cloth && i === pin) continue;
             for (let axis = 0; axis < 3; axis++) {
               const p = i + axis;
               if (explicit) pos[p] += vel[p] * dt;
               vel[p] += (forces[p] / mass) * dt;
               if (!explicit) pos[p] += vel[p] * dt;
-            }
-            if (cloth && sphere) {
-              const x = pos[i] - localSphere.x,
-                y = pos[i + 1] - localSphere.y,
-                z = pos[i + 2] - localSphere.z,
-                d = Math.hypot(x, y, z);
-              if (d > 0 && d < radius) {
-                const f = radius / d;
-                pos[i] = localSphere.x + x * f;
-                pos[i + 1] = localSphere.y + y * f;
-                pos[i + 2] = localSphere.z + z * f;
-              }
             }
           }
         }
@@ -238,6 +239,7 @@ function dynamics(
       draw();
     },
     dispose() {
+      releaseGrab?.();
       for (const m of generated) m.removeFromParent();
       owned.forEach((m) => m.dispose());
       geometries.forEach((g) => g.dispose());
@@ -246,6 +248,7 @@ function dynamics(
   };
 }
 export function installMotion(data: SceneResources, host: HTMLElement, camera: T.Camera, interactive: boolean) {
+  const canvas = host.querySelector("canvas")!;
   const actions: Motion[] = [],
     types = new Set<string>(),
     moves: (() => void)[] = [];
@@ -256,7 +259,7 @@ export function installMotion(data: SceneResources, host: HTMLElement, camera: T
     for (const b of node.behaviours) {
       if (!b.enabled) continue;
       if (["Cloth", "Rope", "DemoLine1"].includes(b.type)) {
-        actions.push(dynamics(data, root, b));
+        actions.push(dynamics(data, root, b, camera, interactive ? canvas : undefined));
         types.add(b.type);
         continue;
       }
@@ -339,7 +342,6 @@ export function installMotion(data: SceneResources, host: HTMLElement, camera: T
   if (!actions.length) return null;
   const canPick = interactive && actions.some(action => action.pick);
   const ray = new T.Raycaster(), cursor = new T.Vector2();
-  const canvas = host.querySelector("canvas")!;
   const release = canPick ? bindCanvasTap(canvas, ({ x, y }) => {
     ray.layers.mask = camera.layers.mask;
     ray.setFromCamera(cursor.set(x * 2 - 1, y * 2 - 1), camera);
@@ -356,8 +358,11 @@ export function installMotion(data: SceneResources, host: HTMLElement, camera: T
   }
   return {
     implemented: [...types],
+    reset() { for (const action of actions) action.reset?.(); },
     controls: actions.flatMap(action=>action.controls ?? []),
-    interactionHint: canPick ? (moves.length
+    interactionHint: canPick ? (types.has("Cloth")
+      ? { en: "Drag the fabric to lift it or tap to push", zh: "拖动布面提起，松手落下，点按施力" }
+      : moves.length
       ? { en: "Tap a model to nudge it", zh: "点按模型使它晃动" }
       : { en: "Tap the cloth or a mass to give it a push", zh: "点按布面或质点，观察受力后的摆动" }) : undefined,
     update(time: number, dt: number) {

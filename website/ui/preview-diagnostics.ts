@@ -2,7 +2,7 @@ import * as T from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 
 export type DebugMode = "normal" | "overdraw" | "wireframe" | "normals" | "depth" | "scene-color" | "bloom";
-export type DiagnosticBuffers = { color?: T.Texture; depth?: T.Texture; bloom?: T.Texture };
+export type DiagnosticBuffers = { color?: T.Texture; displayEncoded?: boolean; depth?: T.Texture; bloom?: T.Texture };
 type GeometryObject = T.Mesh | T.Points | T.Line;
 type Entry = { object: GeometryObject; source: GeometryObject };
 const surfaceModes = new Set<DebugMode>(["overdraw", "wireframe", "normals", "depth"]);
@@ -10,7 +10,7 @@ const step = 16 / 255;
 
 // Rasterize visible subject geometry, not the studio backdrop or fullscreen passes.
 // This is a coverage estimate, not a hardware fragment-invocation counter.
-export function createPreviewDiagnostics(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera) {
+export function createPreviewDiagnostics(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera | T.OrthographicCamera, focus?: T.Vector3) {
   const proxyScene = new T.Scene(), proxies = new Map<GeometryObject, Entry>();
   const materials = new Map<string, T.Material>();
   const target = new T.WebGLRenderTarget(1, 1, {
@@ -20,10 +20,10 @@ export function createPreviewDiagnostics(renderer: T.WebGLRenderer, scene: T.Sce
   target.texture.colorSpace = T.LinearSRGBColorSpace;
   target.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType);
   const output = new T.ShaderMaterial({
-    uniforms: { source: { value: target.texture }, mode: { value: 0 }, near: { value: camera.near }, far: { value: camera.far } },
+    uniforms: { source: { value: target.texture }, mode: { value: 0 }, near: { value: camera.near }, far: { value: camera.far }, displayFar: { value: camera.far } },
     vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
     fragmentShader: `
-      varying vec2 vUv; uniform sampler2D source; uniform int mode; uniform float near,far;
+      varying vec2 vUv; uniform sampler2D source; uniform int mode; uniform float near,far,displayFar;
       vec3 heat(float count){
         if(count<.5)return vec3(.035,.05,.075);
         if(count<=2.)return mix(vec3(.075,.24,.7),vec3(.06,.72,.92),clamp(count-1.,0.,1.));
@@ -35,7 +35,10 @@ export function createPreviewDiagnostics(renderer: T.WebGLRenderer, scene: T.Sce
       void main(){
         vec3 c=texture2D(source,vUv).rgb;
         if(mode==1)c=heat(floor(c.r*255./16.+.5));
-        else if(mode==2){float d=near*far/max(far-c.r*(far-near),.0001);c=vec3(1.-clamp((d-near)/(far-near),0.,1.));}
+        else if(mode==2){
+          float d=near*far/(near+(1.-c.r)*(far-near));
+          c=vec3(1.-clamp((d-near)/(displayFar-near),0.,1.));
+        }
         else if(mode==3)c=pow(max(c,vec3(0.)),vec3(1./2.2));
         gl_FragColor=vec4(c,1.);
       }`,
@@ -46,33 +49,58 @@ export function createPreviewDiagnostics(renderer: T.WebGLRenderer, scene: T.Sce
   const excluded = new Set<T.Object3D>();
   function materialFor(mode: DebugMode, original: T.Material, object: GeometryObject) {
     const kind = object instanceof T.Points ? "point" : object instanceof T.Line ? "line" : "mesh";
+    // Custom point shaders have no world-space size. A one-pixel marker
+    // must not be multiplied by the perspective camera's scale / depth.
     const pointSize = original instanceof T.PointsMaterial ? original.size : 1;
-    const wireframe = mode === "wireframe" || Boolean((original as T.MeshBasicMaterial).wireframe);
+    const attenuate = original instanceof T.PointsMaterial && original.sizeAttenuation;
+    const wireframe = kind === "mesh" && (mode === "wireframe" || Boolean((original as T.MeshBasicMaterial).wireframe));
     // Animated point sizes use one material per source rather than allocating
     // a new shader/material for every size change.
     const deformed = original instanceof T.ShaderMaterial && original.userData.previewDeformation;
-    const key = [mode, kind, original.side, original.visible, kind === "point" || deformed ? original.uuid : "", wireframe].join(":");
+    const normal = object.geometry.hasAttribute("normal") ? "normal" : object.geometry.hasAttribute("atlasFace") ? "atlasFace" : "";
+    const key = [mode, kind, original.side, original.visible, kind === "point" || deformed ? original.uuid : "", wireframe, attenuate, normal].join(":");
     let material = materials.get(key);
     if (material) {
       if (material instanceof T.PointsMaterial) material.size = pointSize;
       return material;
     }
     const common = { side: original.side, visible: original.visible, toneMapped: false };
-    if (deformed && original instanceof T.ShaderMaterial) {
-      const output = mode === "normals"
-        ? "vec4(normalize(cross(dFdx(viewPoint),dFdy(viewPoint)))*.5+.5,1.)"
-        : mode === "overdraw" ? `vec4(${step},0.,0.,1.)` : "vec4(.53,.87,.98,1.)";
+    if (mode === "normals" && kind !== "mesh") {
+      // Points and lines have no triangle derivatives. Use the surface
+      // direction carried by the sampled vertices or generated primitives.
       material = new T.ShaderMaterial({
-        ...common, wireframe, defines: { ...original.defines, DEFORMED_VIEW: 1 },
-        uniforms: original.uniforms, vertexShader: original.vertexShader,
-        fragmentShader: `varying vec3 viewPoint; void main(){gl_FragColor=${output};}`,
+        ...common,
+        vertexShader: `
+          ${normal === "atlasFace" ? "attribute vec3 atlasFace;" : ""}
+          varying vec3 direction;
+          void main(){
+            direction=normalMatrix*${normal};
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+            gl_PointSize=1.;
+          }`,
+        fragmentShader: "varying vec3 direction; void main(){gl_FragColor=vec4(normalize(direction)*.5+.5,1.);}",
+      });
+    } else if (deformed && original instanceof T.ShaderMaterial) {
+      // Reuse one program across views for each animated mesh. Compiling a
+      // separate vertex program per layer on every mode switch stalls VFX.
+      const defines = { ...original.defines, DEFORMED_VIEW: 1, WIREFRAME_VIEW: kind === "point" && mode === "wireframe" };
+      material = new T.ShaderMaterial({
+        ...common, wireframe, defines, vertexShader: original.vertexShader,
+        uniforms: { ...original.uniforms, debugMode: { value: mode === "normals" ? 2 : mode === "overdraw" ? 1 : 0 } },
+        fragmentShader: `
+          uniform int debugMode;
+          varying vec3 viewPoint;
+          void main(){
+            ${kind === "mesh" ? "if(debugMode==2){gl_FragColor=vec4(normalize(cross(dFdx(viewPoint),dFdy(viewPoint)))*.5+.5,1.);return;}" : ""}
+            gl_FragColor=debugMode==1 ? vec4(${step},0.,0.,1.) : vec4(.53,.87,.98,1.);
+          }`,
       });
     }
-    else if (mode === "normals") material = new T.MeshNormalMaterial(common);
-    else if (mode === "depth") material = new T.MeshDepthMaterial(common);
+    else if (mode === "normals") material = new T.MeshNormalMaterial({ ...common, flatShading: normal !== "normal" });
+    else if (mode === "depth" && kind === "mesh") material = new T.MeshDepthMaterial(common);
     else {
       const value = mode === "overdraw" ? new T.Color().setRGB(step, 0, 0) : new T.Color(0x87dffb);
-      if (kind === "point") material = new T.PointsMaterial({ ...common, color: value, size: pointSize });
+      if (kind === "point") material = new T.PointsMaterial({ ...common, color: value, size: pointSize, sizeAttenuation: attenuate });
       else if (kind === "line") material = new T.LineBasicMaterial({ ...common, color: value });
       else material = new T.MeshBasicMaterial({ ...common, color: value, wireframe });
     }
@@ -123,9 +151,8 @@ export function createPreviewDiagnostics(renderer: T.WebGLRenderer, scene: T.Sce
       if (!(node instanceof T.Mesh || node instanceof T.Points || node instanceof T.Line) ||
           excluded.has(node) || node.userData.studioReferenceImage || node.userData.displayOnlySky || !node.layers.test(camera.layers) ||
           node instanceof T.BatchedMesh || !node.geometry?.attributes.position) return;
-      if ((mode === "normals" || mode === "depth") && !(node instanceof T.Mesh)) return;
-      if (mode === "normals" && !node.geometry.attributes.normal &&
-          !(node.material instanceof T.ShaderMaterial && node.material.userData.previewDeformation)) return;
+      if (mode === "normals" && !(node instanceof T.Mesh) &&
+          !node.geometry.hasAttribute("normal") && !node.geometry.hasAttribute("atlasFace")) return;
       let entry = proxies.get(node);
       if (!entry) {
         entry = { source: node, object: createProxy(node) };
@@ -188,8 +215,15 @@ export function createPreviewDiagnostics(renderer: T.WebGLRenderer, scene: T.Sce
           renderer.render(proxyScene, camera);
           output.uniforms.source.value = mode === "depth" ? target.depthTexture : target.texture;
         }
-        output.uniforms.mode.value = mode === "overdraw" ? 1 : mode === "depth" ? 2 : mode === "scene-color" || mode === "bloom" ? 3 : 0;
+        const encode = mode === "bloom" || (mode === "scene-color" && !buffers?.displayEncoded);
+        output.uniforms.mode.value = mode === "overdraw" ? 1 : mode === "depth" ? 2 : encode ? 3 : 0;
         output.uniforms.near.value = camera.near; output.uniforms.far.value = camera.far;
+        // Decode with the real clipping planes. Map the orbit subject near
+        // mid-gray even if the studio's far plane is hundreds of units away.
+        if (mode === "depth") {
+          const range = focus ? 2 * camera.position.distanceTo(focus) : camera.far;
+          output.uniforms.displayFar.value = range > camera.near ? Math.min(range, camera.far) : camera.far;
+        }
         renderer.setRenderTarget(null);
         renderer.setClearColor(0x000000, 1);
         quad.render(renderer);

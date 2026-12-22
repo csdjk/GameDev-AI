@@ -62,6 +62,7 @@ const captions: Record<string, Caption> = {
   waterReflection: { en: "Planar reflection", zh: "平面反射" },
   waterFoam: { en: "Contact foam", zh: "接触泡沫" },
   core: { en: "Core settings", zh: "核心参数" },
+  characterOutline: { en: "Character outline", zh: "角色描边" },
   lens: { en: "Gravitational lens", zh: "引力透镜" },
   appearance: { en: "Surface & color", zh: "表面与颜色" },
   lighting: { en: "Lighting & reflection", zh: "光照与反射" },

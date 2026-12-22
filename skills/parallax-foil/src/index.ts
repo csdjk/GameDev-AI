@@ -186,7 +186,7 @@ export function createPrint(images: HTMLImageElement[]) {
   // One geometry pass writes the print and its registered highlights together.
   // Normal alpha blending masks light behind opaque layers before blurring.
   const target = new T.WebGLRenderTarget(1, 1, { count: 2, depthBuffer: false, samples: 2 });
-  const bloom = createStudioBloom(T.UnsignedByteType, 0.025, false);
+  const bloom = createStudioBloom(T.UnsignedByteType, 0.025, false, "multiscale");
   bloom.controls.bloomRadius.apply(0.82);
   const resolve = new T.ShaderMaterial({
     uniforms: {

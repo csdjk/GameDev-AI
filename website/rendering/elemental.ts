@@ -141,6 +141,9 @@ export function sequence(host: Host, config: Config) {
         (model ? "\nattribute vec3 anchor;" : "") +
         functions +
         `
+     #ifdef DEFORMED_VIEW
+       varying vec3 viewPoint;
+     #endif
      void main(){
        id=float(gl_InstanceID);
        seed=vec3(hash(vec2(id,41.)),hash(vec2(id,28.)),hash(vec2(id,91.)));
@@ -148,6 +151,9 @@ export function sequence(host: Host, config: Config) {
        ${vertex}
        point3=pos;
        faceN=normalMatrix*normal;
+       #ifdef DEFORMED_VIEW
+         viewPoint=(modelViewMatrix*vec4(pos,1.)).xyz;
+       #endif
        gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
      }`,
       fragmentShader:
@@ -162,6 +168,7 @@ export function sequence(host: Host, config: Config) {
        #include <colorspace_fragment>
      }`,
     });
+    mat.userData.previewDeformation = true;
     mat.forceSinglePass = true;
     const mesh = new T.Mesh(geometry, mat);
     mesh.frustumCulled = false;

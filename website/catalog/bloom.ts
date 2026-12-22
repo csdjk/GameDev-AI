@@ -1,3 +1,5 @@
+export const defaultBloomIntensity = 0.7;
+
 // The standard shader is the gallery entry. Both programs remain addressable
 // for old links, inspector state and the reproduction kit.
 export const bloomStandardId = "da0ff5d689fc99c4ebb9b83fdfa23c2a";

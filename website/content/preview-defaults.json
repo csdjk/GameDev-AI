@@ -9,10 +9,6 @@
       [
         "studio.stageBrightness",
         "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:basalt-tide": [
@@ -23,10 +19,6 @@
       [
         "studio.stageBrightness",
         "0.29"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:channel-mixer": [
@@ -63,10 +55,6 @@
       [
         "studio.stageBrightness",
         "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:film-grain": [
@@ -83,10 +71,6 @@
       [
         "studio.stageBrightness",
         "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:image-sharpening": [
@@ -103,10 +87,6 @@
       [
         "studio.stageBrightness",
         "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:leaf-cyclone": [
@@ -117,10 +97,6 @@
       [
         "studio.stageBrightness",
         "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:lens-distortion": [
@@ -185,10 +161,6 @@
       [
         "studio.stageBrightness",
         "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:mirror-fracture": [
@@ -199,10 +171,6 @@
       [
         "studio.stageBrightness",
         "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:molten-cleave": [
@@ -213,10 +181,6 @@
       [
         "studio.stageBrightness",
         "0.29"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:parallax-foil": [
@@ -241,10 +205,6 @@
       [
         "studio.stageBrightness",
         "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:prismatic-black-hole": [
@@ -271,10 +231,6 @@
       [
         "studio.stageBrightness",
         "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:rose-aegis": [
@@ -285,10 +241,6 @@
       [
         "studio.stageBrightness",
         "0.29"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:rose-shafts": [
@@ -299,10 +251,6 @@
       [
         "studio.stageBrightness",
         "0.29"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:tidal-lance": [
@@ -313,10 +261,6 @@
       [
         "studio.stageBrightness",
         "0.42"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:vesper-duel": [
@@ -327,10 +271,6 @@
       [
         "studio.stageBrightness",
         "0.29"
-      ],
-      [
-        "studio.bloom",
-        "0.32"
       ]
     ],
     "skills:vfx-portal": [
@@ -548,11 +488,15 @@
       ],
       [
         "focus",
-        "0.030,-0.066,-0.502"
+        "0.169,-0.066,-0.412"
       ],
       [
         "furDensity",
         "1.6"
+      ],
+      [
+        "furPattern",
+        "0"
       ],
       [
         "furTaper",
@@ -563,8 +507,12 @@
         "-1.650,1.200,2.560"
       ],
       [
+        "sampleTint",
+        "#e8bd97"
+      ],
+      [
         "strength",
-        "0.1"
+        "0.36"
       ],
       [
         "studio.model",

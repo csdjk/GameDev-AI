@@ -6,7 +6,8 @@ import io
 from playwright.async_api import async_playwright, expect
 BASE=os.environ["PROPERTY_BASE_URL"].rstrip("/")+"/"
 CAPTURE=runpy.run_path(str(Path(__file__).resolve().parents[2]/"tools/capture-effect-covers.py"))
-CASES=[("skills","fresnel-rim"),("urp","18868216aa4d9524784df7ef8823a887"),("unity","78a6f75efd6ad1946875c0a0e01c5de8"),("skills","ink-slash")]
+POINT_DISSOLVE="ab82e2835bc186f479da67793983cc03"
+CASES=[("skills","fresnel-rim"),("urp","18868216aa4d9524784df7ef8823a887"),("unity","78a6f75efd6ad1946875c0a0e01c5de8"),("skills","ink-slash"),("unity",POINT_DISSOLVE)]
 async def main():
  async with async_playwright() as p:
   async with await p.chromium.launch(args=["--enable-unsafe-swiftshader"]) as b:
@@ -18,12 +19,65 @@ async def main():
    # server (its original ES modules can be imported by this fixture).
    await page.goto(CAPTURE["default_url"](BASE,"skills","fresnel-rim"),wait_until="domcontentloaded")
    await page.wait_for_function("document.documentElement.dataset.previewReady==='true'",timeout=60000)
-   colors=await page.evaluate(r"""async()=>{const href=performance.getEntriesByType('resource').map(x=>x.name).find(n=>/\/three\.js\?v=/.test(n));if(!href)return null;const T=await import(href),{createPreviewDiagnostics}=await import(new URL('../ui/preview-diagnostics.ts',location.href).href);const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setSize(64,64,false);const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,1,.1,100);camera.position.z=3;camera.lookAt(0,0,0);const g=new T.PlaneGeometry(2,2),m=new T.MeshBasicMaterial({color:0xffffff}),d=createPreviewDiagnostics(renderer,scene,camera),gl=renderer.getContext();const out={};let count=0;try{for(const n of [0,1,2,4,8,12,16,24]){while(count<n){const mesh=new T.Mesh(g,m);mesh.position.z=count*.001;scene.add(mesh);count++}d.draw('overdraw');const pixel=new Uint8Array(4);gl.readPixels(32,32,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);out[n]=[...pixel]}scene.clear();const instances=new T.InstancedMesh(g,m,4);for(let i=0;i<4;i++)instances.setMatrixAt(i,new T.Matrix4().makeTranslation(0,0,i*.001));scene.add(instances);d.draw('overdraw');const pixel=new Uint8Array(4);gl.readPixels(32,32,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);out.instanced=[...pixel];instances.dispose();return out}finally{d.dispose();g.dispose();m.dispose();renderer.dispose();renderer.forceContextLoss()}}""")
+   colors=await page.evaluate(r"""async()=>{const href=performance.getEntriesByType('resource').map(x=>x.name).find(n=>/\/three\.js\?v=/.test(n));if(!href)return null;const T=await import(href),{createPreviewDiagnostics}=await import(new URL('../ui/preview-diagnostics.ts',location.href).href);const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setSize(64,64,false);const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,1,.1,100);camera.position.z=3;camera.lookAt(0,0,0);const g=new T.PlaneGeometry(2,2),m=new T.MeshBasicMaterial({color:0xffffff}),d=createPreviewDiagnostics(renderer,scene,camera),gl=renderer.getContext();const out={};let count=0;try{for(const n of [0,1,2,4,8,12,16,24]){while(count<n){const mesh=new T.Mesh(g,m);mesh.position.z=count*.001;scene.add(mesh);count++}d.draw('overdraw');const pixel=new Uint8Array(4);gl.readPixels(32,32,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);out[n]=[...pixel]}scene.clear();const instances=new T.InstancedMesh(g,m,4);for(let i=0;i<4;i++)instances.setMatrixAt(i,new T.Matrix4().makeTranslation(0,0,i*.001));scene.add(instances);d.draw('overdraw');const pixel=new Uint8Array(4);gl.readPixels(32,32,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);out.instanced=[...pixel];instances.dispose();
+    scene.clear();
+    const points=new T.BufferGeometry().setFromPoints([new T.Vector3()]);
+    const shader=new T.ShaderMaterial(), fixed=new T.PointsMaterial({size:3,sizeAttenuation:false});
+    const point=new T.Points(points,shader);
+    scene.add(point);
+    function footprint(mode){
+      d.draw(mode);
+      const pixels=new Uint8Array(64*64*4);
+      gl.readPixels(0,0,64,64,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      let covered=0;
+      for(let i=2;i<pixels.length;i+=4)if(pixels[i]>100)covered++;
+      return covered;
+    }
+    try {
+      out.marker=footprint('wireframe');
+      out.coverage=footprint('overdraw');
+      out.pointDepth=footprint('depth');
+      const direction=new T.Float32BufferAttribute([0,0,1],3);
+      points.setAttribute('normal',direction);
+      out.pointNormal=footprint('normals');
+      points.deleteAttribute('normal');
+      points.setAttribute('atlasFace',direction);
+      out.emissionNormal=footprint('normals');
+      point.material=fixed;
+      out.fixed=footprint('wireframe');
+      fixed.size=5;
+      out.resized=footprint('wireframe');
+      fixed.sizeAttenuation=true;
+      out.attenuated=footprint('wireframe');
+    } finally {points.dispose();shader.dispose();fixed.dispose()}
+    scene.clear();
+    const line=new T.LineSegments(g,m);
+    scene.add(line);
+    out.lineNormal=footprint('normals');
+    scene.clear();
+    const flat=g.clone();
+    flat.deleteAttribute('normal');
+    scene.add(new T.Mesh(flat,m));
+    const focused=createPreviewDiagnostics(renderer,scene,camera,new T.Vector3());
+    try {
+      out.faceNormal=footprint('normals');
+      focused.draw('depth');
+      gl.readPixels(32,32,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+      out.focusDepth=pixel[0];
+      out.gl=gl.getError();
+    } finally {focused.dispose();flat.dispose()}
+    return out}finally{d.dispose();g.dispose();m.dispose();renderer.dispose();renderer.forceContextLoss()}}""")
    if colors is not None:
     expected={"0":[9,13,19],"1":[19,61,179],"2":[15,184,235],"4":[26,212,94],"8":[255,204,31],"12":[255,33,15],"16":[255,255,255],"24":[255,255,255],"instanced":[26,212,94]}
     for key,rgb in expected.items():
      assert all(abs(a-b)<=3 for a,b in zip(colors[key][:3],rgb)),(key,colors[key],rgb)
     print("Exact additive coverage, 16+ saturation and instance coverage passed",flush=True)
+    assert colors["marker"]==colors["coverage"]==1,colors
+    assert colors["pointNormal"]==colors["emissionNormal"]==colors["pointDepth"]==1,colors
+    assert colors["lineNormal"]>20 and colors["faceNormal"]>1000,colors
+    assert 125<=colors["focusDepth"]<=135 and colors["gl"]==0,colors
+    assert (colors["fixed"],colors["resized"])==(9,25),colors
+    assert colors["attenuated"]>colors["resized"],colors
    for source,key in CASES:
     url=CAPTURE["default_url"](BASE,source,key)
     await page.goto(url,wait_until="domcontentloaded")
@@ -142,6 +196,13 @@ async def main():
        continue
       await choose(mode)
       await expect(canvas).to_have_attribute("data-diagnostic-resolution",re.compile(r"^(source|[0-9]+x[0-9]+)$"),timeout=12000)
+      if key==POINT_DISSOLVE and mode=="wireframe":
+       # A solid cyan silhouette has very few horizontal transitions per lit pixel.
+       frame=Image.open(io.BytesIO(await canvas.screenshot())).convert("RGB")
+       mask=frame.getchannel("B").point(lambda b:255 if b>100 else 0)
+       lit=mask.histogram()[255]
+       edges=ImageChops.difference(mask,ImageChops.offset(mask,1,0)).histogram()[255]
+       assert lit>1000 and edges>lit*.1,(lit,edges)
       if mode=="overdraw": await expect(legend).to_be_visible()
       else: await expect(legend).to_be_hidden()
     await debug_toggle.click()

@@ -14,6 +14,7 @@ export interface UnityBehaviorContext {
   id: string;
   sourcePath: string;
   galleryPreview?: boolean;
+  onCameraCapture?(color: THREE.Texture, depth: THREE.DepthTexture | null, displayEncoded: boolean): void;
   invalidateHistory?(): void;
   scene: THREE.Scene;
   camera: THREE.Camera;

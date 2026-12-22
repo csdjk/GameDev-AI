@@ -9,6 +9,7 @@ import { installSspr } from "./sspr";
 import { installSsr } from "./ssr";
 import { createWetFloor } from "./wet-floor";
 import { bindCanvasTap } from "../ui/canvas-tap";
+import { bindFurDrag } from "./fur-drag";
 import type { Values } from "../catalog/data";
 import type { WebGLContext, PreviewEffect } from "../rendering/effect";
 import type { UrpEntry } from "./catalog";
@@ -122,6 +123,7 @@ async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
   let post: ReturnType<typeof installPost> | undefined,
     speed = 1;
   const kernel = item.kernel;
+  if (kernel === "fur") Object.assign(uniforms, { sampleTint: { value: sampleTint } });
   const fine = tuningControls(kernel,item.variant).map(({key,default:initial}) => {
     const uniform = {value: Number(initial)};
     Object.assign(uniforms, {[key]:uniform});
@@ -393,6 +395,10 @@ async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
       ? new T.Box3().setFromObject(root).expandByScalar(kernel === "cloudshell" ? -.18 : -.095)
       : undefined;
   if (preview) { ctx.scene.userData.previewModel = preview.model.state; groundY = 0; }
+  const furDrag = kernel === "fur" && preview
+    ? bindFurDrag(ctx.renderer.domElement, ctx.camera, preview.surface, () => preview.model.model === "cloth", ctx.requestDraw)
+    : undefined;
+  if (furDrag) cleanups.unshift(furDrag.dispose);
   if (kernel === "cloudshell" || kernel === "volume" || (kernel === "outline" && item.variant === 1))
     cleanups.push(studyBackdrop(ctx.scene,kernel !== "outline"));
   const water = kernel === "ripple"
@@ -453,7 +459,7 @@ async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
   function rememberInteraction() {
     const field = contact.clone(), end = boltEnd.clone(), polar = uniforms.polarCenter?.value.clone();
     const elapsed = uniforms.clock.value, previous = lastTime;
-    const restoreMeadow = meadow?.snapshot();
+    const restoreMeadow = meadow?.snapshot(), restoreDrape = furDrag?.snapshot();
     const restoreWater = water?.snapshot(), restoreWet = wetFloor?.snapshot(), restorePost = post?.rememberPlacement();
     return () => {
       contact.copy(field);
@@ -462,14 +468,16 @@ async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
       uniforms.clock.value = elapsed;
       lastTime = previous;
       restoreMeadow?.();
+      restoreDrape?.();
       restoreWater?.();
       restoreWet?.();
       restorePost?.();
     };
   }
   const restoreDefaults = rememberInteraction();
-  function update(time: number) {
+  function update(time: number, dt = 0) {
     preview?.update(time);
+    furDrag?.update(dt);
     if (time < lastTime) uniforms.clock.value = time * speed;
     else uniforms.clock.value += (time - lastTime) * speed;
     // A frozen rift opened from a speed=0 link needs a visible pose.

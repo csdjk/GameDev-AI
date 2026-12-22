@@ -26,9 +26,30 @@ const downsample = /* glsl */ `
   void main() {
     vec2 d = offset;
     vec3 sum = tap(vUv + d) + tap(vUv - d) + tap(vUv + vec2(d.x,-d.y)) + tap(vUv + vec2(-d.x,d.y));
-    gl_FragColor = vec4(.25 * sum, 1.);
+    #ifdef DUAL_KAWASE
+      gl_FragColor = vec4((4. * tap(vUv) + sum) * .125, 1.);
+    #else
+      gl_FragColor = vec4(.25 * sum, 1.);
+    #endif
   }
 `;
+const upsample = /* glsl */ `
+  varying vec2 vUv;
+  uniform sampler2D coarse, detail;
+  uniform float spread;
+  void main() {
+    vec2 d = .5 / vec2(textureSize(coarse, 0));
+    vec2 x = vec2(2. * d.x, 0.), y = vec2(0., 2. * d.y);
+    vec3 axes = texture2D(coarse, vUv + x).rgb + texture2D(coarse, vUv - x).rgb
+              + texture2D(coarse, vUv + y).rgb + texture2D(coarse, vUv - y).rgb;
+    vec3 corners = texture2D(coarse, vUv + d).rgb + texture2D(coarse, vUv - d).rgb
+                 + texture2D(coarse, vUv + vec2(d.x,-d.y)).rgb
+                 + texture2D(coarse, vUv + vec2(-d.x,d.y)).rgb;
+    vec3 halo = (axes + 2. * corners) / 12.;
+    gl_FragColor = vec4(mix(texture2D(detail, vUv).rgb, halo, spread), 1.);
+  }
+`;
+// The foil's registered print highlights have their own authored four-band response.
 const combine = /* glsl */ `
   varying vec2 vUv;
   uniform sampler2D narrowMap, midMap, broadMap, wideMap;
@@ -51,32 +72,38 @@ const combine = /* glsl */ `
 `;
 type Pass = (material: T.ShaderMaterial, target: T.WebGLRenderTarget) => void;
 
-export function createStudioBloom(type: T.TextureDataType, initialThreshold: number, mobile: boolean) {
+export function createStudioBloom(type: T.TextureDataType, initialThreshold: number, mobile: boolean,
+  filter: "dual-kawase" | "multiscale" = "dual-kawase") {
   function target() {
     return new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false, colorSpace: T.LinearSRGBColorSpace });
   }
   const levels = Array.from({ length: 4 }, target);
-  const combined = target();
   const high = {
     source: { value: levels[0].texture },
     offset: { value: new T.Vector2() },
     extractBright: { value: true }, displayInput: { value: false },
     threshold: { value: initialThreshold }, knee: { value: .5 },
   };
-  const radii = {
-    narrowMap: { value: levels[0].texture }, midMap: { value: levels[1].texture },
-    broadMap: { value: levels[2].texture }, wideMap: { value: levels[3].texture },
-    radius: { value: .5 },
-  };
   const material = (fragmentShader: string, uniforms: Record<string, T.IUniform>) => new T.ShaderMaterial({
     vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false,
   });
-  const down = material(downsample, high), combineLevels = material(combine, radii);
+  const down = material(downsample, high);
+  const dual = filter === "dual-kawase";
+  if (dual) down.defines.DUAL_KAWASE = 1;
+  const radius = { value: .5 };
+  const up = dual ? material(upsample, {
+    coarse: { value: null }, detail: { value: null }, spread: { value: 0 },
+  }) : material(combine, {
+    narrowMap: { value: levels[0].texture }, midMap: { value: levels[1].texture },
+    broadMap: { value: levels[2].texture }, wideMap: { value: levels[3].texture }, radius,
+  });
+  // Keep each fine level readable until its matching reconstruction pass has finished.
+  const outputs = Array.from({ length: dual ? levels.length - 1 : 1 }, target);
   return {
     controls: {
       threshold: { initial: initialThreshold, apply(value: number) { high.threshold.value = value; } },
       bloomKnee: { initial: .5, apply(value: number) { high.knee.value = value; } },
-      bloomRadius: { initial: .5, apply(value: number) { radii.radius.value = value; } },
+      bloomRadius: { initial: .5, apply(value: number) { radius.value = value; } },
     },
     render(color: T.Texture, width: number, height: number, displayReferred: boolean, pass: Pass) {
       let w = width, h = height;
@@ -94,15 +121,25 @@ export function createStudioBloom(type: T.TextureDataType, initialThreshold: num
         pass(down, next);
         source = next.texture; w = next.width; h = next.height;
       }
-      combined.setSize(levels[0].width, levels[0].height);
-      pass(combineLevels, combined);
-      return combined.texture;
+      for (let i = outputs.length - 1; i >= 0; i--) {
+        const fine = levels[i], output = outputs[i];
+        output.setSize(fine.width, fine.height);
+        if (dual) {
+          up.uniforms.coarse.value = source;
+          up.uniforms.detail.value = fine.texture;
+          // Vary how much light travels up from deeper levels without changing DC gain.
+          up.uniforms.spread.value = .2 + .72 * radius.value;
+        }
+        pass(up, output);
+        source = output.texture;
+      }
+      return source;
     },
     dispose() {
       for (const level of levels) level.dispose();
-      combined.dispose();
+      for (const output of outputs) output.dispose();
       down.dispose();
-      combineLevels.dispose();
+      up.dispose();
     },
   };
 }

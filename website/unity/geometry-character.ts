@@ -7,7 +7,7 @@ import type { PreviewModelId } from "../catalog/preview-model-options";
 import { defaultUnityPreviewModel } from "../catalog/preview-model-policy";
 import { createSurfacePresets, materialDescriptorKey, type SurfacePresetOption } from "../catalog/surface-presets";
 import compositions from "../content/gallery-compositions.json";
-import { styleGeometryPrimitive } from "./geometry-presentation";
+import { dissolveOutline, dissolveSparks, styleGeometryPrimitive } from "./geometry-presentation";
 import { createGeometrySurfacePoints } from "./geometry-surface-points";
 import { cloudPointCount } from "./cloud-emission";
 import { usesAnimatedGeometryCharacter, usesMaterialPreview } from "./material-preview-policy";
@@ -62,6 +62,7 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
   if (!unique.length) return;
   if (primitiveStudy) unique.sort((a, b) =>
     primitiveKinds.indexOf(a.userData.unityShader.adapter) - primitiveKinds.indexOf(b.userData.unityShader.adapter));
+  const pointDissolve = item.name === "DissolveEdgeColorBlendFromPoint";
   const model = await createPreviewModel({ model: defaultUnityPreviewModel(item), tintByBone:toonPalette(item) });
   const needsCover = item.group === "OutLine" && /_Shield$/i.test(item.name);
   const visibility = scene.children.map(object => [object, object.visible] as const);
@@ -75,11 +76,18 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
   scene.userData.previewModel = model.state;
   if (primitiveStudy) scene.userData.geometryAnimation = model.state;
   const pointGeometry = new T.BufferGeometry();
+  const sparks = pointDissolve ? dissolveSparks(pointGeometry,unique[0]) : undefined;
+  const outline = pointDissolve ? dissolveOutline(model.geometry, unique[0]) : undefined;
   let sampled: ReturnType<typeof createGeometrySurfacePoints> | undefined;
   const usesPoints = unique.some(material => material.userData.unityShader.adapter === "GeometryShader1");
   const standaloneCloud = primitiveStudy && item.name === "GeometryShader1" && usesPoints;
   let cloud: ReturnType<typeof styleGeometryPrimitive>;
-  function rebuildPoints() {
+  function bindGeometry() {
+    outline?.bind(model.model === "quinn");
+    if (sparks) {
+      for (const key of ["position","normal","uv"])
+        pointGeometry.setAttribute(key, model.geometry.getAttribute(key));
+    }
     if (!usesPoints) return;
     sampled?.dispose();
     sampled = standaloneCloud ? createGeometrySurfacePoints(model.geometry, cloudPointCount, "area")
@@ -89,7 +97,7 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
     for (const key of ["position", "normal"])
       pointGeometry.setAttribute(key, sampled.geometry.getAttribute(key));
   }
-  rebuildPoints();
+  bindGeometry();
   const cells: T.Group[] = [];
   for (const material of unique) {
     const kind = material.userData.unityShader.adapter;
@@ -104,6 +112,8 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
     draw.frustumCulled = false;
     draw.renderOrder = 1;
     cell.add(draw);
+    if (outline && !cells.length) cell.add(outline.hull);
+    if (sparks && !cells.length) cell.add(sparks);
     if (study.reference && !cells.length) {
       const reference = new T.Mesh(model.geometry,study.reference);
       reference.renderOrder = draw.renderOrder;
@@ -147,7 +157,10 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
   }
   function synchronize() {
     if (model.version === modelVersion) return;
-    if (model.geometry.getAttribute("position") !== previousPosition) { previousPosition = model.geometry.getAttribute("position"); rebuildPoints(); }
+    if (model.geometry.getAttribute("position") !== previousPosition) {
+      previousPosition = model.geometry.getAttribute("position");
+      bindGeometry();
+    }
     modelVersion = model.version;
     layout();
   }
@@ -187,7 +200,8 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
     setModel(value: PreviewModelId) { model.setModel(value); synchronize(); },
     update(time: number) {
       synchronize();
-      if (model.update(time, standaloneCloud ? "surface" : "full")) sampled?.update();
+      if (model.update(time, standaloneCloud || sparks ? "surface" : "full")) sampled?.update();
+      outline?.update();
       if (cloud) {
         cloud.time.value = time;
         const q = root.quaternion;
@@ -212,6 +226,8 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
       cloud?.emission.dispose();
       cover?.dispose();
       study.dispose();
+      sparks?.material.dispose();
+      outline?.dispose();
       sampled?.dispose(); pointGeometry.dispose(); model.dispose();
       for (const [object, value] of visibility) object.visible = value;
       delete scene.userData.geometryAnimation;

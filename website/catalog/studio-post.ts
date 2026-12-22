@@ -8,6 +8,7 @@ import { createStudioLut, studioLutGLSL } from "../../skills/ink-slash/src/studi
 import { createStudioOptics, opticsResolveGLSL } from "./studio-optics";
 import { createDepthEffects } from "./studio-depth-effects";
 import { createStudioBloom } from "../../skills/ink-slash/src/studio-bloom";
+import { defaultBloomIntensity } from "./bloom";
 import { createStudioLens, studioLensGLSL } from "../../skills/ink-slash/src/studio-lens";
 import { paniniProjectionGLSL } from "../../skills/panini-projection/src/projection";
 import { AA, createAntialias } from "../../skills/ink-slash/src/antialias";
@@ -198,7 +199,7 @@ export function createStudioPipeline(
       tanHalfFov: { value: new T.Vector2() },
       aoRadius: { value: 0.28 },
       aoStrength: { value: benchmark || authoredOutput || imageReference || study === "hbao" ? 0 : .78 },
-      bloomStrength: { value: benchmark || authoredOutput || imageReference ? 0 : filmStudio ? .07 : .18 },
+      bloomStrength: { value: defaultBloomIntensity },
     },
     true,
   );

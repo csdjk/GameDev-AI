@@ -120,12 +120,18 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
     vertexShader: deformation + `
       uniform float uTime;
       varying vec3 vNormal,vView;
+      #ifdef DEFORMED_VIEW
+        varying vec3 viewPoint;
+      #endif
       varying float vRelease;
       varying vec2 vUv;
       void main() {
         vec3 p=deform(position,uTime);
         vec4 mv=modelViewMatrix*vec4(p,1.);
         vView=-mv.xyz;
+        #ifdef DEFORMED_VIEW
+          viewPoint=mv.xyz;
+        #endif
         vRelease=released(position);
         vNormal=normalize(normalMatrix*normal);
         vUv=uv;
@@ -174,7 +180,11 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
       vSpark=pow(fract(127.*aSeed),7.)*(.64+.36*sin(uTime*4.+aSeed*813.));
       vec4 mv=modelViewMatrix*vec4(p,1.);
       gl_Position=projectionMatrix*mv;
-      gl_PointSize=clamp((2.3+vSpark*5.5)*uResolution/max(.5,-mv.z),1.5,14.);
+      #ifdef WIREFRAME_VIEW
+        gl_PointSize=1.;
+      #else
+        gl_PointSize=clamp((2.3+vSpark*5.5)*uResolution/max(.5,-mv.z),1.5,14.);
+      #endif
     }
   `;
   const particleMat = new T.ShaderMaterial({
@@ -226,6 +236,7 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
       }
     `,
   });
+  for (const material of [surfaceMaterial, particleMat, trailMat]) material.userData.previewDeformation = true;
   return {
     surfaceMaterial, trailMat, particles,
     positions: geo.getAttribute("position") as Three.BufferAttribute,

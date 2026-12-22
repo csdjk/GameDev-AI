@@ -21,6 +21,28 @@ function bitmap(width:number, height:number, sample:(u:number,v:number)=>number[
   return map;
 }
 
+// Periodic value noise stays attached to the animated mesh's UVs.
+// Bake the scales once so the original Unity pass still needs just one lookup.
+function erosionNoise() {
+  let seed = 173;
+  const random = () => (seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296;
+  const levels = [12, 24, 48, 96, 192].map(n => {
+    const values = Float32Array.from({length:n*n}, () => random()-.5);
+    return (u:number,v:number) => {
+      const x = u*n, y = v*n, i = Math.floor(x), j = Math.floor(y);
+      const sx = T.MathUtils.smoothstep(x-i,0,1), sy = T.MathUtils.smoothstep(y-j,0,1);
+      const a = j*n, b = ((j+1)%n)*n, k = (i+1)%n;
+      return T.MathUtils.lerp(T.MathUtils.lerp(values[a+i],values[a+k],sx),
+        T.MathUtils.lerp(values[b+i],values[b+k],sx),sy);
+    };
+  });
+  return (u:number,v:number) => {
+    const f = .5 + .43*levels[0](u,v) + .34*levels[1](u,v) + .28*levels[2](u,v)
+      + .22*levels[3](u,v) + .17*levels[4](u,v);
+    return [f,f,f];
+  };
+}
+
 function setInputs(material:T.ShaderMaterial, values:Record<string,number|number[]|T.Texture>) {
   for (const [key, value] of Object.entries(values)) {
     const u = material.uniforms[key];
@@ -69,6 +91,23 @@ function toonSurface(mat:T.ShaderMaterial) {
     .replace(/texture\(_MainTex, vs_TEXCOORD0.xy\)/g, "(texture(_MainTex, vs_TEXCOORD0.xy)*vec4(sqrt("+tint+"),1.))");
 }
 
+// Quantize only the exported lighting terms. Keep the original albedo, UVs,
+// dissolve mask and ember ramp, including when switching preview meshes.
+function quinnDissolveSurface(mat:T.ShaderMaterial) {
+  const base = "u_xlat1.xyz = texture(_MainTex, vs_TEXCOORD0.xy).xyz;";
+  if (!mat.fragmentShader.includes(base)) throw new Error("Point dissolve surface pass has changed");
+  mat.uniforms.quinnCel = {value:false};
+  mat.fragmentShader = mat.fragmentShader.replace("void main()", "uniform bool quinnCel;\nvoid main()")
+    .replace(base, base + `
+    if (quinnCel) {
+      float light = u_xlat4.x;
+      float aa = max(.015, .5 * fwidth(light));
+      u_xlat4.x = .38 + .28 * smoothstep(.54-aa, .54+aa, light)
+                      + .29 * smoothstep(.80-aa, .80+aa, light);
+      u_xlat8 = .64 * smoothstep(.42, .55, u_xlat8);
+    }`);
+}
+
 export function prepareMaterialStudy(scene:T.Scene, item:Item, materials:T.ShaderMaterial[], root:T.Group) {
   const textures:T.Texture[] = [];
   const source = materials[0];
@@ -84,7 +123,18 @@ export function prepareMaterialStudy(scene:T.Scene, item:Item, materials:T.Shade
     key.position.set(x,y,z);
     scene.userData.unityPreviewLights = [key];
   }
-  if (item.name==="Glass") {
+  if (item.name==="DissolveEdgeColorBlendFromPoint") {
+    quinnDissolveSurface(source);
+    scene.userData.showcaseDirection = new T.Vector3(.32,.08,1);
+    const base = texture(1,1,()=>[.65,.65,.68]);
+    const ramp = texture(256,1,u=>[1-.84*u**3,.084+.9*(1-u)**3,.012+.59*(1-u)**10]);
+    ramp.wrapS = T.ClampToEdgeWrapping;
+    setInputs(source,{
+      _StartPoint:[-.5,.375,-.125,0], _MaxDistance:2, _DistanceEffect:.74,
+      _MainTex:base, _RampTex:ramp, _NoiseTex:texture(512,512,erosionNoise()),
+      _Gloss:56, _Specular:[.14,.14,.14,1],
+    });
+  } else if (item.name==="Glass") {
     room=glassRuler(scene,materials,texture);
   } else if (/^(PBR_Custom_Reflect_Cube|ReflectionLocal|003_reflection|004_refraction)$/.test(item.name)) {
     room = reflectionRoom(scene,root,item.name,source,texture);

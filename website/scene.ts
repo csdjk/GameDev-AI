@@ -301,7 +301,7 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
       play(near ? 0 : Math.atan2(p.z, p.x + 1.35), true);
     }
   }
-  const monitor = runtime.performance({ scene: world, camera, invalidate });
+  const monitor = runtime.performance({ scene: world, camera, focus, invalidate });
   function render() {
     if (lastRadius !== fx.settings.radius || lastWidth !== fx.settings.width)
       contacts();

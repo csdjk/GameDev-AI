@@ -412,6 +412,11 @@ function unityTopics(item: EffectTagSource): string[] {
   return tags;
 }
 
+// Keep source and engine metadata searchable without listing them as effect tags.
+export function isDisplayTag(id: string) {
+  return id !== "built-in" && id !== "urp" && id !== "threejs";
+}
+
 export function effectTagIds(item: EffectTagSource): string[] {
   const kernel = item.kernel ?? "";
   const file = item.path.split("/").pop() ?? "";

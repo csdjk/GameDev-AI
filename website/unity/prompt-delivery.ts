@@ -15,6 +15,12 @@ export function makeUnityDelivery(item: Item, study: Study | undefined, programs
   const sources = ["website/unity/viewer.ts", "website/unity/shaders.ts", "website/unity/behaviors.ts",
     ...ids.filter(id => shaderInputs.has(id)).map(id => "website/unity/shaders/programs/" + id + ".unityshader")];
   if (item.name === "cloth") sources.push("website/unity/program-stage.ts", "website/catalog/textile.ts");
+  if (item.name === "Cloth") sources.push("website/unity/motion.ts", "website/unity/cloth-drape.ts",
+    "website/catalog/cloth-contacts.ts", "website/catalog/textile.ts", "website/unity/effect-samples.ts");
+  if (item.group === "FilmInterference" && item.name === "SimpleColorRamp")
+    sources.push("website/unity/program-stage.ts", "website/unity/thin-film-preview.ts", "website/unity/glaze-finishes.ts", "website/catalog/lotus-bowl.ts");
+  if (item.name === "DissolveEdgeColorBlendFromPoint")
+    sources.push("website/unity/material-studies.ts", "website/unity/geometry-presentation.ts");
   if (item.kind === "shader" && (item.name === "energyBallCenter" || item.name === "energyBallBack" ||
       (item.group === "Shader2D" && item.name === "fire"))) {
     sources.push("website/unity/program-stage.ts", "website/unity/program-vfx.ts");

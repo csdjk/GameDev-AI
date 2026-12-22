@@ -5,6 +5,7 @@ import { mountPreviewPicker } from "./preview-picker";
 import "./preview-model-toolbar.css";
 
 const icons: Record<PreviewModelId, string> = {
+  knot: '<path d="M12 3C6 3 6 21 17 19S16 7 7 9s-2 14 4 9S19 3 12 3Z"/>',
   quinn: '<circle cx="12" cy="4.5" r="2"/><path d="M9 9h6m-6 0-4 5m10-5 4 5M9 9l1 6-2 6m7-12-1 6 2 6m-6-6h4"/>',
   sphere: '<circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.5 12h17"/>',
   cube: '<path d="m12 2.8 8 4.6v9.2l-8 4.6-8-4.6V7.4zM4 7.4l8 4.6 8-4.6M12 12v9.2"/>',
@@ -17,7 +18,7 @@ const icons: Record<PreviewModelId, string> = {
   custom: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
 };
 type Binding = {
-  vessel?: boolean;
+  choices: readonly (typeof previewModelOptions)[number][];
   read(): PreviewModelId;
   select(value: PreviewModelId): void;
   hasLocal?(): boolean;
@@ -38,7 +39,7 @@ export function mountPreviewModelToolbar(host: HTMLElement, binding: Binding) {
   grid.setAttribute("role", "radiogroup");
   host.append(grid);
   const updateToggle = mountPreviewPicker(host, grid, () => buttons.get(binding.read()), events.signal);
-  const choices = [...previewModelOptions.filter(o => o.id !== "vessel" || binding.vessel), ...(binding.importFiles ? [localPreviewModelOption] : [])];
+  const choices = [...binding.choices, ...(binding.importFiles ? [localPreviewModelOption] : [])];
   for (const option of choices) {
     const button = document.createElement("button");
     button.type = "button";

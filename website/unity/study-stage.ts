@@ -311,9 +311,11 @@ export function studyFrame(
     size = bounds.getSize(new T.Vector3());
   const extent = Math.max(0.035, size.x, size.y, size.z);
   const filmSample = !authored && item.kind === "shader" && item.group === "FilmInterference";
+  const glazeBowl = filmSample && item.name === "SimpleColorRamp" && scene.userData.previewModel?.model === "vessel";
   const box = scene.userData.previewModel?.model === "cube";
   const direction = (box ? new T.Vector3(.65, .48, 1) :
     item.kind === "shader" && item.group === "Shader2D" && item.name === "fire" ? new T.Vector3(0, .06, 1) :
+    glazeBowl ? new T.Vector3(.045, .36, 1) :
     animatedCharacter ? new T.Vector3(.14, scene.userData.previewModel?.model === "cloth" ? .92 : .14, 1) :
     scene.userData.waterShowcase ? new T.Vector3(2.6, 2.4, 3.7) :
     poolShowcase ? new T.Vector3(2.6, 3.1, 3.7) : filmSample ? new T.Vector3(.25, .13, 1) : new T.Vector3(2.6, 1.7, 3.4)).normalize();

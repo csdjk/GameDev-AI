@@ -62,6 +62,9 @@ vec3 vortex(vec2 p, float t, float twist, vec3 ice, vec3 violet) {
 // Rotate the virtual interior by 180° for the rear entrance. The camera and
 // the tunnel use the same basis so both sides see the same handedness.
 export const portalProjection = /* glsl */ `
+#ifdef DEFORMED_VIEW
+varying vec3 viewPoint;
+#endif
 uniform float uRadius,uTime;
 vec3 localEye() { return -modelViewMatrix[3].xyz*mat3(modelViewMatrix); }
 vec3 portalBasis(vec3 eye) {
@@ -89,6 +92,9 @@ void main(){
   vec4 clip=projectionMatrix*modelViewMatrix*vec4(up*vLine.y*uRadius*1.27,1.);
   vec2 axis=(mat3(modelViewMatrix)*up).xy;
   clip.xy+=vec2(axis.y,-axis.x)*vLine.x*.052*vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
+  #ifdef DEFORMED_VIEW
+    viewPoint=(inverse(projectionMatrix)*clip).xyz;
+  #endif
   gl_Position=vStrength>0. ? clip : vec4(2.,2.,2.,1.);
 }
 `;
@@ -130,6 +136,9 @@ void main(){
   vec3 p=position*vec3(uRadius,uRadius,uDepth);
   vSurface=position;
   vGate=aperture(eye*basis,p);
+  #ifdef DEFORMED_VIEW
+    viewPoint=(modelViewMatrix*vec4(p*basis,1.)).xyz;
+  #endif
   gl_Position=vVisibility>0. ? projectionMatrix*modelViewMatrix*vec4(p*basis,1.) : vec4(2.,2.,2.,1.);
 }
 `;

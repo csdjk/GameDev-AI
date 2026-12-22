@@ -43,6 +43,7 @@ export function previewSources(slug: string, urp?: UrpEntry) {
     sources.push(...meadowSources);
   if (urp && ["fur","lightning","rain","skin","vat","volume","cloudshell"].includes(urp.kernel))
     sources.push("website/urp/geometry.ts");
+  if (urp?.kernel === "fur") sources.push("website/urp/fur-drag.ts", "website/catalog/cloth-contacts.ts");
   sources.push("website/rendering/backend.ts", "website/rendering/stage.ts", "website/ui/preview-runtime.ts");
   sources.push("website/catalog/tonal-ranges.ts", "website/catalog/studio-post.ts", "website/catalog/detail.ts", "website/catalog/studio.ts", "website/catalog/studio-radiance.ts");
   return sources;

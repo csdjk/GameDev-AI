@@ -94,6 +94,7 @@ export function installCanvas(data: SceneResources | undefined, renderer: T.WebG
   if (!layout.length) return null;
   let width = 1, height = 1;
   return {
+    scene: overlay, camera,
     resize(w: number, h: number) {
       width = w;
       height = h;

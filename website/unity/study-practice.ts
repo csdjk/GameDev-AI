@@ -206,7 +206,7 @@ const controls: Record<string, string[]> = {
   "scene/TexturePainter/PainterBaseUV": ["brush-radius", "brush-strength"],
   "scene/TexturePainter/PainterBaseWorldPos": ["brush-radius", "brush-strength"],
   "Graphics/BezierMesh": ["bezier-height", "bezier-segments"],
-  "FilmInterference/SimpleColorRamp": ["_RampOffset", "_Tile"],
+  "FilmInterference/SimpleColorRamp": ["_RampOffset", "_Glaze"],
   "FilmInterference/SimpleFilmInterference": ["_Distortion", "_Hue"],
   "FilmInterference/LaserMatcap": ["_Blend", "_FresnelPower"],
   "FilmInterference/LaserPBR": ["_FresnelPower", "_LaserBlend"],

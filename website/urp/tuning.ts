@@ -21,6 +21,9 @@ const settings: Partial<Record<UrpKernel, Slider[]>> = {
   rim: [["rimGain","Rim brightness","边缘亮度",1,0,2]],
   tint: [["filterGain","Filter brightness","滤镜亮度",1,.2,2]],
   fur: [
+    ["furComb","Pile lean","绒毛倒伏",1,0,2],
+    ["furClump","Tuft definition","毛束聚拢",1,0,1.5],
+    ["furPattern","Stripe intensity","斑纹强度",1,0,1],
     ["furDensity","Coat density","毛发密度",1,.3,1.6],
     ["furTaper","Tip taper","毛尖收细",.72,.1,.95],
     ["furOcclusion","Root shadow","毛根遮蔽",.72,0,1],

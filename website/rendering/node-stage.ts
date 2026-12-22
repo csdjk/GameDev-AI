@@ -45,6 +45,7 @@ import {
 } from "./stage";
 import { retainRendererResource } from "./resources";
 import { visibleSubjectBounds } from "../catalog/subject-framing";
+import { defaultBloomIntensity } from "../catalog/bloom";
 import {
   registerStudioControls,
   clearStudioCanvas,
@@ -58,7 +59,7 @@ function nodeSettings() {
     environment: uniform(1),
     key: uniform(1),
     fill: uniform(1),
-    bloom: uniform(0.18),
+    bloom: uniform(defaultBloomIntensity),
     exposure: uniform(1.02),
     ao: uniform(0.78),
     contrast: uniform(1),
@@ -166,10 +167,9 @@ function softboxes(renderer: WebGPURenderer) {
   }
 }
 
-// The stock BloomNode spreads light through a dark occluder. Keep the
-// gallery's four half-float levels and hue-preserving soft knee on native RTTs.
+// Match the studio's Dual Kawase kernels and default radius on native RTTs.
 function studioGlow(source: TextureNode, w: number, h: number) {
-  function tent(map: TextureNode, dx: number, dy: number, bright = false) {
+  function downsample(map: TextureNode, dx: number, dy: number, bright: boolean) {
     function tap(x: number, y: number) {
       const c = map.sample(screenUV.add(vec2(x, y))).rgb.max(0);
       if (!bright) return c;
@@ -178,40 +178,44 @@ function studioGlow(source: TextureNode, w: number, h: number) {
       const excess = peak.sub(0.95).max(soft.mul(soft).div(1.9));
       return c.mul(excess.min(8).div(peak.max(0.00001)));
     }
-    return tap(dx, dy)
+    return tap(0, 0).mul(4)
+      .add(tap(dx, dy))
       .add(tap(-dx, -dy))
       .add(tap(dx, -dy))
       .add(tap(-dx, dy))
-      .mul(0.25);
+      .mul(0.125);
   }
   const targets: ReturnType<typeof rtt>[] = [];
-  const weights = [0.43, 0.16, 0.17, 0.24];
-  let map = source;
-  for (let i = 0; i < weights.length; i++) {
-    const offset = i === 0 ? 0.5 : 1;
-    const down = tent(map, offset / w, offset / h, i === 0);
-    w = Math.ceil(w / 2);
-    h = Math.ceil(h / 2);
-    const level = rtt(vec4(down, 1), w, h, {
+  function store(rgb: Node<"vec3">, width: number, height: number) {
+    const level = rtt(vec4(rgb, 1), width, height, {
       type: T.HalfFloatType,
       depthBuffer: false,
     });
     targets.push(level);
-    map = level;
+    return level;
   }
-  const radiance = targets
-    .map((target, i) =>
-      tent(target, 0.85 / target.width!, 0.85 / target.height!).mul(weights[i]),
-    )
-    .reduce((a, b) => a.add(b));
-  const texture = rtt(vec4(radiance, 1), targets[0].width, targets[0].height, {
-    type: T.HalfFloatType,
-    depthBuffer: false,
-  });
+  let map = source;
+  for (let i = 0; i < 4; i++) {
+    const offset = i === 0 ? 0.5 : 1;
+    const down = downsample(map, offset / w, offset / h, i === 0);
+    w = Math.ceil(w / 2);
+    h = Math.ceil(h / 2);
+    map = store(down, w, h);
+  }
+  for (let i = targets.length - 2; i >= 0; i--) {
+    const fine = targets[i], coarse = map;
+    const tap = (x: number, y: number) =>
+      coarse.sample(screenUV.add(vec2(0.5 * x / w, 0.5 * y / h))).rgb;
+    const axes = tap(2, 0).add(tap(-2, 0)).add(tap(0, 2)).add(tap(0, -2));
+    const corners = tap(1, 1).add(tap(-1, 1)).add(tap(1, -1)).add(tap(-1, -1));
+    const halo = axes.add(corners.mul(2)).div(12);
+    w = fine.width!;
+    h = fine.height!;
+    map = store(mix(fine.sample(screenUV).rgb, halo, 0.56), w, h);
+  }
   return {
-    texture,
+    texture: map,
     dispose() {
-      texture.dispose();
       for (const target of targets) target.dispose();
     },
   };

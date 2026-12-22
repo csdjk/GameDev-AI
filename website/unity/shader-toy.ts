@@ -46,6 +46,7 @@ export async function shaderToyDisplay(
   lens.position.z = 1;
   screen.add(panel);
   return {
+    scene: screen, camera: lens, color: image.texture,
     subject,
     controls,
     material,

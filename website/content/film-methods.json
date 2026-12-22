@@ -3,12 +3,13 @@
     "id": "0ba013f2912e71e419e2c97d8022d1a6",
     "name": "SimpleColorRamp",
     "title": {
-      "zh": "视角色带虹彩",
-      "en": "View-Angle Iridescence Ramp"
+      "zh": "虹彩变色釉",
+      "en": "Iridescent Glaze"
     },
+    "aliases": ["视角色带虹彩", "View-Angle Iridescence Ramp", "View-Angle Ramp Iridescence", "孔雀釉", "珍珠釉", "紫金釉", "Peacock", "Pearl", "Violet Gold"],
     "summary": {
-      "zh": "环绕表面，观察由法线与视线夹角决定的一条渐变色带。",
-      "en": "Orbit the surface to follow a single gradient indexed by the viewing angle."
+      "zh": "切换孔雀釉、珍珠釉和紫金釉，转动莲瓣盏，看同一片花瓣怎样随角度变色。",
+      "en": "Switch between Peacock, Pearl and Violet Gold. Turn the lotus bowl and watch one petal change color with the viewing angle."
     },
     "tags": [
       "iridescence",

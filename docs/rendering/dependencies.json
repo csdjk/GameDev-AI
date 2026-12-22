@@ -1,5 +1,5 @@
 {
-  "sourceFiles": 458,
+  "sourceFiles": 459,
   "summary": {
     "routes": 220,
     "listings": {
@@ -4294,6 +4294,8 @@
       "website/catalog/studio-post.ts:173",
       "website/catalog/studio-radiance.ts:77",
       "website/catalog/studio.ts:250",
+      "website/parallax-foil/stage.ts:36",
+      "website/parallax-foil/stage.ts:68",
       "website/rendering/elemental.ts:132",
       "website/ui/preview-diagnostics.ts:22",
       "website/ui/preview-diagnostics.ts:65",
@@ -4422,6 +4424,7 @@
     "FullScreenQuad": [
       "website/catalog/studio-comparison.ts:83",
       "website/catalog/studio-post.ts:213",
+      "website/parallax-foil/stage.ts:99",
       "website/ui/preview-diagnostics.ts:44",
       "website/unity/pool-waves.ts:104",
       "website/urp/hbao.ts:170",
@@ -4490,6 +4493,7 @@
       "website/catalog/studio-depth-effects.ts:85",
       "website/catalog/studio-optics.ts:76",
       "website/catalog/studio-radiance.ts:59",
+      "website/parallax-foil/stage.ts:21",
       "website/rendering/capture.ts:61",
       "website/ui/preview-diagnostics.ts:16",
       "website/unity/camera-effects.ts:27",

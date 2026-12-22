@@ -190,48 +190,66 @@ export function fur(item: UrpEntry, u: Controls) {
   const mesh = new T.SphereGeometry(0.69, 48, 36),
     group = new T.Group(),
     layers = 22;
-  // Draw the opaque undercoat first, then test the outer shells before the
-  // inner ones. Both draw paths use the same roots, lighting and bend curve.
-  const shader = (inst: boolean, base = false) =>
-    new T.ShaderMaterial({
+  // Composite from roots to tips over an opaque undercoat. Depth writes
+  // keep the far side of a fold from showing through the near side.
+  const shader = (inst: boolean, base = false) => {
+    const material = new T.ShaderMaterial({
       uniforms: { ...u, layer: { value: 0 } },
       side: T.DoubleSide,
+      transparent: !base,
+      forceSinglePass: true,
       vertexShader: /* glsl */ `
-        uniform float amount,clock,layer,furSag,furSway,furSheen;
+        uniform float amount,clock,layer,furSag,furSway,furSheen,furComb,furPattern;
+        uniform vec3 sampleTint;
+        attribute float foldOcclusion;
+        attribute vec3 furRoot,furNormal;
+        ${base ? "varying float fabric;" : ""}
         varying vec2 tc;
         varying float height;
         varying vec3 coat;
         void main(){
-          height=${inst ? `float(${layers}-gl_InstanceID)/${layers}.` : "layer"};
+          height=${inst ? `float(gl_InstanceID+1)/${layers}.` : "layer"};
           tc=uv;
           vec3 N=normalize(mat3(modelMatrix)*normal);
           vec3 world=(modelMatrix*vec4(position,1.)).xyz;
-          float tuft=sin(13.*position.y+1.6*sin(5.*position.x+position.z*2.)+.7*sin(9.*position.z));
-          float reach=(.022+.215*amount)*(.94+.06*tuft);
-          float sway=sin(clock*1.6+position.y*3.4+tuft*.3);
-          float curl=sin(16.*position.x+tuft+7.*position.z);
-          vec3 groom=mat3(modelMatrix)*vec3(.16*curl,.11*tuft,.11*sin(position.y*16.+curl));
-          vec3 force=groom+vec3(.21*furSway*sway,-.52*furSag,0.);
+          // Pigment and grooming stay attached to the original cloth fibers.
+          bool draped=dot(furNormal,furNormal)>0.;
+          ${base ? "fabric=draped ? 1. : 0.;" : ""}
+          vec3 root=draped ? furRoot : position;
+          float tuft=sin(13.*root.y+1.6*sin(5.*root.x+root.z*2.)+.7*sin(9.*root.z));
+          float sway=sin(clock*1.6+root.y*3.4+tuft*.3);
+          float curl=sin(16.*root.x+tuft+7.*root.z);
+          // A shared nap follows the surface. Tightly folded fabric compresses
+          // the pile, while the exposed tips sweep further than the roots.
+          float wave=sin(19.*uv.x+8.*uv.y+.72*curl);
+          float reach=(.022+.215*amount)*(.98+.08*wave+.06*tuft)*(1.-.46*foldOcclusion);
+          vec3 groom=mat3(modelMatrix)*vec3(.56+.32*wave,-.18+.16*tuft,.86+.22*curl);
+          vec3 force=furComb*groom+vec3(.14*furSway*sway,-.52*furSag,0.);
           vec3 bend=force-N*dot(force,N);
-          vec3 shaft=normalize(N+height*bend);
+          vec3 shaft=normalize(N+(.32+.84*height)*bend);
           vec3 P=world+reach*height*shaft;
-          vec3 V=normalize(cameraPosition-P), L=normalize(vec3(-.62,.81,.54));
-          float facing=abs(dot(N,V));
-          float wrap=smoothstep(-.55,.95,dot(N,L));
-          float streak=dot(normalize(N+2.*height*bend),normalize(V+L));
-          float glint=pow(max(0.,1.-streak*streak),5.);
-          float rim=pow(max(0.,1.-facing),3.);
+          vec3 V=normalize(cameraPosition-P), L=normalize(vec3(-.88,.58,-.28));
+          vec3 T=normalize(N+(.32+1.68*height)*bend);
+          float facing=clamp(abs(dot(N,V)),0.,1.);
+          float wrap=smoothstep(-.42,1.,dot(N,L));
+          float streak=dot(T,normalize(V+L));
+          float glint=pow(max(0.,1.-streak*streak),4.);
+          float rim=pow(1.-facing,3.);
           float stripe=smoothstep(-.97,-.08,tuft+.17*curl);
           vec3 pigment=mix(vec3(.083,.023,.014),vec3(.84,.243,.037),stripe);
-          float bib=smoothstep(.52,.88,normal.z-.54*(position.y-.86)+tuft*.075);
+          float bib=smoothstep(.52,.88,(draped ? furNormal.z : normal.z)-.54*(root.y-.86)+tuft*.075);
           pigment=mix(pigment,vec3(1.,.795,.51),bib);
-          coat=pigment*(vec3(.21,.18,.23)+vec3(.99,.91,.78)*wrap);
-          coat+=furSheen*height*(vec3(.28,.19,.12)*glint*(.25+.75*wrap)
-              +vec3(.59,.68,.84)*rim*(.74+.26*wrap));
+          pigment=sampleTint*mix(vec3(1.),pigment,furPattern);
+          vec3 bounce=vec3(.145,.15,.195)+vec3(.93,.845,.725)*wrap;
+          vec3 fiber=mix(sqrt(pigment),vec3(1.),.38);
+          coat=pigment*bounce + fiber*furSheen*height*
+            (.32*glint*(.18+.82*wrap)+vec3(.38,.43,.51)*rim*(.4+.6*wrap));
+          coat*=exp(-2.2*foldOcclusion);
           gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
         }`,
       fragmentShader: /* glsl */ `
-        uniform float furDensity,furTaper,furOcclusion;
+        uniform float furDensity,furTaper,furOcclusion,furClump;
+        ${base ? "varying float fabric;" : ""}
         varying vec2 tc;
         varying float height;
         varying vec3 coat;
@@ -242,27 +260,53 @@ export function fur(item: UrpEntry, u: Controls) {
           return fract((q.xxy+q.yxx)*q.zyx);
         }
         void main(){
-          ${base ? "gl_FragColor=vec4(coat*(1.-.88*furOcclusion),1.);" : `
-          vec2 cells=round(vec2(404.,285.)*sqrt(furDensity));
-          vec2 grid=tc*cells+.32*sin(tc.yx*vec2(17.,24.)*6.2831853);
+          ${base ? `
+          vec3 dye=coat*(1.-.68*furOcclusion);
+          if(!gl_FrontFacing && fabric>.5){
+            // Lifting the hem exposes the woven backing under the pile.
+            vec2 yarn=tc*vec2(194.,182.);
+            vec2 contrast=1.-smoothstep(vec2(.22),vec2(.65),fwidth(yarn));
+            vec2 thread=cos(yarn*6.2831853)*contrast;
+            float over=sin(yarn.x*3.14159)*sin(yarn.y*3.14159);
+            dye*=1.14+.23*mix(thread.x,thread.y,.5+.5*over)+.07*over*min(contrast.x,contrast.y);
+          }
+          gl_FragColor=vec4(dye,1.);` : `
+          // Coarse locks and individual hairs share the same UV field on
+          // every shell. The roots stay fixed as the tips converge.
+          vec2 p=tc*6.2831853;
+          vec2 warp=sin(p.yx*vec2(8.,11.)+sin(p*5.));
+          vec2 locks=sin(p*vec2(35.,27.)+3.*warp+2.*sin(p.yx*17.));
+          float tuft=.5+.25*(locks.x+locks.y);
+          vec2 cells=round(vec2(325.,309.)*sqrt(furDensity));
+          vec2 grid=tc*cells+.9*warp+.65*height*furClump*locks;
           vec3 seed=strandSeed(mod(floor(grid),cells));
-          vec2 d=fract(grid)-.5-.48*(seed.xy-.5);
-          float t=height/(.52+.48*seed.z);
-          float radius=.50*(1.-furTaper*t*t);
-          if(t>1. || dot(d,d)>radius*radius)discard;
-          float ao=1.-furOcclusion*(1.-smoothstep(0.,.98,height));
-          float tone=.72+.49*seed.x+.11*seed.y;
-          gl_FragColor=vec4(coat*ao*tone,1.);`}
+          vec2 d=fract(grid)-.5-.65*(seed.xy-.5);
+          // Leave a few long fibers visible through the tip fade on shell 22.
+          float lengthScale=(.53+.57*seed.z)*(1.-.26*furClump*tuft);
+          float t=height/lengthScale;
+          float radius=.51*(1.-furTaper*t*t);
+          float aa=clamp(.48*max(fwidth(grid.x),fwidth(grid.y)),.055,.31);
+          float coverage=(1.-smoothstep(radius-aa,radius+aa,length(d)))
+            *(1.-smoothstep(.88,1.,t));
+          if(coverage<.04)discard;
+          float ao=1.-.9*furOcclusion*(1.-smoothstep(0.,.92,height));
+          float tone=(.89+.21*seed.x+.08*seed.y)*(1.+.35*furClump*(.5-tuft));
+          gl_FragColor=vec4(coat*ao*tone,coverage);`}
         }`,
     });
+    Object.assign(material.defaultAttributeValues, { foldOcclusion: [0], furRoot: [0,0,0], furNormal: [0,0,0] });
+    return material;
+  };
   group.add(new T.Mesh(mesh, shader(false, true)));
   if (item.variant === 1) {
     group.add(new T.InstancedMesh(mesh, shader(true), layers));
   } else {
-    for (let i = layers; i > 0; i--) {
+    for (let i = 1; i <= layers; i++) {
       const mat = shader(false);
       mat.uniforms.layer.value = i / layers;
-      group.add(new T.Mesh(mesh, mat));
+      const shell = new T.Mesh(mesh, mat);
+      shell.renderOrder = i;
+      group.add(shell);
     }
   }
   return group;

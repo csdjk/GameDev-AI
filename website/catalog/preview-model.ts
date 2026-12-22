@@ -98,6 +98,11 @@ export function createPreviewPrimitive(model: Exclude<BuiltinPreviewModelId, "qu
   if (model === "cloth") return createClothGeometry();
   if (model === "gem") return finishGeometry(brilliantCut());
   if (model === "vessel") return finishGeometry(lotusBowl());
+  if (model === "knot") {
+    const knot = new T.TorusKnotGeometry(.61,.21,112,20).center();
+    const scale = 2.4 / knot.boundingBox!.getSize(new T.Vector3()).y;
+    return finishGeometry(knot.scale(scale,scale,scale).translate(0,1.2,0));
+  }
   const geometry = model === "sphere" ? new T.SphereGeometry(1.2, 64, 40)
     : model === "cube" ? new RoundedBoxGeometry(2.4, 2.4, 2.4, 5, .084)
     : model === "capsule" ? new T.CapsuleGeometry(.65, 1.1, 20, 48)

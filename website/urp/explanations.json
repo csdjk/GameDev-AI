@@ -340,19 +340,19 @@
       "en": "A fuzzy coat grows from the silhouette, dense at its roots and progressively sparser toward the tips."
     },
     "use": {
-      "zh": "适合毛绒玩具、短毛动物等需要蓬松轮廓的材质。",
-      "en": "Give plush toys or short-haired animals a soft, raised outline."
+      "zh": "适合绒毯、毛绒玩具和短毛动物，尤其适合表现顺毛与逆毛的光泽差异。",
+      "en": "Use it for blankets, plush toys and short coats where the sheen changes with the direction of the pile."
     },
     "principle": {
       "zh": "22 层外壳共用每根毛的位置和长度。越靠近毛尖，保留的截面越小，重力和风造成的弯曲越明显。",
       "en": "All 22 shells share each hair’s root and length. The cross section narrows toward the tip, where gravity and wind bend the hair most."
     },
     "tryIt": {
-      "zh": "逐渐提高「毛发长度」，从侧面查看轮廓。观察更长的毛尖如何离开外形，贴近模型表面的毛根仍比最外层密。",
-      "en": "Increase “Coat length” and inspect the silhouette from the side. Watch the tips extend beyond the shape while the roots stay denser near the surface."
+      "zh": "用鼠标提起绒布一角，松手看褶皱回落。拖动空白处转到侧面，调长毛发，再调高「绒毛倒伏」和「毛束聚拢」，看毛尖如何倾斜、聚成小束。",
+      "en": "Drag a corner of the fabric with the mouse and let go to watch the folds settle. Drag the background for a side view, lengthen the coat and raise “Pile lean” and “Tuft definition” to see the tips tilt and gather into locks."
     },
     "controls": [
-      "strength"
+      "strength", "furComb", "furClump"
     ]
   },
   "fur:1": {
@@ -369,8 +369,8 @@
       "en": "The instance index sets shell height, which drives normal extrusion, bending and the strand radius. Every instance shares one mesh and material."
     },
     "tryIt": {
-      "zh": "把「毛发长度」从短推长，查看毛根和毛尖之间的间距。侧向绕看一圈，比较实例化的各壳层如何共同形成连续绒面。",
-      "en": "Move “Coat length” from short to long and inspect the spacing from root to tip. Orbit around the side to see how the instanced shells build up one coat."
+      "zh": "调高「毛发长度」，观察毛根与毛尖的间距。切到绒布模型，用鼠标提起布角，看看各层绒毛如何跟着同一道褶皱弯曲。",
+      "en": "Increase “Coat length” and inspect the spacing from root to tip. Switch to the cloth and use the mouse to lift a corner. Watch the instanced layers bend together along the fold."
     },
     "controls": [
       "strength"

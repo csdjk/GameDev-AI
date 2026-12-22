@@ -4,7 +4,60 @@ from pathlib import Path
 from playwright.async_api import async_playwright, expect
 CAPTURE=runpy.run_path(str(Path(__file__).resolve().parents[2]/"tools/capture-effect-covers.py"))
 BASE=os.environ["PROPERTY_BASE_URL"].rstrip("/")+"/"
-CASES=[("skills","lift-gamma-gain"),("urp","5739713acbdee3d4ab4aeee474b6b388"),("urp","d266159a58a21cd47bc749136d9ecc91"),("unity","57109401e33af2442986aa3ab1571d12")]
+CASES=[("skills","film-grain"),("skills","lift-gamma-gain"),("urp","18868216aa4d9524784df7ef8823a887"),("urp","d266159a58a21cd47bc749136d9ecc91"),("unity","57109401e33af2442986aa3ab1571d12")]
+
+async def verify_canvas_input(page, orbit):
+    area=await page.locator("#image-comparison").bounding_box()
+    line=page.locator(".image-comparison-divider")
+    y=round(area["y"]+area["height"]*.55)
+    left=round(area["x"]+area["width"]*.217)
+    right=round(area["x"]+area["width"]*.732)
+    async def at(x):
+        box=await line.bounding_box()
+        assert abs(box["x"]+box["width"]/2-x)<=1, (x,box)
+    await page.mouse.move(left,y)
+    await page.mouse.down()
+    if not orbit:
+        await at(left)
+    await page.mouse.up()
+    await at(left)
+    await page.mouse.move(right,y)
+    await page.mouse.down()
+    await page.mouse.move(right-85,y,steps=4)
+    await page.mouse.up()
+    await at(left if orbit else right-85)
+    await page.mouse.click(round(area["x"]+area["width"]/2),y)
+    await at(area["x"]+area["width"]/2)
+
+async def verify_touch_input(page, orbit):
+    area=await page.locator("#image-comparison").bounding_box()
+    slider=page.locator(".image-comparison-handle")
+    session=await page.context.new_cdp_session(page)
+    async def touch(action, percent=None):
+        points=[] if percent is None else [{
+            "x":round(area["x"]+area["width"]*percent/100),
+            "y":round(area["y"]+area["height"]*.58),
+        }]
+        await session.send("Input.dispatchTouchEvent", {"type":action,"touchPoints":points})
+    try:
+        await session.send("Emulation.setTouchEmulationEnabled", {"enabled":True})
+        await touch("touchStart",21)
+        if not orbit:
+            await expect(slider).to_have_attribute("aria-valuenow","21")
+        await touch("touchEnd")
+        await expect(slider).to_have_attribute("aria-valuenow","21")
+        await touch("touchStart",78)
+        await touch("touchMove",40)
+        await expect(slider).to_have_attribute("aria-valuenow","21" if orbit else "40")
+        await touch("touchEnd")
+        await expect(slider).to_have_attribute("aria-valuenow","21" if orbit else "40")
+        await touch("touchStart",50)
+        await touch("touchEnd")
+        await expect(slider).to_have_attribute("aria-valuenow","50")
+    finally:
+        await session.send("Emulation.setTouchEmulationEnabled", {"enabled":False})
+        await session.detach()
+
 async def verify_label_row(document, position=50):
     boxes=await document.locator(".image-comparison").evaluate("""el=>{
       const workspace=el.closest('.preview-workspace');
@@ -82,7 +135,9 @@ async def main():
                 await page.evaluate("async()=>{galleryStep(0);await galleryComposited();galleryStep(0)}")
                 slider=page.locator(".image-comparison-handle")
                 await expect(slider).to_have_attribute("aria-valuenow","50")
-                if key=="d266159a58a21cd47bc749136d9ecc91":
+                orbit=key=="d266159a58a21cd47bc749136d9ecc91"
+                await verify_canvas_input(page, orbit)
+                if orbit:
                     await page.set_viewport_size({"width":1440,"height":900})
                     await page.evaluate("async()=>{await galleryComposited();galleryStep(0)}")
                     area=await page.locator(".image-comparison").bounding_box()
@@ -105,6 +160,7 @@ async def main():
                     await page.evaluate("async()=>{await galleryComposited();galleryStep(0);await galleryComposited();galleryStep(0)}")
                     await verify_label_row(page)
                     await verify_label_motion(page)
+                await verify_touch_input(page, orbit)
                 await page.locator("#compare-original").evaluate("b=>b.click()")
                 await expect(page.locator("#image-comparison")).to_be_hidden()
                 await page.locator("#compare-original").evaluate("b=>b.click()")

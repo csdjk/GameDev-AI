@@ -2,7 +2,7 @@ import { mountPortal } from "./hero-portal";
 import { uiMotionEnabled } from "../ui/preferences";
 import "./gallery.css";
 import "./collection.css";
-import { effectTagLabels } from "./effect-tags";
+import { effectTagLabels, isDisplayTag } from "./effect-tags";
 import { cardThumbnailURL } from "./card-media";
 import { effectSkillPackages } from "./effect-delivery";
 import { watchSearch } from "../search-input";
@@ -68,7 +68,7 @@ function englishSubtitle(item: GalleryItem) {
 }
 function cardMarkup(item: GalleryItem, index: number, selected?: ReadonlySet<string>) {
   const title = localized(item.title, lang);
-  const tags = item.tags.slice(0, 3).map(id => {
+  const tags = item.tags.filter(isDisplayTag).slice(0, 3).map(id => {
     const label = esc(tagLabel(id));
     return selected
       ? `<button type="button" class="card-tag" data-tag="${esc(id)}" aria-pressed="${selected.has(id)}">${label}</button>`
@@ -195,7 +195,7 @@ export async function showGallery(
     if (collection === "urp") tags.push("urp");
     if (kindTag) tags.push(kindTag);
     for (const id of tags) {
-      if (Object.hasOwn(effectTagLabels, id)) selected.add(id);
+      if (id !== "threejs" && Object.hasOwn(effectTagLabels, id)) selected.add(id);
     }
     limit = Math.max(batch, Math.min(3000, Math.ceil((Number(query.get("shown")) || batch) / batch) * batch));
   }
@@ -333,7 +333,7 @@ export async function showGallery(
       const badge = button.querySelector(".filter-count")!;
       if (badge.textContent !== String(count)) badge.textContent = String(count);
     }
-    const availableTags = [...counts.keys()].filter(id => !selected.has(id)).sort((a, b) =>
+    const availableTags = [...counts.keys()].filter(id => isDisplayTag(id) && !selected.has(id)).sort((a, b) =>
       tagCollator.compare(tagLabel(a), tagLabel(b)));
     const options = option("", t("Add a tag", "添加标签")) + availableTags.map(id =>
       option(id, `${tagLabel(id)} (${counts.get(id)})`)).join("");

@@ -559,6 +559,20 @@ async function detail(item: Item, seq: number) {
     shared = linkState;
     shareButton.disabled = false;
     opened.onOrbitPause(() => showPaused(true));
+    if (opened.dropCloth) {
+      const drop = document.createElement("button");
+      drop.type = "button";
+      drop.id = "drop-cloth";
+      el("pause").after(drop);
+      buttonLabel(drop.id, t("Drop cloth again", "重新落布"), "replay");
+      drop.onclick = () => {
+        opened.dropCloth?.();
+        opened.pause(false);
+        showPaused(false);
+        refreshVisiblePrompt();
+      };
+      sceneEvents.signal.addEventListener("abort", () => drop.remove(), { once: true });
+    }
 
     el("stage").dataset.notes = JSON.stringify(view.notes);
     el("stage").dataset.behaviors = JSON.stringify(view.behaviors);
@@ -751,6 +765,7 @@ async function detail(item: Item, seq: number) {
     }
     const surfacePreset = opened.surfacePresets && mountSurfacePresets(el("properties"), opened.surfacePresets, edits, () => {
       if (item.id === bloomStandardId) history.replaceState(history.state, "", currentURL());
+      if (filmMethod) for (const refresh of localizeMaterials) refresh();
       el("pane-parameters").dispatchEvent(new Event("parameterreplay", { bubbles: true }));
       kit?.refresh(); currentPrompt?.();
     }, item.id === bloomStandardId);
@@ -768,7 +783,13 @@ async function detail(item: Item, seq: number) {
         currentPrompt?.();
       };
       animationControls = mountPreviewAnimationControls(el("render-settings"), opened.previewModel, edits, changed);
-      el("scene-settings").addEventListener("studiosettingschange", () => animationControls?.refresh(), { signal: sceneEvents.signal });
+      const outlineRows = el("properties").querySelectorAll<HTMLElement>('[data-parameter-group="characterOutline"]');
+      const refreshCharacter = () => {
+        animationControls?.refresh();
+        for (const row of outlineRows) row.hidden = !opened.previewModel?.animated;
+      };
+      refreshCharacter();
+      el("scene-settings").addEventListener("studiosettingschange", refreshCharacter, { signal: sceneEvents.signal });
     }
     groupParameterRows(el("render-settings"), { prefix: "preview", kind: "scene" });
     const sceneSettings = {

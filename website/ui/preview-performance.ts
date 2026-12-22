@@ -4,11 +4,12 @@ import { localLanguage, translate } from "../language";
 import { setIconAction } from "./action-icons";
 import { createPreviewDiagnostics, type DebugMode, type DiagnosticBuffers } from "./preview-diagnostics";
 import { mountPerformanceDrag } from "./preview-performance-drag";
-import { createPreviewPopup } from "./preview-popups";
+import { createPreviewPopup, onPreviewHover } from "./preview-popups";
 import "./preview-performance.css";
 
 type Options = {
-  scene: T.Scene; camera: T.PerspectiveCamera;
+  scene: T.Scene; camera: T.PerspectiveCamera | T.OrthographicCamera;
+  focus: T.Vector3;
   invalidate(): void;
   geometry?: boolean;
   buffers?: () => DiagnosticBuffers;
@@ -102,6 +103,7 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer | WebGPURender
     item.type = "button"; item.dataset.mode = id;
     item.textContent = t(en, zh); item.setAttribute("aria-pressed", String(id === "normal"));
     if (["overdraw","wireframe","normals","depth"].includes(id) && options.geometry === false) item.disabled = true;
+    if ((id === "depth" || id === "normals") && options.camera instanceof T.OrthographicCamera) item.disabled = true;
     if (id === "scene-color" || id === "bloom") item.disabled = true;
     modeButtons.set(id, item); debugOptions.append(item);
   }
@@ -202,7 +204,7 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer | WebGPURender
     explanation.textContent = mode === "overdraw" ?
       t("Coverage estimate: additive fragment rasterization, depth disabled, 16+ saturates. Subject geometry only; custom deformation, alpha/discard and custom passes may differ; sprites and BatchedMesh are omitted.", "几何覆盖估算：禁用深度测试，逐片元累加，16+ 饱和。仅统计主体几何；自定义变形、透明裁剪和自定义 Pass 可能存在差异；不含 Sprite 和 BatchedMesh。") :
       mode === "wireframe" || mode === "normals" ? t("Subject geometry debug view. Custom vertex deformation and material normals may differ.", "主体几何诊断；自定义顶点变形和材质法线可能不同。") :
-      mode === "depth" ? t("Linear camera depth: near white, far black. Uses captured scene depth when available.", "线性相机深度：近白远黑，优先使用真实场景深度。") :
+      mode === "depth" ? t("Linear depth from white to black. The display range extends to twice the focus distance, capped at the far plane.", "线性深度近白远黑。显示范围为相机到焦点距离的两倍，最远到远裁剪面。") :
       mode === "scene-color" || mode === "bloom" ? t("Actual intermediate texture from the active studio pipeline.", "当前 Studio 渲染管线实际输出的中间纹理。") :
       t("Choose a debug view to inspect geometry or a supported render buffer. GPU shader complexity is not available in WebGL.", "切换诊断视图可检查几何或实际中间渲染纹理。WebGL 无可靠的逐像素 Shader Complexity 数据。");
   }
@@ -236,9 +238,23 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer | WebGPURender
       drag.end(); clearQueries();
     }
   }
-  button.addEventListener("click", () => { setOpen(!open); button.focus({ preventScroll: true }); }, eventOptions);
+  onPreviewHover(button, () => {
+    setOpen(true);
+    performancePopup.preview(button, panel);
+  }, events.signal);
+  onPreviewHover(debugButton, () => {
+    setMenu(true);
+    debugPopup.preview(debugButton, debugMenu);
+  }, events.signal);
+  button.addEventListener("click", () => {
+    if (!performancePopup.pin()) setOpen(!open);
+    button.focus({ preventScroll: true });
+  }, eventOptions);
   close.addEventListener("click", () => { setOpen(false); button.focus(); }, eventOptions);
-  debugButton.addEventListener("click", () => setMenu(!menuOpen, true), eventOptions);
+  debugButton.addEventListener("click", () => {
+    if (debugPopup.pin()) modeButtons.get(mode)?.focus({ preventScroll: true });
+    else setMenu(!menuOpen, true);
+  }, eventOptions);
   for (const [id, item] of modeButtons) item.addEventListener("click", () => {
     if (!item.disabled) { setMode(id); setMenu(false, true); }
   }, eventOptions);
@@ -261,7 +277,7 @@ export function mountPreviewPerformance(renderer: T.WebGLRenderer | WebGPURender
     const { calls, triangles, points, lines } = info.render;
     // Keep the normal simulation and temporal history running independently of the monitor.
     try {
-      debug ??= createPreviewDiagnostics(renderer, options.scene, options.camera);
+      debug ??= createPreviewDiagnostics(renderer, options.scene, options.camera, options.focus);
       if (!debug.draw(mode, options.buffers?.())) setMode("normal");
     } catch (error) { console.warn("Preview diagnostic unavailable", error); setMode("normal"); }
     finally { Object.assign(info.render, { calls, triangles, points, lines }); }

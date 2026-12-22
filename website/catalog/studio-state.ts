@@ -1,3 +1,5 @@
+import { defaultBloomIntensity } from "./bloom.ts";
+
 export type Caption = { en: string; zh: string };
 export type Spec = Caption & { min: number; max: number; step: number; unit: string; choices?: readonly Caption[] };
 const off = { zh: "关闭", en: "Off" };
@@ -56,7 +58,7 @@ export const postFeatures: PostFeature[] = [
   { id:"grading", en:"Color grading", zh:"颜色分级", keys:["saturation","contrast"], neutral:{saturation:1,contrast:1}, seed:{saturation:1.12,contrast:1.06} },
   { id:"whiteBalance", en:"White balance", zh:"白平衡", keys:["temperature","tint"], neutral:{temperature:0,tint:0}, seed:{temperature:.15} },
   { id:"lut", en:"Color LUT", zh:"LUT 调色", keys:["lut","lutStrength"], neutral:{lut:0}, seed:{lut:1} },
-  { id:"bloom", en:"Bloom", zh:"泛光", keys:["bloom","threshold","bloomRadius","bloomKnee"], neutral:{bloom:0}, seed:{bloom:.25} },
+  { id:"bloom", en:"Bloom", zh:"泛光", keys:["bloom","threshold","bloomRadius","bloomKnee"], neutral:{bloom:0}, seed:{bloom:defaultBloomIntensity} },
   { id:"ao", en:"Ambient occlusion", zh:"环境光遮蔽", keys:["ao"], neutral:{ao:0}, seed:{ao:.65} },
   { id:"vignette", en:"Vignette", zh:"暗角", keys:["vignette"], neutral:{vignette:0}, seed:{vignette:.3} },
   { id:"chromaticAberration", en:"Chromatic aberration", zh:"色差", keys:["chromaticAberration"], neutral:{chromaticAberration:0}, seed:{chromaticAberration:2} },

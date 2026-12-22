@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { defaultBloomIntensity } from "../../catalog/bloom";
 import { parameterSweep, visibleScanRange } from "../post-playback";
 import { bindScreenFocus, type ScreenFocus } from "../screen-focus";
 import type { Edit } from "../material-inputs";
@@ -225,7 +226,7 @@ export function installScreen(
   if (transition) properties.nightPlate = { value: transition };
   const controls = screenControls(effect, properties);
   if (effect === "Bloom") {
-    properties.bloomGain = {value:ctx.galleryPreview ? 7 : 1};
+    properties.bloomGain = {value:ctx.galleryPreview ? defaultBloomIntensity : 1};
     controls.push(control("Bloom strength","泛光强度",properties.bloomGain.value,0,10,.05,v=>{ properties.bloomGain.value=v; }));
   }
   const readTime = () => Number(program.uniforms.time.value);

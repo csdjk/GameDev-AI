@@ -15,6 +15,7 @@ import { createMaterialPreview, usesAnimatedGeometryCharacter } from "./geometry
 import { registerPreviewModelControl } from "../catalog/studio-panel";
 import type { PreviewModelController } from "../catalog/preview-model";
 import { createSurfacePresets, type SurfacePresetController } from "../catalog/surface-presets";
+import { createGlazePresets } from "./thin-film-preview";
 import { bloomStandardId, bloomMobileId } from "../catalog/bloom";
 import { cardThumbnailURL } from "../catalog/card-media";
 import { uvProgramSubject, isUvProgram } from "./uv-program";
@@ -88,6 +89,7 @@ export interface View {
   pausedTime(): number | null;
   flatOutput(): boolean;
   focusSubject(): void;
+  dropCloth?(): void;
   reset(): void;
   pause(value: boolean): void;
   dispose(): void;
@@ -267,9 +269,15 @@ export async function startView(
     orbit.update();
     host.append(renderer.domElement);
     const imageView = new T.Vector3(0, 0, 1);
+    let cameraColor: T.Texture | undefined, cameraDepth: T.Texture | undefined, displayEncoded = false;
     const ctx = {
       imageView,
       galleryPreview: true,
+      onCameraCapture(color: T.Texture, depth: T.DepthTexture | null, encoded: boolean) {
+        cameraColor = color;
+        cameraDepth = depth ?? undefined;
+        displayEncoded = encoded;
+      },
       invalidateHistory: () => studio.resetHistory(),
       id: contextData ? study!.id : item.id,
       sourcePath: contextData ? study!.path : item.path,
@@ -433,6 +441,8 @@ export async function startView(
       redraw = true;
     };
     bloomPresets?.selectRequested();
+    const glazePresets = filmSample?.name === "SimpleColorRamp" && sample
+      ? createGlazePresets(sample.material) : undefined;
     const events = [
       "previewimagechange",
       "studiosettingschange",
@@ -457,8 +467,10 @@ export async function startView(
         document.removeEventListener(event, requestDraw, true);
       orbit.removeEventListener("change", requestDraw);
     });
+    const pointDissolve = item.name === "DissolveEdgeColorBlendFromPoint";
     if (animatedGeometry) localDisposals.push(registerPreviewModelControl(renderer.domElement, {
       initial: animatedGeometry.model.defaultModel,
+      knot: pointDissolve,
       controller: animatedGeometry.model,
       apply(value) { animatedGeometry.setModel(value); requestDraw(); },
     }));
@@ -578,14 +590,14 @@ export async function startView(
     // The explosion atlas includes fully transparent frames between bursts.
     // Enter its visible phase in the gallery; an explicit timestamp is exact.
     const openingTime = (item.id === "39f7d96091b10e646a4cbcefae891adc" ||
-      item.id === "1511fa07529edf4429aebb8355aed49b") ? 1.54 : scanCity ? 1.45 : item.name==="Cloth" ? .42 : 0;
+      item.id === "1511fa07529edf4429aebb8355aed49b") ? 1.54 : scanCity ? 1.45 : item.name==="Cloth" ? .49 : 0;
     let time = frozen === null ? openingTime : Number.isFinite(Number(frozen)) ? Math.max(0, Number(frozen)) : 0,
       paused = frozen !== null,
       started = false;
     orbit.addEventListener("start", () => {
       started = true;
     });
-    if ((paused || item.name==="Cloth") && time > 0 && time <= 2) {
+    if (paused && item.name !== "Cloth" && time > 0 && time <= 2) {
       for (let t = 0; t < time;) {
         const dt = Math.min(1 / 30, time - t);
         t += dt;
@@ -607,7 +619,7 @@ export async function startView(
     // Keep a readable silhouette throughout the automatic demonstration.
     // Direct edits and frozen snapshots still have the full parameter range.
     const [autoMin,autoMax]=/^Dissolve/.test(item.name)
-      ? item.name.endsWith("FromPoint")?[.36,.68]:item.kind==="scene"?[.26,.53]:[.28,.66]
+      ? pointDissolve ? [.08,.73] : item.kind==="scene"?[.26,.53]:[.28,.66]
       : item.name==="UI-Disolve" ? [.34,.8] : [0,1];
     function playbackPhase(field:Edit) {
       return T.MathUtils.clamp(((field.value-field.min)/(field.max-field.min)-autoMin)/(autoMax-autoMin),0,1);
@@ -681,8 +693,18 @@ export async function startView(
       });
       localDisposals.unshift(modelRotation.dispose);
     }
-    const monitor = runtime.performance({ scene, camera, invalidate: requestDraw,
-      geometry: !referenceImage && !flatOutput() && !authoredRender, buffers: studio.diagnosticBuffers });
+    const panel = overlay || toy;
+    const monitor = runtime.performance({
+      scene: panel?.scene ?? scene, camera: panel?.camera ?? camera, focus: orbit.target, invalidate: requestDraw,
+      geometry: !!panel || (!referenceImage && !flatOutput()),
+      buffers() {
+        const buffers = studio.diagnosticBuffers();
+        if (toy) return { ...buffers, color: toy.color };
+        if (cameraColor) return { ...buffers, color: cameraColor, depth: cameraDepth, displayEncoded };
+        const target = effects?.geometryTarget;
+        return target ? { ...buffers, color: target.texture, displayEncoded: target.texture.colorSpace === T.SRGBColorSpace } : buffers;
+      },
+    });
     const axis = new T.Vector3(0, 1, 0);
     let playbackRate = 1;
     let initial = true, initialFrameReady = false, modelOnlyMotion = false;
@@ -705,7 +727,7 @@ export async function startView(
       update(time, dt = 0) {
         if (!paused || initial || behavior?.timeDependent === false) behavior?.update?.(time, paused ? 0 : dt);
         poolShowcase?.update(time);
-        if (!paused || initial) motion?.update(time, paused ? 0 : dt);
+        if (!paused || initial) motion?.update(time, paused ? 0 : item.name === "Cloth" ? dt * playbackRate : dt);
         exhibit?.update?.(time);
         effects?.update();
         initial = false;
@@ -755,6 +777,7 @@ export async function startView(
         toy?.update(camera, renderer, time, imageView);
         roam?.update(dt, still);
         behavior?.prepareRender?.(time, reflectionDirty, paused);
+        cameraColor = cameraDepth = undefined;
         studio.render(composedRender);
       });
       for (const fields of parameters.values()) {
@@ -794,6 +817,7 @@ export async function startView(
       for (const fields of parameters.values()) {
         driver = fields.find((field) => drivingField.test(field.label));
         if (!driver) continue;
+        if (pointDissolve) driver.step = .001;
         fields.splice(fields.indexOf(driver), 1);
         fields.unshift(driver);
         phase = playbackPhase(driver);
@@ -851,7 +875,7 @@ export async function startView(
       localDisposals.push(mountImageComparison(host, toolbar, split => {
         studio.setComparison(split, originalWithOverlays);
         requestDraw();
-      }, compareByDefault, item.name === "GaussianBlur_qianmo" ? 78 : 50));
+      }, { imageReference: referenceImage, compareByDefault, initialPosition: item.name === "GaussianBlur_qianmo" ? 78 : 50 }));
     }
     if (sample && "occlusion" in sample && sample.occlusion) {
       const wall=sample.occlusion;
@@ -895,6 +919,8 @@ export async function startView(
       async finishInitialFrame() {
         await studio.settleEnvironment();
         if (disposed) return;
+        // Replay with the shared slider values applied. Bound work for old timestamps.
+        if (item.name === "Cloth" && time > 0) motion?.update(time, Math.min(time, 5));
         requestDraw();
         frame(0);
         initialFrameReady = true;
@@ -905,7 +931,7 @@ export async function startView(
       walkerNavigation: !!walker || !!roam,
       previewModel: animatedGeometry?.model,
       modelRotation,
-      surfacePresets: bloomPresets ?? animatedGeometry?.presets,
+      surfacePresets: bloomPresets ?? glazePresets ?? animatedGeometry?.presets,
       interactionHint: roam?.interactionHint ?? (modelRotation && matchMedia("(any-pointer: fine)").matches
         ? editor ? { zh: "绘制时拖动上色，切到「观察」后左右拖动旋转模型", en: "Drag to paint. In Orbit mode, drag horizontally to turn the model" }
           : { zh: "按住左键左右拖动旋转模型", en: "Drag left or right to turn the model" }
@@ -965,6 +991,12 @@ export async function startView(
         studio.resetHistory();
         requestDraw();
       },
+      dropCloth: item.name === "Cloth" && motion && "reset" in motion ? () => {
+        time = 0;
+        motion.reset();
+        studio.resetHistory();
+        requestDraw();
+      } : undefined,
       reset() {
         modelRotation?.restore(null);
         behavior?.reset?.();

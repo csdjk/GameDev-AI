@@ -10,6 +10,7 @@ export function clearPreviewSettings(query: URLSearchParams) {
 }
 
 function groupKey(group: string) {
+  if (group === "弹簧动力学") return "Spring dynamics";
   if (group === "明暗层次") return "Tonal range";
   if (group === "播放") return "Playback";
   if (group === "草海") return "Meadow";
@@ -19,8 +20,23 @@ function groupKey(group: string) {
   return group;
 }
 
+// Preserve links made before the spring controls had language-independent keys.
+const springKeys = new Map([
+  ["重力 (m/s²)", "Gravity (m/s²)"],
+  ["弹性刚度", "Spring stiffness"],
+  ["侧风加速度 (m/s²)", "Crosswind (m/s²)"],
+  ["空气阻力倍率", "Drag multiplier"],
+  ["抗弯刚度", "Bending stiffness"],
+]);
+
+function localizedKey(group: string, key: string) {
+  if (group === "Spring dynamics") return springKeys.get(key) ?? key;
+  if (group === "Water appearance") return waterAppearanceKey(key);
+  return key;
+}
+
 function fieldKey(group: string, field: Edit, index: number) {
-  if (groupKey(group) === "Water appearance") return waterAppearanceKey(field.label);
+  if (["Spring dynamics", "Water appearance"].includes(groupKey(group))) return localizedKey(groupKey(group), field.label);
   if (["Meadow","Playback","Tonal range"].includes(groupKey(group))) return String(index);
   if (groupKey(group) === "Draw submission") return "instancing";
   if ((groupKey(group) === "Camera effect" || group === "Mobile Bloom") && !field.label.startsWith("_")) return String(index);
@@ -46,7 +62,7 @@ export function previewLink(view: View, query: URLSearchParams) {
     // "Camera effect". Resolve old mobile shares against the mobile pass.
     const id = groupKey(group) === "Camera effect" && fields.has("Mobile Bloom") &&
       source.get("studio.surfacePreset") === "mobile" ? "Mobile Bloom" : groupKey(group);
-    const field = fields.get(id)?.get(id === "Water appearance" ? waterAppearanceKey(key) : key);
+    const field = fields.get(id)?.get(localizedKey(id, key));
     if (!field || typeof value !== "number" || !Number.isFinite(value)) continue;
     let next = Math.max(field.min, Math.min(field.max, value));
     if (field.integer) next = Math.round(next);

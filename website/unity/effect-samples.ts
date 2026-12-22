@@ -159,10 +159,22 @@ export function prepareEffectSample(scene:T.Scene,item:Item,data?:SceneResources
   }
   const findNode=(key:string)=>data?.nodes.find(node=>node.name===key);
   if(name==="Cloth"){
-    findNode("Sphere")?.traverse(child=>{
-      if(child instanceof T.Mesh) child.material.color?.setHex(0x446a7e);
-    });
-    scene.userData.showcaseDirection=new T.Vector3(.47,.21,1);
+    const ball = findNode("Sphere");
+    if (ball) {
+      ball.traverse(child=>{
+        if(child instanceof T.Mesh && child.material instanceof T.MeshStandardMaterial) {
+          child.material.color.setHex(0x2b5268);
+          child.material.roughness = .33;
+          child.material.metalness = .16;
+        }
+      });
+      // Keep the ground and camera fixed as the fabric contracts around the ball.
+      const center = ball.getWorldPosition(new T.Vector3());
+      scene.userData.showcaseBounds = new T.Box3(
+        center.clone().add(new T.Vector3(-.67,-.5,-.69)),
+        center.clone().add(new T.Vector3(.85,.81,.61)));
+    }
+    scene.userData.showcaseDirection=new T.Vector3(.29,.39,1);
   }
   if(name==="SnowFall") scene.userData.snowRefill=true;
   const snowPlane = name==="SnowGround" && findNode("floor");
@@ -311,8 +323,9 @@ export function prepareEffectSample(scene:T.Scene,item:Item,data?:SceneResources
     for (const mat of materials) {
       const u=mat.uniforms;
       if (!u._Threshold) continue;
-      u._Threshold.value=item.kind==="scene"?.415:name.endsWith("FromPoint")?.61:.41;
-      if (u._EdgeLength) u._EdgeLength.value=.065;
+      const radial = name === "DissolveEdgeColorBlendFromPoint";
+      u._Threshold.value = item.kind === "scene" ? .415 : radial ? .405 : .41;
+      if (u._EdgeLength) u._EdgeLength.value = radial ? .048 : .065;
       if (u._EdgeFirstColor) u._EdgeFirstColor.value.set([1,.81,.19,1]);
       if (u._EdgeSecondColor) u._EdgeSecondColor.value.set([.98,.12,.018,1]);
     }

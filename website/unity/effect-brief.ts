@@ -7,6 +7,7 @@ import { describeStudy } from "./effect-recipes";
 import { usesAnimatedGeometryCharacter, usesMaterialPreview } from "./material-preview-policy";
 import { clothSetup, previewModelOptions, localPreviewModelOption } from "../catalog/preview-model-options";
 import { defaultUnityPreviewModel } from "../catalog/preview-model-policy";
+import { glazeFinishes } from "./glaze-finishes";
 import { coverDissolveCopy, coverDissolveControls, coverDissolveSceneKey } from "./cover-dissolve-description";
 import facts from "./prompt-passes.json";
 import compositions from "../content/gallery-compositions.json";
@@ -64,6 +65,10 @@ const lampSetup: [string,string] = [
   "在深色底座的透明灯泡内放暖色螺旋灯丝，旁边摆两条青色灯带、黄铜球和白瓷瓶。瓷瓶只受光，不自发光。关闭泛光后仍能看见灯丝。",
 ];
 const studySetup: Record<string, [string, string]> = {
+  DissolveEdgeColorBlendFromPoint: [
+    "Keep Quinn’s base color and three bands of cel shading. Expand a back-face shell along smoothed normals after skinning. Adjust the outline color and pixel width, or set the width to zero to hide it. Use the same dissolve mask for the shell and body, mixing distance from the origin in posed model space with five scales of tileable UV noise. Trace the cut in pale gold and amber. Scatter fading sparks from newly clipped vertices so reversing the sweep retraces their paths.",
+    "保留 Quinn 的原始底色和三段明暗。沿蒙皮后的平滑法线外扩网格，只绘制背面形成描边。可以调整描边颜色和像素宽度，宽度为零时关闭描边。将变形后模型空间内到起点的距离与五层可平铺的 UV 噪声混合，让描边和主体共用溶解遮罩。用浅金到琥珀色的渐变描出切口，让刚被裁去的顶点沿法线散成逐渐熄灭的火星。反向拖动进度时，火星沿原路径收回。",
+  ],
   Bloom: lampSetup, BloomMobile: lampSetup, ACES: lampSetup, MobileACES: lampSetup,
   WaterBottle: ["Add a cork, brass collar and curved graduation marks to a spherical flask. Counter its roll with a local liquid plane, then add a small damped wave on tap.", "给球形瓶加软木塞、黄铜箍和贴合瓶壁的刻度。用瓶内液面抵消倾斜角，点按后叠加逐渐衰减的晃动。"],
   EnergyBall: ["Concentrate the light in the core. Scroll the shell in the opposite direction, with independent visibility for the two layers.", "将发光集中在内核，外壳纹路反向滚动。两层可以分别显示或隐藏。"],
@@ -85,7 +90,7 @@ export function makeStudyPrompt(
   study: Study | undefined,
   programs: ReadonlyMap<string, Program>,
   lang: Locale,
-  view?: Pick<View, "manifest" | "parameters" | "activeMaterials" | "previewModel">,
+  view?: Pick<View, "manifest" | "parameters" | "activeMaterials" | "previewModel" | "surfacePresets">,
   output = "",
 ) {
   const t = (en: string, cn: string) => translate(en, cn, lang);
@@ -175,6 +180,18 @@ export function makeStudyPrompt(
     settings: string[] = [];
   const manifest = view?.manifest;
   const groups = [...(view?.parameters ?? [])];
+  if (item.group === "FilmInterference" && item.name === "SimpleColorRamp") {
+    const selected = view?.surfacePresets?.current ?? glazeFinishes[0];
+    settings.push(t("Glaze", "釉色") + " = " + localized(selected, lang));
+    if (!view) settings.push("_Tile=0.77, _RampOffset=0.1, _Glaze=1, _Roughness=0.27, _Relief=0.28");
+    methods.push(t(
+      "Interpolate these eight evenly spaced sRGB stops cyclically. Sample at dot(N,V) × _Tile + _RampOffset. Switch ramps and sheen in place while retaining the camera and slider values.",
+      "将八个等距 sRGB 色标首尾循环插值，在 dot(N,V) × _Tile + _RampOffset 处查色。切换色带和柔光强度时保持镜头与滑杆数值。"
+    ));
+    for (const finish of glazeFinishes)
+      methods.push(localized(finish, lang) + " (" + t("sheen", "柔光") + " " + finish.sheen + ") " +
+        finish.colors.map(hex => "#" + hex).join(" → "));
+  }
   const reference = referenceSamples[item.name];
   const setup = studySetup[item.name];
   if (setup) methods.push(t(...setup));

@@ -9,6 +9,7 @@ import { bindScreenFocus, type ScreenFocus } from "./screen-focus";
 import { imageSequence } from "./program-image-sequence";
 import { nightLayer, sampleNight } from "./post-layer";
 import type { UnityMaterial } from "../unity-assets/types";
+import { defaultBloomIntensity } from "../catalog/bloom";
 
 export function addImageSubjects(scene: T.Scene, name: string) {
   if (/^(Bloom|BloomMobile|ACES|MobileACES)$/.test(name)) return () => {};
@@ -164,8 +165,8 @@ export async function imageProgram(
       }),
   );
   const uniforms: Record<string, number | number[]> = {
-    _BloomColor: bloom ? [1.9,1.9,1.9,1] : [1,1,1,1],
-    _BloomAmount: .94,
+    _BloomColor: bloom ? [defaultBloomIntensity, defaultBloomIntensity, defaultBloomIntensity, 1] : [1,1,1,1],
+    _BloomAmount: defaultBloomIntensity,
     _BlurAmount: 1.35,
     _Filter: [.65,.325,.65,.25/.325],
     _LuminanceThreshold: .79,

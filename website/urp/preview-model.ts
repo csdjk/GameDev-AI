@@ -94,6 +94,7 @@ export async function installUrpPreviewModel(root: T.Group, item: UrpEntry) {
   layout();
   return {
     model,
+    surface: targets[0],
     presets,
     bounds,
     update(time: number) { model.update(time, item.kernel === "fur" ? "surface" : "full"); layout(); },
