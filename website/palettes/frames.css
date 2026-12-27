@@ -1,0 +1,212 @@
+/* Shared by the interactive gallery and the workbench's 360px print layout. */
+.palette[data-frame] {
+  --frame-line: color-mix(in srgb, var(--key) 35%, transparent);
+  --frame-tint: color-mix(in srgb, var(--key) 7%, transparent);
+  --grain: radial-gradient(var(--frame-tint) .65px, transparent .9px) 0 0 / 4px 4px;
+  --display: Georgia, "Times New Roman", serif;
+  --cut: 7%;
+  --chip: none;
+  --marker: "✦";
+  isolation: isolate;
+  background-image: var(--texture, none);
+}
+.palette-ending {
+  display: block; width: 100%; aspect-ratio: 360 / 88; flex: none;
+  color: var(--key); fill: currentColor; margin-top: 2%; pointer-events: none;
+}
+.is-quick .palette-ending { margin-top: 0; }
+.palette[data-frame] .palette-game {
+  font-family: var(--display); color: var(--title, currentColor);
+  font-size: var(--size, 11cqw); letter-spacing: var(--tracking,.02em);
+  padding-left: var(--tracking, .02em);
+}
+.palette[data-frame] .palette-game[data-length=medium] {
+  font-size: 7.7cqw; letter-spacing: .025em; padding-left: 0;
+}
+.palette[data-frame] .palette-game[data-length=long] {
+  font-size: 6.15cqw; letter-spacing: .025em; line-height: 1.08; padding-left: 0;
+}
+.palette[data-frame] .palette-color i {
+  display: block; position: relative; width: var(--chip-width, 100%);
+  border-radius: var(--cut); clip-path: var(--chip);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,currentColor 23%,transparent);
+}
+.palette[data-frame] .palette-color :where(i)::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: var(--facet, none);
+  mask-image: radial-gradient(ellipse, transparent 40%, #000 67%);
+}
+.palette[data-frame] .palette-color:is(.is-match,.is-nearest) code {
+  color: currentColor; font-weight: 800; text-decoration: underline; text-underline-offset: 3px;
+}
+.palette[data-frame] .palette-color:is(.is-match,.is-nearest) i { outline: 2px solid currentColor; outline-offset: 1px; }
+.palette-body > :is(h3,h4)::before {
+  content: var(--marker); font: 700 1.15em/1 "Segoe UI Symbol", sans-serif; letter-spacing: 0;
+}
+.palette[data-frame] .palette-body > :is(h3,h4) { gap: 2.5%; }
+.palette[data-frame] .palette-body > :is(h3,h4)::after { background: var(--line, currentColor); }
+.palette[data-frame] .palette-headline :is(h2,h3) { font-family: var(--heading, inherit); }
+.palette[data-frame] .palette-note { color: var(--body); }
+.palette[data-frame] .palette-prompt { color: inherit; }
+.palette[data-frame] .palette-copy { border-radius: var(--corner, 6px); }
+.palette[data-frame] .palette-color i { align-self: center; }
+.palette[data-frame] .palette-color { align-items: center; }
+.palette[data-frame] .palette-credit :is(a,.byline) { font-weight: 500; letter-spacing: .025em; }
+
+/* Stepped tiles with a two-level rim. */
+.palette[data-frame=pixel] {
+  --title: var(--key); --display: Impact,"Arial Black",sans-serif; --size: 13cqw;
+  --corner: 0; --cut: 0; --marker: "◈";
+  --chip: polygon(0 16%,8% 16%,8% 8%,16% 8%,16% 0,84% 0,84% 8%,92% 8%,92% 16%,100% 16%,100% 84%,92% 84%,92% 92%,84% 92%,84% 100%,16% 100%,16% 92%,8% 92%,8% 84%,0 84%);
+  --facet: linear-gradient(#fff5 0 8%,transparent 8% 84%,#0004 84% 92%,#0007 92%),
+    linear-gradient(90deg,#fff2 8%, transparent 8% 92%,#0003 92%);
+  --texture: linear-gradient(90deg, var(--frame-tint) 1px, transparent 1px) center / 8.33% 100%,
+    linear-gradient(var(--frame-tint) 1px, transparent 1px) 0 0 / 100% 8.33cqw;
+  --line: repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 7px);
+}
+[data-frame=pixel] .palette-game {
+  transform: skew(-9deg) rotate(-3deg); font-weight: 400;
+  text-shadow: -.035em .035em 0 #541c38, -.065em .078em 0 #b32b48, -.11em .12em 0 #30152e;
+  -webkit-text-stroke: .018em var(--ink);
+}
+[data-frame=pixel] .palette-folio { font-family: Consolas, monospace; }
+.palette[data-frame=pixel] .palette-color i {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 44%,transparent);
+}
+[data-frame=pixel] .palette-color i::after {
+  content:""; position:absolute; inset:16% 73% 76% 15%; background:#fff6;
+  box-shadow: -.9cqw 1.3cqw #fff5;
+}
+[data-frame=pixel] .palette-prompt { border-left: 3px solid var(--key); padding-left: 4%; }
+[data-frame=pixel] .palette-body > :is(h3,h4)::after { min-height: 3px; }
+[data-frame=pixel] .palette-ending { filter: drop-shadow(0 -4px 12px var(--frame-tint)); }
+
+/* A narrow band of fog, fine film grain and light fading at the rim. */
+.palette[data-frame=fog] {
+  --display: "Segoe UI Light","Segoe UI",sans-serif; --size: 12.4cqw; --tracking: .3em;
+  --texture: radial-gradient(ellipse 75% 50% at 0 34%,#fff1,transparent),
+    radial-gradient(ellipse 75% 50% at 100% 68%,#fff1,transparent),
+    radial-gradient(#fff1 .55px, transparent .95px) 0 0 / 3px 4px,
+    radial-gradient(#0002 .6px,transparent 1px) 1px 1px / 4px 3px;
+  --cut: 50%; --chip-width: 85%; --corner: 30px;
+  --facet: radial-gradient(circle, transparent 57%,#0003 70%,#0006 100%);
+}
+[data-frame=fog] .palette-game { font-weight: 300; text-shadow: 0 0 .6em #fffa, 0 0 2px #fff; }
+[data-frame=fog] .palette-color i { aspect-ratio: 1; filter: drop-shadow(0 0 5px #eee2); }
+[data-frame=fog] .palette-headline :is(h2,h3) { font-weight: 400; letter-spacing:.12em; }
+:is([data-frame=fog],[data-frame=dune],[data-frame=aura],[data-frame=brass]) .palette-body > :is(h3,h4)::before {
+  flex: 1; height: 1px; content: ""; background: currentColor; opacity:.36;
+}
+[data-frame=fog] .palette-body > :is(h3,h4) { letter-spacing:.3em; }
+[data-frame=fog] .palette-note { text-align:center; text-wrap:balance; }
+
+/* A woven diamond border, warm paper and double-fold swatches. */
+.palette[data-frame=dune] {
+  --size: 11cqw; --tracking:.13em; --cut:0; --corner: 1px;
+  --heading:"KaiTi","STKaiti",serif; --texture: var(--grain),linear-gradient(113deg,#fff1,transparent 51%,#d6852920);
+  --chip:polygon(0 0,100% 0,100% 69%,50% 100%,0 69%);
+  --facet: linear-gradient(30deg,#0003 0 19%,transparent 19%),linear-gradient(-30deg,#fff5 0 19%,transparent 19%);
+}
+[data-frame=dune] .palette-game { font-weight: 500; text-shadow: 0 1px 0 var(--paper),0 0 .16em var(--paper); }
+[data-frame=dune] .palette-credit::after {
+  content:""; position:absolute; width:62%; height:6px; bottom:-2.2cqw;
+  background: linear-gradient(45deg,transparent 38%,currentColor 40% 60%,transparent 62%) 50% / 8px 8px,
+    linear-gradient(-45deg,transparent 38%,currentColor 40% 60%,transparent 62%) 50% / 8px 8px;
+  color:var(--key); mask-image:linear-gradient(90deg,transparent,#000,transparent);
+}
+[data-frame=dune] .palette-body > :is(h3,h4) { font-family:var(--heading); }
+[data-frame=dune] .palette-note { text-align:center; text-wrap:balance; }
+[data-frame=dune] .palette-prompt { padding: 3% 0; border-block: 3px double var(--frame-line); }
+
+/* Gouache on pale stock. */
+.palette[data-frame=leaf] {
+  --cut:62% 12% 64% 16%; --corner:18px 4px; --marker:"❧"; --chip-width:94%;
+  --texture: var(--grain),radial-gradient(75% 48% at 0% 100%,#69a56c30,transparent),
+    radial-gradient(52% 70% at 106% 34%,#b3ce7830,transparent);
+  --facet:linear-gradient(140deg,transparent 49.5%,#ffffff54 49.5% 51%,transparent 51%);
+}
+[data-frame=leaf] .palette-game { text-transform:none; font-style:italic; text-shadow:0 0 .16em var(--paper); }
+[data-frame=leaf] .palette-color:nth-child(even) i { border-radius:14% 64% 12% 62%; transform:scaleX(-1); }
+[data-frame=leaf] .palette-note { border-left:2px solid var(--frame-line); padding-inline-start:4%; }
+[data-frame=leaf] .palette-body > :is(h3,h4)::after { border-radius:100% 0; height:3px; }
+
+/* Paired arcs and glowing crystal facets. */
+.palette[data-frame=aura] {
+  --title:var(--ink); --tracking:.12em; --cut:70% 8% 70% 8%; --corner:20px;
+  --texture: radial-gradient(ellipse at 50% 0, var(--frame-tint),transparent 55%),
+    radial-gradient(ellipse 90% 24% at 50% 100%,color-mix(in srgb,var(--key) 24%,transparent),transparent),
+    radial-gradient(var(--frame-line) .7px,transparent 1.1px) 0 5px / 46px 83px,
+    radial-gradient(var(--frame-line) .6px,transparent 1px) 19px 0 / 59px 51px;
+  --facet:radial-gradient(circle at 69% 16%,#fffa 0%,transparent 22%),linear-gradient(125deg,transparent 70%,#fff2 85%,#0002);
+  --chip-width:73%;
+}
+[data-frame=aura] .palette-game { font-weight:400; font-style:italic; text-shadow:0 0 .48em var(--key),0 0 .12em var(--key); }
+[data-frame=aura] .palette-color i { transform:rotate(-45deg) scale(.88); aspect-ratio: .96; filter:drop-shadow(0 0 .4cqw var(--frame-line)); }
+[data-frame=aura] .palette-copy { box-shadow:inset 0 0 0 1px var(--frame-line), 0 0 3cqw var(--frame-tint); }
+[data-frame=aura] .palette-note { text-align:center; text-wrap:balance; }
+[data-frame=aura] .palette-ending { filter:drop-shadow(0 0 .8cqw var(--key)); }
+.palette[data-frame=ridge] {
+  --display:Impact,"Arial Narrow",sans-serif; --tracking:.065em; --size:12cqw; --corner:1px; --cut:0;
+  --marker:"▲"; --chip:polygon(0 80%,37% 7%,55% 36%,70% 14%,100% 76%,100% 93%,0 93%);
+  --facet:linear-gradient(51deg,transparent 53%,#0003 54% 67%,transparent 68%);
+}
+[data-frame=ridge] .palette-game { font-weight:400; }
+.palette[data-frame=ink] {
+  --chip-width: 88%;
+  --texture:var(--grain); --tracking:.14em; --cut: 44% 52% 48% 46% / 55% 47% 50% 45%;
+  --heading: "KaiTi","STKaiti",serif; --marker:"❖"; --corner: 1px;
+  --facet:repeating-linear-gradient(159deg,#ffffff12 0 1px,transparent 1px 4px);
+}
+[data-frame=ink] .palette-game { font-weight:400; letter-spacing:.18em; }
+[data-frame=ink] .palette-color:nth-child(even) i { rotate:-9deg; }
+.palette[data-frame=comic] {
+  --title:var(--key); --display:Impact,"Arial Black",sans-serif; --size:13cqw; --cut:0;
+  --texture: radial-gradient(var(--frame-tint) 1px, transparent 1.2px) 0 0 / 5px 5px;
+  --marker:"///"; --corner:0; --chip:polygon(14% 11%,100% 0,86% 88%,0 100%);
+  --facet:linear-gradient(111deg,#0005 0 15%, transparent 15% 81%,#fff3 81%);
+}
+[data-frame=comic] .palette-game { transform: rotate(-5deg) skew(-9deg); text-shadow:.04em .05em var(--c2), .07em .1em var(--paper); }
+.palette[data-frame=prism] {
+  --display:"Trebuchet MS",sans-serif; --tracking:.1em; --cut:0; --marker:"⬡";
+  --chip:polygon(50% 0,98% 25%,98% 75%,50% 100%,2% 75%,2% 25%);
+  --facet: conic-gradient(from 0deg,#fffa 0deg 59deg,#0004 60deg 179deg,transparent 180deg 299deg,#fffa 300deg);
+  --texture:repeating-linear-gradient(30deg,transparent 0 30px,var(--frame-tint) 31px 32px),
+     repeating-linear-gradient(-30deg,transparent 0 30px,var(--frame-tint) 31px 32px);
+}
+.palette[data-frame=neon] {
+  --display:"Arial Black",sans-serif; --corner:0; --cut:0; --marker:"⌁";
+  --chip:polygon(19% 0,100% 0,100% 77%,78% 100%,0 100%,0 21%);
+  --texture:repeating-linear-gradient(var(--frame-tint) 0 1px,transparent 1px 4px);
+}
+[data-frame=neon] .palette-game { max-width:96%; transform:skew(-7deg); text-shadow:.04em 0 var(--c3),-.04em 0 var(--key); }
+[data-frame=neon] .palette-color i::after { content:""; position:absolute; bottom:8%; left:9%; width:33%;height:10%;background:repeating-linear-gradient(120deg,#0006 0 3px,transparent 3px 5px); }
+.palette[data-frame=tide] {
+  --display:"Trebuchet MS",sans-serif; --marker:"≈"; --corner:16px; --cut:60% 60% 15% 15%;
+  --facet:radial-gradient(circle at 28% 26%,#fff8 0 4%,transparent 5%),linear-gradient(transparent 70%,#fff4 71% 75%,transparent 76%);
+}
+[data-frame=tide] .palette-body > :is(h3,h4)::after { height: 4px; background:repeating-radial-gradient(ellipse at top,currentColor 2px,transparent 3px 5px) 0 0/12px 6px; }
+.palette[data-frame=brass] {
+  --tracking:.09em; --cut:48% 48% 0 0; --corner:1px;
+  --texture: repeating-linear-gradient(125deg,transparent 0 6px,var(--frame-tint) 6px 7px);
+}
+[data-frame=brass] .palette-color i { outline:1px solid var(--key); outline-offset:-.9cqw; }
+[data-frame=brass] .palette-prompt { border-block:3px double var(--frame-line); padding-block:4%; }
+.palette[data-frame=pop] {
+  --display:Impact,"Arial Black",sans-serif; --size:13cqw; --cut:50%; --chip-width:85%; --corner:30px;
+  --marker:"★"; --texture: var(--grain); --title:var(--key);
+  --facet:radial-gradient(ellipse at 30% 20%,#fff9 0 6%,transparent 7%);
+}
+[data-frame=pop] .palette-game { font-weight: 400; transform:rotate(-4deg); text-shadow:0 .05em var(--paper),.025em .095em var(--ink); }
+[data-frame=pop] .palette-color i { aspect-ratio:1; border:2px solid var(--ink); filter:drop-shadow(.4cqw .75cqw var(--ink)); }
+.palette[data-frame=frost] {
+  --marker:"❄"; --cut:0; --chip: polygon(0 25%,25% 0,86% 9%,100% 70%,72% 100%,11% 83%);
+  --facet:conic-gradient(from 110deg,#fff3,transparent 20%,#0003 27%,transparent 27% 46%,#fff4 46% 66%,transparent 66%);
+}
+[data-frame=frost] .palette-game { font-family: "Arial Narrow",sans-serif; font-weight:800; }
+@container (max-width: 280px) {
+  .palette-reference .palette-folio { padding:0 4% 6%; font-size:9px; letter-spacing:.03em; }
+  .palette[data-frame] .palette-headline :is(h2,h3) { letter-spacing:0; }
+}
+@media (forced-colors:active) {
+  .palette[data-frame] .palette-color i { forced-color-adjust:none; }
+}

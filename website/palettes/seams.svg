@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+  <!-- The screenshot ends at y=24. Leave the lower centre clear for the title. -->
+  <defs>
+    <radialGradient id="ps-lustre">
+      <stop stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="ps-soft" maskContentUnits="objectBoundingBox">
+      <rect width="1" height="1" fill="url(#ps-lustre)"/>
+    </mask>
+    <path id="ps-twig" fill="none" stroke="var(--c2)" stroke-linejoin="round" stroke-linecap="round"
+      d="M-2 34 8 26 16 24 29 15 38 14 53 6M13 25 15 16 13 11 14 5M15 18 21 11 22 7M26 17 28 9 34 3M28 10 25 5M38 14 45 15 54 12 59 8M49 8 51 4M0 17 8 20 13 24"/>
+    <path id="ps-weave" fill="none" stroke="var(--key)" stroke-width=".9"
+      d="M0 0 5-4 10 0 5 4ZM3 0 5-1.6 7 0 5 1.6ZM10 0 14-3 18 0 14 3ZM18 0 21-2 24 0 21 2Z"/>
+    <path id="ps-sprig" d="M0 0Q11-10 29-10Q10-9 1 1ZM5-3Q3-10 8-15Q12-9 5-3M12-7Q14-14 21-15Q18-8 12-7M22-10Q29-15 35-10Q30-8 22-10M10-5Q18-7 23-1Q16 1 10-5M19-9Q27-10 30-5Q23-4 19-9"/>
+    <path id="ps-glint" d="M0-8Q.6-1 5 0Q.6 1 0 8Q-.6 1-5 0Q-.6-1 0-8"/>
+    <path id="ps-frond" d="M0 0Q10-21 35-25Q13-21 0 0M9-12Q8-22 15-29Q10-19 9-12M14-15Q29-21 47-16Q32-18 14-15M18-18Q22-26 32-30Q22-23 18-18M1-3Q19-15 31-10Q17-11 1-3"/>
+  </defs>
+  <symbol id="ps-pixel" viewBox="0 0 360 54">
+    <g shape-rendering="crispEdges">
+      <path fill="var(--c3)" opacity=".52" d="M0 6H20V10H33V6H42V13H62V16H89V12H99V9H112V14H135V18H162V14H203V18H229V12H251V15H271V10H291V6H302V14H316V11H341V6H360V24H0Z"/>
+      <path fill="var(--c2)" d="M0 3H9V9H25V14H47V10H56V17H77V20H102V14H116V17H149V20H195V17H216V20H241V16H264V20H282V12H295V16H324V9H346V13H354V4H360V25H0Z"/>
+      <path fill="var(--paper)" d="M0 12H13V17H31V21H60V18H70V23H110V20H142V22H211V23H258V21H290V16H310V20H324V15H343V18H352V12H360V26H0Z"/>
+      <path fill="none" stroke="var(--key)" stroke-width="2" d="M0 4H9V10H24M30 15H47V11H54M78 21H102V15H110M230 21H241V17H251M302 17H324V10H340M354 13V5H360"/>
+      <path fill="var(--c1)" d="M9 28h12v-3h9v3h-6v3H9ZM45 21h5v3h-5ZM88 7h6v3h-6ZM264 9h3v3h-3ZM316 22h11v3h-11ZM341 31h9v-4h6v6h-15Z"/>
+      <path fill="var(--c4)" d="M18 17h3v3h-3ZM32 9h4V6h5v3h-4v3h-5ZM45 2h3v2h-3ZM68 11h3v3h-3ZM120 7h2v2h-2ZM285 5h4v3h-4ZM331 19h4v3h-4ZM338 14h3v3h-3ZM344 4h3v3h-3ZM17 38h3v3h-3Z"/>
+    </g>
+  </symbol>
+  <symbol id="ps-fog" viewBox="0 0 360 54">
+    <path fill="var(--c2)" opacity=".6" d="M0 6Q34 22 76 14T168 16Q277 25 360 3V25H0Z"/>
+    <path fill="var(--paper)" d="M0 13Q41 18 91 16T184 19Q231 22 272 16T360 10V25H0Z"/>
+    <g mask="url(#ps-soft)" fill="var(--c1)" opacity=".48">
+      <path d="M-23 28Q27 4 99 14T253 15Q314 8 380 21V31Q298 18 212 25T63 24Z"/>
+    </g>
+    <path fill="var(--ink)" opacity=".11" d="M0 12C56 1 74 26 163 19C125 28 66 13 0 17ZM360 15Q317 21 276 18T199 21Q248 18 281 22T360 15Z"/>
+    <g stroke-width="1.1"><use href="#ps-twig"/><use href="#ps-twig" transform="translate(360 -2) scale(-.83 1.13)"/></g>
+    <path fill="var(--c2)" d="M0 13 7 22 14 23 24 19 10 27 0 42ZM360 6 351 23 343 24 333 30 349 27 360 36Z"/>
+    <g fill="var(--c4)">
+      <circle cx="29" cy="27" r=".8"/><circle cx="56" cy="17" r="1.1"/><circle cx="83" cy="9" r=".7"/><circle cx="117" cy="20" r="1"/><circle cx="130" cy="16" r=".5"/>
+      <circle cx="225" cy="17" r=".7"/><circle cx="291" cy="10" r="1.2"/><circle cx="309" cy="21" r=".6"/><circle cx="338" cy="31" r=".9"/>
+    </g>
+  </symbol>
+  <symbol id="ps-dune" viewBox="0 0 360 54">
+    <path fill="var(--c2)" opacity=".7" d="M0 15Q43 0 116 14T262 12Q313 2 360 9V24H0Z"/>
+    <path fill="var(--c1)" d="M0 4C88 35 108 4 208 14S314 25 360 8V25H0Z"/>
+    <path fill="var(--c3)" d="M0 18Q42 8 111 17T247 14Q312 4 360 19V25H0Z"/>
+    <path fill="var(--paper)" d="M0 10C75 31 115 13 180 17S293 27 360 11V26H0Z"/>
+    <g stroke="var(--c4)" stroke-width="1" fill="none">
+      <path d="M0 6Q39 21 92 14T198 13M206 19Q284 0 360 14"/>
+      <path stroke-dasharray="1 3" d="M0 23C60 1 102 30 169 19M192 16Q276 22 360 4"/>
+    </g>
+    <path fill="none" stroke="var(--c1)" stroke-width=".9" d="M0 20Q65 35 147 20M360 20Q295 35 213 20M0 24Q47 34 96 28M360 24Q313 34 264 28"/>
+    <use href="#ps-weave" transform="translate(189 20)"/><use href="#ps-weave" transform="translate(171 20) scale(-1 1)"/>
+    <path stroke="var(--key)" stroke-width="1.4" fill="var(--paper)" d="M171 20 180 11 189 20 180 29Z"/>
+    <path fill="var(--c1)" d="M175 20 180 15 185 20 180 25Z"/>
+    <path fill="var(--c4)" d="M178 20 180 18 182 20 180 22Z"/>
+  </symbol>
+  <symbol id="ps-leaf" viewBox="0 0 360 54">
+    <path fill="var(--c3)" opacity=".72" d="M0 4 24 9 32 8 50 15 74 11 81 13 105 9 125 15 176 13 193 15 215 12 238 17 254 11 269 14 299 11 316 14 342 5 360 10V24H0Z"/>
+    <path fill="var(--c4)" d="M0 16 25 14 42 18 69 15 77 18 101 13 118 16 133 14 163 19 202 16 225 19 238 15 254 16 285 10 302 13 323 11 348 15 360 12V25H0Z"/>
+    <path fill="var(--paper)" d="M0 20 6 21 17 14 23 16 38 15 50 19 58 18 71 20 90 16 97 17 111 13 125 19 136 18 140 20 160 17 176 19 184 18 191 21 209 20 229 16 239 19 253 15 271 19 278 17 290 19 313 13 320 16 341 12 350 14 360 11V26H0Z"/>
+    <g fill="var(--key)">
+      <use href="#ps-sprig" transform="translate(-3 36) rotate(-9) scale(1.3)"/>
+      <use href="#ps-sprig" transform="translate(362 34) scale(-1.25 1.35) rotate(-12)"/>
+    </g>
+    <g fill="var(--c3)">
+      <use href="#ps-sprig" transform="translate(12 32) rotate(10) scale(.84)"/>
+      <use href="#ps-sprig" transform="translate(348 35) scale(-1 1) rotate(6)"/>
+      <path d="M60 18Q66 11 73 15Q67 20 60 18M100 22Q103 18 108 21Q105 24 100 22M271 14Q280 14 281 7Q274 7 271 14M294 24Q301 26 305 20Q298 18 294 24"/>
+    </g>
+    <path fill="none" stroke="var(--key)" stroke-width=".8" opacity=".5" d="M0 31Q26 27 43 30T81 23M84 21l8-1M308 25Q331 19 360 26"/>
+  </symbol>
+  <symbol id="ps-aura" viewBox="0 0 360 54">
+    <path fill="var(--c1)" opacity=".54" d="M0 2Q54 26 142 11T251 13Q311 23 360 2V25H0Z"/>
+    <path fill="var(--c2)" d="M0 8Q67 0 144 15T261 13Q326 1 360 8V25H0Z"/>
+    <path fill="var(--paper)" d="M0 15Q67 27 152 18T273 18Q322 23 360 11V26H0Z"/>
+    <g fill="var(--c3)">
+      <rect x="11" y="4" width="133" height="31" opacity=".26" mask="url(#ps-soft)"/>
+      <rect x="243" y="1" width="92" height="38" opacity=".45" mask="url(#ps-soft)"/>
+    </g>
+    <g fill="var(--c2)">
+      <use href="#ps-frond" transform="translate(-7 44) scale(1.6 1.3)"/>
+      <use href="#ps-frond" transform="translate(366 44) scale(-1.8 1.4)"/>
+    </g>
+    <g fill="none" stroke="var(--key)" stroke-width=".9">
+      <path opacity=".76" d="M0 38Q22 7 50 12C84 17 96 29 150 19M360 35Q337 8 308 11C266 14 251 29 208 18"/>
+      <path opacity=".4" d="M0 12C67 43 95 4 181 16S282 35 360 6"/>
+      <path stroke-dasharray="1 4" d="M0 29Q31 5 95 16T185 17Q258 6 310 21T360 19"/>
+    </g>
+    <g fill="var(--c4)">
+      <use href="#ps-glint" x="65" y="15"/><use href="#ps-glint" transform="translate(117 22) scale(.48)"/>
+      <use href="#ps-glint" transform="translate(239 11) scale(.54)"/><use href="#ps-glint" transform="translate(290 15) scale(1.2)"/>
+      <circle cx="37" cy="25" r="1.1"/><circle cx="81" cy="10" r=".75"/><circle cx="143" cy="12" r=".8"/><circle cx="206" cy="20" r="1"/><circle cx="274" cy="24" r=".8"/><circle cx="314" cy="8" r="1.2"/>
+    </g>
+  </symbol>
+  <!-- Split diagonal panels, a dry brush edge and a thin circuit trace. -->
+  <symbol id="ps-comic" viewBox="0 0 360 54">
+    <path fill="var(--c3)" d="M0 4L80 21 55 9 161 26 320 12 284 21 360 4V29H0Z"/>
+    <path fill="var(--paper)" d="M0 9L114 27 91 18 175 25 306 16 271 25 360 8V36H0Z"/>
+    <path fill="currentColor" d="M0 24L66 32 0 28ZM0 34L41 37 0 39ZM360 17L277 32 360 22ZM360 27L312 35 360 32Z"/>
+    <path fill="var(--ink)" d="M0 17L32 23 0 21ZM360 38L343 39 360 35Z"/>
+  </symbol>
+  <symbol id="ps-ink" viewBox="0 0 360 54">
+    <path fill="var(--paper)" opacity=".55" d="M0 3Q51 18 88 12T167 19Q200 8 248 15T360 2V27H0Z"/>
+    <path fill="var(--paper)" d="M0 12C51 6 73 30 135 19S238 26 297 16L279 20 360 9V30H0Z"/>
+    <g fill="currentColor">
+      <path opacity=".65" d="M0 25Q34 17 85 24Q48 22 0 28ZM304 20Q354 14 360 20V22Q335 17 304 20Z"/>
+      <circle cx="29" cy="30" r="1.9"/><circle cx="22" cy="34" r=".75"/><circle cx="62" cy="22" r="1"/>
+      <path d="M335 27q-8-7-17-3 9-1 15 6 4-7 12-9-8 0-10 6Z"/>
+    </g>
+  </symbol>
+  <symbol id="ps-neon" viewBox="0 0 360 54">
+    <path fill="var(--paper)" d="M0 14H70L80 24H278L290 12H360V26H0Z"/>
+    <g fill="none" stroke="currentColor">
+      <path stroke-width="2" d="M0 14H70L80 24H115M360 12H290L278 24H246"/>
+      <path d="M0 21H62L74 33H81M360 19H307L296 30H285"/>
+      <circle cx="84" cy="33" r="2"/><circle cx="282" cy="30" r="2"/>
+    </g>
+    <path stroke="var(--c3)" stroke-width="4" stroke-dasharray="5 3" d="M10 30H52M309 26H351"/>
+  </symbol>
+  <!-- Overlapping ridgelines and a folded isometric border. -->
+  <symbol id="ps-ridge" viewBox="0 0 360 54">
+    <path fill="var(--c3)" opacity=".74" d="M0 10L17 5 48 15 76 7 109 20 192 24 248 16 273 3 305 14 331 8 360 18V25H0Z"/>
+    <path fill="var(--c2)" d="M0 17L41 12 53 19 77 9 126 24H230L273 15 288 20 324 11 360 14V28H0Z"/>
+    <path fill="var(--paper)" d="M0 21L25 16 70 26 107 19 190 24 262 19 282 24 343 16 360 19V36H0Z"/>
+    <path fill="currentColor" opacity=".85" d="M17 29l5-10 5 10h-3l5 7H15l5-7Zm319 2 4-9 4 9h-2l4 6h-12l4-6Z"/>
+  </symbol>
+  <symbol id="ps-prism" viewBox="0 0 360 54">
+    <path fill="var(--paper)" d="M0 8L28 22 48 12 76 26H284L312 12 332 22 360 8V32H0Z"/>
+    <g fill="var(--c3)"><path d="M28 12l14 7-14 7-14-7ZM332 12l14 7-14 7-14-7ZM180 11l13 6-13 7-13-7Z"/></g>
+    <path fill="currentColor" d="M14 19l14 7v14l-14-7ZM318 19l14 7v14l-14-7Z"/>
+    <path fill="var(--c2)" d="M42 19l-14 7v14l14-7ZM346 19l-14 7v14l14-7Z"/>
+    <path fill="none" stroke="currentColor" stroke-width=".7" d="M42 26H128L141 20H161M318 26H232L219 20H199"/>
+  </symbol>
+  <symbol id="ps-pop" viewBox="0 0 360 54">
+    <path fill="var(--paper)" stroke="var(--ink)" stroke-width="2" d="M-3 19Q12 -1 33 13Q51 8 59 20Q78 9 94 22Q112 15 134 23Q160 13 182 22Q197 12 215 21Q235 11 264 21Q278 8 299 16Q318 -2 335 13Q353 8 363 18V60H-3Z"/>
+    <g fill="currentColor">
+      <path d="M32 20l4 8 8 2-8 3-4 8-3-8-9-3 9-2ZM327 16l2 7 8 2-8 3-2 7-3-7-7-3 7-2Z"/>
+      <circle cx="49" cy="23" r="2.5"/><circle cx="309" cy="31" r="2.5"/>
+    </g>
+  </symbol>
+  <symbol id="ps-tide" viewBox="0 0 360 54">
+    <path fill="var(--c3)" opacity=".82" d="M0 12Q24 26 48 13T96 13T144 13T192 13T240 13T288 13T336 13T384 13V26H0Z"/>
+    <path fill="var(--paper)" d="M0 19Q24 5 48 18T96 18T144 18T192 18T240 18T288 18T336 18T384 18V29H0Z"/>
+    <g stroke="currentColor" fill="none">
+      <path d="M0 19Q24 5 48 18T96 18T144 18T192 18T240 18T288 18T336 18T384 18"/>
+      <circle cx="21" cy="26" r="5"/><circle cx="32" cy="33" r="2"/><circle cx="327" cy="22" r="3"/><circle cx="338" cy="11" r="2"/>
+    </g>
+  </symbol>
+  <symbol id="ps-brass" viewBox="0 0 360 54">
+    <path fill="var(--paper)" d="M0 14H78L90 24H270L282 14H360V32H0Z"/>
+    <g fill="none" stroke="currentColor">
+      <path d="M0 14H78L90 24H166M194 24H270L282 14H360M0 18H76L88 28H107M253 28H272L284 18H360"/>
+      <path d="M165 20H151M195 20H209M172 20l8-8 8 8-8 8Z"/>
+      <circle cx="180" cy="20" r="3" fill="currentColor"/>
+      <path stroke-dasharray="2 5" stroke-width="2.6" d="M9 23H68M294 23H353"/>
+    </g>
+  </symbol>
+  <symbol id="ps-frost" viewBox="0 0 360 54">
+    <path fill="var(--paper)" d="M0 13L48 22 67 12 105 20 172 16 220 23 276 10 307 19 360 8V31H0Z"/>
+    <path fill="currentColor" opacity=".54" d="M0 13L48 22 27 34ZM48 22L67 12 95 18ZM234 20L276 10 260 22ZM308 19L360 8 338 29Z"/>
+    <path fill="var(--c4)" d="M0 13L16 5 48 22ZM48 22L52 12 67 12ZM260 22L276 10 307 19ZM338 29L360 8V20Z"/>
+  </symbol>
+</svg>

@@ -1,0 +1,3439 @@
+[
+  {
+    "number": 7,
+    "topic": "大场面里，怎么突出主角",
+    "studies": [
+      {
+        "game": "Assassin's Creed Origins",
+        "chinese": "刺客信条 起源",
+        "studio": "Ubisoft Montreal",
+        "source": "https://store.steampowered.com/app/582160/Assassins_Creed_Origins/",
+        "frame": "dune",
+        "details": [
+          {
+            "box": [
+              16.8,
+              11,
+              19,
+              29.42
+            ],
+            "label": [
+              "Thin rim of backlight",
+              "逆光勾细亮边"
+            ]
+          },
+          {
+            "box": [
+              35,
+              5,
+              31,
+              48
+            ],
+            "label": [
+              "Warm light, cool shade",
+              "冷暖分开明暗面"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Open-world adventure",
+            "开放世界"
+          ],
+          [
+            "Historical RPG",
+            "历史角色扮演"
+          ],
+          [
+            "Stealth action",
+            "潜行动作"
+          ]
+        ],
+        "reference": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/582160/library_hero_2x.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          21,
+          50
+        ],
+        "style": [
+          "Warm and cool backlighting",
+          "冷暖逆光写实"
+        ],
+        "subject": [
+          "Bayek faces the pyramids with an eagle on his shoulder. Sunlight gilds the left face of the nearest pyramid. Its right side fades into a deep blue sky.",
+          "巴耶克背对观者，鹰落在肩头。夕阳从左侧照亮金字塔，右侧的塔面和天空沉入深蓝。"
+        ],
+        "note": [
+          "One diagonal edge divides the pyramid into gold and deep blue.",
+          "一条斜棱分开金字塔的金色亮面和深蓝暗面。"
+        ],
+        "id": "issue-07-01",
+        "colors": [
+          [
+            "#0A212F",
+            "Deep indigo",
+            "靛青"
+          ],
+          [
+            "#D49850",
+            "Sand gold",
+            "沙金"
+          ],
+          [
+            "#973123",
+            "Terracotta",
+            "赤陶红"
+          ],
+          [
+            "#FFFAD0",
+            "Ivory",
+            "象牙白"
+          ]
+        ],
+        "prompt": [
+          "Realistic backlighting. Cover broad lit planes in {b} and mass the shaded planes in {a}. Keep the divide sharp. Deepen the warm tones with touches of {c} and trace the brightest edges with a fine line of {d}.",
+          "写实逆光，用大片{b}铺开受光面，背光面压成整块{a}。在明暗交界处保留清晰硬边，以少量{c}加深暖调，最亮的轮廓用{d}细细勾出。"
+        ],
+        "edition": {
+          "paper": "#F8E6C2",
+          "ink": "#202D35",
+          "accent": "#863C1C"
+        }
+      },
+      {
+        "game": "Horizon Forbidden West",
+        "chinese": "地平线 西之绝境",
+        "studio": "Guerrilla, Nixxes Software",
+        "source": "https://store.steampowered.com/app/2420110/Horizon_Forbidden_West_Complete_Edition/",
+        "frame": "ridge",
+        "details": [
+          {
+            "box": [
+              35,
+              1,
+              26.5,
+              41.03
+            ],
+            "label": [
+              "Light catches loose strands",
+              "碎发边缘透光"
+            ]
+          },
+          {
+            "box": [
+              55.6,
+              30,
+              28,
+              43.35
+            ],
+            "label": [
+              "Pale haze softens ridges",
+              "浅雾揉淡山影"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Action RPG",
+            "动作角色扮演"
+          ],
+          [
+            "Wilderness survival",
+            "荒野生存"
+          ],
+          [
+            "Hunting adventure",
+            "狩猎冒险"
+          ]
+        ],
+        "reference": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2420110/library_hero.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          53,
+          50
+        ],
+        "style": [
+          "Luminous color washes",
+          "冷暖晕染插画"
+        ],
+        "subject": [
+          "Aloy holds her spear across a sweep of red hair. A serpentine machine rears up below her at right, outlined in crimson against peach-colored light.",
+          "红发埃洛伊在画面上方横握长矛，右下方的蛇形机械兽昂起头，绯红轮廓衬着杏粉色霞光。"
+        ],
+        "note": [
+          "Light shines through the red hair as distant ridges fade into peach pink.",
+          "红发边缘透着霞光，远处的山影淡入杏粉色。"
+        ],
+        "id": "issue-07-02",
+        "colors": [
+          [
+            "#591E30",
+            "Wine red",
+            "酒红"
+          ],
+          [
+            "#BC4251",
+            "Carmine",
+            "绯红"
+          ],
+          [
+            "#848EC9",
+            "Periwinkle",
+            "雾紫蓝"
+          ],
+          [
+            "#FFD5BC",
+            "Peach pink",
+            "杏粉"
+          ]
+        ],
+        "prompt": [
+          "Semi-realistic illustration. Blend broad washes of {c} and {d} through the midtones. Focus attention with a few accents of {b}. Draw fine edges in {a} up close and fade them with distance. Layer thin translucent strokes of light along lit contours.",
+          "半写实插画，让大面积{c}与{d}在中间调柔和交融。用少量{b}集中视线，近处以{a}细描暗边，越远越淡。沿受光处叠几道半透明的细亮笔触。"
+        ],
+        "edition": {
+          "paper": "#1C172F",
+          "ink": "#FFF1E2",
+          "accent": "#FFB699"
+        }
+      },
+      {
+        "game": "Borderlands 2",
+        "chinese": "无主之地2",
+        "studio": "Gearbox Software",
+        "source": "https://www.xbox.com/en-us/games/store/Borderlands-2/BV5SCJ9JM8V0",
+        "frame": "comic",
+        "details": [
+          {
+            "label": [
+              "Bold ink anchors the outline",
+              "粗墨压实轮廓"
+            ],
+            "box": [
+              30.33,
+              14.81,
+              39.33,
+              34.96
+            ]
+          },
+          {
+            "label": [
+              "Muted browns recede",
+              "灰褐弱化陪衬"
+            ],
+            "box": [
+              60.83,
+              0.0,
+              39.0,
+              34.67
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Loot shooter",
+            "刷宝射击"
+          ],
+          [
+            "Vehicle combat",
+            "载具对战"
+          ],
+          [
+            "Co-op action",
+            "合作闯关"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.28821.71301536751217683.f7ab9b81-2b8c-40dc-ab02-df21935e87ca.23b730ee-09a2-4d44-adb5-4578c62aa6c8",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          50,
+          50
+        ],
+        "style": [
+          "Ink-splatter comics",
+          "飞墨网点漫画"
+        ],
+        "subject": [
+          "A Psycho points both hands at his glowing mask against a bright yellow ground. Muted brown figures spill into black ink spatters on either side.",
+          "明黄底色上，狂徒双手指向面具，发亮的双眼正对观众。两侧人群用灰褐色画成，边缘溅出黑色墨点。"
+        ],
+        "note": [
+          "A thick black contour sets the mask apart from the fine lines of the figures on either side.",
+          "面具外沿的黑线很粗，两旁人物的线条却细得多。"
+        ],
+        "id": "issue-07-03",
+        "colors": [
+          [
+            "#F9EB0E",
+            "Chrome yellow",
+            "铬黄"
+          ],
+          [
+            "#11100B",
+            "Ink black",
+            "墨黑"
+          ],
+          [
+            "#826749",
+            "Umber",
+            "棕褐"
+          ],
+          [
+            "#F1E7C4",
+            "Bone white",
+            "骨白"
+          ]
+        ],
+        "prompt": [
+          "Use flat comic colors on a broad ground of {a}. Ink the main contours in bold {b} and scatter a few ink droplets at the turns. Shade secondary forms with fine hatching in muted {c}. Reserve a solid patch of {d} for the focal area and keep the shadow edges hard.",
+          "套色漫画风，以{a}大块平涂打底，用{b}粗线勾出主轮廓，转折处甩出零星墨点。次要部分用低饱和的{c}细排线压暗，焦点留出整片{d}，明暗交界保持硬边。"
+        ],
+        "edition": {
+          "paper": "#2A2123",
+          "ink": "#FFF3D0",
+          "accent": "#FFEA42"
+        }
+      },
+      {
+        "game": "Mad Max",
+        "chinese": "疯狂的麦克斯",
+        "studio": "Avalanche Studios",
+        "source": "https://www.xbox.com/en-us/games/store/Mad-Max/BQ2F1LGNL6M1",
+        "frame": "brass",
+        "details": [
+          {
+            "label": [
+              "Dark contours against haze",
+              "浅雾托出暗轮廓"
+            ],
+            "box": [
+              12.17,
+              2.96,
+              27.33,
+              24.3
+            ]
+          },
+          {
+            "label": [
+              "Break highlights with rust",
+              "锈斑切碎高光"
+            ],
+            "box": [
+              42.67,
+              49.19,
+              36.17,
+              32.15
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Survival action",
+            "生存动作"
+          ],
+          [
+            "Open-world adventure",
+            "开放探索"
+          ],
+          [
+            "Combat racing",
+            "战斗竞速"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.35549.68311792912961316.3b0709ee-2e0c-48af-868c-64e971d60a1c.35893386-0dd9-4617-9858-694330c39501",
+        "referenceKind": "cover",
+        "heroFocus": [
+          78,
+          50
+        ],
+        "style": [
+          "Warm painterly realism",
+          "暖调写实厚涂"
+        ],
+        "subject": [
+          "Max holds a gun beside an armored car with its headlamp on. Smoke and a broken bridge recede into dust beneath the white title at upper right.",
+          "麦克斯持枪站在左侧，右边的装甲战车亮着车灯。浓烟和断桥隐入沙尘，右上方印着白色游戏名。"
+        ],
+        "note": [
+          "A dark collar stands out against pale dust. Rust breaks the bright reflections across the car.",
+          "深褐衣领挡在浅色烟尘前，战车表面的亮纹被锈斑打断。"
+        ],
+        "id": "issue-07-04",
+        "colors": [
+          [
+            "#C09A6D",
+            "Sand gold",
+            "沙金"
+          ],
+          [
+            "#29211E",
+            "Charcoal brown",
+            "炭褐"
+          ],
+          [
+            "#8B4D26",
+            "Rust",
+            "铁锈"
+          ],
+          [
+            "#F9F3D1",
+            "Ivory",
+            "象牙白"
+          ]
+        ],
+        "prompt": [
+          "Paint in warm, opaque strokes with realistic lighting. Spread a soft wash of {a} and mass the nearest shadows in {b}. Dry-brush a little {c} over turning planes for a mottled texture. Pick out a few sharp reflections in {d} and reduce contrast with distance.",
+          "暖调写实厚涂，以{a}铺开柔光，用{b}合并近处的深阴影。转折面干擦少量{c}，露出斑驳的粗糙纹理。用{d}挑出几处锐利反光，越远越淡化明暗反差。"
+        ],
+        "edition": {
+          "paper": "#211B19",
+          "ink": "#F9F3D1",
+          "accent": "#FFBA74"
+        }
+      },
+      {
+        "game": "Monster Hunter Wilds",
+        "chinese": "怪物猎人：荒野",
+        "studio": "CAPCOM Co., Ltd.",
+        "source": "https://www.playstation.com/en-us/games/monster-hunter-wilds/",
+        "frame": "leaf",
+        "details": [
+          {
+            "box": [
+              31.5,
+              40.5,
+              33.8,
+              30.04
+            ],
+            "label": [
+              "Cool reflections in shade",
+              "暗部透出蓝反光"
+            ]
+          },
+          {
+            "box": [
+              66,
+              19,
+              33,
+              29.33
+            ],
+            "label": [
+              "Broken silver highlights",
+              "碎亮斑勾出鳞片"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Action RPG",
+            "动作角色扮演"
+          ],
+          [
+            "Open world",
+            "开放世界"
+          ],
+          [
+            "Survival adventure",
+            "生存冒险"
+          ]
+        ],
+        "reference": "https://gmedia.playstation.com/is/image/SIEPDC/monster-hunter-wilds-keyart-nologo-01-en-21oct24?$2400px$",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          57,
+          50
+        ],
+        "style": [
+          "Silver-blue hard lighting",
+          "银蓝硬光写实"
+        ],
+        "subject": [
+          "A white-haired hunter grips a great sword and looks back at Arkveld. Its silver scales catch the sun at right, with a bladed chain above and golden grass below.",
+          "白发猎人握着巨剑回头望向锁刃龙。阳光照亮右侧巨兽的银灰鳞甲，链刃从头顶掠过，脚下是金色草丛。"
+        ],
+        "note": [
+          "Cool blue light reflects off dark armor while silver scales flare in the sun.",
+          "深色护甲接住冷蓝反光，银灰鳞片在日光下亮起。"
+        ],
+        "id": "issue-07-05",
+        "colors": [
+          [
+            "#201E21",
+            "Charcoal",
+            "炭黑"
+          ],
+          [
+            "#334A69",
+            "Steel blue",
+            "钢蓝"
+          ],
+          [
+            "#CD963C",
+            "Wheat gold",
+            "麦金"
+          ],
+          [
+            "#DAE3EA",
+            "Silver gray",
+            "银灰"
+          ]
+        ],
+        "prompt": [
+          "Realistic hard lighting. Block deep shadows in {a} and skim raised surfaces with cool reflections of {b}. Use broken strokes of {d} to pick out rough textures in the light. Warm just a few edges with a thin glaze of {c}.",
+          "硬光写实渲染，用大块{a}压低暗部，在起伏处薄铺{b}的冷反光。亮面用断续的{d}短笔触刻出粗糙质感，只在少数边缘添一层{c}暖光。"
+        ],
+        "edition": {
+          "paper": "#F4ECD7",
+          "ink": "#18273A",
+          "accent": "#7F411B"
+        }
+      }
+    ]
+  },
+  {
+    "number": 6,
+    "topic": "经典封面，第一眼看哪里",
+    "studies": [
+      {
+        "game": "Cyberpunk 2077",
+        "chinese": "赛博朋克 2077",
+        "studio": "CD PROJEKT RED",
+        "source": "https://www.cyberpunk.net/en/cyberpunk-2077",
+        "frame": "neon",
+        "details": [
+          {
+            "label": [
+              "Frame dark shapes in yellow",
+              "明黄托出深色轮廓"
+            ],
+            "box": [
+              1,
+              3,
+              53,
+              42.4
+            ]
+          },
+          {
+            "label": [
+              "Edge blue bands with cyan",
+              "冰青提亮蓝色光带"
+            ],
+            "box": [
+              15,
+              31,
+              18,
+              14.4
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Sci-fi RPG",
+            "科幻角色扮演"
+          ],
+          [
+            "Stealth action",
+            "潜行动作"
+          ],
+          [
+            "First-person shooter",
+            "第一人称射击"
+          ]
+        ],
+        "reference": "https://cdn-l-cyberpunk.cdprojektred.com/wallpapers/2560x1600/CP77-KV-en.jpg",
+        "referenceKind": "cover",
+        "heroFocus": [
+          17,
+          50
+        ],
+        "style": [
+          "Saturated neon realism",
+          "高饱和霓虹写实"
+        ],
+        "subject": [
+          "V raises a pistol against vivid yellow. Blue light rims his black collar. The dark logo sits over faint towers on the right.",
+          "V 在明黄背景前抬起手枪，黑色夹克的高领泛着蓝光。右侧是黑色游戏标志和淡黄色楼影。"
+        ],
+        "note": [
+          "A broad yellow field defines V’s silhouette. A few cool lines on his collar draw the eye back to his face.",
+          "大片黄底把 V 的轮廓托得很清楚，衣领上几条冷光就能把视线拉回脸旁。"
+        ],
+        "id": "issue-06-01",
+        "colors": [
+          [
+            "#FCF800",
+            "Electric yellow",
+            "电黄"
+          ],
+          [
+            "#1C1616",
+            "Charcoal",
+            "炭黑"
+          ],
+          [
+            "#4A71BC",
+            "Cobalt blue",
+            "钴蓝"
+          ],
+          [
+            "#9AE8FE",
+            "Ice cyan",
+            "冰青"
+          ]
+        ],
+        "prompt": [
+          "Saturated neon realism. Fill a broad field with flat {a} and group {b} into crisp silhouettes. Add a few bands of reflected {c} where planes turn. Trace a hairline of {d} along the brightest edges. Keep the shadow grain fine and the light boundaries sharp.",
+          "高饱和霓虹写实，大面积平铺{a}，用成片的{b}压出硬朗轮廓。只在转折处画几道{c}反光，沿亮边细描一线{d}，保留暗面细颗粒和清晰的明暗分界。"
+        ],
+        "edition": {
+          "paper": "#131722",
+          "ink": "#F2F9FF",
+          "accent": "#FCF800"
+        }
+      },
+      {
+        "game": "Ghost of Tsushima Director's Cut",
+        "chinese": "对马岛之魂：导演剪辑版",
+        "studio": "Sucker Punch Productions, Nixxes Software",
+        "source": "https://www.playstation.com/en-us/games/ghost-of-tsushima/",
+        "frame": "fog",
+        "details": [
+          {
+            "label": [
+              "Pale sky outlines dark armor",
+              "浅光勾出黑甲"
+            ],
+            "box": [
+              35,
+              11,
+              30,
+              26.6
+            ]
+          },
+          {
+            "label": [
+              "Red stands out against white",
+              "白芒草衬出枫红"
+            ],
+            "box": [
+              14,
+              60,
+              31,
+              27.5
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Samurai action",
+            "武士动作"
+          ],
+          [
+            "Stealth adventure",
+            "潜行冒险"
+          ],
+          [
+            "Tactical RPG",
+            "战术角色扮演"
+          ]
+        ],
+        "reference": "https://gmedia.playstation.com/is/image/SIEPDC/playstation-wallpapers_ghost-of-tsushima-keyart-4K-01-ps4-26jun20-en-us?$native$",
+        "referenceKind": "cover",
+        "heroFocus": [
+          47,
+          50
+        ],
+        "style": [
+          "Selective red in monochrome",
+          "黑白留红写实"
+        ],
+        "subject": [
+          "Jin Sakai looks back among white plumes, a mask in hand. His dark cape streams right as red leaves pass the blade and grass.",
+          "境井仁一手托着面具，在白色芒草中回望。黑披风向右扬起，几片红叶掠过刀锋和草尖。"
+        ],
+        "note": [
+          "Pale light outlines the dark armor. A single red leaf against the white grass suggests the wind’s direction.",
+          "黑甲被浅色天光勾出轮廓，白芒草前一片红叶就能带出风向。"
+        ],
+        "id": "issue-06-02",
+        "colors": [
+          [
+            "#F7F8F3",
+            "Pampas white",
+            "芒白"
+          ],
+          [
+            "#8D8379",
+            "Warm gray",
+            "暖灰"
+          ],
+          [
+            "#11110F",
+            "Ink black",
+            "墨黑"
+          ],
+          [
+            "#8A231C",
+            "Maple red",
+            "枫红"
+          ]
+        ],
+        "prompt": [
+          "Restrained, realistic color. Set broad masses of {a} against {c} and build fine midtone transitions with {b}. Keep a few crisp white strokes on lit edges and lose texture in shadow. Place just a few flecks of {d} along the eye’s path.",
+          "低饱和写实，大块{a}和{c}拉开明暗，用{b}细密地过渡中间调。受光边缘留几笔锐利的白，背光处让纹理融进阴影。仅在视线经过处点几片{d}。"
+        ],
+        "edition": {
+          "paper": "#191918",
+          "ink": "#F7F5EA",
+          "accent": "#EFC9AD"
+        }
+      },
+      {
+        "game": "Borderlands 3",
+        "chinese": "无主之地3",
+        "studio": "Gearbox Software",
+        "source": "https://www.xbox.com/en-us/games/store/Borderlands-3/C34NB0F1B5WQ",
+        "frame": "comic",
+        "details": [
+          {
+            "label": [
+              "Cool glow around white cores",
+              "冷光围住亮芯"
+            ],
+            "box": [
+              38.33,
+              26.07,
+              22.67,
+              20.15
+            ]
+          },
+          {
+            "label": [
+              "Gold rays fan out",
+              "金光向外放射"
+            ],
+            "box": [
+              33.83,
+              57.19,
+              30.5,
+              27.11
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Looter shooter",
+            "刷宝射击"
+          ],
+          [
+            "Fighting",
+            "格斗"
+          ],
+          [
+            "Action platformer",
+            "平台动作"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.32656.66416288418246547.8db04ed4-6710-424c-b2c7-fc1b8f89e9a2.3e684831-6a8b-4c75-8b79-29aca0aeb18a",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          50,
+          50
+        ],
+        "style": [
+          "Radiant comic inks",
+          "辉光重彩漫画"
+        ],
+        "subject": [
+          "A white-masked Psycho raises one hand as golden light radiates from his chest. Blue clouds and red roses frame his silhouette.",
+          "戴白面具的狂徒一手抬起，胸前的金色光芒向四周散开。蓝色云层和绯红玫瑰围住他的身影。"
+        ],
+        "note": [
+          "Two cool cyan glints on the mask contrast with warm gold rays spreading from the chest.",
+          "面具上的两点青光和胸前放射的金光，一冷一暖。"
+        ],
+        "id": "issue-06-03",
+        "colors": [
+          [
+            "#589DC7",
+            "Sky blue",
+            "天青"
+          ],
+          [
+            "#B00A20",
+            "Crimson",
+            "绯红"
+          ],
+          [
+            "#F9B129",
+            "Amber gold",
+            "琥珀金"
+          ],
+          [
+            "#3CEFE9",
+            "Electric cyan",
+            "电光青"
+          ]
+        ],
+        "prompt": [
+          "Use rich comic colors, tapering ink strokes and short hatching in shadow. Lay down broad areas of {a} and deepen the darks with clusters of {b}. Alternate bright and dim rays of {c}, leaving the brightest cores white. Add a couple of small touches of {d} for cool contrast.",
+          "重彩漫画风，墨线由粗转细，暗面排短线。大面积铺{a}，用成簇的{b}压住暗部。以{c}画出明暗相间的放射亮纹，最亮处留白，点两笔{d}拉开冷暖。"
+        ],
+        "edition": {
+          "paper": "#102343",
+          "ink": "#FFF8DA",
+          "accent": "#FFCD49"
+        }
+      },
+      {
+        "game": "Red Dead Redemption 2",
+        "chinese": "荒野大镖客：救赎2",
+        "studio": "Rockstar Games",
+        "source": "https://www.xbox.com/en-US/games/store/red-dead-redemption-2/9N2ZDN7NWQKV",
+        "frame": "ridge",
+        "details": [
+          {
+            "label": [
+              "Cut white into the dark brim",
+              "帽檐留一线白"
+            ],
+            "box": [
+              42,
+              8,
+              51,
+              45.3
+            ]
+          },
+          {
+            "label": [
+              "Black riders against scarlet",
+              "红底压出黑色骑影"
+            ],
+            "box": [
+              4,
+              60,
+              40,
+              35.6
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Western adventure",
+            "西部冒险"
+          ],
+          [
+            "Narrative adventure",
+            "叙事冒险"
+          ],
+          [
+            "Survival exploration",
+            "生存探索"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.58752.68182501197884443.ac728a87-7bc1-4a0d-8bc6-0712072da93c.0cf58754-9802-46f8-8557-8d3ff32a627a",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          56,
+          50
+        ],
+        "style": [
+          "Red and black screen print",
+          "红黑丝网版画"
+        ],
+        "subject": [
+          "Arthur Morgan aims outward against an orange sun. At lower left, mounted riders form a black silhouette along a scarlet horizon.",
+          "亚瑟·摩根在橘黄色落日前举枪，枪口朝向画面外。左下方的骑队在猩红天际线上连成黑色剪影。"
+        ],
+        "note": [
+          "Solid black sets the riders apart from the scarlet field. White edges bring the hat brim and gun barrel forward.",
+          "骑队只用黑色就能从红底里跳出来，亚瑟的帽檐和枪口又多了一圈白。"
+        ],
+        "id": "issue-06-04",
+        "colors": [
+          [
+            "#CF0513",
+            "Scarlet",
+            "猩红"
+          ],
+          [
+            "#000000",
+            "Jet black",
+            "纯黑"
+          ],
+          [
+            "#FFAB02",
+            "Marigold",
+            "橘黄"
+          ],
+          [
+            "#FFFFFF",
+            "Paper white",
+            "纸白"
+          ]
+        ],
+        "prompt": [
+          "Screen print style. Lay down a broad field of {a} and merge shadows into solid {b}. Put a smaller patch of {c} behind the focal point. Cut a few slivers of {d} into lit edges. Use hard color breaks and leave tiny gaps in the ink around the edges.",
+          "丝网版画风，大面积用{a}打底，把阴影并成整块{b}。焦点背后叠一片{c}，受光边缘刻出少量{d}。色块之间直接硬切，边角留些漏印的细点。"
+        ],
+        "edition": {
+          "paper": "#281418",
+          "ink": "#FFF0D9",
+          "accent": "#FFB94F"
+        }
+      },
+      {
+        "game": "God of War Ragnarök",
+        "chinese": "战神：诸神黄昏",
+        "studio": "Santa Monica Studio, Jetpack Interactive",
+        "source": "https://www.playstation.com/en-us/games/god-of-war-ragnarok/",
+        "frame": "aura",
+        "details": [
+          {
+            "label": [
+              "Warm gold against cool blue",
+              "冷蓝衬出暖金"
+            ],
+            "box": [
+              36,
+              21,
+              34,
+              30.2
+            ]
+          },
+          {
+            "label": [
+              "Line deep blue with white",
+              "白边勾出深蓝冰缝"
+            ],
+            "box": [
+              67,
+              63,
+              31,
+              27.5
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Action RPG",
+            "动作角色扮演"
+          ],
+          [
+            "Monster hunting",
+            "怪物狩猎"
+          ],
+          [
+            "Mythic adventure",
+            "神话冒险"
+          ]
+        ],
+        "reference": "https://gmedia.playstation.com/is/image/SIEPDC/god-of-war-raganok-clean-keyart-01-en-10mar22?$native$",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          50,
+          50
+        ],
+        "style": [
+          "Cool-lit fantasy realism",
+          "冷光奇幻写实"
+        ],
+        "subject": [
+          "Kratos holds an axe beside Atreus with his bow on cracked ice. Blue mist softens the peaks, and pale gold catches the boy’s shoulder.",
+          "奎托斯持斧，阿特柔斯握弓，两人并肩站在裂开的冰面上。远山笼在蓝雾里，少年肩头透出一点金色。"
+        ],
+        "note": [
+          "A small patch of warm gold on Atreus’s shoulder separates the two figures in the blue light.",
+          "四周都罩着蓝光，阿特柔斯肩上的一小块暖金就把父子两人的轮廓分开了。"
+        ],
+        "id": "issue-06-05",
+        "colors": [
+          [
+            "#9FBFE6",
+            "Frost blue",
+            "霜蓝"
+          ],
+          [
+            "#1B3F59",
+            "Deep ocean",
+            "深海蓝"
+          ],
+          [
+            "#FEFFFF",
+            "Snow white",
+            "雪白"
+          ],
+          [
+            "#F1D29C",
+            "Pale gold",
+            "淡金"
+          ]
+        ],
+        "prompt": [
+          "Cool-lit fantasy realism. Spread diffuse {a} across broad areas and deepen shadows in layers of {b}. Break {c} into short glints along lit edges, scattering highlights on rough surfaces. Reserve one small warm patch of {d} for the focus.",
+          "冷光奇幻写实，用大面积{a}铺出柔和散射光，暗部逐层压入{b}。沿受光棱线断续点上{c}，粗糙处把高光打散。只在焦点留一小片{d}暖色。"
+        ],
+        "edition": {
+          "paper": "#0D1C2D",
+          "ink": "#F0F8FF",
+          "accent": "#BBDFFF"
+        }
+      }
+    ]
+  },
+  {
+    "number": 5,
+    "topic": "剪影一定要画成黑色吗",
+    "studies": [
+      {
+        "game": "Dead Cells",
+        "chinese": "死亡细胞",
+        "studio": "Motion Twin",
+        "source": "https://store.steampowered.com/app/588650/Dead_Cells/",
+        "frame": "pixel",
+        "details": [
+          {
+            "box": [
+              0,
+              12,
+              41,
+              36.44
+            ],
+            "label": [
+              "Flame red against pink",
+              "霞粉衬出焰红"
+            ]
+          },
+          {
+            "box": [
+              0,
+              58,
+              36,
+              32.0
+            ],
+            "label": [
+              "Cyan bounce light",
+              "青光扫亮衣褶"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Roguelite",
+            "动作肉鸽"
+          ],
+          [
+            "Action platformer",
+            "横版闯关"
+          ],
+          [
+            "Dungeon crawler",
+            "地牢探索"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.40300.68724117649475771.eac68952-84aa-42f0-875b-09de4c2ee208.400f5d27-ba33-4b31-afc3-474baf8115c7",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          0,
+          50
+        ],
+        "style": [
+          "Hard-edged color blocking",
+          "冷暖硬边厚涂"
+        ],
+        "subject": [
+          "The Beheaded stands at left, flames streaming back. A cyan orb lights the folds of the tunic. A distant castle rises against a pink sunset.",
+          "囚者站在左侧，头顶的火焰向后飘，手中的青色光球照亮衣角。远处的城堡浮在粉色晚霞中。"
+        ],
+        "note": [
+          "Flame red and cyan light up opposite ends of one dark silhouette.",
+          "焰红和电光青落在同一块墨蓝剪影的两端。"
+        ],
+        "id": "issue-05-01",
+        "colors": [
+          [
+            "#091A36",
+            "Ink blue",
+            "墨蓝"
+          ],
+          [
+            "#EE2C37",
+            "Flame red",
+            "焰红"
+          ],
+          [
+            "#1EE9F7",
+            "Electric cyan",
+            "电光青"
+          ],
+          [
+            "#EFB0C1",
+            "Rose pink",
+            "霞粉"
+          ]
+        ],
+        "prompt": [
+          "Paint in bold, hard-edged shapes. Unite the shadows in broad areas of {a} and soften distant transitions with {d}. Set a warm focal accent in {b}. Add touches of {c} on the opposite side, cutting sharp reflections along changes of plane.",
+          "硬边厚涂，大片阴影合成{a}，以{d}柔化远处的明暗交界。局部用{b}提亮暖色焦点，另一侧点入少量{c}，沿转折切出几道锐利的反光。"
+        ],
+        "edition": {
+          "paper": "#17182E",
+          "ink": "#FFF2D6",
+          "accent": "#5CEEFC"
+        }
+      },
+      {
+        "game": "LIMBO",
+        "chinese": "地狱边境",
+        "studio": "Playdead",
+        "source": "https://store.steampowered.com/app/48000/LIMBO/",
+        "frame": "fog",
+        "details": [
+          {
+            "box": [
+              52,
+              51.5,
+              17,
+              26.32
+            ],
+            "label": [
+              "A pinprick of white",
+              "黑影里留白点"
+            ]
+          },
+          {
+            "box": [
+              33,
+              0,
+              25,
+              38.71
+            ],
+            "label": [
+              "Light dissolves into mist",
+              "斜光渐融进雾里"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Puzzle platformer",
+            "平台解谜"
+          ],
+          [
+            "Survival horror",
+            "生存恐怖"
+          ],
+          [
+            "Narrative adventure",
+            "叙事冒险"
+          ]
+        ],
+        "reference": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/48000/library_hero.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          65,
+          50
+        ],
+        "style": [
+          "Monochrome silhouettes",
+          "雾光黑白剪影"
+        ],
+        "subject": [
+          "A boy looks up at giant spider legs reaching in from the right. A shaft of light cuts through the mist between the two black silhouettes.",
+          "男孩抬头望着从右侧伸出的巨大蛛腿。白光斜穿雾气，照出两道黑色剪影之间的空隙。"
+        ],
+        "note": [
+          "A pinprick of white picks out the boy’s eye in silhouette.",
+          "男孩眼里的一点白光从黑影里跳出来。"
+        ],
+        "id": "issue-05-02",
+        "colors": [
+          [
+            "#000000",
+            "Black",
+            "纯黑"
+          ],
+          [
+            "#383838",
+            "Charcoal gray",
+            "炭灰"
+          ],
+          [
+            "#B5B5B5",
+            "Mist gray",
+            "雾灰"
+          ],
+          [
+            "#FAFAFA",
+            "Soft white",
+            "柔白"
+          ]
+        ],
+        "prompt": [
+          "Monochrome silhouettes. Lay in broad flats of {a} with crisp edges. Separate secondary layers with {b}, then veil them in translucent {c} and let distant textures dissolve into fine grain. Keep {d} for the core of the light and a few tiny glints.",
+          "黑白剪影，大面积平涂{a}，边缘利落。用{b}分开次要层次，叠上半透明的{c}，让远处纹理隐入细颗粒。光线中心和极少数亮点留作{d}。"
+        ],
+        "edition": {
+          "paper": "#161616",
+          "ink": "#F7F7F7",
+          "accent": "#E2E2E2"
+        }
+      },
+      {
+        "game": "Journey",
+        "chinese": "风之旅人",
+        "studio": "thatgamecompany",
+        "source": "https://store.steampowered.com/app/638230/journey/",
+        "frame": "dune",
+        "details": [
+          {
+            "box": [
+              34,
+              54,
+              20,
+              30.97
+            ],
+            "label": [
+              "Deep red holds the focus",
+              "深赭红聚住视线"
+            ]
+          },
+          {
+            "box": [
+              30,
+              9,
+              30,
+              46.45
+            ],
+            "label": [
+              "Pale light traces the crest",
+              "浅色勾出沙脊"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Exploration",
+            "自由探索"
+          ],
+          [
+            "Art adventure",
+            "艺术冒险"
+          ],
+          [
+            "Co-op",
+            "双人协作"
+          ]
+        ],
+        "reference": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/638230/library_hero_2x.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          47,
+          50
+        ],
+        "style": [
+          "Soft golden gradients",
+          "金色柔光渐层"
+        ],
+        "subject": [
+          "A robed traveler faces the dunes, a red ochre scarf trailing left. Successive dunes fade into the distance as pale light outlines their crests.",
+          "旅人背对着观者，赭红色长巾向左飘起。沙丘一层层向远处褪色，亮白的天光勾出沙脊。"
+        ],
+        "note": [
+          "The deepest shade is reserved for the traveler among pale golden dunes.",
+          "浅金色的沙丘中，最深的一笔留给旅人。"
+        ],
+        "id": "issue-05-03",
+        "colors": [
+          [
+            "#823517",
+            "Red ochre",
+            "赭红"
+          ],
+          [
+            "#B5793B",
+            "Caramel brown",
+            "焦糖棕"
+          ],
+          [
+            "#DFA553",
+            "Sand gold",
+            "沙金"
+          ],
+          [
+            "#FDEEB5",
+            "Malt cream",
+            "麦芽白"
+          ]
+        ],
+        "prompt": [
+          "Soft luminous gradients. Spread {c} across broad midtones and brush {b} lightly over shaded planes. Anchor a few contours with {a}. Blend in more {d} with distance, lowering contrast and letting fine grain show through the light.",
+          "柔光渐层，以大面积{c}铺开中间调，背光面轻扫{b}。少量{a}压实局部轮廓，远处逐渐混入{d}，降低反差，让细密颗粒透过柔和的亮面。"
+        ],
+        "edition": {
+          "paper": "#FFF1CA",
+          "ink": "#4B241A",
+          "accent": "#93421E"
+        }
+      },
+      {
+        "game": "Planet of Lana",
+        "chinese": "拉娜之星",
+        "studio": "Wishfully",
+        "source": "https://store.steampowered.com/app/1608230/",
+        "frame": "leaf",
+        "details": [
+          {
+            "box": [
+              30,
+              63,
+              30,
+              26.67
+            ],
+            "label": [
+              "Broken strokes of green",
+              "碎笔点出亮绿"
+            ]
+          },
+          {
+            "box": [
+              65,
+              30,
+              35,
+              31.11
+            ],
+            "label": [
+              "Fine lines on clear blue",
+              "细线划过青色"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Adventure puzzle",
+            "冒险解谜"
+          ],
+          [
+            "Cozy sim",
+            "治愈模拟"
+          ],
+          [
+            "Story adventure",
+            "剧情冒险"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.45551.13893421366981179.51ad56f7-1d70-465a-9fc2-517da8c59416.67174eda-4016-43c3-89a8-9aa0d69b404c",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          60,
+          50
+        ],
+        "style": [
+          "Airy gouache",
+          "通透水粉画"
+        ],
+        "subject": [
+          "Lana and Mui stand in bright grass facing a long-legged robot at the edge of a cliff. A huge luminous arc curves across the blue sky.",
+          "拉娜和小伙伴穆伊站在亮绿的草地上，抬头看向悬崖边的长腿机器人，背后是横跨蓝天的巨大弧光。"
+        ],
+        "note": [
+          "Soft distant foliage sets off the fine lines of the robot on the cliff.",
+          "远处树影明亮蓬松，崖顶的细腿却很清楚。"
+        ],
+        "id": "issue-05-04",
+        "colors": [
+          [
+            "#132440",
+            "Rock blue",
+            "岩蓝"
+          ],
+          [
+            "#ACCB56",
+            "Sprout green",
+            "芽绿"
+          ],
+          [
+            "#24A4BF",
+            "Lagoon teal",
+            "湖青"
+          ],
+          [
+            "#F7F5CE",
+            "Cream",
+            "奶白"
+          ]
+        ],
+        "prompt": [
+          "Airy gouache. Lay a broad thin wash of {c}, then drybrush {d} over the light planes. Dab on clusters of {b}, interweaving warm and cool strokes. Limit the deepest {a} to a few fine lines and solid masses of shade.",
+          "轻透水粉，用{c}大面积薄涂，{d}以松散干笔擦出亮面。成簇点上{b}，让冷暖笔触彼此穿插。最深的{a}只落在少量细线和整块阴影里。"
+        ],
+        "edition": {
+          "paper": "#F5F5DE",
+          "ink": "#152F37",
+          "accent": "#215B4E"
+        }
+      },
+      {
+        "game": "Ori and the Will of the Wisps",
+        "chinese": "精灵与萤火意志",
+        "studio": "Moon Studios",
+        "source": "https://store.steampowered.com/app/1057090/Ori_and_the_Will_of_the_Wisps/",
+        "frame": "aura",
+        "details": [
+          {
+            "box": [
+              32,
+              45,
+              36,
+              32.0
+            ],
+            "label": [
+              "Cool light on dark edges",
+              "冷光勾亮暗边"
+            ]
+          },
+          {
+            "box": [
+              36,
+              28,
+              28,
+              24.89
+            ],
+            "label": [
+              "Pink glow fades to violet",
+              "粉光向紫色晕开"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Metroidvania",
+            "类银河城"
+          ],
+          [
+            "Platformer",
+            "平台跳跃"
+          ],
+          [
+            "Fantasy RPG",
+            "奇幻角色扮演"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.40411.14047496556148589.9fda5cef-7995-4dbb-a626-66d2ab3feb4f.d87f046c-667d-4ce7-98bc-eba2b535dc94",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          50,
+          50
+        ],
+        "style": [
+          "Luminous violet painting",
+          "蓝紫荧光厚涂"
+        ],
+        "subject": [
+          "Ori and the owlet Ku stand back to back on a branch. Luminous boughs descend on either side, framing the pair in violet and blue light.",
+          "奥日与小猫头鹰库背靠背站在树枝上。发亮的枝条从两侧垂落，把他们围在蓝紫色的光中。"
+        ],
+        "note": [
+          "A blue rim along Ku’s back leads into Ori’s luminous silhouette.",
+          "库背上的蓝色轮廓光连着奥日的亮白剪影。"
+        ],
+        "id": "issue-05-05",
+        "colors": [
+          [
+            "#11103A",
+            "Deep indigo",
+            "深靛紫"
+          ],
+          [
+            "#3A4ADB",
+            "Cobalt blue",
+            "钴蓝"
+          ],
+          [
+            "#EA78D7",
+            "Orchid purple",
+            "兰紫"
+          ],
+          [
+            "#C3F4FF",
+            "Ice cyan",
+            "冰青"
+          ]
+        ],
+        "prompt": [
+          "Luminous digital painting. Block in large shadows with {a} and build translucent cool light with {b}. Layer in patches of {c} and feather the edges. Use {d} sparingly at the brightest cores, linking contours with long, fine strokes of light.",
+          "荧光感数字厚涂，用{a}压出大片暗面，以{b}铺开半透明的冷光。局部叠入{c}，边缘轻柔晕开。少量{d}提亮光心，用细长的亮笔触串起轮廓。"
+        ],
+        "edition": {
+          "paper": "#07172D",
+          "ink": "#E6FCFF",
+          "accent": "#95E8FF"
+        }
+      }
+    ]
+  },
+  {
+    "number": 4,
+    "topic": "前景和背景，怎么拉开距离",
+    "studies": [
+      {
+        "game": "The Long Dark",
+        "chinese": "漫漫长夜",
+        "studio": "Hinterland Studio Inc.",
+        "source": "https://store.steampowered.com/app/305620/The_Long_Dark/?l=schinese",
+        "frame": "frost",
+        "details": [
+          {
+            "label": [
+              "Edge the bear in gold",
+              "金边勾出熊背"
+            ],
+            "box": [
+              16,
+              12,
+              24,
+              21.3
+            ]
+          },
+          {
+            "label": [
+              "Warm haze frames a dark hood",
+              "暖雾衬出深色背影"
+            ],
+            "box": [
+              35,
+              4,
+              34,
+              30.2
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Survival adventure",
+            "生存冒险"
+          ],
+          [
+            "Wilderness exploration",
+            "荒野探索"
+          ],
+          [
+            "Narrative mystery",
+            "叙事推理"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.32192.66934420265726607.97919c5c-edc3-4ec4-a441-ca3d129949d8.0a79df4c-7a24-4b6a-94bd-8db3c6ebb4c0",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          68,
+          50
+        ],
+        "style": [
+          "Golden rim light in gouache",
+          "金色逆光厚涂"
+        ],
+        "subject": [
+          "A survivor in a heavy coat faces away, spear pointing up to the right. Low sunlight outlines a bear on the snowy rise to the left.",
+          "一名身穿厚外套的幸存者背对观者，长矛斜指右上。左侧雪坡上立着一头熊，落日勾亮了它的背脊。"
+        ],
+        "note": [
+          "Gold edges on the fur collar and the bear’s back link the two figures across the blue-gray snow.",
+          "毛领和熊背各留一条金边，隔着大片蓝灰色的雪地也能看清彼此的位置。"
+        ],
+        "id": "issue-04-01",
+        "colors": [
+          [
+            "#242738",
+            "Dusk blue",
+            "暮蓝"
+          ],
+          [
+            "#6A3D37",
+            "Chestnut",
+            "栗棕"
+          ],
+          [
+            "#CA9A58",
+            "Ochre",
+            "赭黄"
+          ],
+          [
+            "#DACB70",
+            "Pale gold",
+            "浅金"
+          ]
+        ],
+        "prompt": [
+          "Painterly backlighting. Block in broad shadows with {a} and layer a little {b} for rough texture. Sweep {c} across lit areas with a broad brush and soften their edges into haze. Add a few broken strokes of {d} along backlit contours, leaving a ragged rim.",
+          "逆光厚涂，用{a}铺大块阴影，少量{b}叠出粗糙暗纹。受光处用宽笔扫开{c}，让边缘融进薄雾。只沿背光轮廓挑几笔{d}，留下断续的毛边。"
+        ],
+        "edition": {
+          "paper": "#172338",
+          "ink": "#FFF0DD",
+          "accent": "#FFD386"
+        }
+      },
+      {
+        "game": "Celeste",
+        "chinese": "蔚蓝",
+        "studio": "Maddy Makes Games Inc., Extremely OK Games, Ltd.",
+        "source": "https://store.steampowered.com/app/504230/Celeste/?l=schinese",
+        "frame": "pixel",
+        "details": [
+          {
+            "label": [
+              "Pale wings frame a red berry",
+              "浅黄翅膀托出红果"
+            ],
+            "box": [
+              22,
+              2,
+              36,
+              32
+            ]
+          },
+          {
+            "label": [
+              "Red hair against green",
+              "深绿衬出红发"
+            ],
+            "box": [
+              39,
+              32,
+              33,
+              29.3
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Precision platformer",
+            "精准跳跃"
+          ],
+          [
+            "Action puzzle",
+            "动作解谜"
+          ],
+          [
+            "Arcade adventure",
+            "街机冒险"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.24023.71633162879241707.7cf18b3b-9fa5-486f-9a68-067f06d50bf1.6778804d-f496-4d2c-87db-8df1ec5beda7",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          45,
+          50
+        ],
+        "style": [
+          "Colored-line illustration",
+          "彩线手绘插画"
+        ],
+        "subject": [
+          "Madeline reaches up for a winged strawberry. Her orange-red hair crosses a green slope as violet and teal shadows soften the figures around her.",
+          "麦德琳伸手去够画面上方的飞翼草莓，橙红色头发从深绿山坡前掠过，四周的同伴笼在紫色和青色里。"
+        ],
+        "note": [
+          "Orange-red accents in Madeline’s hair and the strawberry draw the eye up her outstretched arm.",
+          "飞翼草莓和麦德琳的头发都带一点橙红，目光顺着举起的手就能从一处移到另一处。"
+        ],
+        "id": "issue-04-02",
+        "colors": [
+          [
+            "#663867",
+            "Grape",
+            "葡萄紫"
+          ],
+          [
+            "#33695B",
+            "Pine green",
+            "松绿"
+          ],
+          [
+            "#FD4A36",
+            "Vermilion",
+            "朱橙"
+          ],
+          [
+            "#FFDE9C",
+            "Buttercream",
+            "奶油黄"
+          ]
+        ],
+        "prompt": [
+          "Hand-drawn illustration with colored outlines. Lay down broad flat shapes of {a} and {b} and glaze shadows with a translucent cool wash. Use small accents of {c} at the focus and thin layers of {d} on lit planes. Draw outlines one shade darker than their fill and taper them at turns.",
+          "彩线手绘插画，先以{a}和{b}平铺大色面，暗部叠一层半透明冷色。用少量{c}标出焦点，受光面薄涂{d}。描边比相邻色深一层，转折处收细。"
+        ],
+        "edition": {
+          "paper": "#241834",
+          "ink": "#FFF1D8",
+          "accent": "#FFA28D"
+        }
+      },
+      {
+        "game": "Animal Crossing: New Horizons",
+        "chinese": "集合啦！动物森友会",
+        "studio": "Nintendo EPD",
+        "source": "https://animalcrossing.nintendo.com/new-horizons/",
+        "frame": "pop",
+        "details": [
+          {
+            "label": [
+              "Pair yellow and orange",
+              "黄橙并排提亮草地"
+            ],
+            "box": [
+              15,
+              39,
+              27,
+              22.1
+            ]
+          },
+          {
+            "label": [
+              "Fade blue toward the horizon",
+              "海蓝向远处变浅"
+            ],
+            "box": [
+              59,
+              26,
+              35,
+              28.7
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Life sim",
+            "生活模拟"
+          ],
+          [
+            "Cozy management",
+            "休闲经营"
+          ],
+          [
+            "Island builder",
+            "海岛建造"
+          ]
+        ],
+        "reference": "https://animalcrossing.nintendo.com/new-horizons/assets/img/home/hero.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          47,
+          50
+        ],
+        "style": [
+          "Bright toy-like rendering",
+          "明亮玩具质感"
+        ],
+        "subject": [
+          "Two islanders work at a stump. Tom Nook, colorful tents and a clear blue sea sit behind them, with rounded trees framing the grass.",
+          "两位岛民围着树桩做木工，身后是狸克、黄橙色帐篷和一片蓝海。圆润的树冠从两侧围住草地。"
+        ],
+        "note": [
+          "Against broad areas of blue sea and green grass, yellow and orange lead the eye to the tents.",
+          "海面和草地都铺得很宽，几块黄和橙就能把视线带到帐篷旁。"
+        ],
+        "id": "issue-04-03",
+        "colors": [
+          [
+            "#6FC5FF",
+            "Sky blue",
+            "晴空蓝"
+          ],
+          [
+            "#50AB4E",
+            "Meadow green",
+            "嫩草绿"
+          ],
+          [
+            "#EFD923",
+            "Lemon yellow",
+            "柠檬黄"
+          ],
+          [
+            "#E5553B",
+            "Tangerine",
+            "橘红"
+          ]
+        ],
+        "prompt": [
+          "Bright toy-like rendering. Separate broad layers with {a} and {b}. Group small patches of {c} beside a few touches of {d}. Round the corners and grade lit surfaces softly, keeping a faint band of shadow only at contact points.",
+          "明亮的玩具质感渲染，大面积用{a}和{b}分开层次，局部并排放上{c}与少量{d}。转角磨圆，亮面铺柔和渐变，只在接触处留一圈浅浅的阴影。"
+        ],
+        "edition": {
+          "paper": "#FFF4D8",
+          "ink": "#173E38",
+          "accent": "#955022"
+        }
+      },
+      {
+        "game": "Frostpunk",
+        "chinese": "冰汽时代",
+        "studio": "11 bit studios",
+        "source": "https://store.steampowered.com/app/323190/Frostpunk/",
+        "frame": "brass",
+        "details": [
+          {
+            "label": [
+              "Backlight figures in orange",
+              "橙光切出人群剪影"
+            ],
+            "box": [
+              34,
+              40,
+              32,
+              28.4
+            ]
+          },
+          {
+            "label": [
+              "Veil edges in steel blue",
+              "钢蓝雾气柔化边缘"
+            ],
+            "box": [
+              7,
+              14,
+              28,
+              24.9
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "City builder",
+            "城市建造"
+          ],
+          [
+            "Survival strategy",
+            "生存策略"
+          ],
+          [
+            "Tactical RPG",
+            "战棋角色扮演"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.14473.13729671074412623.3c1853e8-a2eb-4ccb-b708-021e412d015c.2700e93a-8d11-4611-be92-9ef46597b880",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          50,
+          50
+        ],
+        "style": [
+          "Industrial concept painting",
+          "冷暖工业概念画"
+        ],
+        "subject": [
+          "A generator stands between icy walls. Orange-white fire silhouettes a crowd and waving flags around a figure with outstretched arms.",
+          "巨大的能量塔立在冰墙之间，橙白炉光从塔底透出，逆光的人群和旗帜围住中央张开双臂的身影。"
+        ],
+        "note": [
+          "The ice brightens toward the top, but the fiercest white at the tower’s base turns the crowd into silhouettes.",
+          "冰墙越往高处越亮，最刺眼的白却聚在塔底，把人群切成了剪影。"
+        ],
+        "id": "issue-04-04",
+        "colors": [
+          [
+            "#8AADC1",
+            "Steel blue",
+            "钢蓝"
+          ],
+          [
+            "#09090B",
+            "Coal black",
+            "煤黑"
+          ],
+          [
+            "#F59E57",
+            "Furnace orange",
+            "炉橙"
+          ],
+          [
+            "#FFFDFE",
+            "Hot white",
+            "炽白"
+          ]
+        ],
+        "prompt": [
+          "Industrial concept art. Glaze the broad midtones with {a} and merge the shadows into silhouettes of {b}. At the focal point alone, diffuse a ring of {c} around a small core of {d}. Scumble broken reflections into the light and keep coarse grain in the dark.",
+          "工业概念画，用{a}薄罩大面积中间调，{b}把暗部连成剪影。只在焦点晕开一圈{c}，中心点少量{d}。亮处用碎笔擦出反光，暗处保留粗糙颗粒。"
+        ],
+        "edition": {
+          "paper": "#121E29",
+          "ink": "#F1F6F8",
+          "accent": "#FFBD70"
+        }
+      },
+      {
+        "game": "Alto's Adventure",
+        "chinese": "阿尔托的冒险",
+        "studio": "Team Alto (Snowman & Harry Nesbitt)",
+        "source": "https://www.altosadventure.com/",
+        "frame": "ridge",
+        "details": [
+          {
+            "label": [
+              "Dark shapes on pale hills",
+              "深绿剪影衬浅山"
+            ],
+            "box": [
+              36,
+              61,
+              30,
+              28.6
+            ]
+          },
+          {
+            "label": [
+              "Dark blades against mint",
+              "青底托出风车叶片"
+            ],
+            "box": [
+              78,
+              30,
+              22,
+              21
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Endless runner",
+            "无尽跑酷"
+          ],
+          [
+            "Side-scroller",
+            "横版冒险"
+          ],
+          [
+            "Rhythm action",
+            "节奏动作"
+          ]
+        ],
+        "reference": "https://www.altosadventure.com/resources/img/thumbnail_fb.png",
+        "referenceKind": "cover",
+        "heroFocus": [
+          80,
+          50
+        ],
+        "style": [
+          "Tonal silhouette layers",
+          "单色分层剪影"
+        ],
+        "subject": [
+          "Alto rides downhill toward two llamas. A windmill and trees form dark green silhouettes beneath a pale sun and layers of mint-colored peaks.",
+          "阿尔托沿着山坡滑向两只羊驼。风车和树木连成深绿剪影，淡青远山上方悬着一轮白日。"
+        ],
+        "note": [
+          "The darkest green stays in front, keeping even the llamas’ slender legs distinct from the hills.",
+          "只把最深的绿留给近处，两只羊驼细细的腿也能从青色山影里分出来。"
+        ],
+        "id": "issue-04-05",
+        "colors": [
+          [
+            "#16231A",
+            "Pine ink",
+            "松墨"
+          ],
+          [
+            "#639481",
+            "Sage",
+            "灰绿"
+          ],
+          [
+            "#8BB5A7",
+            "Mint",
+            "薄荷青"
+          ],
+          [
+            "#FEFFED",
+            "Moon white",
+            "月白"
+          ]
+        ],
+        "prompt": [
+          "Tonal silhouette illustration. Connect the nearest shapes in solid {a}, then layer flat {b} and {c} with less contrast at each step back. Add one small patch of {d} for a soft glow. Alternate long straight edges with gentle curves and omit interior texture.",
+          "单色剪影插画，近处用{a}连成大块，往后依次平铺{b}和{c}，逐层缩小明暗差。只点一小片{d}作柔光，边缘用长直线与缓弧交替，省去内部纹理。"
+        ],
+        "edition": {
+          "paper": "#E6F2DC",
+          "ink": "#152F29",
+          "accent": "#246153"
+        }
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "topic": "暖色该铺满，还是只点一点",
+    "studies": [
+      {
+        "game": "Spiritfarer",
+        "chinese": "灵魂摆渡人",
+        "studio": "Thunder Lotus",
+        "source": "https://store.steampowered.com/app/972660/Spiritfarer/",
+        "frame": "ink",
+        "details": [
+          {
+            "box": [
+              18,
+              12,
+              19,
+              29.42
+            ],
+            "label": [
+              "Gold along the curved edge",
+              "弧边勾一线金光"
+            ]
+          },
+          {
+            "box": [
+              36,
+              40,
+              29,
+              44.9
+            ],
+            "label": [
+              "Red tints the reflection",
+              "倒影透出水面红"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Narrative adventure",
+            "剧情冒险"
+          ],
+          [
+            "Life sim",
+            "生活模拟"
+          ],
+          [
+            "Puzzle platformer",
+            "平台解谜"
+          ]
+        ],
+        "reference": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/972660/library_hero_2x.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          50,
+          50
+        ],
+        "style": [
+          "Golden backlit silhouettes",
+          "暖金逆光剪影"
+        ],
+        "subject": [
+          "Stella and her cat share a boat before the gold-rimmed Everdoor. The shape of her wide hat repeats in the red water.",
+          "戴着宽檐帽的摆渡人和猫同乘一条小船，背后是泛着金边的永恒之门。红色水面映出帽檐的轮廓。"
+        ],
+        "note": [
+          "The white glow behind the boat turns it dark brown. A hint of red remains in its reflection.",
+          "门内的白光把船衬成深褐色，倒影里还留着一点红。"
+        ],
+        "id": "issue-03-01",
+        "colors": [
+          [
+            "#3C201D",
+            "Chestnut brown",
+            "栗褐"
+          ],
+          [
+            "#C21B22",
+            "Vermilion",
+            "朱红"
+          ],
+          [
+            "#FFD27A",
+            "Pale gold",
+            "浅金"
+          ],
+          [
+            "#FFFEF7",
+            "Ivory",
+            "象牙白"
+          ]
+        ],
+        "prompt": [
+          "Paint backlit silhouettes by hand. Join the shadows in broad shapes of {a} against a bright field of {d}. Lay a flat wash of {b} and layer a few translucent horizontal highlights over it. Trace a fine line of {c} only where light meets dark.",
+          "手绘逆光剪影，用{a}连成大块暗面，以{d}铺开最亮的区域。大面积平涂{b}，横向叠几笔半透明的亮色，只在明暗交界处勾一线{c}。"
+        ],
+        "edition": {
+          "paper": "#30191D",
+          "ink": "#FFF3D9",
+          "accent": "#FFD27A"
+        }
+      },
+      {
+        "game": "Stardew Valley",
+        "chinese": "星露谷物语",
+        "studio": "ConcernedApe",
+        "source": "https://store.steampowered.com/app/413150/Stardew_Valley/",
+        "frame": "leaf",
+        "details": [
+          {
+            "box": [
+              59.5,
+              4,
+              21,
+              18.67
+            ],
+            "label": [
+              "Two values define the slope",
+              "深浅红瓦分出斜面"
+            ]
+          },
+          {
+            "box": [
+              49,
+              69,
+              26,
+              23.11
+            ],
+            "label": [
+              "Repeat small pixel clusters",
+              "像素小簇重复排列"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Farming sim",
+            "农场经营"
+          ],
+          [
+            "Social RPG",
+            "社交养成"
+          ],
+          [
+            "Town builder",
+            "小镇建设"
+          ]
+        ],
+        "reference": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/ss_b887651a93b0525739049eb4194f633de2df75be.1920x1080.jpg?t=1786554168",
+        "referenceKind": "gameplay",
+        "heroFocus": [
+          52,
+          50
+        ],
+        "style": [
+          "Warm pastoral pixel art",
+          "暖色田园像素"
+        ],
+        "subject": [
+          "A farmer in a straw hat stands by a red-roofed farmhouse. Chickens roam beside the coop on the left, and rows of seedlings surround the sprinklers below.",
+          "戴草帽的农夫站在红顶木屋前，左边是鸡舍和散养的鸡，下方的幼苗围着洒水器排成方阵。"
+        ],
+        "note": [
+          "A single step in value between the two sides of the roof gives the red tiles their slope.",
+          "屋脊两边的红瓦只差一档明度，屋顶的斜面就立起来了。"
+        ],
+        "id": "issue-03-02",
+        "colors": [
+          [
+            "#502C20",
+            "Walnut brown",
+            "胡桃棕"
+          ],
+          [
+            "#B94B28",
+            "Brick red",
+            "砖红"
+          ],
+          [
+            "#FFBF2C",
+            "Honey yellow",
+            "蜜黄"
+          ],
+          [
+            "#9ACB1A",
+            "Lime green",
+            "嫩叶绿"
+          ]
+        ],
+        "prompt": [
+          "Use a bright retro pixel-art style. Interlock broad areas of {c} and {d} and concentrate {b} at the focal point. Trace stepped edges on the shadow side in {a}. Limit each hue to two or three values and repeat small pixel clusters for texture.",
+          "明快的复古像素画，大片{c}和{d}交错铺底，用{b}集中标出视觉重心。以{a}沿暗侧画出阶梯状边缘，同色只分两三档明度，重复小簇像素表现纹理。"
+        ],
+        "edition": {
+          "paper": "#2A1C17",
+          "ink": "#FFF1C9",
+          "accent": "#FFD263"
+        }
+      },
+      {
+        "game": "Sea of Stars",
+        "chinese": "星之海",
+        "studio": "Sabotage Studio",
+        "source": "https://store.steampowered.com/app/1244090/Sea_of_Stars/",
+        "frame": "aura",
+        "details": [
+          {
+            "box": [
+              35,
+              31,
+              18,
+              27.87
+            ],
+            "label": [
+              "Cyan rim on the hair",
+              "青光勾亮发梢"
+            ]
+          },
+          {
+            "box": [
+              46,
+              12.5,
+              18,
+              27.87
+            ],
+            "label": [
+              "Warm cheek in cool light",
+              "冷光里点暖粉"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Turn-based RPG",
+            "回合制冒险"
+          ],
+          [
+            "Action RPG",
+            "动作角色扮演"
+          ],
+          [
+            "Tactical RPG",
+            "策略战棋"
+          ]
+        ],
+        "reference": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1244090/library_hero_2x.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          50,
+          50
+        ],
+        "style": [
+          "Two-tone cel shading",
+          "月光双色赛璐璐"
+        ],
+        "subject": [
+          "Valere and Zale stand back to back against a huge blue moon. Cool light glints off the hair at left, while warm pink light falls on the cheek at right.",
+          "两位主角背靠背站在巨大的蓝月前，左边的发梢透出冷光，右边的脸颊映着暖粉色。"
+        ],
+        "note": [
+          "A cyan rim catches the hair on the left. A touch of warm pink lights the profile on the right.",
+          "青光勾出左侧发丝，右侧只用一小片暖粉就把侧脸提亮了。"
+        ],
+        "id": "issue-03-03",
+        "colors": [
+          [
+            "#07203E",
+            "Deep sea blue",
+            "深海蓝"
+          ],
+          [
+            "#374979",
+            "Indigo",
+            "靛蓝"
+          ],
+          [
+            "#83EDFD",
+            "Ice cyan",
+            "冰青"
+          ],
+          [
+            "#F48B8F",
+            "Coral pink",
+            "珊瑚粉"
+          ]
+        ],
+        "prompt": [
+          "Use fine linework and cel shading. Darken the periphery with broad areas of {a} and fill the midtones with flat {b}, keeping shadows crisp. Group {c} in one luminous patch and let cool light spill along the contours. Add a small warm reflection of {d} on one side.",
+          "细线赛璐璐画法，用大面积{a}压暗四周，{b}平涂中间调，阴影保留清晰硬边。集中铺一块{c}，让冷光沿轮廓溢出，只在一侧点少量{d}作暖反光。"
+        ],
+        "edition": {
+          "paper": "#0C152F",
+          "ink": "#E8F9FF",
+          "accent": "#83EDFD"
+        }
+      },
+      {
+        "game": "DAVE THE DIVER",
+        "chinese": "潜水员戴夫",
+        "studio": "MINTROCKET",
+        "source": "https://store.steampowered.com/app/1868140/DAVE_THE_DIVER/",
+        "frame": "tide",
+        "details": [
+          {
+            "label": [
+              "Yellow pops against indigo",
+              "深靛托出亮黄"
+            ],
+            "box": [
+              43,
+              15,
+              46,
+              40.9
+            ]
+          },
+          {
+            "label": [
+              "Red accents against cyan",
+              "青蓝反衬莓红"
+            ],
+            "box": [
+              10,
+              56,
+              35,
+              31.1
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Ocean exploration",
+            "海洋探索"
+          ],
+          [
+            "Restaurant sim",
+            "餐厅经营"
+          ],
+          [
+            "Fishing sim",
+            "休闲钓鱼"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.34485.14112492782559166.07b94411-ec55-4140-b467-3736bb8906af.f1e70672-a864-4310-97ef-3760e6998581",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          64,
+          50
+        ],
+        "style": [
+          "Saturated pixel illustration",
+          "高彩度像素插画"
+        ],
+        "subject": [
+          "Dave laughs with a hand on his yellow goggles. A white-haired man in a berry-red shirt stands to the left against a diagonal band of bright cyan sea.",
+          "戴夫一手扶着黄色潜水镜，仰头大笑。左边的白发男子穿着莓红色花衬衫，身后是斜向延伸的亮青海面。"
+        ],
+        "note": [
+          "Small accents of yellow and red stand out against a broad expanse of cyan water.",
+          "海面一片青蓝，潜水镜上的黄和衬衫上的红只用了一点就很抢眼。"
+        ],
+        "id": "issue-03-04",
+        "colors": [
+          [
+            "#28CFF3",
+            "Lagoon cyan",
+            "海青"
+          ],
+          [
+            "#1B2A41",
+            "Deep indigo",
+            "深靛"
+          ],
+          [
+            "#F3D63A",
+            "Lemon yellow",
+            "柠黄"
+          ],
+          [
+            "#B51B59",
+            "Berry red",
+            "莓红"
+          ]
+        ],
+        "prompt": [
+          "Saturated pixel illustration. Lay down a broad base of {a} and mass the shadows in {b}. Draw the eye with a few small patches of {c} and echo them with touches of {d}. Retain stepped pixel edges and build highlights in adjacent blocks of increasing brightness.",
+          "高彩度像素插画，用大片{a}打底，把{b}并成清晰的暗面。用几小块{c}抓住视线，再点少量{d}呼应。轮廓保留像素阶梯，亮部用相邻色块逐级提亮。"
+        ],
+        "edition": {
+          "paper": "#0B2737",
+          "ink": "#EFFAF0",
+          "accent": "#76EAFF"
+        }
+      },
+      {
+        "game": "DREDGE",
+        "chinese": "渔帆暗涌",
+        "studio": "Black Salt Games",
+        "source": "https://store.steampowered.com/app/1562430/DREDGE/",
+        "frame": "brass",
+        "details": [
+          {
+            "label": [
+              "Frame the light with dark cloud",
+              "暗云托亮灯塔"
+            ],
+            "box": [
+              5,
+              3,
+              27,
+              24
+            ]
+          },
+          {
+            "label": [
+              "Cut green waves with white",
+              "细白线划开绿浪"
+            ],
+            "box": [
+              47,
+              65,
+              27,
+              24
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Survival adventure",
+            "生存冒险"
+          ],
+          [
+            "Mystery exploration",
+            "悬疑探索"
+          ],
+          [
+            "Fishing sim",
+            "钓鱼模拟"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.59854.13820556954312705.ce2b6824-c2a0-4535-b8cb-e13dda14a92d.604bb5af-8f5d-48fd-a77b-3b10a6c50923",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          62,
+          50
+        ],
+        "style": [
+          "Hard-edged twilight illustration",
+          "暮色硬边插画"
+        ],
+        "subject": [
+          "A striped lighthouse on the left faces a fishing boat on the right. Beneath a brown dusk sky, a narrow line of white foam breaks across the green sea.",
+          "左侧岩礁上的条纹灯塔与右侧渔船隔海相望。赭棕色暮云下，深绿海面被船头推开一道白浪。"
+        ],
+        "note": [
+          "The lighthouse and boat lamps form small points of light. A narrow strip of foam leads the eye back to the water.",
+          "灯塔和船灯各亮一小块，船头那条细白浪把视线拉回海面。"
+        ],
+        "id": "issue-03-05",
+        "colors": [
+          [
+            "#83553D",
+            "Burnt sienna",
+            "赭棕"
+          ],
+          [
+            "#254337",
+            "Sea pine",
+            "海松绿"
+          ],
+          [
+            "#141F23",
+            "Blue black",
+            "蓝黑"
+          ],
+          [
+            "#FFFFDB",
+            "Lamplight",
+            "灯白"
+          ]
+        ],
+        "prompt": [
+          "Hard-edged twilight illustration. Divide the composition into broad planes of {a} and {b}. Connect shadows in {c}, alternating long and short angular edges. Reserve a little {d} for the focal point and a few thin streaks along lit contours, leaving most shadows intact.",
+          "暮色硬边插画，{a}和{b}分占两片大色面，用{c}连起暗部，边缘以长短折线收住。只在焦点留少量{d}，再沿受光边挑出几段细亮线，保留大块暗色。"
+        ],
+        "edition": {
+          "paper": "#181F24",
+          "ink": "#FBF3D8",
+          "accent": "#F8BE87"
+        }
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "topic": "只看配色，能认出主角吗",
+    "studies": [
+      {
+        "game": "Hollow Knight",
+        "chinese": "空洞骑士",
+        "studio": "Team Cherry",
+        "source": "https://store.steampowered.com/app/367520/Hollow_Knight/",
+        "frame": "aura",
+        "details": [
+          {
+            "label": [
+              "Pool light on the curved mask",
+              "白光落在弧面上"
+            ],
+            "box": [
+              27.083,
+              4.444,
+              56.667,
+              50.37
+            ]
+          },
+          {
+            "label": [
+              "Edge dark shapes in blue",
+              "蓝光勾出暗部边缘"
+            ],
+            "box": [
+              3.472,
+              59.753,
+              35.833,
+              31.852
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Metroidvania",
+            "银河城"
+          ],
+          [
+            "Action platformer",
+            "动作平台"
+          ],
+          [
+            "Fantasy adventure",
+            "奇幻冒险"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.32258.13847644057609868.8865d2a2-5e11-4424-85ce-1db30a161bd9.e67ef3ac-9287-4a7d-a6aa-58c84193c98d",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          47,
+          50
+        ],
+        "style": [
+          "Hand-drawn blue backlighting",
+          "蓝调逆光手绘"
+        ],
+        "subject": [
+          "The Knight’s white horned mask catches a shaft of blue light. A dark cloak flares out and a nail points down to the left above glowing blue plants.",
+          "白色双角面具从蓝色光束里探出。骑士挥动深色披风，手中的骨钉向左下方伸去，地面散着蓝色微光。"
+        ],
+        "note": [
+          "A crescent of white catches the top of the mask, while thin seams of blue light trace the surrounding shapes.",
+          "面具顶端留着一弯白，身旁的蓝光只沿轮廓亮起一线。"
+        ],
+        "id": "issue-02-01",
+        "colors": [
+          [
+            "#060B5C",
+            "Midnight blue",
+            "午夜蓝"
+          ],
+          [
+            "#00309E",
+            "Cobalt blue",
+            "钴蓝"
+          ],
+          [
+            "#01B0F3",
+            "Sky blue",
+            "晴空蓝"
+          ],
+          [
+            "#F8F8EE",
+            "Ivory",
+            "象牙白"
+          ]
+        ],
+        "prompt": [
+          "Hand-drawn blue backlighting. Connect large shadows in {a} and blend {b} from the dark planes toward the light. Trace the backlit edges with a few strokes of {c}. Leave a small patch of {d} on the highest curve. Taper fine ink lines along the contours and let soft light spill past them.",
+          "蓝调逆光手绘。将大片阴影连成{a}，用{b}从暗面缓缓晕向亮面。以几笔{c}勾出逆光边缘，只在最高的弧面留一小片{d}。细墨线沿轮廓收尖，柔光透过线边。"
+        ],
+        "edition": {
+          "paper": "#071328",
+          "ink": "#ECF7FF",
+          "accent": "#7AD4FF"
+        }
+      },
+      {
+        "game": "Stray",
+        "chinese": "迷失",
+        "studio": "BlueTwelve Studio",
+        "source": "https://store.steampowered.com/app/1332010/Stray/",
+        "frame": "neon",
+        "details": [
+          {
+            "label": [
+              "Rim fine hairs with warm light",
+              "暖光勾亮细毛"
+            ],
+            "box": [
+              56.667,
+              1.235,
+              43.056,
+              38.272
+            ]
+          },
+          {
+            "label": [
+              "Blur cyan into a soft glow",
+              "青光在焦外晕开"
+            ],
+            "box": [
+              6.806,
+              3.457,
+              22.639,
+              20.123
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Narrative adventure",
+            "叙事冒险"
+          ],
+          [
+            "Stealth action",
+            "潜行动作"
+          ],
+          [
+            "Cyberpunk RPG",
+            "赛博角色扮演"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.14679.13754210357812593.c3c8aa7a-e063-438f-8dc1-02c5d4abfd95.b555e954-35b4-47f6-87fb-405136d7273e",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          78,
+          50
+        ],
+        "style": [
+          "Shallow-focus neon realism",
+          "浅景深霓虹写实"
+        ],
+        "subject": [
+          "An orange cat with a backpack looks back on the right, its ears and whiskers rimmed in red. A tiny cyan screen glows on a blurred robot at left.",
+          "背着小包的橘猫在右侧回头，耳尖和胡须映着红光。左侧虚焦的机器人亮着一块青色小屏。"
+        ],
+        "note": [
+          "Each whisker is sharp, while the edges of the cyan screen in the distance dissolve into a halo.",
+          "橘猫的胡须根根分明，远处青色方屏的边角已经在光晕里融开。"
+        ],
+        "id": "issue-02-02",
+        "colors": [
+          [
+            "#301921",
+            "Dark burgundy",
+            "暗酒红"
+          ],
+          [
+            "#F61207",
+            "Neon red",
+            "霓虹红"
+          ],
+          [
+            "#EF932C",
+            "Amber orange",
+            "琥珀橙"
+          ],
+          [
+            "#0BF3F7",
+            "Electric cyan",
+            "电光青"
+          ]
+        ],
+        "prompt": [
+          "Shallow-focus neon realism. Sink large shadows into {a} and diffuse a patch of {b} into backlight. Pick out fine textures along the warm rim with a little {c}. Place a tiny spot of {d} outside the plane of focus and let its halo fade into the shadows.",
+          "浅景深霓虹写实。让大面积暗部沉入{a}，局部用{b}晕出一片逆光。用少量{c}沿细密纹理挑出暖亮边，把一小点{d}放到焦外，让光晕慢慢融入暗部。"
+        ],
+        "edition": {
+          "paper": "#270F1B",
+          "ink": "#FFF2DC",
+          "accent": "#FFB066"
+        }
+      },
+      {
+        "game": "Ōkami",
+        "chinese": "大神",
+        "studio": "Clover Studio",
+        "source": "https://store.steampowered.com/app/587620/Okami_HD/",
+        "frame": "ink",
+        "details": [
+          {
+            "label": [
+              "Set vermilion against white",
+              "白底托出朱红纹样"
+            ],
+            "box": [
+              31.528,
+              8.172,
+              33.472,
+              51.828
+            ]
+          },
+          {
+            "label": [
+              "Let grain show through gold",
+              "金色透出细纸纹"
+            ],
+            "box": [
+              10.0,
+              1.72,
+              28.333,
+              43.871
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Mythic adventure",
+            "神话冒险"
+          ],
+          [
+            "Action RPG",
+            "动作角色扮演"
+          ],
+          [
+            "Tactical RPG",
+            "战棋角色扮演"
+          ]
+        ],
+        "reference": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/587620/library_hero.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          48,
+          50
+        ],
+        "style": [
+          "Vermilion and ink illustration",
+          "朱墨重彩和风插画"
+        ],
+        "subject": [
+          "Amaterasu, a white wolf with red markings on her brow and around her eyes, bounds forward against gold rays. Ink lines curl at her sides as petals drift over grass.",
+          "白狼天照从金色放射纹前跃来，额头和眼角绘着朱红纹样。两侧墨线回卷，花瓣飘过草叶。"
+        ],
+        "note": [
+          "White fur surrounds a vermilion ring on the forehead. The dark outer strokes swell and taper.",
+          "额头一圈朱红被白毛围住，外侧的深色笔线粗细分明。"
+        ],
+        "id": "issue-02-03",
+        "colors": [
+          [
+            "#3D1D10",
+            "Burnt umber",
+            "焦茶"
+          ],
+          [
+            "#F5B949",
+            "Golden ochre",
+            "金赭"
+          ],
+          [
+            "#E62118",
+            "Vermilion",
+            "朱红"
+          ],
+          [
+            "#FEFEFE",
+            "Pure white",
+            "纯白"
+          ]
+        ],
+        "prompt": [
+          "Japanese ink and color illustration. Lay a broad, translucent wash of {b} over fine paper grain. Press and lift the brush in {a} to draw curling strokes of varying weight. Reserve an area of {d} for the light and add a few rich strokes of {c} within it, lifting to a sharp point.",
+          "和风重彩插画。用{b}大面积薄染，透出细密纸纹。以{a}重按轻提，勾出粗细相间的回旋线条。受光面留一片{d}，只在留白里点几笔饱满的{c}，让收笔带出尖锋。"
+        ],
+        "edition": {
+          "paper": "#F6E4BD",
+          "ink": "#38200E",
+          "accent": "#952E1F"
+        }
+      },
+      {
+        "game": "Cuphead",
+        "chinese": "茶杯头",
+        "studio": "Studio MDHR",
+        "source": "https://store.steampowered.com/app/268910/Cuphead/",
+        "frame": "pop",
+        "details": [
+          {
+            "label": [
+              "Bend thick lines into curves",
+              "粗黑线勾出圆弧"
+            ],
+            "box": [
+              30.556,
+              4.444,
+              46.806,
+              41.605
+            ]
+          },
+          {
+            "label": [
+              "Pair red and blue flat fills",
+              "红蓝色块并排平涂"
+            ],
+            "box": [
+              45.417,
+              34.815,
+              48.75,
+              43.333
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Run and gun",
+            "跑枪射击"
+          ],
+          [
+            "Action platformer",
+            "动作跳跃"
+          ],
+          [
+            "Co-op arcade",
+            "双人街机"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.48136.13670972585585116.43b0d943-d04d-425f-aeb4-a47dd95f9d51.951b10d7-d676-4b1e-acc2-56cf78bde95b",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          100,
+          50
+        ],
+        "style": [
+          "Vintage rubber hose animation",
+          "复古橡皮管动画"
+        ],
+        "subject": [
+          "Cuphead and Mugman stand arm in arm against bright yellow. Red-orange shorts and shoes on the left and blue ones on the right match the stripes on their straws.",
+          "茶杯头和马克杯人勾肩站在明黄底色上。左边的短裤和鞋子是橘红色，右边是蓝色，吸管上的条纹也各自呼应。"
+        ],
+        "note": [
+          "The same black outlines define both figures. The red and blue shorts tell them apart.",
+          "同样的黑线圈出相近的造型，一红一蓝的短裤把两人区分开。"
+        ],
+        "id": "issue-02-04",
+        "colors": [
+          [
+            "#FFCF10",
+            "Sunflower yellow",
+            "向日葵黄"
+          ],
+          [
+            "#000000",
+            "Jet black",
+            "纯黑"
+          ],
+          [
+            "#DF4418",
+            "Red-orange",
+            "橘红"
+          ],
+          [
+            "#63A0BF",
+            "Muted blue",
+            "雾蓝"
+          ]
+        ],
+        "prompt": [
+          "Vintage rubber hose animation. Lay down a broad flat field of {a}. Draw springy, heavy outlines and solid shadows in {b}. Place two small, similarly sized patches of {c} and {d} side by side. Repeat those flat colors around rounded corners and leave the lit areas white.",
+          "复古橡皮管动画。大面积平铺{a}，用{b}画出有弹性的粗轮廓和实心投影。取面积相近的两小块{c}与{d}并排平涂，在弧形转角重复这组颜色，亮面留白。"
+        ],
+        "edition": {
+          "paper": "#FFF1CB",
+          "ink": "#241D1C",
+          "accent": "#973520"
+        }
+      },
+      {
+        "game": "TUNIC",
+        "chinese": "TUNIC",
+        "studio": "Andrew Shouldice",
+        "source": "https://store.steampowered.com/app/553420/TUNIC/",
+        "frame": "prism",
+        "details": [
+          {
+            "label": [
+              "Catch light along sharp tips",
+              "逆光照亮尖角"
+            ],
+            "box": [
+              53.472,
+              2.151,
+              37.639,
+              58.28
+            ]
+          },
+          {
+            "label": [
+              "Split warm and cool with purple",
+              "紫色隔开橙与绿"
+            ],
+            "box": [
+              60.556,
+              36.989,
+              26.944,
+              41.72
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Dungeon crawler",
+            "地牢探险"
+          ],
+          [
+            "Puzzle adventure",
+            "解谜冒险"
+          ],
+          [
+            "Tactical RPG",
+            "战术角色扮演"
+          ]
+        ],
+        "reference": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/553420/library_hero.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          74,
+          50
+        ],
+        "style": [
+          "Backlit geometric illustration",
+          "逆光几何插画"
+        ],
+        "subject": [
+          "An orange fox in a purple scarf raises a sword and looks up. Gold light streams through dark green foliage from the upper right, catching the ears and shield.",
+          "橘色小狐狸系着紫红围巾，举剑仰望。金光从右上方穿过墨绿树丛，照在耳尖和盾牌上。"
+        ],
+        "note": [
+          "Golden light catches the ears. A narrow band of berry purple separates the orange face from the green tunic.",
+          "金色逆光映亮耳尖，颈间一小块莓紫让橙色的脸和绿色上衣分开。"
+        ],
+        "id": "issue-02-05",
+        "colors": [
+          [
+            "#0F210B",
+            "Deep forest green",
+            "墨绿"
+          ],
+          [
+            "#EFDE74",
+            "Pale gold",
+            "淡金黄"
+          ],
+          [
+            "#C66F28",
+            "Burnt orange",
+            "赭橙"
+          ],
+          [
+            "#B83583",
+            "Berry purple",
+            "莓紫"
+          ]
+        ],
+        "prompt": [
+          "Backlit geometric illustration. Darken the edges with large masses of {a}. Send a shaft of {b} diagonally through the shadows and soften the light around sharp edges. Lay in a small midtone patch of {c} beside a narrow band of {d}. Keep crisp angles where the color planes meet.",
+          "逆光几何插画。用大块{a}压暗边缘，让一束{b}斜穿暗部，沿受光的棱角轻轻晕开。中间调铺一小片{c}，紧挨着添一道窄窄的{d}。色面交界处保留利落折线。"
+        ],
+        "edition": {
+          "paper": "#12291E",
+          "ink": "#FFFBE9",
+          "accent": "#F8E58C"
+        }
+      }
+    ]
+  },
+  {
+    "number": 1,
+    "topic": "一抹亮色，能把视线引到哪",
+    "studies": [
+      {
+        "game": "Hades",
+        "chinese": "黑帝斯",
+        "studio": "Supergiant Games",
+        "source": "https://store.steampowered.com/app/1145360/Hades/",
+        "frame": "comic",
+        "details": [
+          {
+            "label": [
+              "Back dark spikes with gold",
+              "金光托出黑色尖角"
+            ],
+            "box": [
+              36.944,
+              3.441,
+              25.278,
+              39.14
+            ]
+          },
+          {
+            "label": [
+              "Cut across diagonals with light",
+              "横向亮线切过斜面"
+            ],
+            "box": [
+              12.778,
+              33.118,
+              27.361,
+              42.366
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Action roguelike",
+            "动作肉鸽"
+          ],
+          [
+            "Fighting game",
+            "格斗游戏"
+          ],
+          [
+            "Dungeon crawler",
+            "地牢探险"
+          ]
+        ],
+        "reference": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1145360/library_hero.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          43,
+          50
+        ],
+        "style": [
+          "High-contrast comic art",
+          "重彩漫画"
+        ],
+        "subject": [
+          "Zagreus holds his sword across the center as orange lava spills down both sides. A streak of gold flares behind his black hair.",
+          "扎格列欧斯横剑立在画面中央，橙红熔岩从两侧涌下。身后一道金色火光贴着漆黑的发梢。"
+        ],
+        "note": [
+          "A gold flare picks out the spikes of dark hair. The blade cuts across the diagonal flow of lava.",
+          "金色火光衬出黑发的尖角，横向的剑光切过斜落的熔岩。"
+        ],
+        "id": "issue-01-01",
+        "colors": [
+          [
+            "#000000",
+            "Ink black",
+            "墨黑"
+          ],
+          [
+            "#EA4A18",
+            "Lava orange",
+            "熔岩橙"
+          ],
+          [
+            "#FED257",
+            "Golden yellow",
+            "金黄"
+          ],
+          [
+            "#FFE3D1",
+            "Pale peach",
+            "浅桃色"
+          ]
+        ],
+        "prompt": [
+          "High-contrast comic art. Join the shadows into broad shapes of {a} and sweep large planes of {b} diagonally across them. Add a few sharp streaks of {c} at the turns and touch the brightest corners with {d}. Vary the weight of the ink outlines abruptly and flick a few splatters off the ends.",
+          "重彩漫画风，用{a}连成大块投影，大片{b}沿斜向铺开。转折处留几道锐利的{c}，最亮的棱角点上{d}。以粗细突变的墨线勾边，收笔时甩出零星飞墨。"
+        ],
+        "edition": {
+          "paper": "#1D1117",
+          "ink": "#FFEEDC",
+          "accent": "#FFD257"
+        }
+      },
+      {
+        "game": "GRIS",
+        "chinese": "格莉斯的旅程",
+        "studio": "Nomada Studio",
+        "source": "https://store.steampowered.com/app/683320/GRIS/",
+        "frame": "ink",
+        "details": [
+          {
+            "label": [
+              "Concentrate gold along a curve",
+              "弧线上聚起金黄"
+            ],
+            "box": [
+              33.194,
+              27.901,
+              32.5,
+              28.889
+            ]
+          },
+          {
+            "label": [
+              "Draw fine lines over a wash",
+              "细线叠在晕色上"
+            ],
+            "box": [
+              9.167,
+              33.333,
+              28.472,
+              25.309
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Narrative puzzle",
+            "叙事解谜"
+          ],
+          [
+            "Visual novel",
+            "视觉小说"
+          ],
+          [
+            "Puzzle platformer",
+            "平台解谜"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.46968.14016784756610835.ef385530-19dc-4258-a580-04c303cc6b03.cbdc432f-559f-470c-9c40-671b715497bf",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          50,
+          50
+        ],
+        "style": [
+          "Watercolor and fine linework",
+          "水彩线描"
+        ],
+        "subject": [
+          "A girl closes her eyes. Her blue hair fades to mauve at the sides. A single blue tear runs from gold lashes down the cheek on the right.",
+          "女孩闭着双眼，蓝发向两侧晕成淡紫色。金色睫毛下，一道蓝色泪痕纵贯画面右侧的脸颊。"
+        ],
+        "note": [
+          "The blue and mauve washes thin toward the edges. Gold gathers in two narrow bands along the lashes.",
+          "水彩晕开的蓝紫色越靠两侧越淡，最浓的金黄留在两道眼睫上。"
+        ],
+        "id": "issue-01-02",
+        "colors": [
+          [
+            "#002889",
+            "Ultramarine",
+            "群青"
+          ],
+          [
+            "#B388B5",
+            "Dusty mauve",
+            "藕紫"
+          ],
+          [
+            "#F5C120",
+            "Marigold",
+            "金丝黄"
+          ],
+          [
+            "#FCECDD",
+            "Warm porcelain",
+            "暖瓷白"
+          ]
+        ],
+        "prompt": [
+          "Pair transparent watercolor with fine linework. Leave broad areas of {d} for the light. Wash in {b} while wet and let {a} pool in the deepest folds, bleeding softly at the edges. Once dry, trace a few hairlines along the curves and brush two small strokes of {c} at the focus.",
+          "透明水彩配细线描。用{d}大面积留亮，趁湿铺一层{b}，把{a}积在最深的转折处，让边缘自然渗开。干透后顺着弧面勾几缕细线，只在焦点轻扫两笔{c}。"
+        ],
+        "edition": {
+          "paper": "#F7EEE9",
+          "ink": "#24203D",
+          "accent": "#4E3678"
+        }
+      },
+      {
+        "game": "Hyper Light Drifter",
+        "chinese": "光明旅者",
+        "studio": "Heart Machine",
+        "source": "https://store.steampowered.com/app/257850/Hyper_Light_Drifter/",
+        "frame": "neon",
+        "details": [
+          {
+            "label": [
+              "Rim the mask with cyan",
+              "青色勾亮面具边缘"
+            ],
+            "box": [
+              51.944,
+              13.086,
+              35.417,
+              31.481
+            ]
+          },
+          {
+            "label": [
+              "Break a broad stroke into tips",
+              "宽笔末端分出尖锋"
+            ],
+            "box": [
+              25.972,
+              0.988,
+              33.194,
+              29.506
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Hack and slash",
+            "动作砍杀"
+          ],
+          [
+            "Arena fighter",
+            "竞技格斗"
+          ],
+          [
+            "Twin-stick shooter",
+            "双摇杆射击"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.26983.64976218733825344.25c6a4c3-10fa-4983-82da-c677f28d9e56.e745f6cb-719a-4a77-a4a2-41d8b2231542",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          92,
+          50
+        ],
+        "style": [
+          "Neon painterly illustration",
+          "霓虹厚涂插画"
+        ],
+        "subject": [
+          "A masked drifter in a red cape swings a sword from the upper right. A sweeping arc of cyan divides dark figures against a purple glow.",
+          "戴面具的旅者披着红斗篷，从右上方挥剑。青色剑光在紫红背景上划出大弧线，把两侧的暗影分开。"
+        ],
+        "note": [
+          "The fine cyan rim of the mask echoes the broad sweep of light to the left.",
+          "面具顶端细细的一道青边，呼应左侧宽阔的弧形剑光。"
+        ],
+        "id": "issue-01-03",
+        "colors": [
+          [
+            "#212548",
+            "Ink blue",
+            "墨蓝"
+          ],
+          [
+            "#CB3FC6",
+            "Orchid purple",
+            "兰紫"
+          ],
+          [
+            "#BF443C",
+            "Brick red",
+            "砖红"
+          ],
+          [
+            "#18FCFF",
+            "Electric cyan",
+            "电光青"
+          ]
+        ],
+        "prompt": [
+          "Neon painterly illustration. Mass the shadows in {a}, lay in bright midtones of {b}, and add a small flat patch of {c} near the focus. Run a thin rim of {d} along one side, then sweep the same color into a broad arc that breaks into angular marks at the tip.",
+          "霓虹厚涂插画。大块{a}压住暗面，用{b}铺出明亮的中间调，焦点附近平涂一小块{c}。让{d}沿一侧透出细边，再用同色扫出宽弧，收笔时露出有棱角的笔痕。"
+        ],
+        "edition": {
+          "paper": "#16162D",
+          "ink": "#F1F2FE",
+          "accent": "#57E9F6"
+        }
+      },
+      {
+        "game": "Firewatch",
+        "chinese": "看火人",
+        "studio": "Campo Santo",
+        "source": "https://store.steampowered.com/app/383870/Firewatch/",
+        "frame": "ridge",
+        "details": [
+          {
+            "label": [
+              "Set a silhouette against amber",
+              "琥珀黄衬出人影"
+            ],
+            "box": [
+              5.0,
+              22.716,
+              29.306,
+              26.049
+            ]
+          },
+          {
+            "label": [
+              "Lighten each receding layer",
+              "越远的山色越浅"
+            ],
+            "box": [
+              36.667,
+              45.432,
+              38.889,
+              34.568
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Wilderness survival",
+            "荒野生存"
+          ],
+          [
+            "Hiking adventure",
+            "徒步冒险"
+          ],
+          [
+            "Walking simulator",
+            "步行模拟"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.14501.68688977722932617.c18986e0-354d-49e5-a689-33d52a7432cb.4324e613-281f-4948-bd74-d17321615130",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          43,
+          50
+        ],
+        "style": [
+          "Layered silhouettes in warm hues",
+          "暖色分层剪影"
+        ],
+        "subject": [
+          "A backpacker shades his eyes on the left cliff. The valley shifts from orange to dark brown beneath a setting sun. A lookout tower crowns the ridge on the right.",
+          "一名背包客站在左侧崖顶，举手远眺。落日下的山谷从橙黄过渡到深褐，右侧山巅有一座瞭望塔。"
+        ],
+        "note": [
+          "An open stretch of bright sky frames the figure on the cliff. Each successive ridge grows lighter with distance.",
+          "崖顶的人影背后留出整片亮色，远处的山脊一层比一层浅。"
+        ],
+        "id": "issue-01-04",
+        "colors": [
+          [
+            "#2C0508",
+            "Dark chestnut",
+            "黑栗色"
+          ],
+          [
+            "#EC821C",
+            "Deep orange",
+            "橙黄"
+          ],
+          [
+            "#FFAF1C",
+            "Amber",
+            "琥珀黄"
+          ],
+          [
+            "#FFE476",
+            "Pale gold",
+            "淡金黄"
+          ]
+        ],
+        "prompt": [
+          "Layer silhouettes in warm hues. Start with a broad field of {c} and build up several planes of {b}, paler with distance. Merge the nearest plane into a mass of {a} with tiny notches along its edge. Reserve a little {d} for the light source and a few broken reflections.",
+          "暖色分层剪影。用大片{c}打底，以{b}叠出几层中间调，越远越淡。最近的一层连成整块{a}，轮廓边缘留下细小缺口。把少量{d}留给光源和几道断开的反光。"
+        ],
+        "edition": {
+          "paper": "#38191B",
+          "ink": "#FFF3D9",
+          "accent": "#FFBB55"
+        }
+      },
+      {
+        "game": "Monument Valley",
+        "chinese": "纪念碑谷",
+        "studio": "ustwo games",
+        "source": "https://store.steampowered.com/app/1927720/Monument_Valley_Panoramic_Edition/",
+        "frame": "prism",
+        "details": [
+          {
+            "label": [
+              "Keep the silhouette pure white",
+              "纯白留出尖帽轮廓"
+            ],
+            "box": [
+              35.972,
+              43.72,
+              28.333,
+              27.359
+            ]
+          },
+          {
+            "label": [
+              "Layer teal planes on a diagonal",
+              "深浅青色斜向叠放"
+            ],
+            "box": [
+              9.583,
+              25.749,
+              27.917,
+              26.956
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Spatial puzzle",
+            "空间解谜"
+          ],
+          [
+            "City builder",
+            "城市建造"
+          ],
+          [
+            "Turn-based tactics",
+            "回合战术"
+          ]
+        ],
+        "reference": "https://assets.ustwo.com/images/work/monument-valley-02.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          50,
+          50
+        ],
+        "style": [
+          "Isometric geometric illustration",
+          "等距几何插画"
+        ],
+        "subject": [
+          "Ida stands in a pointed white hat and dress on a coral pillar at the center. Layers of teal mountains spread to either side beneath a soft orange sky.",
+          "尖帽白裙的艾达站在画面中央的珊瑚色方柱上，身后层层青绿山影向两侧展开，天边泛着浅橙。"
+        ],
+        "note": [
+          "Overlapping teal diagonals frame a small patch of white that makes the tip of Ida’s hat easy to spot.",
+          "深浅青色沿斜线层层叠起，正中一小块纯白让艾达的尖帽格外醒目。"
+        ],
+        "id": "issue-01-05",
+        "colors": [
+          [
+            "#00404A",
+            "Deep teal",
+            "深青"
+          ],
+          [
+            "#12B0B1",
+            "Turquoise",
+            "松石青"
+          ],
+          [
+            "#F28A67",
+            "Coral orange",
+            "珊瑚橙"
+          ],
+          [
+            "#FFFFFF",
+            "Pure white",
+            "纯白"
+          ]
+        ],
+        "prompt": [
+          "Isometric geometric illustration. Establish broad midtones of {b}. Overlay progressively deeper planes of {a} at a consistent angle. Separate adjacent planes with small patches of {c} and reserve a sliver of {d} for the brightest area. Use soft gradients within each plane and crisp, straight edges where they meet.",
+          "等距几何插画。用大片{b}铺开中间调，沿相同角度叠上逐层加深的{a}。以小块{c}分开相邻色面，最亮处留出一小片{d}。面内渐变柔和，相接的边缘笔直清晰。"
+        ],
+        "edition": {
+          "paper": "#08393E",
+          "ink": "#F0FFF7",
+          "accent": "#FBAF96"
+        }
+      }
+    ]
+  }
+]

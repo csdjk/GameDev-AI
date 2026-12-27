@@ -4,7 +4,7 @@ export const returnKey = "gamedev.gallery.oauth";
 
 const base = import.meta.env.BASE_URL;
 export function isAccountPage(path: string) {
-  return ["", "terms/", "community/", "contribute/"].some(route =>
+  return ["", "palettes/", "terms/", "community/", "contribute/"].some(route =>
     path === base + route || path === base + route + "index.html");
 }
 

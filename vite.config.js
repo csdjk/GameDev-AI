@@ -518,6 +518,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: resolve("website/index.html"),
+        palettes: resolve("website/palettes/index.html"),
         renderLab: resolve("website/render-lab/index.html"),
         admin: resolve("website/admin/index.html"),
         community: resolve("website/community/index.html"),

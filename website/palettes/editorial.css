@@ -1,0 +1,446 @@
+/* Only frame the hero here. Zoom and detail crops use the complete source image. */
+.palette-guide .palette-focused img {
+  aspect-ratio:3/2; object-fit:cover; object-position:var(--hero-focus);
+}
+.palette-guide .palette-focused .palette-folio {
+  position:static; min-height:8.6cqw; gap:2%; padding:0 4.5%;
+  color:var(--ink); background:var(--paper); text-shadow:none;
+}
+.palette-guide .palette-focused .palette-folio :is(a,span:last-child) { color:var(--key); }
+.palette-guide .palette-seam {
+  position: relative; z-index: 1; display: block; flex: none; width: 100%; height: auto;
+  aspect-ratio: 360/54; margin: -6.6667% 0 -8.3333%; color: var(--key); pointer-events: none;
+}
+.palette-guide .palette-credit { z-index: 2; margin: -1.2% 5.5% 0; }
+.palette-guide .palette-cover::after { background: linear-gradient(transparent 84%,var(--paper)); }
+.palette-guide .palette-headline { margin-bottom: 1cqw; }
+.palette-guide .palette-spread { display: grid; gap: 5.4cqw; margin-top: 4cqw; min-width: 0; }
+.palette-spread > div { min-width: 0; }
+.palette-spread :is(h3,h4) {
+  display: flex; align-items: center; gap: 2.6cqw; color: var(--key); text-transform: uppercase;
+  font: 700 clamp(11px,3.65cqw,16px)/1.4 "Segoe UI","Microsoft YaHei",sans-serif;
+  margin: 0 0 3cqw; letter-spacing: .13em;
+}
+.palette-spread :is(h3,h4)::after { content:""; flex:1; height:1px; background:var(--line,var(--key)); opacity:.4; }
+.palette-spread :is(h3,h4)::before { content:var(--marker); font-family:"Segoe UI Symbol",sans-serif; letter-spacing:0; }
+.palette-guide .palette-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; }
+.palette-pair figure { margin: 0; min-width:0; }
+.palette-pair figcaption {
+  margin-top: 1.5cqw; text-align: center; font-weight:550; text-wrap:balance; overflow-wrap:anywhere;
+  font-size:clamp(11px,3.65cqw,16px); line-height:1.45;
+}
+/* Boxes are percentages of the original uncropped image, independent of the card width. */
+.detail-window {
+  width:100%; aspect-ratio:calc(var(--shot-ratio,1.77778) * var(--w) / var(--h));
+  overflow:hidden; position:relative; background:var(--rule); border-radius:var(--corner,5px);
+}
+.detail-window::before {
+  content:""; position:absolute; background:var(--photo) center / 100% 100% no-repeat;
+  width:calc(10000% / var(--w)); height:calc(10000% / var(--h));
+  left:calc(-100% * var(--x) / var(--w)); top:calc(-100% * var(--y) / var(--h));
+}
+.palette-guide .palette-genres {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  margin-top:5.2cqw; gap:1.25cqw; font-size:clamp(11px,3.35cqw,16px); line-height:1.42;
+}
+.palette-genres strong { color:var(--key); font-weight:700; letter-spacing:.06em; }
+.palette-genres span {
+  padding:.85cqw 2cqw; border:1px solid var(--frame-line); border-radius:var(--corner,6px);
+  color:var(--ink); text-align:center; font-weight:550; background:var(--frame-tint); overflow-wrap:anywhere;
+}
+.palette-guide .palette-prompt { font-size:clamp(13px,4cqw,18px); line-height:1.7; }
+.palette-guide .palette-tools { margin-top:4.8cqw; }
+.palette-guide .palette-ending { margin-top:3cqw; }
+.is-quick .palette-guide .palette-spread { display:block; margin-top:0; }
+.is-quick .palette-guide :is(.palette-proof,.palette-genres) { display:none; }
+.is-quick .palette-guide .palette-ending { margin-top:0; }
+@container (max-width: 295px) {
+  .palette-guide .palette-genres { justify-content:flex-start; }
+  .palette-guide .palette-genres span { padding: 2px 4px; }
+  .palette-guide .palette-genres strong { flex-basis:100%; }
+  .palette-guide .palette-spread :is(h3,h4) { letter-spacing:.03em; }
+}
+/* Pixel inventory. The title is drawn on an original stepped letter grid. */
+.palette-guide[data-frame=pixel] .palette-cover::after { background: linear-gradient(transparent 69%, #210f2360 86%, var(--paper)); }
+.palette-guide[data-frame=pixel] .palette-credit { margin-top: 0; justify-items: start; text-align:left; }
+.palette-guide[data-frame=pixel] .palette-game[data-name="Dead Cells"] {
+  width:86%; font-size:0; min-height:0; transform:rotate(-3deg); -webkit-text-stroke:0;
+  filter: drop-shadow(-.7cqw .9cqw 0 #1c1125); margin: -3cqw 0 1.6cqw;
+}
+.palette-guide .pixel-lettering { width:100%; height:auto; aspect-ratio:300/52; display:block; }
+.palette-guide[data-frame=pixel] .palette-credit::after {
+  content:""; position:absolute; right:1.5cqw; bottom:1cqw; width:4cqw; height:4cqw;
+  background:var(--c3); box-shadow:-5cqw 0 var(--c3),-10cqw 0 var(--c3);
+  clip-path:none; transform:skew(-16deg);
+}
+.palette-guide[data-frame=pixel] .palette-headline {
+  border-block:1px solid var(--frame-line); padding-block:2.1cqw;
+}
+.palette-guide[data-frame=pixel] .palette-bank { padding:3cqw; border:1px solid var(--frame-line); background:color-mix(in srgb,var(--paper),#000 25%); position:relative; }
+.palette-guide[data-frame=pixel] .palette-bank::after {
+  content:""; position:absolute; inset:-1px; pointer-events:none;
+  background:linear-gradient(90deg,var(--key) 2.5cqw, transparent 2.5cqw calc(100% - 2.5cqw),var(--key) 0) 0 0 / 100% .85cqw;
+  mask:linear-gradient(black .85cqw, transparent .85cqw calc(100% - .85cqw),black 0);
+}
+.palette-guide[data-frame=pixel] .palette-bank :is(h3,h4)::after { height:.8cqw; }
+.palette-guide[data-frame=pixel] .palette-color i { aspect-ratio:1.16; }
+.palette-guide[data-frame=pixel] .palette-pair figure {
+  background:var(--frame-tint); border-bottom:2px solid var(--c3); padding-bottom:1.4cqw;
+}
+.palette-guide[data-frame=pixel] .detail-window { image-rendering:pixelated; }
+.palette-guide[data-frame=pixel] .palette-prompt {
+  background:linear-gradient(95deg,var(--frame-tint),transparent); padding:2.7cqw 3cqw;
+}
+.palette-guide[data-frame=pixel] .palette-genres span { border:0; background:color-mix(in srgb,var(--key) 16%,var(--paper)); color:var(--ink); clip-path:polygon(8% 0,100% 0,92% 100%,0 100%); padding:1cqw 3cqw; }
+
+/* Monochrome film. A contiguous value scale reads from dark to light. */
+.palette-guide[data-frame=fog] .palette-cover::after { background:linear-gradient(transparent 90%,var(--paper)); }
+.palette-guide[data-frame=fog] .palette-credit { margin-top:1.8cqw; }
+.palette-guide[data-frame=fog] .palette-game {
+  font-family:"Segoe UI Light","Segoe UI",sans-serif; font-weight:200;
+  --size:13cqw; --tracking:.38em; line-height:1.26; padding-bottom:1.3cqw;
+  mask-image:linear-gradient(black 0 77%,#000a 88%,transparent 100%);
+}
+.palette-guide[data-frame=fog] .palette-credit :is(.byline,a) { font-weight:300; color:var(--body); letter-spacing:.12em; }
+.palette-guide[data-frame=fog] .palette-proof { grid-row:1; }
+.palette-guide[data-frame=fog] .palette-spread :is(h3,h4)::before,
+.palette-guide[data-frame=aura] .palette-spread :is(h3,h4)::before { content:""; flex:1; height:1px; background:var(--frame-line); }
+.palette-guide[data-frame=fog] .palette-pair {
+  background:#070707; padding:3cqw 1.7cqw; position:relative; gap:1.7cqw;
+}
+.palette-guide[data-frame=fog] .palette-pair::after {
+  content:""; position:absolute; inset:.8cqw 1.6cqw;
+  background:repeating-linear-gradient(90deg,#bbb8 0 1.8cqw, transparent 1.8cqw 3.6cqw);
+  mask-image:linear-gradient(#000 1.3cqw,transparent 1.3cqw calc(100% - 1.3cqw),#000 0);
+}
+.palette-guide[data-frame=fog] .detail-window { border-radius:0; }
+.palette-guide[data-frame=fog] figcaption { font-weight:400; margin:1.5cqw 0 .6cqw; }
+.palette-guide[data-frame=fog] .palette-swatches { gap:0; }
+.palette-guide[data-frame=fog] .palette-color i {
+  border-radius:0; width:100%; aspect-ratio:1.95; filter:none; box-shadow:inset 0 0 0 1px #fff2;
+}
+.palette-guide[data-frame=fog] .palette-color i::before { background:none; }
+.palette-guide[data-frame=fog] .palette-genres span { background:none; border:0; border-left:1px solid var(--frame-line); border-radius:0; letter-spacing:.05em; }
+.palette-guide[data-frame=fog] .palette-prompt { color:var(--ink); font-weight:350; line-height:1.9; }
+
+/* A stitched travel folio with a narrow column of hanging color tabs. */
+.palette-guide[data-frame=dune] .palette-credit { margin-top:2.2cqw; }
+.palette-guide[data-frame=dune] .palette-game { --size:11.8cqw; font-family:"Times New Roman",serif; --tracking:.16em; }
+.palette-guide[data-frame=dune] .palette-body { position:relative; padding-inline:7%; }
+.palette-guide[data-frame=dune] .palette-body::after {
+  content:""; position:absolute; inset:5cqw 2cqw -4cqw; border-inline:3px double var(--frame-line);
+  mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent); pointer-events:none;
+}
+.palette-guide[data-frame=dune] .palette-headline { margin-top:1.5cqw; }
+.palette-guide[data-frame=dune] .palette-spread {
+  grid-template-columns:40% 55%; gap:5%; margin-top:4cqw; position:relative;
+}
+.palette-guide[data-frame=dune] .palette-spread::after {
+  content:""; position:absolute; inset:0 auto 0 42.5%; width:1px;
+  background:repeating-linear-gradient(var(--frame-line) 0 3px,transparent 3px 6px);
+}
+.palette-guide[data-frame=dune] .palette-spread :is(h3,h4) { font-family:var(--heading); letter-spacing:.04em; }
+.palette-guide[data-frame=dune] .palette-pair { grid-template-columns:1fr; gap:3.5cqw; }
+.palette-guide[data-frame=dune] .palette-pair figure { align-self:center; }
+.palette-guide[data-frame=dune] .detail-window { outline:1px solid var(--frame-line); outline-offset:2px; }
+.palette-guide[data-frame=dune] figcaption { margin-top:2cqw; font-family:"KaiTi",serif; font-size:clamp(12px,4cqw,18px); }
+.palette-guide[data-frame=dune] .palette-genres span { border:0; padding:0; background:none; }
+.palette-guide[data-frame=dune] .palette-genres span::before { content:"◆"; color:var(--key); font-size:.65em; margin-right:1.3cqw; vertical-align:middle; }
+.palette-guide[data-frame=dune] .palette-bank { display:flex; flex-direction:column; }
+.palette-guide[data-frame=dune] .palette-swatches {
+  flex:1; grid-template-columns:minmax(0,1fr); gap:2cqw; grid-template-rows:repeat(4,minmax(0,1fr));
+}
+.palette-guide[data-frame=dune] .palette-color,
+.palette-guide[data-frame=leaf] .palette-color {
+  display:grid; grid-template-columns:35% minmax(0,1fr); grid-template-rows:1fr 1fr;
+  gap:0 7%; justify-items:start; text-align:start; align-content:center;
+}
+.palette-guide:is([data-frame=dune],[data-frame=leaf]) .palette-color i { grid-row:1/3; width:100%; margin:0; aspect-ratio:.94; }
+.palette-guide:is([data-frame=dune],[data-frame=leaf]) .palette-color span { align-self:end; }
+.palette-guide:is([data-frame=dune],[data-frame=leaf]) .palette-color code { align-self:start; margin-top:1px; }
+.palette-guide[data-frame=dune] .palette-color code { font-size:clamp(10px,3.45cqw,14px); }
+.palette-guide[data-frame=dune] .palette-body > :is(h3,h4) { margin-top:5.6cqw; }
+
+/* Pressed leaves and overlapping field prints on ruled watercolor paper. */
+.palette-guide[data-frame=leaf] .palette-credit { margin-top:2cqw; }
+.palette-guide[data-frame=leaf] .palette-game[data-length=medium] {
+  font-family:"Ink Free","Comic Sans MS",cursive; font-size:9.6cqw; font-weight:700; transform:rotate(-3deg);
+  letter-spacing:-.04em; color:var(--ink); padding-bottom:1.7cqw;
+}
+.palette-guide[data-frame=leaf] .palette-credit .byline { color:var(--key); }
+.palette-guide[data-frame=leaf] .palette-proof { grid-row:1; }
+.palette-guide[data-frame=leaf] .palette-pair { padding:2.6cqw .8cqw 1cqw; gap:1.6cqw; }
+.palette-guide[data-frame=leaf] .palette-pair figure {
+  background:#fffef3; padding:1.45cqw 1.45cqw 2.3cqw; color:#173b32; position:relative;
+  box-shadow:0 .6cqw 1.4cqw #103b3029; transform:rotate(-4deg);
+}
+.palette-guide[data-frame=leaf] .palette-pair figure+figure { transform:rotate(3deg) translateY(.5cqw); }
+.palette-guide[data-frame=leaf] .palette-pair figure::before {
+  content:""; position:absolute; z-index:1; left:30%; top:-1.5cqw; width:35%; height:3.7cqw;
+  background:repeating-linear-gradient(100deg,#ddcd88c9 0 2px,#dbbe6fad 2px 3px);
+  transform:rotate(5deg); box-shadow:0 1px #786b3230;
+}
+.palette-guide[data-frame=leaf] .detail-window { border-radius:0; }
+.palette-guide[data-frame=leaf] .palette-pair figcaption { font:600 clamp(11px,3.9cqw,16px)/1.4 "KaiTi",serif; }
+.palette-guide[data-frame=leaf] .palette-swatches { grid-template-columns:1fr 1fr; gap:2.2cqw 5cqw; }
+.palette-guide[data-frame=leaf] .palette-color i { aspect-ratio:1.28; }
+.palette-guide[data-frame=leaf] .palette-genres span { background:var(--key); color:var(--paper); }
+.palette-guide[data-frame=leaf] .palette-prompt {
+  line-height:1.85;
+  background:repeating-linear-gradient(transparent 0 calc(1.85em - 1px),var(--frame-tint) calc(1.85em - 1px) 1.85em);
+}
+
+/* Light trails join four crystals; the two studies face one another. */
+.palette-guide[data-frame=aura] .palette-credit { margin-top:0; }
+.palette-guide[data-frame=aura] .palette-game[data-name="Ori and the Will of the Wisps"] {
+  font-size:3.8cqw; line-height:1.3; letter-spacing:.12em; font-style:normal; text-transform:uppercase;
+}
+.palette-guide[data-frame=aura] .palette-game span {
+  font:italic 700 17cqw/.98 Georgia,serif; letter-spacing:-.085em; padding-right:2.5cqw;
+  margin-bottom:1cqw; text-transform:none; transform:rotate(-9deg); justify-self:center;
+}
+.palette-guide[data-frame=aura] .palette-swatches { position:relative; padding-bottom:2.7cqw; }
+.palette-guide[data-frame=aura] .palette-swatches::before {
+  content:""; position:absolute; left:2%; right:2%; top:-4cqw; height:16cqw;
+  border-bottom:1px solid var(--key); border-radius:0 0 50% 50%; opacity:.6; box-shadow:0 1cqw 2.8cqw var(--frame-tint);
+}
+.palette-guide[data-frame=aura] .palette-color:nth-child(2),
+.palette-guide[data-frame=aura] .palette-color:nth-child(3) { transform:translateY(3cqw); }
+.palette-guide[data-frame=aura] .palette-pair { grid-template-columns:1fr; gap:1cqw; }
+.palette-guide[data-frame=aura] .palette-pair figure { display:flex; align-items:center; gap:4%; }
+.palette-guide[data-frame=aura] .palette-pair figure+figure { flex-direction:row-reverse; }
+.palette-guide[data-frame=aura] .detail-window {
+  width:48%; border-radius:55% 7% 55% 7% / 75% 14% 75% 14%;
+  outline:1px solid var(--frame-line); outline-offset:2px; box-shadow:0 0 4cqw var(--frame-line);
+}
+.palette-guide[data-frame=aura] .palette-pair figure+figure .detail-window { border-radius:7% 55% 7% 55% / 14% 75% 14% 75%; }
+.palette-guide[data-frame=aura] figcaption { flex:1; margin:0; }
+.palette-guide[data-frame=aura] figcaption::before { content:"✦"; display:block; color:var(--key); font-size:1.3em; }
+.palette-guide[data-frame=aura] .palette-genres { justify-content:space-between; }
+.palette-guide[data-frame=aura] .palette-genres strong { flex-basis:auto; }
+.palette-guide[data-frame=aura] .palette-prompt { border-block:1px solid var(--frame-line); padding-block:3cqw; }
+@container (max-width:310px) {
+  .palette-guide[data-frame=dune] .palette-color { display:flex; gap:1px; text-align:center; }
+  .palette-guide[data-frame=dune] .palette-color :is(span,code) { align-self:center; }
+  .palette-guide[data-frame=dune] .palette-color i { width:56%; aspect-ratio:1.9; }
+  .palette-guide[data-frame=dune] .palette-pair { align-content:space-evenly; height:calc(100% - 10cqw); }
+  .palette-guide[data-frame=pixel] .palette-credit::after { display:none; }
+}
+.palette-guide .palette-pair figure { break-inside:avoid; }
+.palette-guide .palette-spread .palette-color .gd-copy-feedback { align-self:stretch; justify-self:stretch; }
+
+.palette-guide:has(.palette-game[data-name="Celeste"]) .palette-credit :is(.byline,a) { text-wrap:balance; max-width:83%; }
+
+/* Diagonal comic panels and a solid strip of four ink samples. */
+.palette-guide[data-frame=comic] .palette-credit { justify-items:start; margin:0 9% 0; }
+.palette-guide[data-frame=comic] .palette-game { --size:16cqw; margin:0 0 2.5cqw; }
+.palette-guide[data-frame=comic] .palette-headline { border-bottom:1.2cqw solid var(--key); padding-bottom:1.5cqw; }
+.palette-guide[data-frame=comic] .palette-proof { grid-row:1; }
+.palette-guide[data-frame=comic] .palette-pair { gap:1.3cqw; }
+.palette-guide[data-frame=comic] .detail-window { border-radius:0; clip-path:polygon(0 0,100% 0,91% 100%,0 100%); }
+.palette-guide[data-frame=comic] figure + figure .detail-window { clip-path:polygon(9% 0,100% 0,100% 100%,0 100%); }
+.palette-guide[data-frame=comic] figcaption { color:var(--key); font-weight:800; font-style:italic; }
+.palette-guide[data-frame=comic] .palette-swatches { gap:0; }
+.palette-guide[data-frame=comic] .palette-color i { aspect-ratio:1.45; transform:skew(-9deg); width:92%; }
+.palette-guide[data-frame=comic] .palette-prompt { padding:3cqw; border:1px solid var(--frame-line); box-shadow:1cqw 1cqw var(--key); background:var(--paper); }
+
+/* Brushwork. Float the brush samples in the margin beside the two crops. */
+.palette-guide[data-frame=ink] .palette-game { --size:14cqw; }
+.palette-guide[data-frame=ink] .palette-game[data-name="Spiritfarer"] { --size:9.6cqw; letter-spacing:.09em; }
+.palette-guide[data-frame=ink] .palette-headline :is(h2,h3),
+.palette-guide[data-frame=ink] .palette-spread :is(h3,h4),
+.palette-guide[data-frame=ink] figcaption { font-family:KaiTi,STKaiti,serif; }
+.palette-guide[data-frame=ink] .palette-headline small { border:1px solid; padding:.65cqw 1cqw; transform:rotate(-3deg); }
+.palette-guide[data-frame=ink] .palette-spread { grid-template-columns:51% 44%; gap:5%; }
+.palette-guide[data-frame=ink] .palette-proof { grid-area:1/1; }
+.palette-guide[data-frame=ink] .palette-pair { grid-template-columns:1fr; gap:4cqw; }
+.palette-guide[data-frame=ink] .detail-window { border-radius:40% 18% 35% 11% / 11% 21% 16% 28%; }
+.palette-guide[data-frame=ink] .palette-bank { display:flex; flex-direction:column; }
+.palette-guide[data-frame=ink] .palette-swatches { flex:1; grid-template-columns:1fr; gap:1cqw; }
+.palette-guide[data-frame=ink] .palette-color { display:grid; grid-template-columns:37% minmax(0,1fr); text-align:start; gap:.4cqw; }
+.palette-guide[data-frame=ink] .palette-color i { grid-row:1/3; width:90%; aspect-ratio:.94; margin:0; }
+.palette-guide[data-frame=ink] .palette-color span { align-self:end; }
+.palette-guide[data-frame=ink] .palette-color code { align-self:start; }
+.palette-guide[data-frame=ink] .palette-genres span { background:transparent; border:0; border-bottom:1px solid var(--frame-line); }
+
+/* Neon signage, notched readouts and horizontal signal bars. */
+.palette-guide[data-frame=neon] .palette-cover::after { background:linear-gradient(transparent 94%,var(--paper)); }
+.palette-guide[data-frame=neon] .palette-credit { margin-top:2cqw; }
+.palette-guide[data-frame=neon] .palette-game { line-height:1.11; --size:13cqw; }
+.palette-guide[data-frame=neon] .palette-spread :is(h3,h4)::after {
+  height:1.6cqw; background:repeating-linear-gradient(-61deg,currentColor 0 .85cqw,transparent .85cqw 1.75cqw);
+}
+.palette-guide[data-frame=neon] .palette-swatches { grid-template-columns:repeat(2,minmax(0,1fr)); gap:2cqw 4cqw; }
+.palette-guide[data-frame=neon] .palette-color {
+  display:grid; grid-template-columns:39% minmax(0,1fr); gap:.4cqw 2cqw; text-align:left;
+  background:var(--frame-tint); border-inline-end:1px solid var(--key);
+}
+.palette-guide[data-frame=neon] .palette-color i { grid-row:1/3; margin:0; width:100%; min-height:100%; aspect-ratio:1.24; }
+.palette-guide[data-frame=neon] .palette-color span { align-self:end; }
+.palette-guide[data-frame=neon] .palette-color code { align-self:start; }
+.palette-guide[data-frame=neon] .detail-window { clip-path:polygon(10% 0,100% 0,100% 83%,90% 100%,0 100%,0 17%); }
+.palette-guide[data-frame=neon] figcaption { text-align:left; border-left:1.2cqw solid var(--key); padding-left:2cqw; }
+.palette-guide[data-frame=neon] .palette-prompt { padding:2cqw 3cqw; background:var(--frame-tint); border-block:1px solid var(--frame-line); }
+
+/* A continuous horizon with a two-frame landscape contact print. */
+.palette-guide[data-frame=ridge] .palette-game { line-height:1.18; }
+.palette-guide[data-frame=ridge] .palette-headline { border-block:1px solid var(--frame-line); padding-block:1.4cqw; }
+.palette-guide[data-frame=ridge] .palette-swatches { gap:0; }
+.palette-guide[data-frame=ridge] .palette-color i { aspect-ratio:1.4; }
+.palette-guide:has(.palette-game[data-name="Firewatch"]) .palette-color:first-child i::after {
+  content:""; position:absolute; inset:0; background:var(--key);
+  clip-path:polygon(0 80%,37% 7%,55% 36%,70% 14%,100% 76%,100% 93%,0 93%,0 80%,
+    2% 80%,2% 90%,98% 90%,98% 76%,70% 18%,55% 40%,37% 11%,2% 80%);
+}
+.palette-guide[data-frame=ridge] .palette-pair { gap:1px; }
+.palette-guide[data-frame=ridge] .palette-pair figure { padding-bottom:1.3cqw; background:var(--frame-tint); }
+.palette-guide[data-frame=ridge] .palette-genres span { border:0; border-left:2px solid var(--key); }
+.palette-guide[data-frame=ridge] .palette-game[data-name="Alto's Adventure"] {
+  font:italic 600 9cqw/1.1 Georgia,serif; text-transform:none; letter-spacing:-.03em;
+}
+
+/* Faceted stones sit between the two studies and the style recipe. */
+.palette-guide[data-frame=prism] .palette-credit { margin-top:1cqw; }
+.palette-guide[data-frame=prism] .palette-game { font-weight:300; --tracking:.19em; }
+.palette-guide[data-frame=prism] .palette-proof { grid-row:1; }
+.palette-guide[data-frame=prism] .palette-pair { gap:5cqw; }
+.palette-guide[data-frame=prism] .detail-window { border-radius:0; clip-path:polygon(10% 0,90% 0,100% 16%,100% 84%,90% 100%,10% 100%,0 84%,0 16%); }
+.palette-guide[data-frame=prism] .palette-color i { width:86%; aspect-ratio:.93; }
+.palette-guide[data-frame=prism] .palette-prompt { background:var(--paper); padding:3cqw; border-inline:1px solid var(--frame-line); }
+.palette-guide[data-frame=prism] .palette-genres span { border-radius:3cqw 0; }
+
+/* Outlined cartoon stickers. */
+.palette-guide[data-frame=pop] .palette-credit { margin-top:1.7cqw; }
+.palette-guide[data-frame=pop] .palette-game { margin-bottom:1.9cqw; }
+.palette-guide[data-frame=pop] .palette-game[data-length=long] {
+  font-family:"Trebuchet MS","Microsoft YaHei",sans-serif; text-transform:none; font-weight:900; font-size:8.4cqw;
+  letter-spacing:-.04em; max-width:94%; transform:rotate(-2deg); text-shadow:0 .045em var(--paper),.02em .065em var(--frame-line);
+}
+.palette-guide[data-frame=pop] .palette-bank { border:2px solid var(--ink); padding:2.7cqw; border-radius:4cqw; background:var(--frame-tint); }
+.palette-guide[data-frame=pop] .palette-pair { gap:4cqw; }
+.palette-guide[data-frame=pop]:has(.palette-reference) .palette-pair { padding-inline:1cqw; }
+.palette-guide[data-frame=pop] .palette-pair figure { transform:rotate(-2deg); }
+.palette-guide[data-frame=pop] .palette-pair figure + figure { transform:rotate(2deg); }
+.palette-guide[data-frame=pop] .detail-window { border:2px solid var(--ink); border-radius:3cqw; box-shadow:.7cqw .7cqw var(--ink); }
+.palette-guide[data-frame=pop] .palette-genres span { border-color:var(--ink); box-shadow:0 .5cqw var(--ink); }
+
+/* Twin dive windows and a depth scale. */
+.palette-guide[data-frame=tide] .palette-credit { margin-top:1.2cqw; }
+.palette-guide[data-frame=tide] .palette-game { font-weight:900; letter-spacing:-.025em; }
+.palette-guide[data-frame=tide] .palette-proof { grid-row:1; }
+.palette-guide[data-frame=tide] .palette-pair { gap:5cqw; }
+.palette-guide[data-frame=tide] .detail-window { border-radius:50% / 48%; outline:1px solid var(--key); outline-offset:.75cqw; }
+.palette-guide[data-frame=tide] figcaption { margin-top:3cqw; }
+.palette-guide[data-frame=tide] .palette-swatches { border-top:1px solid var(--frame-line); padding-top:4cqw;
+  background:repeating-linear-gradient(90deg,var(--frame-line) 0 1px,transparent 1px 2.25cqw) 0 0/100% 1.4cqw no-repeat;
+}
+.palette-guide[data-frame=tide] .palette-prompt { padding:3cqw; background:var(--frame-tint); border-radius:3cqw; }
+
+/* A pair of engraved metal plates. */
+.palette-guide[data-frame=brass] .palette-credit { margin-top:1.2cqw; }
+.palette-guide[data-frame=brass] .palette-game { --size:10.4cqw; letter-spacing:.03em; }
+.palette-guide[data-frame=brass] .palette-spread { gap:3cqw; padding:2.7cqw; background:var(--paper); border:1px solid var(--frame-line); outline:1px solid var(--frame-line); outline-offset:2px; }
+.palette-guide[data-frame=brass] .palette-spread :is(h3,h4)::before { content:""; flex:1; height:1px; background:var(--frame-line); }
+.palette-guide[data-frame=brass] .palette-color i { aspect-ratio:.94; }
+.palette-guide[data-frame=brass] .palette-pair { gap:2cqw; }
+.palette-guide[data-frame=brass] .detail-window { border-radius:3.8cqw 3.8cqw 0 0; }
+.palette-guide[data-frame=brass] figcaption { background:var(--frame-tint); margin:0; padding-block:1.2cqw; border-bottom:1px solid var(--frame-line); }
+.palette-guide[data-frame=brass] .palette-genres span { background:var(--paper); }
+
+/* Angular ice crystals and an offset pair of gouache studies. */
+.palette-guide[data-frame=frost] .palette-credit { margin-top:1cqw; }
+.palette-guide[data-frame=frost] .palette-game { letter-spacing:-.035em; line-height:1.07; }
+.palette-guide[data-frame=frost] .palette-spread { gap:4cqw; }
+.palette-guide[data-frame=frost] .palette-proof { grid-row:1; }
+.palette-guide[data-frame=frost] .palette-pair { gap:4cqw; }
+.palette-guide[data-frame=frost] .palette-pair figure + figure { margin-top:3cqw; }
+.palette-guide[data-frame=frost] .detail-window { border-radius:0; outline:1px solid var(--frame-line); outline-offset:2px; }
+.palette-guide[data-frame=frost] figcaption { text-align:left; font-weight:400; margin-top:2.3cqw; }
+.palette-guide[data-frame=frost] .palette-color i::after {
+  content:""; position:absolute; inset:0; background:linear-gradient(145deg,#dcf5ffe6,#a8d5f766);
+  clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,
+    2% 26%,26% 2%,84.5% 11%,98% 69%,71% 98%,13% 81.5%,2% 26%);
+}
+.palette-guide[data-frame=frost] .palette-color:nth-child(even) i { transform:scaleX(-1); }
+.palette-guide[data-frame=frost] .palette-prompt { border-inline-start:1px solid var(--key); padding-left:3cqw; }
+.palette-guide[data-frame=frost] .palette-genres span { border:0; border-radius:0; transform:skew(-8deg); }
+
+/* Individual title treatments shared by the long print and the gallery. */
+.palette-guide[data-frame=neon] .palette-game[data-name="Cyberpunk 2077"] {
+  font:italic 400 10cqw/1.08 Impact,"Arial Narrow",sans-serif; letter-spacing:.015em; max-width:91%;
+  transform:skew(-9deg) rotate(-2deg); text-shadow:.035em .045em var(--paper),.06em .08em var(--key);
+}
+.palette-guide[data-frame=neon]:has([data-name="Cyberpunk 2077"]) .palette-headline {
+  padding-block:1.4cqw; border-block:1px solid var(--frame-line);
+  border-inline-start:1.6cqw solid var(--key); padding-inline-start:2cqw;
+}
+.palette-guide .palette-game[data-name^="Ghost of Tsushima" i] {
+  font:400 7.3cqw/1.08 "Times New Roman",serif; letter-spacing:.1em; text-wrap:balance;
+}
+.palette-guide .palette-game[data-name^="Red Dead Redemption" i] {
+  font:400 9cqw/1 Impact,"Arial Narrow",sans-serif; letter-spacing:.015em; text-wrap:balance;
+  text-shadow:0 .04em var(--paper),.035em .07em var(--key);
+}
+.palette-guide .palette-game[data-name^="God of War" i] {
+  font:700 7.5cqw/1.06 Georgia,serif; letter-spacing:.04em; text-wrap:balance;
+}
+.palette-guide[data-frame=comic]:has([data-name="Borderlands 3"]) .palette-proof { grid-row:auto; }
+.palette-guide[data-frame=comic]:has([data-name="Borderlands 3"]) .palette-color i {
+  aspect-ratio:1.1; transform:none; clip-path:polygon(0 0,83% 0,100% 50%,83% 100%,0 100%,16% 50%);
+}
+.palette-guide:has([data-name="Borderlands 3"]) .palette-color:first-child i::after {
+  content:""; position:absolute; inset:0; background:var(--ink); opacity:.68;
+  clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,3% 2.5%,19% 50%,3% 97.5%,81.5% 97.5%,97% 50%,81.5% 2.5%,3% 2.5%);
+}
+.palette-guide:has([data-name="Borderlands 2"]) .palette-color:nth-child(2) i::after {
+  content:""; position:absolute; inset:0; background:var(--ink); opacity:.67;
+  clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,16% 14%,3% 97%,84% 85%,97% 3%,16% 14%);
+}
+.palette-guide[data-frame=brass] .palette-game[data-name="Mad Max"] {
+  font:400 14cqw/1.1 Impact,"Arial Black",sans-serif; letter-spacing:.065em;
+  text-shadow:0 .045em var(--paper),0 .07em var(--key);
+}
+.palette-guide[data-frame=leaf] .palette-game[data-name="Monster Hunter Wilds" i] {
+  font:700 7.6cqw/1.04 Georgia,serif; letter-spacing:.02em; text-transform:uppercase;
+  transform:none; text-wrap:balance; color:var(--key);
+}
+.palette-guide[data-frame=ridge] .palette-game[data-name^="Horizon Forbidden West" i] {
+  font:800 6.6cqw/1.05 "Trebuchet MS","Segoe UI",sans-serif; letter-spacing:.06em;
+  transform:skewX(-7deg); text-wrap:balance; max-width:94%;
+}
+/* Set the folio inside the letterbox already present on this widescreen screenshot. */
+.palette-guide:has(.palette-game[data-name="Horizon Forbidden West"]) .palette-cover:not(.palette-focused) .palette-folio {
+  height:6.7cqw; padding-block:0; background:none;
+}
+.palette-guide:has(.palette-game[data-name="Horizon Forbidden West"]) .palette-cover:not(.palette-focused)::after {
+  background:linear-gradient(transparent 88%,var(--paper));
+}
+.palette-guide[data-frame=frost]:has(.palette-reference) .palette-genres { padding-inline:.8cqw; }
+
+.is-quick .palette-guide .palette-credit { min-height:25cqw; }
+.is-quick .palette-guide[data-frame=pop] .palette-bank { background:transparent; padding:0; border:none; }
+.is-quick .palette-guide[data-frame=brass] .palette-spread { padding:0; border:0; outline:0; }
+.is-quick .palette-guide[data-frame=dune] .palette-spread::after { display:none; }
+.is-quick .palette-guide:is([data-frame=dune],[data-frame=leaf],[data-frame=ink],[data-frame=neon]) .palette-swatches {
+  grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:auto; gap:1.8%;
+}
+.is-quick .palette-guide:is([data-frame=dune],[data-frame=leaf],[data-frame=ink],[data-frame=neon]) .palette-color { display:flex; text-align:center; gap:1.5cqw; }
+.is-quick .palette-guide:is([data-frame=dune],[data-frame=leaf],[data-frame=ink],[data-frame=neon]) .palette-color code { align-self:center; }
+.is-quick .palette-guide:is([data-frame=ink],[data-frame=neon]) .palette-color span { align-self:center; }
+.is-quick .palette-guide[data-frame=neon] .palette-color { background:transparent; border:0; }
+.is-quick .palette-guide[data-frame=neon] .palette-color i { min-height:0; }
+.is-quick .palette-guide[data-frame=pixel] .palette-bank { padding:0; border:0; background:none; }
+.is-quick .palette-guide[data-frame=pixel] .palette-bank::after { display:none; }
+.is-quick .palette-guide[data-frame=aura] .palette-swatches::before { top:-7cqw; }
+.is-quick .palette-guide[data-frame=aura] .palette-game[data-name="Ori and the Will of the Wisps"] { font-size:3.6cqw; }
+.is-quick .palette-guide[data-frame=aura] .palette-game span { font-size:13cqw; }
+.is-quick .palette-guide .palette-swatches .palette-color i { height:13cqw; }
+
+.palette-guide .palette-body { justify-content:space-between; }
+@container (max-width: 280px) {
+  .palette-guide[data-frame=pixel] .palette-bank { padding-inline:1cqw; }
+  .palette-guide[data-frame=pixel] .palette-swatches { gap:1%; }
+  .palette-guide .palette-swatches .palette-color code { font-size: clamp(10px,4.9cqw,12px); letter-spacing:-.025em; }
+}
+.is-quick .palette-guide .palette-swatches .palette-color code { font-size:clamp(11px,4.9cqw,13px); }
+.is-quick .palette-guide[data-frame=dune] .palette-body { padding-inline:5%; }

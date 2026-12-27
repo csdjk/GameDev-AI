@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+  <!-- Card endings share a 360 × 88 grid and take their colors from the enclosing card. -->
+  <defs>
+    <!-- Original stepped lettering on a 6 × 9 grid. -->
+    <linearGradient id="pf-metal" x2="0" y2="1">
+      <stop stop-color="#fff5bf"/><stop offset=".46" stop-color="#ffdb80"/>
+      <stop offset=".47" stop-color="#ffa552"/><stop offset="1" stop-color="#ff6e50"/>
+    </linearGradient>
+    <path id="pf-letter-d" fill-rule="evenodd" d="M0 0H5V1H6V8H5V9H0ZM2 2V7H4V2Z"/>
+    <path id="pf-letter-e" d="M0 0H6V2H2V3.5H5V5.5H2V7H6V9H0Z"/>
+    <path id="pf-letter-l" d="M0 0H2V7H6V9H0Z"/>
+    <g id="pf-lettering">
+      <use href="#pf-letter-d"/><use href="#pf-letter-e" x="7"/>
+      <path fill-rule="evenodd" d="M14 9V1H15V0H19V1H20V9H18V6H16V9ZM16 2V4H18V2Z"/>
+      <use href="#pf-letter-d" x="21"/>
+      <path d="M37 1H38V0H43V2H39V7H43V9H38V8H37Z"/>
+      <use href="#pf-letter-e" x="44"/><use href="#pf-letter-l" x="51"/><use href="#pf-letter-l" x="58"/>
+      <path d="M65 1H66V0H71V2H67V3.5H70V4.5H71V8H70V9H65V7H69V5.5H66V4.5H65Z"/>
+    </g>
+    <path id="pf-star" d="M0-8 1.7-1.7 6 0 1.7 1.7 0 8-1.7 1.7-6 0-1.7-1.7Z"/>
+    <path id="pf-gem" fill="none" stroke="currentColor" d="M-6 0 0-8 6 0 0 8ZM-2 0 0-3 2 0 0 3Z"/>
+    <path id="pf-tower" d="M0 0v-36h2v-6h2v-6h2v-9h2v9h2v6h2v6h2V0Z"/>
+    <path id="pf-pine" d="M0-39-6-21-3-22-9-10-5-12-11 0H11L5-12 9-10 3-22 6-21Z"/>
+    <g id="pf-fern" fill="currentColor">
+      <path d="M0 0 Q24-34 69-47 Q31-38 0-3Z"/>
+      <path d="M12-16Q11-34 25-46 26-27 12-16M26-27Q28-45 44-55 43-36 26-27M42-36Q48-51 60-54 55-42 42-36M53-41Q68-56 86-51 72-40 53-41M11-13Q32-24 48-15 27-8 11-13M29-27Q51-35 64-25 46-19 29-27M49-37Q66-44 77-37 62-29 49-37"/>
+    </g>
+    <g id="pf-bloom">
+      <path d="M0 0Q-8-9 0-21Q8-9 0 0M0 0Q-14-3-16-14Q-4-13 0 0M0 0Q14-3 16-14Q4-13 0 0M0 0Q-14 4-21-5Q-7-7 0 0M0 0Q14 4 21-5Q7-7 0 0"/>
+    </g>
+    <radialGradient id="pf-haze"><stop stop-color="white" stop-opacity=".8"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <g id="pf-thorn">
+      <path d="M-5 0-3-32 0-43 0-80 2-81 2-39 6-19 7 0Z"/>
+      <path fill="none" stroke="currentColor" d="M1-39-10-49-12-65M-10-49-22-56-26-65M1-54 10-59 13-75M10-59 18-63 27-72M4-23 15-38 17-48M15-38 26-42 34-52M-2-30-7-36-21-39"/>
+    </g>
+    <path id="pf-snow" fill="none" stroke="currentColor" stroke-width="1.3" d="M0-16V16M-5-12 0-8 5-12M-5 12 0 8 5 12"/>
+    <g id="pf-flake"><use href="#pf-snow"/><use href="#pf-snow" transform="rotate(60)"/><use href="#pf-snow" transform="rotate(-60)"/></g>
+    <g id="pf-wheel" fill="none" stroke="currentColor">
+      <circle r="27" stroke-width="7" stroke-dasharray="5.3 5.3"/><circle r="23" stroke-width="3"/><circle r="17"/><circle r="8" stroke-width="4"/>
+      <path stroke-width="4" d="M0-23V-8M0 8V23M-23 0H-8M8 0H23M-16-16-5-5M5 5 16 16M-16 16-5 5M5-5 16-16"/>
+    </g>
+    <g id="pf-block" stroke="currentColor" stroke-linejoin="round">
+      <path fill="var(--paper)" d="m0 0 18-10 18 10v20L18 30 0 20Z"/>
+      <path opacity=".72" d="m0 0 18-10 18 10-18 10Z"/><path opacity=".32" d="m36 0-18 10v20l18-10Z"/>
+    </g>
+    <pattern id="pf-halftone" width="6" height="6" patternUnits="userSpaceOnUse"><circle r="1" cx="1" cy="1"/><circle r="1" cx="4" cy="4"/></pattern>
+  </defs>
+  <symbol id="pf-dead-cells" viewBox="0 0 300 52">
+    <g transform="translate(11 6) skewX(-8) scale(4)">
+      <use href="#pf-lettering" y="1.55" fill="#7e2144"/>
+      <use href="#pf-lettering" y=".8" fill="#c23048"/>
+      <use href="#pf-lettering" fill="url(#pf-metal)"/>
+      <path fill="#f75549" d="M31-1H33V1H34V3H35V4H36V8H35V9H34V10H30V9H29V8H28V5H29V4H30V6H31V4H32V1H31Z"/>
+      <path fill="#ffe58b" d="M31 9V8H30V7H31V6H32V4H33V5H34V8H33V9Z"/>
+    </g>
+  </symbol>
+  <symbol id="pf-pixel" viewBox="0 0 360 88">
+    <g shape-rendering="crispEdges">
+      <path fill="var(--c3)" opacity=".29" d="M0 37H22V26H34V42H46V33H56V50H75V55H84V42H92V31H96V45H103V51H125V62H156V52H166V44H184V57H214V52H240V37H252V16H256V38H275V48H298V31H330V45H360V88H0Z"/>
+      <g opacity=".58" fill="var(--c3)"><use href="#pf-tower" x="49" y="78"/><use href="#pf-tower" x="224" y="88"/><use href="#pf-tower" x="299" y="70"/></g>
+      <path fill="currentColor" d="M0 68V46H15V53H36V42H42V52H64V60H86V56H110V50H120V58H145V65H175V70H197V62H204V55H209V52H232V64H257V54H280V50H288V46H332V34H340V27H355V16H360V88H0Z" opacity=".6"/>
+      <path fill="var(--paper)" d="M0 20H10V32H20V26H30V32H41V53H52V59H68V62H96V57H110V64H121V71H140V77H155V88H175V74H194V69H206V79H216V65H237V72H254V66H264V57H284V34H295V40H303V34H312V40H321V32H333V50H341V45H360V88H0Z"/>
+      <path stroke="currentColor" stroke-width="2" fill="none" d="M0 20H10V32H20V26H30V32H41V53H52V59H68V62H96V57H110V64H121M264 57H284V34H295V40H303V34H312V40H321V32H333M304 34V3"/>
+      <path fill="var(--c3)" d="M305 5H317V9H326V7H338V10H330V13H337V16H322V19H315V15H305Z"/>
+      <path fill="var(--c4)" d="M15 48H18V56H15ZM28 43H31V50H28ZM301 52H304V60H301ZM317 50H320V56H317ZM226 73H229V78H226ZM114 24H117V27H114ZM186 34H189V37H186ZM76 12H79V15H76ZM265 22H267V24H265Z"/>
+      <path d="M54 72H67V75H54ZM77 65H87V68H77ZM9 68H20V71H9ZM98 77H106V80H98ZM270 71H280V74H270ZM326 68H341V71H326ZM298 78H312V81H298ZM168 26H170V28H168ZM100 37H104V41H100ZM214 14H216V16H214Z"/>
+      <path stroke="var(--paper)" stroke-width="3" fill="none" d="M41 41H51V45H65V49H88V51H112V49H136V45H147V39H158V29M158 29V38H169V44H180V47H206V44H230V40H250V35H263V27H284V22"/>
+    </g>
+  </symbol>
+  <symbol id="pf-fog" viewBox="0 0 360 88">
+    <ellipse cx="196" cy="77" rx="265" ry="72" fill="url(#pf-haze)" opacity=".6"/>
+    <g opacity=".38" color="var(--paper)" fill="currentColor">
+      <use href="#pf-thorn" transform="translate(130 77) scale(.65)"/><use href="#pf-thorn" transform="translate(242 79) scale(.6)"/><use href="#pf-thorn" transform="translate(96 80) scale(.9)"/>
+      <use href="#pf-thorn" transform="translate(285 86) scale(-.95 .95)"/><use href="#pf-thorn" transform="translate(164 81) scale(.45)"/>
+      <path d="M0 50Q100 71 222 64T360 57V88H0Z"/>
+    </g>
+    <g fill="currentColor" color="var(--c2)">
+      <use href="#pf-thorn" transform="translate(21 82) scale(1.9 1.1)"/><use href="#pf-thorn" transform="translate(61 71) scale(-1 .83)"/><use href="#pf-thorn" transform="translate(332 87) scale(2.4 1.3)"/>
+      <path d="M0 43 27 48 41 47 54 54 72 52 83 58 98 60 136 66 167 71 204 73 257 69 286 60 293 61 309 58 332 42 360 37V88H0Z"/>
+      <path stroke="currentColor" d="M65 58 54 42 53 38M72 57 72 41M78 61 89 47M92 63 98 52M226 76 221 62M285 66 283 50M298 63 303 40M315 60 291 46"/>
+    </g>
+    <path d="M0 49 43 64 108 75 159 79 227 81 303 66 360 41V88H0Z" fill="var(--paper)" opacity=".6"/>
+    <g fill="var(--ink)"><circle cx="198" cy="45" r="1.6"/><circle cx="94" cy="35" r=".9"/><circle cx="263" cy="28" r="1"/><circle cx="230" cy="59" r="1"/><circle cx="151" cy="52" r=".9"/><circle cx="72" cy="24" r=".7"/></g>
+  </symbol>
+  <symbol id="pf-dune" viewBox="0 0 360 88">
+    <g fill="none" stroke="currentColor" stroke-width=".7" opacity=".6">
+      <circle cx="180" cy="63" r="48"/><circle cx="180" cy="63" r="44" stroke-dasharray="1 4"/>
+      <path d="M180 0V23M130 29 120 22M142 16 137 10M158 12 153 0M230 29 240 22M218 16 223 10M202 12 207 0"/>
+    </g>
+    <circle cx="180" cy="63" r="34" fill="var(--c1)"/>
+    <path fill="var(--c3)" d="M0 46Q42 27 89 42L138 57Q203 71 282 33Q308 20 360 30V88H0Z"/>
+    <path fill="var(--c2)" d="M0 37Q38 32 92 54T187 69Q279 58 295 45Q266 51 262 49Q305 32 360 43V88H0Z"/>
+    <path fill="currentColor" d="M0 60Q116 93 210 60Q247 47 282 53Q251 54 220 71Q283 55 360 58V88H0Z"/>
+    <path fill="none" stroke="var(--paper)" d="M0 76H166L180 64 194 76H360M0 80H166L180 68 194 80H360M180 73 185 78 180 83 175 78Z"/>
+    <g color="var(--paper)"><use href="#pf-gem" x="155" y="78"/><use href="#pf-gem" x="205" y="78"/></g>
+  </symbol>
+  <symbol id="pf-leaf" viewBox="0 0 360 88">
+    <path fill="var(--c1)" opacity=".5" d="M0 55Q63 25 136 62Q199 92 282 39Q320 13 360 23V88H0Z"/>
+    <path fill="var(--c3)" opacity=".9" d="M0 21Q57 58 142 60T272 73Q332 74 360 43V88H0Z"/>
+    <path opacity=".67" d="M0 61Q65 36 142 70Q209 91 289 55Q331 40 360 48V88H0Z"/>
+    <use href="#pf-fern" transform="translate(-7 67) rotate(-8) scale(1.2 1.1)"/>
+    <use href="#pf-fern" transform="translate(372 73) scale(-1.3 1.16)"/>
+    <g color="var(--c2)">
+      <path fill="currentColor" d="M0 55Q65 55 121 74T254 72Q319 57 360 59V88H0Z"/>
+      <use href="#pf-fern" transform="translate(330 80) scale(-.86 .65)"/>
+      <use href="#pf-fern" transform="translate(45 86) rotate(12) scale(.85 .8)"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.4" d="M96 80Q94 41 83 34M81 75Q83 56 75 52M279 71Q273 46 282 24M261 77Q264 58 254 48"/>
+    </g>
+    <g fill="var(--c4)">
+      <use href="#pf-bloom" transform="translate(82 35) rotate(-28) scale(.42)"/><use href="#pf-bloom" transform="translate(282 26) rotate(17) scale(.52)"/>
+      <use href="#pf-bloom" transform="translate(252 48) rotate(-8) scale(.4)"/>
+      <use href="#pf-bloom" transform="translate(74 52) rotate(-17) scale(.3)"/>
+    </g>
+    <path fill="none" stroke="var(--c2)" stroke-linecap="round" stroke-width="1.5" d="M143 27q8-3 12 3 1-8 10-9M178 19q4-2 7 1 3-5 8-4M194 35q6-1 9 4 1-7 8-8"/>
+  </symbol>
+  <symbol id="pf-aura" viewBox="0 0 360 88">
+    <ellipse fill="url(#pf-haze)" opacity=".3" cx="180" cy="68" rx="132" ry="49"/>
+    <path opacity=".22" d="M0 32Q60 36 84 84Q66 62 23 65Q97 112 175 62Q251 10 360 36V88H0Z"/>
+    <g stroke="currentColor" fill="none" stroke-width=".7">
+      <path d="M0 43C59 93 168 86 207 59S329 17 360 39M0 31C49 82 94 85 166 72S311 14 360 27M0 26Q57 18 118 57T261 71Q331 60 360 20"/>
+      <path stroke-dasharray="1 4" d="M0 48Q44 6 156 67T360 30M0 22C41 74 125 91 208 46S305 22 360 22"/>
+      <circle cx="180" cy="47" r="22"/><circle cx="180" cy="47" r="30" stroke-dasharray="1 5"/>
+      <path d="M180 10Q145 41 180 72Q215 41 180 10Z"/>
+    </g>
+    <g fill="var(--c4)"><use href="#pf-star" transform="translate(180 43) scale(1.7 2.6)"/><use href="#pf-star" x="75" y="39"/><use href="#pf-star" x="290" y="32"/><use href="#pf-star" x="111" y="69"/>
+      <circle cx="139" cy="35" r="1.4"/><circle cx="235" cy="49" r="2.3"/><circle cx="121" cy="50" r="1.3"/><circle cx="261" cy="59" r="1.1"/><circle cx="68" cy="59" r="1.4"/>
+    </g>
+    <path fill="var(--paper)" d="M0 6Q45 77 111 83Q57 70 51 34Q71 75 162 88H0ZM360 15Q329 65 259 77Q281 70 287 51Q268 78 191 88H360Z"/>
+  </symbol>
+  <symbol id="pf-ridge" viewBox="0 0 360 88">
+    <circle cx="229" cy="46" r="29" fill="var(--c3)"/>
+    <path fill="var(--c1)" d="M0 59 53 34 104 51 134 24 193 59 241 41 270 52 328 26 360 57V88H0Z"/>
+    <path fill="var(--c2)" d="M0 25 95 63 123 53 175 72 230 51 251 57 298 35 360 19V88H0Z"/>
+    <path d="M0 49 57 68 86 65 148 84 227 67 237 74 280 60 312 55 360 31V88H0Z"/>
+    <g fill="var(--paper)"><use href="#pf-pine" x="11" y="82"/><use href="#pf-pine" x="32" y="88"/><use href="#pf-pine" x="322" y="88"/><use href="#pf-pine" x="348" y="74"/><path d="M0 73 130 88H0ZM360 58 274 88H360Z"/></g>
+  </symbol>
+  <symbol id="pf-ink" viewBox="0 0 360 88">
+    <circle cx="215" cy="40" r="24" opacity=".65"/>
+    <path opacity=".2" d="M0 57Q83 39 120 46L117 50Q261 39 360 24L360 88H0Z"/>
+    <g fill="none" stroke="currentColor" stroke-width=".75">
+      <circle cx="215" cy="40" r="30"/><path d="M0 53 291 38 133 33 327 26M194 7 300 80M32 88 91 18 164 88M91 13V88"/>
+    </g>
+    <path fill="var(--ink)" opacity=".72" d="M0 25 64 52 45 41 140 80 111 64 206 88H0ZM360 29 315 48 327 39 244 74 259 65 130 88H360Z"/>
+    <path fill="none" stroke="var(--paper)" stroke-width="2" d="M0 34 68 66 36 47 127 80M279 70 344 51 310 64 360 47"/>
+  </symbol>
+  <symbol id="pf-comic" viewBox="0 0 360 88">
+    <path opacity=".6" d="M0 54 118 84 34 32 126 68 89 6 183 78 267 11 218 71 343 24 285 64 360 53V88H0Z"/>
+    <path fill="url(#pf-halftone)" d="M0 12 162 88 330 24 236 76 360 31V88H0Z"/>
+    <path fill="var(--c3)" d="M0 45 66 66 49 44 154 84 138 57 192 84 296 48 277 65 360 38V88H0Z"/>
+    <path fill="var(--paper)" d="M0 54 110 80 80 62 149 88H0ZM194 88 292 63 272 77 360 57V88Z"/>
+    <path fill="var(--ink)" d="M229 0 144 56 172 55 133 88 219 38 190 41Z"/>
+  </symbol>
+  <symbol id="pf-prism" viewBox="0 0 360 88">
+    <path d="M0 48 72 88 216 8 360 88M0 88 144 8 288 88M72 88 216 8M216 88 360 8M72 8 216 88M0 8 144 88" fill="none" stroke="currentColor" opacity=".28"/>
+    <use href="#pf-block" x="0" y="48"/><use href="#pf-block" x="36" y="68"/><use href="#pf-block" x="54" y="38"/><use href="#pf-block" x="90" y="58"/><use href="#pf-block" x="144" y="82"/>
+    <use href="#pf-block" x="162" y="27"/><use href="#pf-block" x="198" y="72"/><use href="#pf-block" x="234" y="58"/><use href="#pf-block" x="270" y="38"/><use href="#pf-block" x="306" y="68"/><use href="#pf-block" x="342" y="48"/>
+  </symbol>
+  <symbol id="pf-neon" viewBox="0 0 360 88">
+    <path fill="none" stroke="currentColor" stroke-width=".6" opacity=".6" d="M0 41H360M0 46H360M0 54H360M0 67H360M0 84H360M0 41H360M180 41V88M140 41 80 88M100 41 0 81M220 41 280 88M260 41 360 81"/>
+    <g fill="none" stroke="currentColor"><path d="M0 21H65L78 34H129M0 26H59L82 49H111M360 19H275L262 32H235M360 24H281L258 47H236M127 61H140L171 30H200L225 55H253"/><circle cx="130" cy="34" r="3"/><circle cx="235" cy="32" r="3"/></g>
+    <path fill="var(--c3)" d="M173 9H187L204 26V40H188V31H172V40H156V26ZM165 47H195L180 63Z"/>
+    <path d="M0 65H20L39 84H101L129 68H143L126 88H0ZM360 65H340L321 84H259L231 68H217L234 88H360Z"/>
+  </symbol>
+  <symbol id="pf-tide" viewBox="0 0 360 88">
+    <circle cx="177" cy="50" r="29" opacity=".6"/>
+    <path fill="var(--c1)" d="M0 53Q72-3 120 49T241 49T360 53V88H0Z"/>
+    <path fill="var(--c2)" d="M0 75Q69 8 94 48Q66 31 66 58Q84 100 191 54T360 41V88H0Z"/>
+    <g fill="none" stroke="currentColor" stroke-width="1.2">
+      <path d="M0 37Q47 9 83 39T160 61T240 32T360 50M0 44Q47 16 83 46T160 68T240 39T360 57M0 51Q47 23 83 53T160 75T240 46T360 64M0 58Q47 30 83 60T160 82T240 53T360 71M0 65Q47 37 83 67T160 89T240 60T360 78"/>
+    </g>
+    <path d="M0 86Q32 42 73 70Q44 69 49 77Q59 86 127 84T245 68T360 78V88H0Z"/>
+  </symbol>
+  <symbol id="pf-brass" viewBox="0 0 360 88">
+    <path stroke="currentColor" fill="none" d="M0 45H105L119 59H241L255 45H360M0 40H109L123 54H237L251 40H360M0 25H72L114 68H246L288 25H360M0 73H360M0 81H360"/>
+    <use href="#pf-wheel" x="21" y="73"/><use href="#pf-wheel" x="339" y="73"/>
+    <circle cx="180" cy="54" r="37" stroke="currentColor" fill="var(--paper)"/><use href="#pf-wheel" x="180" y="54"/>
+    <use href="#pf-gem" x="78" y="58"/><use href="#pf-gem" x="282" y="58"/>
+  </symbol>
+  <symbol id="pf-pop" viewBox="0 0 360 88">
+    <path d="M0 20Q30 81 90 55T180 62Q240 90 270 55T360 20V88H0Z" opacity=".32"/>
+    <path d="M0 77Q18 36 60 62T120 77T180 58T240 77T300 62T360 77V88H0Z" stroke="var(--ink)" stroke-width="2"/>
+    <g stroke="var(--ink)" stroke-width="1.8" fill="var(--c3)">
+      <use href="#pf-star" transform="translate(84 30) scale(2)"/><use href="#pf-star" transform="translate(272 32) scale(2)"/>
+      <path d="M180 68Q139 36 158 22Q170 13 180 30Q190 13 202 22Q221 36 180 68Z"/>
+      <circle cx="226" cy="23" r="4"/><circle cx="33" cy="17" r="5"/><circle cx="317" cy="51" r="5"/>
+    </g>
+  </symbol>
+  <symbol id="pf-frost" viewBox="0 0 360 88">
+    <path fill="var(--c2)" d="M0 7 62 74 85 35 115 75 141 58 180 76 214 67 250 75 266 25 293 51 335 17 360 41V88H0Z"/>
+    <path fill="var(--c4)" d="M0 7 17 56 62 74ZM62 74 85 35 77 66ZM115 75 141 58 132 68ZM250 75 266 25 272 46ZM293 51 335 17 307 58Z"/>
+    <path opacity=".7" d="M0 39 62 76 76 68 128 78 156 72 180 84 241 78 274 58 285 73 360 33V88H0Z"/>
+    <use href="#pf-flake" x="180" y="36"/><use href="#pf-flake" transform="translate(110 19) scale(.5)"/><use href="#pf-flake" transform="translate(228 27) scale(.6)"/>
+  </symbol>
+</svg>

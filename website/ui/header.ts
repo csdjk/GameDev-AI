@@ -1,10 +1,12 @@
 import { translate, localeOptions, type Locale } from "../language.ts";
 
-export type Section = "effects" | "terms" | "community" | "contribute" | "admin";
+export type Section = "effects" | "palettes" | "terms" | "community" | "contribute" | "admin";
 
 const symbols = {
   effects:
     '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  palettes:
+    '<path d="M3 5a2 2 0 0 1 2-2h4v15a3 3 0 0 1-6 0zM9 9l5-5 4 4-9.5 11.5M6 21h15v-6h-8"/><circle cx="6" cy="18" r=".6"/>',
   terms:
     '<path d="M3 4.7c3.2-.8 6.1-.3 9 1.3 2.9-1.6 5.8-2.1 9-1.3v14c-3.2-.7-6.2-.1-9 1.4-2.8-1.5-5.8-2.1-9-1.4zM12 6v14"/>',
   community:
@@ -55,6 +57,7 @@ export function renderHeader(
   const query = `?lang=${lang}`;
   const destinations: [Section, string, string][] = [
     ["effects", base + query + "#catalog", t("Effects", "效果馆")],
+    ["palettes", base + "palettes/" + query, t("Palettes", "风格配色")],
     ["terms", base + "terms/" + query, t("Glossary", "术语图鉴")],
     ["community", base + "community/" + query, t("Community", "社区案例")],
     ["contribute", base + "contribute/" + query, t("Contribute", "投稿")],

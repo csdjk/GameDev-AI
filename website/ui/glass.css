@@ -380,10 +380,6 @@ html[data-ui-motion="off"]
     gap: 0;
   }
 }
-@media (min-width: 1041px) and (max-width: 1160px) {
-  .gd-links a { padding-inline: 6px; font-size: 13px; }
-  .gd-links:has(> :nth-child(5)):is(:lang(ru), :lang(pl)) svg { display: none; }
-}
 @media (max-width: 1040px) {
   .gd-header {
     position: relative;
@@ -512,6 +508,18 @@ html[data-ui-motion="off"]
   .gd-header .gd-actions .gd-github { margin: 0; }
 }
 @media (max-width: 1380px) { .gd-motion span,.gd-start-motion span { display: none; } }
+/* The local editor adds a sixth destination to the public navigation. */
+@media (min-width: 1041px) and (max-width: 1440px) {
+  .gd-links:has(> :nth-child(6)) a { padding-inline: 6px; font-size: 13px; }
+}
+@media (min-width: 1041px) and (max-width: 1280px) {
+  .gd-links:has(> :nth-child(6)) svg, .gd-links:is(:lang(ru), :lang(pl)) svg { display: none; }
+}
+@media (min-width: 1041px) and (max-width: 1160px) {
+  .gd-links a { padding-inline: 5px; font-size: 13px; }
+  .gd-links svg { display: none; }
+  .gd-bar:has(.gd-links > :nth-child(6)) .gd-brand > span { display: none; }
+}
 @media (max-width: 560px) {
   .gd-header .gd-actions .gd-github { margin: 0; }
   .gd-header .gd-actions :is(a,button) { min-width: 36px; width: 36px; padding: 0; }
