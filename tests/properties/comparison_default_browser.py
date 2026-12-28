@@ -4,7 +4,16 @@ from pathlib import Path
 from playwright.async_api import async_playwright, expect
 CAPTURE=runpy.run_path(str(Path(__file__).resolve().parents[2]/"tools/capture-effect-covers.py"))
 BASE=os.environ["PROPERTY_BASE_URL"].rstrip("/")+"/"
-CASES=[("skills","film-grain"),("skills","lift-gamma-gain"),("urp","18868216aa4d9524784df7ef8823a887"),("urp","d266159a58a21cd47bc749136d9ecc91"),("unity","57109401e33af2442986aa3ab1571d12")]
+CASES=[
+    ("skills","film-grain"),
+    ("skills","vignette"),
+    ("skills","lens-flare"),
+    ("unity","089f22048a59319468060344aa53150b"),
+    ("skills","lift-gamma-gain"),
+    ("urp","18868216aa4d9524784df7ef8823a887"),
+    ("urp","d266159a58a21cd47bc749136d9ecc91"),
+    ("unity","57109401e33af2442986aa3ab1571d12"),
+]
 
 async def verify_canvas_input(page, orbit):
     area=await page.locator("#image-comparison").bounding_box()
@@ -129,13 +138,16 @@ async def main():
             errors=[]
             page.on("pageerror",lambda err:errors.append(str(err)))
             for source,key in CASES:
+                # Return from the phone width before the next midpoint click. Half a pixel
+                # of rounding on a 375px canvas becomes nearly two pixels on desktop.
+                await page.set_viewport_size({"width":1440,"height":900})
                 href=CAPTURE["default_url"](BASE,source,key)
                 await page.goto(href,wait_until="domcontentloaded")
                 await page.wait_for_function("""()=>{galleryStep(0);return document.querySelector('#compare-original')?.getAttribute('aria-pressed')==='true'}""",timeout=45000,polling=60)
                 await page.evaluate("async()=>{galleryStep(0);await galleryComposited();galleryStep(0)}")
                 slider=page.locator(".image-comparison-handle")
                 await expect(slider).to_have_attribute("aria-valuenow","50")
-                orbit=key=="d266159a58a21cd47bc749136d9ecc91"
+                orbit=key in ("d266159a58a21cd47bc749136d9ecc91","lens-flare","089f22048a59319468060344aa53150b")
                 await verify_canvas_input(page, orbit)
                 if orbit:
                     await page.set_viewport_size({"width":1440,"height":900})

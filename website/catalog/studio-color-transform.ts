@@ -1,7 +1,6 @@
-import { Matrix3, Vector3, Vector4 } from "three";
+import { Vector3, Vector4 } from "three";
 
 export type StudioColorStudy =
-  | { type: "channel-mixer"; matrix: readonly number[] }
   | { type: "lift-gamma-gain"; lift: readonly number[]; gamma: readonly number[]; gain: readonly number[] }
   | { type: "color-curves"; channel: "master" | "red" | "green" | "blue"; points: readonly number[] };
 
@@ -28,12 +27,10 @@ export function sampleStudioCurve(x: number, points: readonly number[]) {
 }
 
 export const studioStudyGLSL = /* glsl */ `
-  #if defined(STUDIO_CHANNEL_MIXER) || defined(STUDIO_LIFT_GAMMA_GAIN) || defined(STUDIO_COLOR_CURVES)
+  #if defined(STUDIO_LIFT_GAMMA_GAIN) || defined(STUDIO_COLOR_CURVES)
     uniform bool studyColorEnabled;
   #endif
-  #ifdef STUDIO_CHANNEL_MIXER
-    uniform mat3 studyMixer;
-  #elif defined(STUDIO_LIFT_GAMMA_GAIN)
+  #ifdef STUDIO_LIFT_GAMMA_GAIN
     uniform vec3 studyLift, studyInverseGamma, studyGain;
   #elif defined(STUDIO_COLOR_CURVES)
     uniform int studyCurveChannel;
@@ -48,9 +45,7 @@ export const studioStudyGLSL = /* glsl */ `
     }
   #endif
   vec3 studioStudyGrade(vec3 c) {
-    #ifdef STUDIO_CHANNEL_MIXER
-      if (studyColorEnabled) c = max(studyMixer * c, vec3(0.));
-    #elif defined(STUDIO_LIFT_GAMMA_GAIN)
+    #ifdef STUDIO_LIFT_GAMMA_GAIN
       if (studyColorEnabled) {
         vec3 base = max(c*studyGain + studyLift*clamp(1.-c,0.,1.), vec3(0.));
         c = pow(base, studyInverseGamma);
@@ -68,14 +63,12 @@ export const studioStudyGLSL = /* glsl */ `
 
 export function createStudioColorStudy(slug: string) {
   const define = {
-    "channel-mixer": "STUDIO_CHANNEL_MIXER",
     "lift-gamma-gain": "STUDIO_LIFT_GAMMA_GAIN",
     "color-curves": "STUDIO_COLOR_CURVES",
   }[slug];
   if (!define) return;
-  const identity = new Matrix3();
   const uniforms = {
-    studyColorEnabled: {value: false}, studyMixer: {value: new Matrix3()},
+    studyColorEnabled: {value: false},
     studyLift: {value: new Vector3()}, studyInverseGamma: {value: new Vector3(1,1,1)},
     studyGain: {value: new Vector3(1,1,1)}, studyCurveChannel: {value: 0},
     studyCurveKnots: {value: new Vector3(-1,-1,-1)},
@@ -86,11 +79,7 @@ export function createStudioColorStudy(slug: string) {
     sync(state?: StudioColorStudy) {
       uniforms.studyColorEnabled.value = !!state && state.type === slug;
       if (!state || state.type !== slug) return;
-      if (state.type === "channel-mixer") {
-        const m = state.matrix;
-        uniforms.studyMixer.value.set(m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8]);
-        uniforms.studyColorEnabled.value = !uniforms.studyMixer.value.equals(identity);
-      } else if (state.type === "lift-gamma-gain") {
+      if (state.type === "lift-gamma-gain") {
         uniforms.studyLift.value.fromArray(state.lift);
         uniforms.studyGain.value.fromArray(state.gain);
         // Bypass a neutral grade exactly. Even pow(x, 1) can round differently on the GPU.

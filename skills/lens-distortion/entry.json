@@ -46,6 +46,7 @@
       "max": 1,
       "step": 0.01
     },
-    {"key": "lensScale", "type": "range", "label": {"en": "Crop zoom", "zh": "画面放大"}, "default": 1, "min": 1, "max": 1.6, "step": 0.01}
+    {"key": "lensScale", "type": "range", "label": {"en": "Crop zoom", "zh": "画面放大"}, "default": 1, "min": 1, "max": 1.6, "step": 0.01},
+    {"key": "lensSqueeze", "type": "range", "label": {"en": "Axis squeeze", "zh": "横纵畸变比"}, "default": 0.52, "min": -2, "max": 2, "step": 0.01}
   ]
 }

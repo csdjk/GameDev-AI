@@ -1,13 +1,30 @@
 {
   "hidden": [
-    "skills:channel-mixer",
-    "skills:prismatic-black-hole",
     "unity:2200aa4f6a7cfeb4c987e5db59908461",
     "unity:3e9364dc4a860f54da4dfe8c3a598cce",
-    "unity:7abb9c62f9c7b244aaee578f14e5ec25",
-    "unity:d9296ad81eb27f049b4e827099440bca"
+    "unity:7abb9c62f9c7b244aaee578f14e5ec25"
   ],
   "cards": {
+    "unity:2151c4542a5b5684b8e8eb63669522a2": {
+      "title": {
+        "zh": "高斯模糊",
+        "en": "Gaussian Blur"
+      },
+      "summary": {
+        "zh": "沿横向和纵向分别采样，观察景物轮廓和细小纹理怎样变柔和。",
+        "en": "Soften fine texture and silhouettes with horizontal and vertical Gaussian passes."
+      }
+    },
+    "unity:261aa692abd013045a512ba2b577a45c": {
+      "title": {
+        "zh": "遮挡透视",
+        "en": "Occluded X-Ray Shading"
+      },
+      "summary": {
+        "zh": "转动视角，观察只有被遮挡的部分透过障碍物显色。",
+        "en": "Orbit the subject and see only the occluded portion glow through the barrier."
+      }
+    },
     "unity:39f7d96091b10e646a4cbcefae891adc": {
       "title": {
         "zh": "火球爆炸",
@@ -20,10 +37,50 @@
         "en": "Flowing Energy Orb"
       }
     },
+    "unity:68dea671dbc3fbd4e8f32b753f0412ba": {
+      "title": {
+        "zh": "流光能量柱",
+        "en": "Streaming Energy Beam"
+      },
+      "summary": {
+        "zh": "沿管壁观察亮丝的流向，分别调整中心光束和外壳。",
+        "en": "Track light filaments along the tube and adjust the core and outer layers separately."
+      }
+    },
+    "unity:69ecde46d8f11ee4aba851be1c9eb98d": {
+      "title": {
+        "zh": "二维热扰动",
+        "en": "2D Heat Distortion"
+      },
+      "summary": {
+        "zh": "收紧或放宽热流范围，观察徽章中心的折射。切到建筑外墙，可以对照窗框的直线。",
+        "en": "Adjust the reach of the heat haze on a compass emblem or check the displacement against straight window frames."
+      }
+    },
     "unity:88d22ea66ff6f6744a03ea0ea3c07c19": {
       "title": {
         "zh": "人形点云",
         "en": "Point Cloud Silhouette"
+      }
+    },
+    "unity:ab82e2835bc186f479da67793983cc03": {
+      "title": {
+        "zh": "点位扩散溶解",
+        "en": "Point-Origin Dissolve"
+      },
+      "summary": {
+        "zh": "移动溶解起点，看带火星的亮边扫过模型。调节距离权重，还可以让噪声从全身同时侵蚀。",
+        "en": "Move the origin and follow a glowing front of sparks across the mesh. Reduce distance influence to erode the whole surface with noise."
+      }
+    },
+    "unity:c70b01e1cd9ca1a4a8bae367e80f1f82": {
+      "title": {
+        "zh": "分层屏幕遮罩",
+        "en": "Layered Screen Mask"
+      },
+      "summary": {
+        "zh": "调节窗口大小和边缘过渡，在两幅图像间开出柔和的圆形视窗。",
+        "en": "Adjust the radius and feathering of a circular opening between two images."
       }
     },
     "unity:d40bd50215d9aad49a7b9084c13822f2": {
@@ -36,6 +93,26 @@
       "title": {
         "zh": "泛光",
         "en": "Bloom"
+      }
+    },
+    "unity:ed8665cc7d607bf4383b45d7aaa23ee8": {
+      "title": {
+        "zh": "遮罩轮廓描边",
+        "en": "Mask Outlines"
+      },
+      "summary": {
+        "zh": "改变花瓣数量和线宽，观察珐琅边缘。切到原始采样，检查像素如何影响描边。",
+        "en": "Change the lobe count and stroke width. Compare the enamel rim with the outline in the original pixel grid."
+      }
+    },
+    "unity:ef04404bdd2aab140894ea1bed81d2d6": {
+      "title": {
+        "zh": "落雪与足迹回填",
+        "en": "Snowfall and Track Refill"
+      },
+      "summary": {
+        "zh": "在雪面上画出痕迹，观察雪花逐渐填平凹陷。调低回填速度，可以看清鞋底压出的纹路。",
+        "en": "Draw tracks in the snow and watch flakes fill them. Slow the snowfall to inspect the tread."
       }
     },
     "urp:243352737fc02c54490ecc4d62d13e88": {
@@ -56,16 +133,106 @@
         "en": "Turquoise Veins and Copper Glaze"
       }
     },
+    "urp:8db48615fc40f104290b6816e64e3c51": {
+      "title": {
+        "zh": "交互水波",
+        "en": "Interactive Ripples"
+      },
+      "summary": {
+        "zh": "轻点水面激起新波纹，观察同心圆相遇时的交叠。",
+        "en": "Tap to send waves across the water and watch concentric ripples overlap."
+      }
+    },
     "urp:a62cebadf619f404ba9cb38b4f852d03": {
       "title": {
         "zh": "屏幕空间平面反射（SSPR）",
         "en": "Screen-Space Planar Reflections (SSPR)"
       }
     },
+    "urp:b390ee449bff4c740b656c17341d707c": {
+      "title": {
+        "zh": "风格化云团",
+        "en": "Stylized Clouds"
+      },
+      "summary": {
+        "zh": "在同一片天空里对照薄壳、分层和卡通云，观察云边怎样透光。",
+        "en": "Compare shell lighting, layered density and cel-shaded clouds against the same sky."
+      }
+    },
     "urp:d266159a58a21cd47bc749136d9ecc91": {
       "title": {
         "zh": "屏幕空间反射（SSR）",
         "en": "Screen-Space Reflections (SSR)"
+      }
+    },
+    "urp:da2a55c96690e364f84fa3974a1a4fe6": {
+      "title": {
+        "zh": "可分离高斯模糊",
+        "en": "Separable Gaussian Blur"
+      },
+      "summary": {
+        "zh": "分别调整横向、纵向和高斯权重。切换到分轴标尺或七点采样，观察轮廓和纹理的变化。",
+        "en": "Adjust the spread along each axis and the Gaussian weights. Compare the chart and the seven-tap filter."
+      }
+    },
+    "urp:f26d49fd2f0b1924bac702e1ae5e4e40": {
+      "title": {
+        "zh": "闪片与纤维高光",
+        "en": "Glints and Fiber Highlights"
+      },
+      "summary": {
+        "zh": "旋转曲面，比较密集微光和独立彩色闪片的亮度变化。",
+        "en": "Orbit the surface to compare dense micro-glints and individual colored sparkles."
+      }
+    },
+    "unity:ad1894442724c64408d50677c6b49d71": {
+      "title": {
+        "zh": "角色遮挡护盾",
+        "en": "Character Occlusion Shield"
+      },
+      "summary": {
+        "zh": "移动挡板，比较模板条纹、菲涅尔边光、法线外扩和深度交界四种显示方式。",
+        "en": "Move the screen and compare stencil stripes, Fresnel rims, normal extrusion and depth contact."
+      }
+    },
+    "unity:ae80de4534d85794f9709e5bdc1d4245": {
+      "title": {
+        "zh": "快速次表面散射",
+        "en": "Fast Subsurface Scattering"
+      },
+      "summary": {
+        "zh": "旋转莲瓣盏，比较平行光、薄层背光和局部补光穿过器壁的表现。",
+        "en": "Turn the lotus bowl to compare directional transmission, thin-shell backlighting and local fill."
+      }
+    },
+    "unity:f9e42823709e1f146baee2045d7894e8": {
+      "title": {
+        "zh": "卡通光照分层",
+        "en": "Cel Shading"
+      },
+      "summary": {
+        "zh": "切换色带和分层光照，观察角色转身时明暗边界和高光的变化。",
+        "en": "Compare color ramps and layered lighting as highlights travel across the turning figure."
+      }
+    },
+    "urp:74ce1b20355dc554d9d3ae66c9aaff0a": {
+      "title": {
+        "zh": "外壳描边",
+        "en": "Hull Outlines"
+      },
+      "summary": {
+        "zh": "切换反向外壳与双层遮罩，调节线宽和受光一侧的渐变。",
+        "en": "Switch between an inverted hull and a two-layer mask. Adjust line width and the taper on the lit side."
+      }
+    },
+    "skills:rift-strike": {
+      "title": {
+        "zh": "次元雷斩",
+        "en": "Dimension Slash"
+      },
+      "summary": {
+        "zh": "让紫色电弧沿裂口收拢，也可以切换到星空裂缝，观察缝里的星环视差。",
+        "en": "Trace arcing lightning along the cut, or switch to a starfield rift to inspect parallax inside the opening."
       }
     }
   }

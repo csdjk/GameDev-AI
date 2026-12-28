@@ -113,7 +113,7 @@ def check(browser, width, height, theme):
         assert abs(slider.bounding_box()["y"]-box["y"]) < 1
         ready(page,"white-balance/?lang=zh")
         toolbar(page)
-        expect(canvas).to_have_attribute("data-preview-image-id","game-02")
+        expect(canvas).to_have_attribute("data-preview-image-id","game-03")
         if width == 390:
             capture(page,"reference-390")
         trigger.tap()

@@ -66,9 +66,9 @@ GameDev-AI 是开发者共同维护的开源游戏开发案例库，收录交互
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/rose-aegis/?lang=zh">
         <img src="docs/showcase/rose-aegis.webp" width="100%" alt=""><br>
-        <strong>彩玻蔷薇盾</strong>
+        <strong>磁暴护盾</strong>
       </a><br>
-      每次撞击都在彩玻花瓣上震出新的裂纹。
+      光矛撞上黑钛甲片，青白电弧沿着接缝奔流。
     </td>
   </tr>
   <tr>
@@ -105,7 +105,7 @@ GameDev-AI 是开发者共同维护的开源游戏开发案例库，收录交互
   </tr>
 </table>
 
-[进入效果馆](https://csdjk.github.io/GameDev-AI/?lang=zh) · [交互术语图鉴](https://csdjk.github.io/GameDev-AI/terms/?lang=zh) · [社区案例](https://csdjk.github.io/GameDev-AI/community/?lang=zh) · [投稿案例](https://csdjk.github.io/GameDev-AI/contribute/?lang=zh) · [精选 Unity 案例](https://csdjk.github.io/GameDev-AI/unity/?lang=zh)
+[进入效果馆](https://csdjk.github.io/GameDev-AI/?lang=zh) · [交互术语图鉴](https://csdjk.github.io/GameDev-AI/terms/?lang=zh) · [投稿案例](https://csdjk.github.io/GameDev-AI/contribute/?lang=zh) · [精选 Unity 案例](https://csdjk.github.io/GameDev-AI/unity/?lang=zh)
 
 ## 体验与复用
 

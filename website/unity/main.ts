@@ -10,7 +10,7 @@ import { registerPreviewAdapter, type PreviewAdapter } from "../ui/preview-adapt
 import { markPreviewReady } from "../ui/preview-ready";
 import { observeMoreCards } from "../ui/more-cards";
 import { autumnId, grassTitle } from "../catalog/field-presets";
-import { listed, redirectUnlisted, compositionChildren, effectURL, visibleKey } from "../catalog/visibility";
+import { listed, redirectUnlisted, visibleKey } from "../catalog/visibility";
 import { bloomStandardId, bloomMobileId } from "../catalog/bloom";
 import { mountSurfacePresets } from "../catalog/surface-presets";
 import { showEffectActions } from "../ui/effect-actions";
@@ -18,14 +18,14 @@ import { makeUnityDelivery } from "./prompt-delivery";
 import { mountLearningReader } from "../ui/learning-note";
 import { materialLabel as materialName, outputLabel } from "./inspector-labels";
 import { clearLegacyUnityView, galleryReturnURL } from "../catalog/study-route";
-import { showFilmNavigation } from "../catalog/film-navigation";
-import { showDetailTags } from "../catalog/detail-tags";
+import { showMethodNavigation } from "../catalog/film-navigation";
+import { detailTags, showDetailTags } from "../catalog/detail-tags";
 import { unityCategory } from "../catalog/effect-tags";
 import { studyName, studyEnglishName } from "../catalog/study-names";
 import { relatedTermStrip, relatedEffectTerms } from "../catalog/related-terms";
 import { bindBrowseBack } from "../catalog/navigation";
 import { siteHeader, galleryManagerURL, localGalleryEditor } from "../ui/navigation";
-import { cardCoverURL, savedCard } from "../catalog/card-overrides";
+import { cardCoverURL, effectHeading, savedCard } from "../catalog/card-overrides";
 import { preparePreviewDefaults, savedPreviewQuery, mountPreviewDefaultsAdmin } from "../catalog/preview-defaults";
 import { createParameterHistory, mountParameterActions } from "../ui/parameter-history";
 import { mountParameterGroups } from "../ui/parameter-groups";
@@ -140,34 +140,77 @@ const previewWorkspace = mountPreviewShell(liveFrame, {
   hud: [liveFrame.querySelector<HTMLElement>(".viewer-bar")!, liveFrame.querySelector("figcaption")!, deliveryLayer],
 });
 const expand = el<HTMLButtonElement>("expand");
+const fullscreenLabel = t("Fullscreen preview", "全屏预览");
+const nativeFullscreen = document.fullscreenEnabled && typeof stagePanel.requestFullscreen === "function";
+const canExpandInWindow = () => current?.kind === "scene" &&
+  ["_BlurryRefraction", "Particle", "Ghost", "WaterBottle"].includes(current.name);
+const previewAnchor = document.createElement("div");
+let expandedPreview: HTMLDialogElement | undefined;
+let fullscreenScroll: number | undefined;
+let expandLabel = fullscreenLabel;
 function updateExpand() {
-  const active = document.fullscreenElement === stagePanel;
+  const active = document.fullscreenElement === stagePanel || !!expandedPreview?.open;
   const label = active
     ? t("Exit fullscreen", "退出全屏")
-    : t("Fullscreen preview", "全屏预览");
+    : expandLabel;
   buttonLabel("expand", label, active ? "collapse" : "expand");
   expand.setAttribute("aria-pressed", String(active));
 }
-if (
-  document.fullscreenEnabled &&
-  typeof stagePanel.requestFullscreen === "function"
-) {
-  expand.hidden = false;
+function restorePreview() {
+  const dialog = expandedPreview;
+  if (!dialog) return;
+  expandedPreview = undefined;
+  dialog.close();
+  previewAnchor.replaceWith(liveFrame);
+  dialog.remove();
   updateExpand();
-  expand.onclick = async () => {
-    try {
-      if (document.fullscreenElement === stagePanel)
-        await document.exitFullscreen();
-      else await stagePanel.requestFullscreen();
-    } catch {
-      el("state").textContent = t(
-        "Fullscreen is unavailable in this window.",
-        "当前窗口无法打开全屏。",
-      );
-    }
-  };
-  document.addEventListener("fullscreenchange", updateExpand);
+  expand.focus({ preventScroll: true });
 }
+function expandInWindow() {
+  // Some embedded browsers expose the API but reject the fullscreen
+  // request. Use the gallery's modal surface without restarting the scene.
+  if (expandedPreview) return;
+  const dialog = document.createElement("dialog");
+  dialog.id = "expanded-preview";
+  dialog.setAttribute("aria-labelledby", "viewport-title");
+  previewAnchor.style.height = liveFrame.offsetHeight + "px";
+  liveFrame.replaceWith(previewAnchor);
+  dialog.append(liveFrame);
+  stagePanel.append(dialog);
+  expandedPreview = dialog;
+  dialog.addEventListener("close", () => {
+    if (expandedPreview === dialog) restorePreview();
+  }, { once: true });
+  dialog.showModal();
+  updateExpand();
+  expand.focus({ preventScroll: true });
+}
+expand.onclick = async () => {
+  const seq = ticket;
+  if (expandedPreview) return restorePreview();
+  if (!nativeFullscreen) return expandInWindow();
+  const exiting = document.fullscreenElement === stagePanel;
+  if (!exiting && canExpandInWindow()) fullscreenScroll = window.scrollY;
+  try {
+    if (exiting) await document.exitFullscreen();
+    else await stagePanel.requestFullscreen();
+  } catch {
+    if (seq !== ticket) return;
+    if (!exiting) fullscreenScroll = undefined;
+    if (!exiting && canExpandInWindow()) return expandInWindow();
+    el("state").textContent = t(
+      "Fullscreen is unavailable in this window.",
+      "当前窗口无法打开全屏。",
+    );
+  }
+};
+document.addEventListener("fullscreenchange", () => {
+  updateExpand();
+  if (!document.fullscreenElement && fullscreenScroll !== undefined) {
+    window.scrollTo({ top: fullscreenScroll, behavior: "instant" });
+    fullscreenScroll = undefined;
+  }
+});
 document.addEventListener("beforelanguagechange", event => {
   // The shared header applies the new locale after preserving this live preview.
   shared?.write(event.detail.url);
@@ -436,12 +479,17 @@ async function detail(item: Item, seq: number) {
     const match = sourceStudies.get(item.scenes[0]);
     if (match?.kind === "scene") study = match;
   }
-  document.title = title(item) + " · GameDev-AI";
   const card = savedCard("unity:" + item.id);
+  const tags = detailTags({
+    collection: "unity", kind: item.kind, slug: item.name, group: item.group,
+    path: item.path, category: unityCategory(item),
+  }, card);
+  const heading = effectHeading(title(item), tags, lang);
+  document.title = heading + " · GameDev-AI";
   showEffectActions(el("delivery-actions"), "unity", item.id, lang);
   el("tab-prompt").hidden = el("copy").hidden;
   el("source-path").textContent = item.path;
-  el("case-title").textContent = title(item);
+  el("case-title").textContent = heading;
   el("case-related-terms").innerHTML = relatedTermStrip(relatedEffectTerms("unity", item.id), lang);
   mountLearningReader(el("case-explanation"), lang, {
     title: title(item), summary: card?.summary ? localized(card.summary, lang) : undefined, key: item.id, kind: (card?.category ?? unityCategory(item)) === "tool" ? "tool" : "effect",
@@ -450,27 +498,8 @@ async function detail(item: Item, seq: number) {
   const english = card?.title?.en ?? (item.id === autumnId ? grassTitle.en : studyEnglishName(item.name, item.path));
   el("case-english-name").textContent = english;
   el("case-english-name").hidden = lang === "en" || english === title(item);
-  showFilmNavigation(el("case-methods"), "unity", item.id, lang);
-  const parts = compositionChildren("unity:" + item.id).filter(key => listed("unity", key.split(":")[1]));
-  if (parts.length) {
-    const navigation = document.createElement("details");
-    navigation.className = "film-methods";
-    const summary = document.createElement("summary");
-    summary.textContent = t("Individual effects", "已拆分 · 独立效果");
-    const nav = document.createElement("nav");
-    nav.setAttribute("aria-label", summary.textContent);
-    for (const key of parts) {
-      const part = byId.get(key.split(":")[1]);
-      if (!part) continue;
-      const a = document.createElement("a");
-      a.href = effectURL(key, lang); a.textContent = title(part); nav.append(a);
-    }
-    navigation.append(summary, nav); el("case-methods").append(navigation);
-  }
-  showDetailTags(el("case-tags"), {
-    collection: "unity", kind: item.kind, slug: item.name, group: item.group,
-    path: item.path, category: unityCategory(item),
-  }, lang, card);
+  showMethodNavigation(el("case-methods"), "unity", item.id, lang);
+  showDetailTags(el("case-tags"), tags, lang);
   el("group-name").textContent =
     groupName(item.group) + " / " + kindLabel(item.kind);
   const back = el<HTMLAnchorElement>("back");
@@ -480,6 +509,12 @@ async function detail(item: Item, seq: number) {
     el<HTMLButtonElement>(key).disabled = true;
   currentPrompt = undefined;
   activateTab("parameters", false, true);
+  const glassDemo = item.kind === "scene" && item.name === "_BlurryRefraction";
+  el("tools").classList.toggle("glass-demo", glassDemo);
+  buttonLabel("reset", glassDemo ? t("Reset", "重置") : labels.reset, "reset");
+  expandLabel = glassDemo ? t("Expand preview", "放大预览") : fullscreenLabel;
+  expand.hidden = !nativeFullscreen && !canExpandInWindow();
+  updateExpand();
   buttonLabel("pause", labels.pause, "pause");
   parameterText(el("parameter-message"),
     "Loading parameters…",
@@ -576,10 +611,13 @@ async function detail(item: Item, seq: number) {
 
     el("stage").dataset.notes = JSON.stringify(view.notes);
     el("stage").dataset.behaviors = JSON.stringify(view.behaviors);
-    if (new URL(location.href).searchParams.has("t")) {
-      paused = true;
-      buttonLabel("pause", t("Resume", "继续"), "play");
-      el("pause").setAttribute("aria-pressed", "true");
+    const stillStudy = item.kind === "scene" &&
+      ["_BlurryRefraction", "Particle", "MotionBlur", "EnergyBall", "FlipBook", "Ghost", "WaterBottle"].includes(item.name) &&
+      query.get("capture") !== "1" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (query.has("t")) showPaused(true);
+    else if (stillStudy && opened.playable) {
+      opened.pause(true);
+      showPaused(true);
     }
     const hints = view.notes;
     function showNavigationHint() {
@@ -760,6 +798,7 @@ async function detail(item: Item, seq: number) {
       if (textureCount) {
         const group = createTextureParameterGroup(sceneGroup ? "scene-material" : "effect-material", textureCount);
         group.body.append(previews);
+        if (!sceneGroup && item.id === "c0a98ebe50e106b4b80c9f737e91af2d") group.element.open = false;
         texturePanel.prepend(group.element);
       }
     }
@@ -854,6 +893,8 @@ async function detail(item: Item, seq: number) {
   }
 }
 function resetViewSession() {
+  fullscreenScroll = undefined;
+  restorePreview();
   previewWorkspace.reset();
   el("live-frame").querySelector(".bloom-algorithms")?.remove();
   delete document.documentElement.dataset.previewReady;
@@ -917,10 +958,11 @@ el("reset").onclick = () => {
   view?.reset();
   view?.restoreCamera(savedPreviewQuery().get("camera"));
   view?.modelRotation?.restore(savedPreviewQuery().get("angle"));
-  if (view?.previewModel) {
+  if (view?.previewModel || view?.interactionState || current?.name === "_BlurryRefraction") {
     const url = new URL(location.href);
     url.searchParams.delete("preview.phase");
-    if (view.modelRotation) url.searchParams.delete("angle");
+    url.searchParams.delete("preview.interaction");
+    if (view?.modelRotation) url.searchParams.delete("angle");
     if (url.searchParams.has("t")) url.searchParams.set("t", "0");
     history.replaceState(history.state, "", url);
   }

@@ -26,6 +26,7 @@ export function effectSkillPackages(collection: Collection, id: string): readonl
 }
 
 export function hasEffectPrompt(collection: Collection, id: string, lang: Locale): boolean {
+  if (collection === "community") return false;
   // Both imported catalogs build their bilingual prompts from the study or recipe at runtime.
   return collection !== "skills" || promptFiles.has(`../../skills/${id}/prompts/${sourceLanguage(lang)}.md`);
 }

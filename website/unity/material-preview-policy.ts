@@ -22,8 +22,8 @@ const sceneInputs = new Set([
 export function usesMaterialPreview(item: Item) {
   if (item.kind === "compute" || usesUnityImageReference(item)) return false;
   if (item.kind === "scene" && item.path.includes("/OutLine/PostProcess/")) return false;
-  if (usesAnimatedGeometryCharacter(item)) return true;
-  if (item.kind === "shader" && item.name === "DissolveEdgeColorBlendFromPoint") return true;
+  if (usesAnimatedGeometryCharacter(item) || item.name === "PlanarShadow") return true;
+  if (item.kind === "shader" && (item.name === "DissolveEdgeColorBlendFromPoint" || item.name === "XRay")) return true;
   if (sceneInputs.has(item.name)) return false;
   if (/^(?:\d+_)?(?:BrightnessSaturationAndContrast|EdgeDetection|MotionBlur|GaussBlur|GaussianBlur)/i.test(item.name))
     return false;

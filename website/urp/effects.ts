@@ -1,5 +1,6 @@
 import * as T from "three";
 import { tuningControls } from "./tuning";
+import { createPreviewPrimitive } from "../catalog/preview-model";
 import { fieldControls } from "../../skills/instanced-grass/src/field-controls";
 import { createMeadow } from "../../skills/instanced-grass/src/meadow";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -51,7 +52,7 @@ const ball = () => new T.SphereGeometry(0.78, 64, 40);
 const standard = (color: number, r = 0.45, m = 0.1) =>
   new T.MeshStandardMaterial({ color, roughness: r, metalness: m });
 function subjects(host: T.Group) {
-  const a = new T.Mesh(new T.SphereGeometry(0.53, 44, 30), standard(0x38809d));
+  const a = new T.Mesh(createPreviewPrimitive("sphere").center().scale(.44,.44,.44), standard(0x38809d,.24,.47));
   a.position.set(-0.48, -0.09, 0.16);
   const b = new T.Mesh(
     new RoundedBoxGeometry(0.71, 0.93, 0.61, 4, 0.07),
@@ -59,13 +60,16 @@ function subjects(host: T.Group) {
   );
   b.position.set(0.43, -0.16, -0.16);
   b.rotation.y = 0.32;
-  const ring = new T.Mesh(
-    new T.TorusGeometry(0.48, 0.085, 14, 60),
-    standard(0xdec667, 0.28, 0.5),
-  );
-  ring.position.set(0.18, 0.13, -0.34);
-  ring.rotation.y = -0.38;
-  host.add(a, b, ring);
+  const gold = standard(0xdec667,.21,.78);
+  const shackle = new T.Mesh(new T.TorusGeometry(.251,.069,24,64),gold);
+  shackle.position.set(0,.46,0);
+  b.add(shackle);
+  for (const y of [-.34,.34]) {
+    const trim = new T.Mesh(new RoundedBoxGeometry(.72,.031,.62,3,.012),gold);
+    trim.position.y=y;
+    b.add(trim);
+  }
+  host.add(a,b);
   return b;
 }
 export async function createUrpEffect(ctx: Context, item: UrpEntry): Promise<PreviewEffect> {
@@ -252,6 +256,9 @@ async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
     slot.position.set(.09,.01,.306);
     lock.add(slot);
     const patch = mirror(uniforms);
+    const lip = new T.Mesh(new T.TorusGeometry(1.129,.019,12,144),standard(0xdeaa5c,.25,.74));
+    lip.position.z=-.009;
+    patch.add(lip);
     root.add(patch);
     const color = (patch.material as T.ShaderMaterial).uniforms.color
       .value as T.Color;
@@ -390,7 +397,7 @@ async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
     preview.dispose();
   });
   const studyBounds = kernel === "workshop"
-    ? new T.Box3(new T.Vector3(-.98,-.07,-.42),new T.Vector3(.98,1.06,.43))
+    ? new T.Box3(new T.Vector3(-.98,-.70,-.43),new T.Vector3(.98,1.10,.43))
     : kernel === "cloudshell" || kernel === "volume"
       ? new T.Box3().setFromObject(root).expandByScalar(kernel === "cloudshell" ? -.18 : -.095)
       : undefined;
@@ -489,14 +496,15 @@ async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
   function openingView() {
     if (kernel === "diamond") return new T.Vector3(.29,.83,1);
     if (kernel === "lightning") return new T.Vector3(.3,.26,1);
-    if (kernel === "ice") return new T.Vector3(.61,.45,1);
+    if (kernel === "ice") return new T.Vector3(-1,.54,-.88);
     if (kernel === "parallax") return new T.Vector3(-.49,.23,1);
     if (kernel === "ripple") return new T.Vector3(.18,.83,1);
     if (kernel === "workshop") return new T.Vector3(.22,.53,1);
     if (kernel === "cloudshell" || kernel === "volume") return new T.Vector3(.21,.06,1);
     if (kernel === "paintcan") return new T.Vector3(.38,.83,1);
     if (kernel === "rain") return new T.Vector3(.39,.21,1);
-    if (kernel === "planar") return new T.Vector3(.36,.51,1);
+    if (kernel === "planar") return new T.Vector3(.22,.53,1);
+    if (kernel === "decal") return new T.Vector3(.33,.8,1);
     if (kernel === "shafts" || kernel === "taa") return new T.Vector3(.08,.075,1);
     if (courtyard) return ssr ? new T.Vector3(.55,1.77,6.4) : new T.Vector3(-3.1,1.72,6.4);
     if (wetFloor) return new T.Vector3(.41,.365,1);

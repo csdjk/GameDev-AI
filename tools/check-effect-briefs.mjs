@@ -33,7 +33,7 @@ try {
   const { makeInkPrompt } = await server.ssrLoadModule(
     "/website/ink-prompt.ts",
   );
-  const { presets } = await server.ssrLoadModule(
+  const { preset: inkPreset } = await server.ssrLoadModule(
     "/skills/ink-slash/src/presets.ts",
   );
   const { urpEntries } = await server.ssrLoadModule("/website/urp/catalog.ts");
@@ -105,7 +105,7 @@ try {
       if (!existsSync(template)) continue;
       const values =
         id === "ink-slash"
-          ? presets.ink
+          ? inkPreset("ink")
           : Object.fromEntries(
               json(pkg + "/entry.json").controls.map((c) => [c.key, c.default]),
             );

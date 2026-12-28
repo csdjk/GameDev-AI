@@ -592,7 +592,11 @@ function frozenMaterial(
  growth*=smoothstep(-.085,.095,front);
  float flaw=split*smoothstep(.24,.86,vein.y+growth*.56);
  vec2 fleck=deep*8.1;
- float bubbles=bell(length(fract(fleck)-.5),.14)*step(.963,hash(floor(fleck)));
+ vec2 pocket=fract(fleck)-.5;
+ float air=step(.946,hash(floor(fleck)));
+ float resolved=1.-smoothstep(.19,.49,max(fwidth(fleck.x),fwidth(fleck.y)));
+ float bubbles=air*mix(bell(length(pocket),.14),
+    .57*bell(length(pocket)-.157,.047)+bell(length(pocket-vec2(-.053,.072)),.071),resolved);
  float depthBand=fbm(deep*vec2(1.2,2.2)+vein.y*.59);
  float milk=.12+rime*.41+.25*smoothstep(.4,.73,depthBand);
  // A second, shallower plane of fine, broken-up mineral inclusions.
@@ -679,7 +683,12 @@ function frozenMaterial(
  totalEmissiveRadiance+=vec3(.18,.79,1.21)*bevel*stress*1.63;
  stress*=1.-icy.x;
  #endif
+ // Grazing facets reflect a cool arc between the two crack planes.
+ float arc=bell(reflected.y+.33*reflected.x+.23,.044+.22*roughnessFactor);
+ float glint=arc*relief*(.28+.69*depthBand)*(.45+.55*film);
+ totalEmissiveRadiance+=vec3(.16,.56,.94)*glint;
  totalEmissiveRadiance+=vec3(.66,.92,1.12)*(seam+flaw*(stress*1.34+bell(front,.095)*1.49));
+ totalEmissiveRadiance+=tint*stress*hair*bell(front-.12,.23)*2.14;
  #ifdef ICE_PILLAR
  totalEmissiveRadiance+=tint*(.037+.36*sq(icy.y))*bell(depthBand-.53,.094);
  #else
@@ -697,7 +706,7 @@ export function createDemo(host: Host) {
   const fx = sequence(host, {
     duration: 3.6,
     releasePose: 0.84,
-    frame: [2.1, 2.7, 1.1],
+    frame: [2.86, 2.7, 1.1],
     view: [0.46, 0.18, 1],
     extent: 3,
     fields: [

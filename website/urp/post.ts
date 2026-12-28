@@ -8,26 +8,46 @@ import type { Controls } from "./surfaces";
 const bodies: Partial<Record<UrpKernel, string>> = {
   green: `if (VARIANT == 0) outC = vec3(0., src.g * amount, 0.);
   else outC = mix(src, vec3(0., src.g, 0.), amount);`,
-  tint: "outC=mix(src,src*tint*filterGain,amount);",
+  tint: `vec3 stained=src*tint;
+    vec3 weights=vec3(.2126,.7152,.0722);
+    float ratio=dot(src,weights)/max(.0001,dot(stained,weights));
+    vec3 balanced=stained*mix(1.,min(4.,ratio),preserveLuma);
+    outC=mix(src,balanced*filterGain,amount);`,
   gamma:
-    "outC=mix(src,pow(max(src,vec3(.00001)),vec3(amount<.5?gammaPower:.99/gammaPower)),abs(amount-.5)*2.);",
+    "outC=mix(src,pow(max(src,vec3(.0)),vec3(amount<.5?gammaPower:1./gammaPower)),abs(amount-.5)*2.);",
   heavy: `vec3 c=src;for(int i=0;i<36;i++){c=.5+.5*cos(vec3(0.,2.1,4.2)+c.yzx*3.+float(i)*.12);}outC=mix(src,c,amount*.075);`,
-  chromatic: `vec2 d=uv-opticalCenter;vec2 off=d*pow(dot(d,d),fringeFalloff)*amount*.22;outC=vec3(texture2D(beauty,clamp(uv+off,.001,.999)).r,src.g,texture2D(beauty,clamp(uv-off,.001,.999)).b);`,
-  blur: `vec3 sum = src * .4026;
-  float weights = .4026;
-  for (int i = -2; i <= 2; ++i) {
-    if (i == 0) continue;
-    float weight = abs(i) == 1 ? .2442 : .0545;
-    vec2 tapUV = clamp(uv + axis * vec2(blurAspect,blurVertical) * pixel * float(i) * amount * 3., 0., 1.);
-    vec3 tap = texture2D(beauty, tapUV).rgb;
-    if (VARIANT == 1) {
-      float luminanceDelta = abs(dot(src - tap, vec3(.2126,.7152,.0722)));
-      weight *= smoothstep(.8, 1., 1.-luminanceDelta);
-    }
-    sum += tap * weight;
-    weights += weight;
+  chromatic: `vec2 d=uv-opticalCenter;
+    vec2 radial=d*pixel.yx/max(pixel.x,pixel.y);
+    float aberration=pow(dot(radial,radial),fringeFalloff)*amount*.35;
+    // A narrow spectral band per channel suppresses doubled edges. Fade the
+    // offset at the frame boundary so exterior texels cannot turn into bars.
+    vec2 limit=min(uv,1.-uv);
+    vec2 off=clamp(d*aberration,-.65*limit,.65*limit);
+    vec2 span=off*fringeSoftness*.63;
+    vec2 red=uv+off, blue=uv-off;
+    vec3 dispersion=vec3(texture2D(beauty,red).r,src.g,texture2D(beauty,blue).b);
+    vec3 sides=vec3(texture2D(beauty,red-span).r+texture2D(beauty,red+span).r,
+                    texture2D(beauty,uv-span).g+texture2D(beauty,uv+span).g,
+                    texture2D(beauty,blue-span).b+texture2D(beauty,blue+span).b);
+    outC=.5*dispersion+.25*sides;`,
+  blur: `vec3 sum=src;
+  float weights=1.;
+  vec2 stride=axis*vec2(blurAspect,blurVertical)*pixel*amount*2.;
+  for (int i=-4;i<=4;++i) {
+    if(i==0)continue;
+    float weight=exp(-.5*float(i*i)/(blurSigma*blurSigma));
+    vec2 tapUV=clamp(uv+stride*float(i),0.,1.);
+    vec3 tap=texture2D(beauty,tapUV).rgb;
+    #if VARIANT == 1
+      // Keep edges between equally bright but differently colored pixels.
+      vec3 diff=src-tap;
+      float delta=dot(diff*diff,vec3(.27,.57,.16));
+      weight*=exp(-.5*delta/(colorTolerance*colorTolerance));
+    #endif
+    sum+=tap*weight;
+    weights+=weight;
   }
-  outC = sum / weights;`,
+  outC=sum/weights;`,
   depth: `if (depth < .99999) outC = vec3(fract(-pointAt(uv).z * amount * .1));`,
   coords: `if(depth<.99999){
    vec3 eye=pointAt(uv),pos=eye;
@@ -41,7 +61,26 @@ const bodies: Partial<Record<UrpKernel, string>> = {
    if (VARIANT != 1) pos.z = -pos.z;
    outC = mix(src, max(pos, vec3(0.)), amount);
  }`,
-  decal: `if(depth<.99999){vec3 w=(invV*vec4(pointAt(uv),1.)).xyz;vec3 pin=transpose(decalBasis)*(w-decalCenter)/decalScale;if(all(lessThan(abs(pin),vec3(.67,.85,.65)))){vec2 a=pin.xz+vec2(.17,.06)*pin.y;float r=length(a);float ring=1.-smoothstep(.005,.025,abs(r-.44));float stripe=step(.74,fract((a.x+a.y)*8.*stripeDensity));float ink=max(ring,.8*stripe*(1.-smoothstep(.32,.40,r)));outC=mix(src,vec3(.025,1.75,1.25),amount*ink);}}`,
+  decal: `if(depth<.99999){
+    vec3 w=(invV*vec4(pointAt(uv),1.)).xyz;
+    vec3 pin=transpose(decalBasis)*(w-decalCenter)/decalScale;
+    vec2 a=pin.xz+vec2(.17,.06)*pin.y;
+    float rot=radians(stampRotation);
+    a=mat2(cos(rot),sin(rot),-sin(rot),cos(rot))*a;
+    float r=length(a);
+    float aa=clamp(fwidth(r),.001,.019);
+    float ring=1.-smoothstep(.009,.009+aa,abs(r-.44));
+    float theta=atan(a.y,a.x+.000001);
+    float ticks=smoothstep(.24,.58,cos(theta*36.))*(1.-smoothstep(.016,.016+aa,abs(r-.396)));
+    float fill=1.-smoothstep(.298,.33,r);
+    float stripe=smoothstep(-.15,.15,cos((a.x+a.y)*42.*stripeDensity));
+    float ink=max(max(ring,ticks),(.23+.77*stripe)*fill);
+    float axis=1.-smoothstep(.012,.012+aa,min(abs(a.x),abs(a.y)));
+    float mark=axis*smoothstep(.28,.35,r)*(1.-smoothstep(.485,.49+aa,r));
+    vec3 pigment=mix(vec3(.012,1.84,1.44),vec3(2.55,1.4,.41),mark);
+    float reach=1.-smoothstep(.75,.85,abs(pin.y));
+    outC=mix(src,pigment+.16*src,amount*reach*max(ink,mark));
+  }`,
   rim: `if (rimMask > .5) outC = vec3(0.);
   if (depth < .99999) {
     vec3 eye = pointAt(uv);
@@ -54,7 +93,12 @@ const bodies: Partial<Record<UrpKernel, string>> = {
       float shaped = (pow(max(delta/farPlane,.000001),.015)-.82)*12.5;
       float edge = VARIANT == 0 ? smoothstep(.12,.28,delta)
         : smoothstep(.92,1.14,shaped) * smoothstep(.0,.28,dot(normalAt(uv).xy,dir));
+      // A second, shorter sample separates the luminous lip from the wide falloff.
+      float nearDelta = eye.z - pointAt(clamp(uv+offset*.42,0.,1.)).z;
+      float core = smoothstep(.12,.28,nearDelta);
+      edge*=mix(1.,.4+.86*core,rimFalloff);
       vec3 tint = VARIANT == 0 ? vec3(.1,1.65,2.4) : vec3(2.5,.92,.27);
+      tint+=rimFalloff*core*vec3(.8,1.,1.17);
       outC = mix(src + tint*edge*rimGain, vec3(edge*rimGain), rimMask);
     }
   }`,
@@ -80,7 +124,24 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     }
     float falloff=(1.-smoothstep(2.,12.,radius))*span;
     outC=src+vec3(1.,.66,.31)*(illumination/8.)*amount*falloff;`,
-  taa: `if(historyReady>.5&&depth<.99999){vec4 old=previousVP*invV*vec4(pointAt(uv),1.);vec2 oldUV=old.xy/old.w*.5+.5;if(all(greaterThan(oldUV,vec2(0)))&&all(lessThan(oldUV,vec2(1)))){vec3 lo=src,hi=src;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec3 t=texture2D(beauty,uv+pixel*vec2(float(x),float(y))).rgb;lo=min(lo,t);hi=max(hi,t);}outC=mix(src,clamp(texture2D(aux,oldUV).rgb,lo-clipMargin,hi+clipMargin),.94*amount);}}`,
+  taa: `if(historyReady>.5&&depth<.99999) {
+    vec4 old=previousVP*invV*vec4(pointAt(uv),1.);
+    vec2 oldUV=old.xy/old.w*.5+.5;
+    if(old.w>0.&&all(greaterThan(oldUV,vec2(0)))&&all(lessThan(oldUV,vec2(1)))) {
+      vec3 lo=src,hi=src;
+      for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
+        vec3 t=texture2D(beauty,uv+pixel*vec2(float(x),float(y))).rgb;
+        lo=min(lo,t);hi=max(hi,t);
+      }
+      vec3 history=texture2D(aux,oldUV).rgb;
+      vec3 clipped=clamp(history,lo-clipMargin,hi+clipMargin);
+      // Reject colors no longer represented in the current neighborhood.
+      // Static subpixel edges inside its range retain their long history.
+      float mismatch=length(history-clipped)/max(.065,length(src)+length(history));
+      float trust=1.-taaRejection*smoothstep(.04,.52,mismatch);
+      outC=mix(src,clipped,.94*amount*trust);
+    }
+  }`,
 };
 export function isPost(kernel: UrpKernel) {
   return kernel === "hbao" || kernel === "sspr" || kernel in bodies;
@@ -152,6 +213,8 @@ export function installPost(
         "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
       fragmentShader: `uniform sampler2D beauty,depthMap,aux;uniform float amount,clock,historyReady,farPlane,lightFront;
  uniform vec2 lightRadius;
+ uniform float blurSigma,colorTolerance,fringeSoftness,preserveLuma;
+ uniform float rimFalloff,stampRotation,taaRejection;
  uniform float blurAspect,blurVertical,fringeFalloff,rayDecay,rayThreshold,decalScale,stripeDensity,gammaPower,clipMargin,rimGain,rimAngle,rimMask,filterGain;uniform vec2 pixel,lightUV,axis,opticalCenter;uniform vec3 decalCenter;uniform mat3 decalBasis;uniform vec3 corner[4];uniform vec3 tint;uniform mat4 invP,proj,invV,invModel,previousVP,invVP;varying vec2 vUv;
  vec3 pointAt(vec2 uv){vec4 v=invP*vec4(uv*2.-1.,texture2D(depthMap,uv).r*2.-1.,1.);return v.xyz/v.w;}
  vec3 normalAt(vec2 uv){vec3 p=pointAt(uv);vec3 r=pointAt(uv+vec2(pixel.x,0.))-p,l=p-pointAt(uv-vec2(pixel.x,0.));vec3 t=pointAt(uv+vec2(0.,pixel.y))-p,b=p-pointAt(uv-vec2(0.,pixel.y));return normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b)+vec3(.0000001));}

@@ -2,12 +2,13 @@ import * as T from "three";
 import type { Edit } from "./material-inputs";
 import { createPoolReflection } from "./pool-reflection";
 import { foamDistortionId, foamNoiseId } from "./pool-inputs";
+import { optics, viewRay, waterColumn, diagnostic } from "./pool-optics";
 
 // The imported pass packs a world-space view vector in u_xlat1, its final
 // (scroll + particle + contact) normal in u_xlat7, and refracted UV in u_xlat8.
 const reflectionStart = "u_xlat9.xyz = (-u_xlat1.xyz);";
 const reflectionEnd = "SV_Target0.xyz = u_xlat1.xyz;";
-const reflection = /* glsl */ `
+const reflection = (study: boolean) => /* glsl */ `
     vec3 view = u_xlat1.xyz;
     vec3 ray = reflect(-view, u_xlat7.xyz);
 
@@ -49,8 +50,13 @@ const reflection = /* glsl */ `
       }
     }
     // The studio panorama is linear. Only transmitted light traverses the water.
-    vec3 radiance = mix(poolBody, max(incident, vec3(0.)), fresnel);
+    ${study ? `
+    fresnel = mix(.12,fresnel,pFresnel);
+    vec3 glint = sunGlints(u_xlat7.xyz,view);
+    vec3 radiance = mix(poolBody,max(incident,vec3(0.)),min(1.,pMirror*pReflect*fresnel)) + glint;
+    ` : "vec3 radiance = mix(poolBody, max(incident, vec3(0.)), fresnel);"}
     radiance = mix(radiance, poolFoamColor, poolFoam);
+    ${study ? diagnostic : ""}
     // Studio's beauty target already stores linear light. Do not encode and
     // decode every water pixel merely to conform to the legacy Gamma wrapper.
     SV_Target0.xyz = unityDecodeDisplayRGB ? radiance :
@@ -233,7 +239,7 @@ float poolContactFoam(vec3 world, vec3 wave, vec2 surfaceUV, float clock) {
 `;
 
 /** Gallery preset layered onto the original depth/refraction shader. */
-export function createPoolWaterAppearance(material: T.RawShaderMaterial, scene: T.Scene, surface: T.Mesh, textures?: Map<string, T.Texture>) {
+export function createPoolWaterAppearance(material: T.RawShaderMaterial, scene: T.Scene, surface: T.Mesh, textures?: Map<string, T.Texture>, study = false) {
   const depthStart = "u_xlat22.xy = vs_TEXCOORD0.xy / vs_TEXCOORD0.ww;";
   const depthSite = "u_xlat16_2.x = u_xlat16_22 / _DepthMaxDistance;";
   const transmissionStart = "u_xlat8.xy = u_xlat7.xy * vec2(_Distortion);";
@@ -265,7 +271,7 @@ export function createPoolWaterAppearance(material: T.RawShaderMaterial, scene: 
     uniform.value = Array.isArray(value) ? new Float32Array(value) : value;
   }
   const normalStrength = { value: .38 };
-  const absorption = { value: .8 };
+  const absorption = { value: study ? 1.02 : .8 };
   const foamWidth = { value: .10 };
   const foamStrength = { value: .96 };
   const foamSpeed = { value: .85 };
@@ -376,28 +382,60 @@ export function createPoolWaterAppearance(material: T.RawShaderMaterial, scene: 
       // Both reflection and refraction must use that same final normal.
       const transmission = /* glsl */ `
     vec3 world = vec3(vs_TEXCOORD2.w, vs_TEXCOORD3.w, vs_TEXCOORD4.w);
-    vec3 bent = refract(-u_xlat1.xyz, u_xlat7.xyz, 1. / 1.333);
-    vec3 calmRay = refract(-u_xlat1.xyz, vec3(0., 1., 0.), 1. / 1.333);
     mat4 vp = mat4(hlslcc_mtx4x4unity_MatrixVP[0], hlslcc_mtx4x4unity_MatrixVP[1],
                    hlslcc_mtx4x4unity_MatrixVP[2], hlslcc_mtx4x4unity_MatrixVP[3]);
+    ${study ? viewRay : `
+    vec3 bent = refract(-u_xlat1.xyz, u_xlat7.xyz, 1. / 1.333);
+    vec3 calmRay = refract(-u_xlat1.xyz, vec3(0., 1., 0.), 1. / 1.333);
     // Scale with submerged path length; no arbitrary fixed pixel strip or
     // resolution-dependent distortion. Project in the current camera basis.
     float path = min(poolThickness, 3.) * .65 * clamp(_Distortion / 28., 0., 4.);
     vec4 clip = vp * vec4(world + (bent - calmRay) * path, 1.);
     vec2 uv = clip.xy / max(clip.w, .001) * .5 + .5;
     vec2 delta = clamp(uv - u_xlat0, vec2(-.055), vec2(.055));
+    `}
     vec2 baseUV = (vec2(poolBasePixel) + .5) * _RefractionTex_TexelSize.xy;
     // Fade the bend toward the viewport boundary instead of dragging a strip
     // of the final texel across the water.
     vec2 border = min(baseUV, 1. - baseUV);
-    delta *= smoothstep(0., .055, min(border.x, border.y));
+    ${study ? `
+    vec2 reach = min(baseUV+delta,1.-baseUV-delta);
+    float confidence = smoothstep(.0,.05,min(reach.x,reach.y));
+    ` : "delta *= smoothstep(0., .055, min(border.x, border.y));"}
     vec2 depthSlope = vec2(dFdx(gl_FragCoord.z), dFdy(gl_FragCoord.z));
+    ${study ? `
+    // The captured surface may be a submerged prop above the nominal floor.
+    // Reconstruct its height along the camera ray. Reject only dry occluders:
+    // reverting to the unbent pixel on a wet step would duplicate its edge.
+    if (poolPairedDepth && pBend > 0.) {
+      if (path >= farHit && path > .45) confidence *= visibilityAt(world+bent*path);
+      vec2 dst = baseUV+delta;
+      vec2 d = _RefractionTex_TexelSize.xy*.8;
+      vec4 depths = vec4(textureLod(_CameraDepthTexture,dst-d,0.).r,
+        textureLod(_CameraDepthTexture,dst+d,0.).r,
+        textureLod(_CameraDepthTexture,dst+vec2(-d.x,d.y),0.).r,
+        textureLod(_CameraDepthTexture,dst+vec2(d.x,-d.y),0.).r);
+      float front = poolEyeDepth(min(min(depths.x,depths.y),min(depths.z,depths.w)));
+      float eyeHeight = _WorldSpaceCameraPos.y-world.y;
+      float vertical = (eyeHeight-bent.y*path)/max(.001,clip.w);
+      confidence *= smoothstep(-.04,.06,vertical*front-eyeHeight);
+      float captured = poolEyeDepth(textureLod(_CameraDepthTexture,dst,0.).r);
+      float wetPath = max(0.,vertical*captured-eyeHeight)/max(.01,-bent.y);
+      path = mix(path,min(path,wetPath),confidence);
+    }
+    ` : ""}
     vec4 shifted = poolSafeSample(baseUV + delta, poolBasePixel, poolThickness, depthSlope);
+    ${study ? `
+    // Blend the two radiances at the border. Fading the UV offset instead
+    // stretches a single row of tiles into long streaks near the frame.
+    if (confidence < 1.) shifted = mix(vec4(poolColorAt(poolBasePixel),poolThickness),shifted,confidence);
+    ` : ""}
     vec3 background = shifted.rgb;
     if (!unityDecodeDisplayRGB) {
       background = mix(background / 12.92, pow((background + .055) / 1.055, vec3(2.4)),
                        greaterThan(background, vec3(.04045)));
     }
+    ${study ? waterColumn : `
     float refractedDepth = clamp(shifted.a / max(float(_DepthMaxDistance), .001), 0., 1.);
     vec3 tint = mix(_ShallowColor.xyz, _DeepColor.xyz, refractedDepth);
     // Absorption follows the actual refracted surface, not the unrelated
@@ -406,8 +444,9 @@ export function createPoolWaterAppearance(material: T.RawShaderMaterial, scene: 
     vec3 poolBody = background * transmission * mix(vec3(1.), tint, .16 + .30 * refractedDepth)
                   + .07 * tint * (1. - transmission);
     float poolFoam = poolContactFoam(world, contact, contactUV, contactTime);
+    `}
 `;
-      const shaded = source.slice(0, start) + transmission + reflection + source.slice(end + reflectionEnd.length);
+      const shaded = source.slice(0, start) + transmission + reflection(study) + source.slice(end + reflectionEnd.length);
       const noEarlySample = shaded.slice(0, transmissionFrom) + shaded.slice(transmissionTo + transmissionEnd.length);
       return (noEarlySample.slice(0, depthFrom) + /* glsl */ `
     ivec2 poolBasePixel = clamp(ivec2(gl_FragCoord.xy), ivec2(0), textureSize(_RefractionTex, 0) - 1);
@@ -418,7 +457,7 @@ export function createPoolWaterAppearance(material: T.RawShaderMaterial, scene: 
     u_xlat16_2.x = poolDepth;
     ` + noEarlySample.slice(depthTo + depthSite.length))
         .replace("uniform mediump sampler2D _RefractionTex", "uniform highp sampler2D _RefractionTex")
-        .replace(/void main\(\)/, poolSampling + "\nvoid main()");
+        .replace(/void main\(\)/, poolSampling + (study ? optics : "") + "\nvoid main()");
     },
     dispose() {
       planar.dispose();

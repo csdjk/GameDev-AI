@@ -135,7 +135,7 @@ async def retry_missing_source(browser, site):
         await page.close()
 
 
-async def verify_glossary_and_community_return(browser, site):
+async def verify_glossary_return(browser, site):
     page = await browser.new_page()
     try:
         await page.goto(site + "terms/?lang=en&q=HBAO")
@@ -146,14 +146,40 @@ async def verify_glossary_and_community_return(browser, site):
         await page.locator("a.back").click()
         await expect(term).to_be_focused()
         await expect(page.locator("#search")).to_have_value("HBAO")
-        await page.goto(site + "community/?lang=en")
-        card = page.locator(".library-card").last
-        await card.focus()
-        await card.press("Enter")
-        await expect(page.locator(".case-detail")).to_be_visible()
-        await page.locator("main > a.back-link").click()
-        await expect(card).to_be_focused()
-        print("Glossary technique aliases and keyboard return to original cards passed", flush=True)
+        print("Glossary technique aliases and keyboard return passed", flush=True)
+    finally:
+        await page.close()
+
+
+async def verify_community_return(browser, site):
+    page = await browser.new_page()
+    try:
+        await page.goto(site + "community/?lang=en&q=HBAO")
+        await expect(page.locator("#results")).to_have_attribute("aria-busy", "false")
+        assert urlsplit(page.url).path == urlsplit(site).path
+        await expect(page.locator("#search")).to_have_value("HBAO")
+        assert "community" not in parse_qs(urlsplit(page.url).query).get("tag", [])
+        await page.goto(site + "?lang=en&shown=3000&tag=community")
+        await expect(page.locator("#results")).to_have_attribute("aria-busy", "false")
+        assert "community" not in parse_qs(urlsplit(page.url).query).get("tag", [])
+        await expect(page.locator('[data-tag="community"], #tag-filter option[value="community"]')).to_have_count(0)
+        await expect(page.locator('.gd-links a[href*="/contribute/"]')).to_have_count(1)
+        submitted = page.locator('#results [data-collection="community"]')
+        if await submitted.count():
+            slug = await submitted.first.get_attribute("data-case-id")
+            search = "community:" + slug
+            await page.locator("#search").fill(search)
+            await expect(page.locator("#results article")).to_have_count(1)
+            card = submitted.locator(".effect-open")
+            original = page.url
+            await card.focus()
+            await card.press("Enter")
+            await expect(page.locator(".case-detail")).to_be_visible()
+            await page.locator("main > a.back-link").click()
+            await expect(card).to_be_focused()
+            await expect(page.locator("#search")).to_have_value(search)
+            assert page.url == original
+        print("Contribution navigation passed", flush=True)
     finally:
         await page.close()
 
@@ -161,11 +187,12 @@ async def verify_glossary_and_community_return(browser, site):
 async def run(site):
     async with async_playwright() as playwright:
         async with await playwright.chromium.launch(args=["--disable-back-forward-cache", "--enable-unsafe-swiftshader"]) as browser:
+            await verify_community_return(browser, site)
             for width, lang in [(1100, "zh"), (360, "en")]:
                 await browse_with_slow_indexes(browser, site, width, lang)
                 await append_cards_on_scroll(browser, site, width, lang)
             await retry_missing_source(browser, site)
-            await verify_glossary_and_community_return(browser, site)
+            await verify_glossary_return(browser, site)
 
 
 if __name__ == "__main__":

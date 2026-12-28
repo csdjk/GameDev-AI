@@ -509,8 +509,8 @@
       "en": "Inspect a 4×4 Bayer dither on a grayscale ramp."
     },
     "method": {
-      "zh": "同一平面横向灰阶默认指数为 2.2，纵向分三行。上排直接舍入到 8 级，中排按屏幕坐标对 4 取模查 4×4 Bayer 阈值，给乘以 7 的灰阶加上 (矩阵值−0.5)/16 再向下取整并除以 7。下排只把抖动单元放大 5 倍。",
-      "en": "Split one horizontal ramp with default exponent 2.2 into three rows. Round the top row directly to eight levels. For the middle row use pixel coordinates modulo four to fetch a 1–16 Bayer entry and compute floor(7 × gray + (entry − 0.5)/16)/7. Enlarge the dither cells fivefold on the bottom row."
+      "zh": "同一平面横向灰阶默认指数为 2.2，纵向分三行。灰阶数可调，默认上排直接舍入到 8 级，中排按屏幕坐标对 4 取模查 4×4 Bayer 阈值，给乘以 7 的灰阶加上 (矩阵值−0.5)/16 再向下取整并除以 7。下排只把抖动单元放大 5 倍。",
+      "en": "Split one horizontal ramp with default exponent 2.2 into three rows. The level count is adjustable. At the default eight levels, round the top row directly. For the middle row use pixel coordinates modulo four to fetch a 1–16 Bayer entry and compute floor(7 × gray + (entry − 0.5)/16)/7. Enlarge the dither cells fivefold on the bottom row."
     }
   },
   "vat": {

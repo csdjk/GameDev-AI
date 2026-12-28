@@ -35,6 +35,11 @@ def card_keys(page):
         "cards => cards.map(c => c.dataset.collection + ':' + c.dataset.caseId)")
 
 
+def public_contributions():
+    return {path.parent.name: json.loads(path.read_text("utf-8-sig"))
+            for path in sorted((ROOT / "community/cases").glob("*/case.json"))}
+
+
 def excluded_gallery_keys():
     # Archived comparisons retain their URLs, but cannot duplicate independent cards.
     hidden = set(content("gallery-curation")["hidden"])
@@ -67,6 +72,7 @@ def gallery(browser):
                    for x in source_index[group]}
         catalog.update("urp:" + x["id"] for x in json.loads((ROOT / "website/urp/source-index.json").read_text("utf-8-sig"))["items"])
         catalog.update("skills:" + p.parent.name for p in (ROOT / "skills").glob("*/entry.json"))
+        catalog.update("community:" + slug for slug in public_contributions())
         catalog.add("skills:ink-slash")
         assert set(full) == catalog - hidden, "The public index must include every listed entry exactly once"
         assert full.count(MEADOW) == 1 and GROVE not in full
@@ -103,7 +109,8 @@ def gallery(browser):
                                             ({"category": "vfx"}, {"tag": "vfx"})], 3):
             assert show({**legacy, "shown": 3000}) == show({**canonical, "shown": 3000}), legacy
 
-        for key in rng.sample(full, min(80, len(full))):
+        ranked = [key for key in full if not key.startswith("community:")]
+        for key in rng.sample(ranked, min(80, len(ranked))):
             week = rng.randrange(4)
             heat[key] = {"week": week, "total": week + rng.randrange(7)}
         params = {"lang": language, "sort": "heat"}
@@ -353,6 +360,87 @@ def glossary(browser):
                 assert found[:len(expected)] == expected, (slug, found, expected)
 
 
+def community(browser):
+    """Published contributions share the gallery's search, filters, favorites and navigation."""
+    with browser.new_page(reduced_motion="reduce") as page:
+        def load(path, **params):
+            page.goto(BASE + path + "?" + urlencode(params, doseq=True), wait_until="domcontentloaded")
+            expect(page.locator("#results")).to_have_attribute("aria-busy", "false")
+            assert urlsplit(page.url).path == urlsplit(BASE).path
+            assert "community" not in parse_qs(urlsplit(page.url).query).get("tag", [])
+            expect(page.locator('[data-tag="community"], #tag-filter option[value="community"]')).to_have_count(0)
+            return card_keys(page)
+
+        legacy = load("community/", lang="en", q="HBAO")
+        expect(page.locator("#search")).to_have_value("HBAO")
+        assert legacy == load("", lang="en", q="HBAO")
+        manifests = public_contributions()
+        for slug, filters in [
+            ("gallery-cover-capture", {}),
+            ("studio-hdr-regression", {"q": "HDR", "kind": "workflow", "engine": "WebGL2", "tag": "HDR"}),
+        ]:
+            assert slug not in manifests
+            load("community/", case=slug, lang="zh", **filters)
+            assert page.url == BASE + "?lang=zh#catalog", page.url
+            expect(page.locator("#search")).to_have_value("")
+        assert load("", lang="en", tag="community", shown=3000) == load("", lang="en", shown=3000)
+        nav = page.locator(".gd-header .gd-links")
+        expect(nav.locator('a[href*="/community/"]')).to_have_count(0)
+        nav.locator('a[href*="/contribute/"]').click()
+        expect(page.locator("#case-form")).to_be_visible()
+        page.locator("main a.back").click()
+        expect(page.locator("#results")).to_have_attribute("aria-busy", "false")
+        assert urlsplit(page.url).path == urlsplit(BASE).path
+
+        hidden = excluded_gallery_keys()
+        published = {slug: entry for slug, entry in manifests.items()
+                     if "community:" + slug not in hidden}
+        if not published:
+            return
+        for kind in sorted({entry.get("kind", "other") for entry in published.values()}):
+            matches = load("", tag=kind, shown=3000)
+            assert {k for k in matches if k.startswith("community:")} == {
+                "community:" + slug for slug, entry in published.items() if entry.get("kind", "other") == kind}
+
+        slug, manifest = max(published.items(), key=lambda pair: sum(
+            bool(pair[1].get(field)) for field in ("author", "tags", "engines")))
+        key = "community:" + slug
+        title = manifest["title"]
+        names = title if isinstance(title, dict) else {"en": title}
+        for language, name in names.items():
+            assert key in load("", lang="zh" if language == "en" else "en", q=name, shown=3000)
+        author = manifest.get("author", {}).get("name", "").strip()
+        filters = {"kind": manifest.get("kind", "other")}
+        expected = {filters["kind"]}
+        for field in ("engine", "tag"):
+            if manifest.get(field + "s"):
+                filters[field] = manifest[field + "s"][0]
+                expected.add("community:" + filters[field])
+        assert key in load("community/", lang="en", q=author or slug, **filters)
+        query = parse_qs(urlsplit(page.url).query)
+        assert set(query["tag"]) == expected and query["q"] == [author or slug] and query["lang"] == ["en"]
+        card = page.locator(f'#results article[data-collection="community"][data-case-id="{slug}"]')
+        if author:
+            expect(card).to_contain_text(author)
+        expect(card.locator(".card-prompt-copy, .card-curation-toggle, [data-heat-key]")).to_have_count(0)
+        card.locator(".card-favorite").click()
+        expect(card.locator(".card-favorite")).to_have_attribute("aria-pressed", "true")
+        assert load("", lang="zh", favorites=1) == [key]
+        card.locator(".effect-open").click()
+        expect(page.locator(".case-detail h1")).to_have_text(names.get("zh") or names["en"])
+        assert parse_qs(urlsplit(page.url).query)["case"] == [slug]
+        source = manifest["source"]
+        if source == ".":
+            source = "https://github.com/csdjk/GameDev-AI/tree/main/community/cases/" + slug
+        expect(page.locator(".case-actions a").first).to_have_attribute("href", page.evaluate("s => new URL(s).href", source))
+        if "tag" in filters:
+            page.locator(".case-tags a").first.click()
+            expect(page.locator("#results")).to_have_attribute("aria-busy", "false")
+            assert urlsplit(page.url).path == urlsplit(BASE).path
+            assert parse_qs(urlsplit(page.url).query)["tag"] == ["community:" + filters["tag"]]
+            assert key in card_keys(page)
+
+
 def contribution(browser):
     """A valid form generates files accepted by the real review CLI, with the correct license."""
     rng = case_seed("contribution")
@@ -537,6 +625,6 @@ if __name__ == "__main__":
                 management(browser, require_editor=True)
                 print(f"PASS catalog.management (local editor) seed={SEED}", flush=True)
             else:
-                for check in (gallery, retired_links, clipboard_heat, glossary, contribution, covers, management):
+                for check in (gallery, retired_links, clipboard_heat, glossary, community, contribution, covers, management):
                     check(browser)
                     print(f"PASS catalog.{check.__name__} seed={SEED}", flush=True)

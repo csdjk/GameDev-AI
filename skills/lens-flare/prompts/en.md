@@ -2,10 +2,10 @@
 Lens Flare. Move an HDR emitter and occlude it with a flag to study colored ghosts along the optical axis.
 
 ## Preview setup
-Build three staggered rows of towers from instanced boxes. Fade distant roofs into an amber and violet dusk sky. Break up the cool glass facades with warm lit windows. Move an HDR emissive sphere horizontally above the skyline, with an optional foreground flag and an orbit camera.
+Build a sunset harbor with stepped glass towers, a curved promenade and a suspension bridge using instanced geometry. Light clusters of warm windows against cool glass and send headlights in both directions along the shore. Move an HDR sun horizontally behind the tallest tower on the left. Drag the sky to move the sun and release it to resume its path. Fade distant ridges into haze, drift two layers of clouds and light their edges from the sun. Distort reflections of the sky, skyline and lights with small ripples. Support an orbit camera and a switchable foreground flag.
 
 ## Implementation
-Project the emitter into screen space and sample depth and HDR luminance around the source. Place colored ghosts along the axis connecting its projected position and the optical center. Fade the ghosts on occlusion and outside the camera view.
+Project the emitter into screen space and sample depth and HDR luminance around the source. Add six diffraction rays and a horizontal streak to the emitter. Place spectral rings and blue-violet hexagonal ghosts along the axis connecting its projected position and the optical center. Fade the ghosts on occlusion and outside the camera view.
 
 ## Current settings
 Enable effect {{enabled}}, Flare intensity {{amount}} [0, 1], Lamp position {{position}} [-1, 1], Foreground flag {{occluder}}.

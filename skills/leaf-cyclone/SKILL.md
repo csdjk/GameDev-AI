@@ -1,14 +1,16 @@
 ---
 name: leaf-cyclone
-description: Jade streamers skim the floor, lifting tumbling leaves around a hollow eye.
+description: Steer a jade vortex. A dragon rides its crest as maple and ginkgo leaves sweep past the eye.
 ---
 
 # 风卷叶舞
 
-让阵风沿弯曲的风眼向上传播。风柱高约 2.9 单位，近地收拢，上口随阵风向外张开。用两层中空曲面表现薄雾，在圆周上采样连续噪声，淡化掠射角的硬边。三道主风带绕轴上升，末端向外挑起，用细长噪声切出断续亮边。地面沿螺旋线卷入薄尘，阵风经过时向外扫出低飞碎屑。
+在深色地面上留出落叶贴地滑行的空间，用斜上方的透视镜头框住整个风柱。
 
-用可弯折的网格做七裂枫叶，按每个裂片的方向刻出锯齿、主脉和侧脉。叶面从深红到琥珀金，翻转时叶缘透光。按固定种子分配叶片大小、重量和起始角，重叶贴地多滑一段，轻叶先被卷起。到风口后向外甩出并回落。用同一条轨迹回采短暂的暖色拖尾，回采时间不早于叶片生成时间。
+让阵风沿弯曲的风眼上升。用螺旋带表现风速，按轨迹切线摆放龙首和鳞片。枫叶与银杏叶各自沿叶脉弯折，重叶比轻叶晚一点升起。拖动时按离触点的高度差调整风柱弯曲程度，松开后逐渐回正。
 
-用 npm install 和 npm run dev 运行独立示例。接入 Three.js 时从 src/index.ts 导入 createDemo，传入场景 scene。按 entry.json 中的默认值调用 set，使用秒为单位的场景时钟调用 update，退出时调用 dispose。
+用两层中空曲面表现薄雾，沿圆周连续采样噪声。为龙首放样出吻部、角与鬃毛，越接近龙尾，鳞片越透明。枫叶有七个裂片，银杏叶呈扇形，叶缘背光。用固定种子分配重量和起始角，回采这一片叶子出生后的轨迹作为暖色拖尾。从 0.8 秒起播，拖动空白处环绕。
 
-将落叶数量调到零，叶片和暖色拖尾一起消失，气流和尘雾仍在。增大风眼半径，中段变宽。增加圈数，风带变密。降低旋转速度，观察枫叶贴地、升空和抛落的过程，暂停后从斜上方检查中空的风眼。
+在示例目录运行 `npm install` 和 `npm run dev`。按 [examples/main.ts](examples/main.ts) 创建场景，向 `createDemo` 传入 `scene`、`camera`、`canvas` 和 `orbit`。按 [entry.json](entry.json) 初始化 `set`，用秒调用 `update`，退出时调用 `dispose`。
+
+放慢旋转，把风口拉向一侧。再将落叶数量调到零，从斜上方看风带围出的空心。

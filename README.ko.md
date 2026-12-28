@@ -66,9 +66,9 @@ GameDev-AI는 게임 개발자들이 함께 관리하는 셰이더, 시각 효�
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/rose-aegis/?lang=ko">
         <img src="docs/showcase/rose-aegis.webp" width="100%" alt=""><br>
-        <strong>스테인드글라스 장미 방패</strong>
+        <strong>폭풍 방패</strong>
       </a><br>
-      공격을 받을 때마다 유리 꽃잎에 새로운 균열이 생깁니다.
+      창이 부딪힐 때마다 티타늄 장갑판 사이로 푸른 전류가 흐릅니다.
     </td>
   </tr>
   <tr>
@@ -105,7 +105,7 @@ GameDev-AI는 게임 개발자들이 함께 관리하는 셰이더, 시각 효�
   </tr>
 </table>
 
-[갤러리 열기](https://csdjk.github.io/GameDev-AI/?lang=ko) · [대화형 용어집](https://csdjk.github.io/GameDev-AI/terms/?lang=ko) · [커뮤니티 예제](https://csdjk.github.io/GameDev-AI/community/?lang=ko) · [예제 올리기](https://csdjk.github.io/GameDev-AI/contribute/?lang=ko) · [Unity 예제](https://csdjk.github.io/GameDev-AI/unity/?lang=ko)
+[갤러리 열기](https://csdjk.github.io/GameDev-AI/?lang=ko) · [대화형 용어집](https://csdjk.github.io/GameDev-AI/terms/?lang=ko) · [예제 올리기](https://csdjk.github.io/GameDev-AI/contribute/?lang=ko) · [Unity 예제](https://csdjk.github.io/GameDev-AI/unity/?lang=ko)
 
 ## 효과 체험과 활용
 

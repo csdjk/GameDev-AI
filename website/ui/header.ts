@@ -1,16 +1,17 @@
 import { translate, localeOptions, type Locale } from "../language.ts";
 
-export type Section = "effects" | "palettes" | "terms" | "community" | "contribute" | "admin";
+type NavSection = "effects" | "palettes" | "games" | "terms" | "contribute" | "admin";
+export type Section = NavSection | "community";
 
 const symbols = {
   effects:
     '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   palettes:
     '<path d="M3 5a2 2 0 0 1 2-2h4v15a3 3 0 0 1-6 0zM9 9l5-5 4 4-9.5 11.5M6 21h15v-6h-8"/><circle cx="6" cy="18" r=".6"/>',
+  games:
+    '<path d="M8 5h8c3 0 4.3 2.5 5 6l1 5a2.6 2.6 0 0 1-4.4 2.4L15 16H9l-2.6 2.4A2.6 2.6 0 0 1 2 16l1-5c.7-3.5 2-6 5-6ZM6 11h4m-2-2v4"/><circle cx="15" cy="12" r=".6"/><circle cx="17.5" cy="9.5" r=".6"/>',
   terms:
     '<path d="M3 4.7c3.2-.8 6.1-.3 9 1.3 2.9-1.6 5.8-2.1 9-1.3v14c-3.2-.7-6.2-.1-9 1.4-2.8-1.5-5.8-2.1-9-1.4zM12 6v14"/>',
-  community:
-    '<circle cx="9" cy="8" r="3.2"/><path d="M2.8 19v-1.5a6.2 6.2 0 0 1 12.4 0V19M15.7 5.1a3.1 3.1 0 0 1 0 6M17 13a5.6 5.6 0 0 1 4.2 5.5"/>',
   contribute:
     '<path d="M12 16V3m-4.5 4.5L12 3l4.5 4.5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
   admin:
@@ -55,11 +56,12 @@ export function renderHeader(
   const t = (en: string, zh: string) => escape(translate(en, zh, lang));
   const route = here?.pathname.slice(base.length).replace(/(?:^|\/)index\.html$/, "").replace(/\/$/, "");
   const query = `?lang=${lang}`;
-  const destinations: [Section, string, string][] = [
+  const activeSection = section === "community" ? "effects" : section;
+  const destinations: [NavSection, string, string][] = [
     ["effects", base + query + "#catalog", t("Effects", "效果馆")],
     ["palettes", base + "palettes/" + query, t("Palettes", "风格配色")],
+    ["games", base + "games/" + query, t("Mini games", "小游戏")],
     ["terms", base + "terms/" + query, t("Glossary", "术语图鉴")],
-    ["community", base + "community/" + query, t("Community", "社区案例")],
     ["contribute", base + "contribute/" + query, t("Contribute", "投稿")],
   ];
   if (admin) {
@@ -84,8 +86,8 @@ export function renderHeader(
   const sponsorLabel = t("Support via WeChat Pay", "微信赞助");
   const links = destinations
     .map(([id, href, label]) => {
-      const current = section === id;
-      const onIndex = route === (id === "effects" ? "" : id) && !(id === "community" && here?.searchParams.get("case"));
+      const current = activeSection === id;
+      const onIndex = route === (id === "effects" ? "" : id);
       // A fragment tracks live filter changes made with replaceState, even in a new tab.
       const destination = current && onIndex ? (id === "effects" ? "#catalog" : "#main-content") : href;
       return `<a href="${destination}"${current ? ' aria-current="page"' : ""}>${icon(id)}<span>${label}</span>${current ? '<i class="gd-nav-marker" aria-hidden="true"></i>' : ""}</a>`;

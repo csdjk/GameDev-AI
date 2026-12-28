@@ -1,16 +1,18 @@
 ---
 name: mesh-particles
-description: "Animated Mesh Particles: Emit particles from a deforming mesh surface and trace how they leave their birth positions over time."
+description: Particles peel off an animated surface and curl around the pointer in cyan and amber arcs.
 ---
 
 # Animated Mesh Particles
 
 Emit particles from triangle surfaces using an area-weighted cumulative distribution and barycentric samples. Use the same deformation function for the visible source and for each particle evaluated at its birth time. Preserve those birth positions, advect the particles by age and fade short line-segment trails. This preview uses a procedural deforming torus-knot mesh; the source Unity graph samples a SkinnedMeshRenderer. A production skinned model must sample its deformed positions/normals and transform them to the particle system space.
 
+Use the skinned pose of Quinn when available. Refresh the stored surface sample only on a new birth. Subdivide each trail along past positions, fade the tip and break the trail on respawn. Drag down from the shoulder. Hide the source mesh and toggle trails to inspect the silhouette left by the particles.
+
 ## Integrate
 
 1. Inspect the host renderer, scene, time source, camera and resource ownership.
-2. Import `createDemo` from [src/index.ts](src/index.ts). Pass `{ THREE, scene, camera, renderer, lang }`; the host retains its render loop and renderer.
+2. Import `createDemo` from [src/index.ts](src/index.ts). Pass `{ THREE, scene, camera, renderer, canvas, orbit, lang }`; the host retains its render loop and renderer.
 3. Call `set(values)` with values from [entry.json](entry.json). Partial updates retain the remaining settings. Advance `update(elapsedSeconds, deltaSeconds)` from the host loop; pass zero delta while paused.
 4. Use the returned `homeOffset` for an initial orbit view and `groundY` when attaching a studio floor. Call `dispose()` exactly once when removing the preview.
 5. Particles reveal the source shape with the mesh hidden. Zero spread preserves each sampled birth position. Lifetime and speed do not change particle count. Disabling trails removes only the line segments.
@@ -20,6 +22,8 @@ Emit particles from triangle surfaces using an area-weighted cumulative distribu
 Run `npm install` and `npm run dev` in the extracted directory, then open `/examples/`. The package uses Three.js 0.187.0 and contains its own geometry, shaders, controls and example page.
 
 ## 中文接入说明
+
+网页默认在 Quinn 的蒙皮姿态上取样。记录粒子的出生批次，只有更替时才重采样。每条拖尾沿先前时刻的轨迹细分，尾端渐隐，粒子重生时断开旧轨迹。拖到肩膀附近，再慢慢向下拉。关闭源网格和粒子拖尾，观察粒子离开表面后留下的轮廓。
 
 按三角形面积的累计分布与重心坐标采样网格表面。可见源网格和出生粒子采用同一变形函数，粒子以出生时的变形位置为起点，随年龄扩散并生成短拖尾。网页示例使用程序化变形的环结网格；原 Unity 图支持 SkinnedMeshRenderer。实际角色接入时需要采样蒙皮后的顶点与法线，并统一到粒子系统坐标系。
 

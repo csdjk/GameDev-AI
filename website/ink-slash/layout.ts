@@ -7,7 +7,7 @@ import { parameterLanguage, refreshParameterText } from "../ui/parameter-languag
 import { bindNumberEntry } from "../ui/number-entry";
 import { bindHexEntry } from "../ui/hex-entry";
 import { showEffectActions } from "../ui/effect-actions";
-import { showDetailTags } from "../catalog/detail-tags";
+import { detailTags, showDetailTags } from "../catalog/detail-tags";
 import { savedCard } from "../catalog/card-overrides";
 import { mountLearningReader } from "../ui/learning-note";
 
@@ -71,7 +71,7 @@ export function mountInkWorkbench() {
       const share = byId("ink-share");
       share.title = translate("Copy preview link", "复制预览链接", lang);
       share.setAttribute("aria-label", share.title);
-      showDetailTags(tagList, { collection: "skills", kind: "skill", slug: "ink-slash", category: "vfx", path: "", group: "" }, lang, card);
+      showDetailTags(tagList, detailTags({ collection: "skills", kind: "skill", slug: "ink-slash", category: "vfx", path: "", group: "" }, card), lang);
     }
     const previous = groups.active;
     if (lang !== scopeLanguage) {

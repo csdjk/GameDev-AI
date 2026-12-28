@@ -12,6 +12,9 @@ vec2 studioLensUV(vec2 uv) {
   if (lensBarrel == 0.) return uv;
   vec2 centered = uv - .5;
   vec2 extent = 1. / lensTexel;
+  #ifdef LENS_SQUEEZE
+    extent*=exp2(vec2(lensSqueeze,-lensSqueeze));
+  #endif
   vec2 radial = 2. * centered * normalize(extent);
   float k = lensBarrel * .48;
   // Fit the image in-frame in both directions without smearing clamped edge texels.
@@ -26,7 +29,13 @@ vec3 studioLensFilter(vec2 uv, vec3 color) {
       studioLensSource(uv + vec2(0., lensTexel.y*lensScale)) + studioLensSource(uv - vec2(0., lensTexel.y*lensScale)));
     // Bound undershoot/overshoot at HDR silhouettes and preserve the zero-strength input.
     vec3 limit = .35 * max(color, vec3(.03));
-    color += lensSharpness * clamp(2. * (color - neighbours), -limit, limit);
+    #ifdef DETAIL_THRESHOLD
+      float delta=abs(dot(color-neighbours,vec3(.2126,.7152,.0722)));
+      float gate=smoothstep(detailThreshold,detailThreshold*2.+.002,delta);
+      color+=gate*lensSharpness*clamp(2.*(color-neighbours),-limit,limit);
+    #else
+      color += lensSharpness * clamp(2. * (color - neighbours), -limit, limit);
+    #endif
   }
   if (lensFringe > 0.) {
     vec2 radial = (uv - .5) / lensTexel;
@@ -50,7 +59,16 @@ vec3 studioFilmGrain(vec3 color, vec2 pixel) {
   float n2 = fract(52.9829189 * fract(dot(p.yx + 31.7, vec2(.06711056,.00583715))));
   float y = clamp(dot(color, vec3(.2126,.7152,.0722)), 0., 1.);
   float response = .25 + .75 * sqrt(max(4. * y * (1. - y), 0.));
-  return color + vec3((n1 - n2) * lensGrain * .125 * response);
+  #ifdef GRAIN_CHROMA
+    // Correlated luminance with independent dye fluctuations. Keep black
+    // and white areas still while fine texture lives in the midtones.
+    float dye=fract(52.9829189*fract(dot(p+7.49,vec2(.049191,.071324))));
+    vec3 rgb=vec3(n1-n2,dye-n1,n2-dye);
+    vec3 grain=mix(vec3(n1-n2),rgb,grainChroma*.61);
+    return color+grain*lensGrain*.15*response*smoothstep(.0,.16,4.*y*(1.-y));
+  #else
+    return color + vec3((n1 - n2) * lensGrain * .125 * response);
+  #endif
 }
 `;
 

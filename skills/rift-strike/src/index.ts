@@ -74,6 +74,11 @@ export function createDemo(host: Host) {
  col+=vec3(.86,.85,1.55)*(dustLayer(farSky,17.,1.3)+.53*dustLayer(q+.32*localEye,38.,5.1));
  vec2 orb=q+.21*localEye-vec2(-.28,.157);
  float d=length(orb)-.172;
+ // Stretch an outer arc of stars around the eclipse. The inner void stays
+ // opaque and the bright arcs travel at a different speed from the cut.
+ float orbit=atan(orb.y,orb.x+.0001);
+ float spiral=sin(orb.y*18.+orbit*4.-p*4.2+.8*filaments);
+ float fringe=bell(d-.034-.008*spiral,.006)*(.4+.6*sq(spiral));
  float light=.54+.44*dot(normalize(orb+.0001),vec2(-.75,.66));
  float corona=fbm(normalize(orb+.0001)*5.+p*.35);
  col+=tint*(.81+2.2*corona)*light*bell(d,.072);
@@ -86,6 +91,10 @@ export function createDemo(host: Host) {
  col+=(tint*2.2+vec3(.32,.34,.9))*ray*(.32+.88*filaments);
  col+=vec3(.22,.53,1.14)*bell(disc-.326,.012)*smoothstep(.0,.012,d)*.57;
  col+=vec3(.84,.49,.97)*bell(d,.019)*bell(length(orb-vec2(-.124,.118)),.078);
+ col+=vec3(.15,.51,1.27)*fringe*(.61+light);
+ col+=vec3(.94,.297,.19)*bell(d-.012,.024)*pow(.5+.5*spiral,4.);
+ vec2 warp=orb*(.038/max(.032,dot(orb,orb)));
+ col+=vec3(.34,.52,1.4)*dustLayer(farSky-warp,31.,7.1)*smoothstep(.006,.107,d);
  col+=dustLayer(q+localEye*.09+vec2(.11*p,0.),11.,8.5)*vec3(.69,.43,1.41);
  col+=tint*(.26+.45*filaments)*pow(abs(2.*st.y-1.),7.);
  opacity=pulse(.235,.35,2.08,2.16);

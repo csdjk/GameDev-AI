@@ -265,7 +265,7 @@ def contribution_draft(browser):
                 "detailsOpenPreserved": True, "noSubmission": True}
 
 def mobile_layout(browser):
-    cases = [("", "de"), ("terms/", "ru"), ("community/", "ja"),
+    cases = [("", "de"), ("terms/", "ru"), ("palettes/", "ja"),
              ("contribute/", "pt-BR"), ("terms/view-direction/", "fi")]
     records = []
     with context(browser, mobile=True) as ctx:

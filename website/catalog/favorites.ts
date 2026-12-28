@@ -6,7 +6,7 @@ function read(): Set<string> | undefined {
   try {
     const value = JSON.parse(localStorage.getItem(favoritesStorageKey) ?? "[]");
     if (!Array.isArray(value)) return new Set();
-    const keys = value.filter((key): key is string => typeof key === "string" && /^(skills|unity|urp):[^:]+$/.test(key));
+    const keys = value.filter((key): key is string => typeof key === "string" && /^(skills|unity|urp|community):[^:]+$/.test(key));
     return new Set(keys.map(key => {
       const children = compositionChildren(key);
       return children.length === 1 ? children[0] : key;

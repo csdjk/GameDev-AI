@@ -17,8 +17,8 @@ export const coverDissolveCopy = {
     en: "Pause playback and increase size to reveal more of the image. Increase edge blur length to soften the rim. Tap another point and watch the window center move there.",
   },
   principle: {
-    zh: "将屏幕 UV 到点击中心的水平距离乘以画面宽高比，再计算距离 d。用 1 - smoothstep(size, size + edgeBlurLength, d) 在夜色底图与窗内参考图之间插值。size 控制半径，edgeBlurLength 控制边缘过渡宽度。",
-    en: "Scale the horizontal UV distance from the tapped center by the viewport aspect ratio, then calculate distance d. Blend the night background toward the reference image using 1 - smoothstep(size, size + edgeBlurLength, d). size controls the radius and edgeBlurLength controls feather width.",
+    zh: "将屏幕 UV 到点击中心的水平距离乘以画面宽高比，再计算距离 d。用 1 - smoothstep(size, size + edgeBlurLength, d) 在夜色底图与窗内参考图之间插值。size 控制半径，edgeBlurLength 控制边缘过渡宽度。沿过渡带叠加一圈由冷到暖的反光，调低「圆窗边光」可淡化它。",
+    en: "Scale the horizontal UV distance from the tapped center by the viewport aspect ratio, then calculate distance d. Blend the night background toward the reference image using 1 - smoothstep(size, size + edgeBlurLength, d). size controls the radius and edgeBlurLength controls feather width. Layer a cool-to-warm crescent on the feathered edge and use Iris rim light to fade it.",
   },
   stage: {
     zh: "用两张可合法使用的风景图等比铺满预览区。圆窗内放暖色帆船或用户选择的参考图，窗外放冷色荷塘，压低亮度形成夜景。支持点按移动圆心、播放、暂停和复位。",

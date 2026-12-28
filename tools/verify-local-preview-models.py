@@ -37,13 +37,19 @@ async def verify(base, fbx=None):
         page=await ctx.new_page()
         errors=[]
         page.on("pageerror",lambda error:errors.append(str(error)))
-        cases=[("unity","3656a3a3420154e4eb1ff07e989c6b31","sphere"),
-               ("unity","ab4092e0c5c2625418f6b1f9a6386038","cylinder"),
-               ("unity","0b66426601daf0a4183164fc98676b8e","sphere"),
-               ("unity","eb3593dfc0c76bd41ae604dcb2a937e2","cloth"),
+        cases=[("unity","6efaf2cbb0ed4a048a3c33f78382a88b","sphere"),
+               ("urp","66a0f46dfbd4b07409bf876ee07f08f4","cylinder"),
+               ("unity","0b66426601daf0a4183164fc98676b8e","knot"),
+               ("unity","eb3593dfc0c76bd41ae604dcb2a937e2","knot"),
+               ("unity","79d5895c217959d43afbd2f5731fa137","cloth"),
                ("urp","243352737fc02c54490ecc4d62d13e88","cloth"),
                ("urp","be6e1db7f55e03c49970d1fff643f9c1","gem"),
-               ("unity","9457c91a0a778504481140a5f7f51081","quinn")]
+               ("unity","287ab6c93209500428ae55d7bd2a4152","quinn"),
+               ("unity","ab82e2835bc186f479da67793983cc03","quinn"),
+               ("unity","ae80de4534d85794f9709e5bdc1d4245","vessel"),
+               ("unity","0c82f576186221a43982ab2087a75826","plane"),
+               ("urp","665b84ea3fd46bd4caae9d4f3b7e3024","cube"),
+               ("urp","5efc93e513d51664e8b19bba0e50b1b4","capsule")]
         for coll,key,expected in cases:
             toolbar=await opening(page,base,coll,key)
             await expect(toolbar).to_have_attribute("data-preview-model",expected)

@@ -2,10 +2,10 @@ import { translate } from "../language";
 import { setIconAction } from "./action-icons";
 import "./image-comparison.css";
 
-type ComparisonOptions = { imageReference: boolean; compareByDefault?: boolean; initialPosition?: number };
+type ComparisonOptions = { imageReference: boolean; compareByDefault?: boolean; initialPosition?: number; shareSplit?: boolean };
 
 export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, update: (split: number | null) => void,
-    { imageReference, compareByDefault = true, initialPosition = 50 }: ComparisonOptions) {
+    { imageReference, compareByDefault = true, initialPosition = 50, shareSplit = false }: ComparisonOptions) {
   const original = translate("Original", "原图");
   const effect = translate("Effect", "效果");
   const button = document.createElement("button");
@@ -38,7 +38,9 @@ export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, u
   handle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg>';
   overlay.append(left, right, divider, handle);
   stage.append(overlay);
-  let position = initialPosition;
+  const query = new URLSearchParams(location.search);
+  const saved = shareSplit ? query.get("compareAt") : null;
+  let position = saved?.trim() && Number(saved) >= 0 && Number(saved) <= 100 ? Number(saved) : initialPosition;
   const events = new AbortController();
   const options = { signal: events.signal };
   const topbar = stage.closest(".preview-workspace")?.querySelector<HTMLElement>(":scope > .preview-topbar");
@@ -182,8 +184,14 @@ export function mountImageComparison(stage: HTMLElement, toolbar: HTMLElement, u
     move(Math.round(position) + actions[event.key]);
   }, options);
   // Explicit links override the viewer's opening composition.
-  const query = new URLSearchParams(location.search);
   const compare = query.has("compare") ? query.get("compare") !== "0" : compareByDefault;
   if (compare && query.get("capture") !== "1") toggle();
-  return () => { cancelDrag(); events.abort(); labelObserver.disconnect(); button.remove(); overlay.remove(); };
+  return {
+    dispose() { cancelDrag(); events.abort(); labelObserver.disconnect(); button.remove(); overlay.remove(); },
+    write: shareSplit ? (params: URLSearchParams) => {
+      params.set("compare", overlay.hidden ? "0" : "1");
+      if (position === initialPosition) params.delete("compareAt");
+      else params.set("compareAt", String(Number(position.toFixed(4))));
+    } : undefined,
+  };
 }

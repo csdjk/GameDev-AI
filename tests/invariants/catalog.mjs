@@ -499,7 +499,8 @@ async function checkPublicSnapshot(root) {
   try {
     await checkMidnight(await vite.ssrLoadModule("/catalog/heat.ts"), root);
     const { termScore, terms, entries, packageEntries } = await vite.ssrLoadModule("/catalog/data.ts");
-    const { visibleKey } = await vite.ssrLoadModule("/catalog/visibility.ts");
+    const { listed, visibleKey } = await vite.ssrLoadModule("/catalog/visibility.ts");
+    const merged = JSON.parse(readFileSync("website/content/gallery-compositions.json", "utf8"));
     const known = knownGalleryKeys("."),
       state = readCuration("."),
       removed = new Set(readRemovals(".")),
@@ -524,7 +525,13 @@ async function checkPublicSnapshot(root) {
       "Every active Skill requires source package metadata");
     for (const k of new Set([...known, ...removed])) {
       const result = visibleKey(k);
-      if (!hidden.has(k)) {
+      if (Object.hasOwn(merged, k)) {
+        assert.ok(known.has(k) && !hidden.has(k) && !listed(...k.split(":")));
+        assert.ok(merged[k].length && merged[k].every(target => known.has(target) && !Object.hasOwn(merged, target)));
+        assert.equal(result, merged[k].find(target => !hidden.has(target)));
+        redirects++;
+      } else if (!hidden.has(k)) {
+        assert.ok(listed(...k.split(":")));
         assert.equal(result, k);
         publicItems++;
       } else if (result) {

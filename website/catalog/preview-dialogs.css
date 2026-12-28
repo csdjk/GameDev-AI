@@ -179,10 +179,12 @@ html[data-preview-embedded="effect"] .workspace > .viewer {
 html[data-preview-embedded="effect"] .workspace .frames {
   display: flex; flex-direction: column; flex: 1 1 0; min-height: 0;
 }
-html[data-preview-embedded="effect"] :is(.preview-main,.ink-preview-panel,#live-frame).preview-workspace {
+/* Only the inline panel sizes itself as a flex item. The expanded dialog owns its height. */
+html[data-preview-embedded="effect"] :is(.preview-main,.ink-preview-panel,#live-frame).preview-workspace:where(:not(#expanded-preview > *)) {
   flex: 1 1 0; width: 100%; height: auto !important; min-height: 0 !important;
   max-height: none; margin: 0; aspect-ratio: auto;
 }
+html[data-preview-embedded="effect"] #expanded-preview .preview-topbar { right: 54px; }
 html[data-preview-embedded="effect"] :is(#case-related-terms,#ink-related-terms,.related-term-strip) { flex: 0 0 auto; min-width: 0; }
 html[data-preview-embedded="effect"] :is(#case-related-terms,#ink-related-terms):empty { display: none; }
 html[data-preview-embedded="effect"] .related-term-strip { margin: 0; padding: 1px 0 0; }

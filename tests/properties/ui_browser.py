@@ -29,7 +29,7 @@ def query(url):
 
 
 def paint_case(rng, i):
-    return dict(path=["terms/", "community/", "contribute/", ""][i % 4],
+    return dict(path=["terms/", "palettes/", "contribute/", ""][i % 4],
                 scheme=rng.choice(["light", "dark"]), reduced=i % 3 == 0,
                 paused=i % 3 == 1, denied=i in (2, 5), locale=rng.choice(["zh-HK", "en-GB"]),
                 saved=rng.choice(["zh", "en", ""]), requested=["en", "zh", "", "xx"][i % 4],

@@ -51,7 +51,24 @@ for path in dist.rglob("*.html"):
 terms=json.loads(Path("website/content/terms.json").read_text(encoding="utf8"))
 hidden=set(json.loads(Path("website/content/gallery-curation.json").read_text(encoding="utf8"))["hidden"])
 skill_ids={"ink-slash"}|{p.parent.name for p in Path("skills").glob("*/entry.json")}
-metas={s+"/":("skills:"+s in hidden) for s in skill_ids}
+removed=set(json.loads(Path("website/content/gallery-removals.json").read_text(encoding="utf8"))["removed"])
+replacements=json.loads(Path("website/content/gallery-duplicates.json").read_text(encoding="utf8"))
+# The archive endpoint still serves shared skill source packages by slug.
+listed_ids={s for s in skill_ids if "skills:"+s not in removed}
+# Retired standalone entries may retain shared source code. Their static URL
+# is a noindex redirect, even if the last entry.json was deleted.
+for key in sorted(removed):
+    if not key.startswith("skills:"):
+        continue
+    path=key.removeprefix("skills:")+"/index.html"
+    page=pages[path]
+    target=replacements.get(key)
+    destination="?unlisted=1"
+    if target and target not in removed:
+        source,slug=target.split(":")
+        destination=slug+"/" if source=="skills" else f"effects/?collection={source}&case={slug}"
+    assert page.canonical==[site+destination] and page.noindex,path
+metas={s+"/":("skills:"+s in hidden) for s in listed_ids}
 metas.update({"terms/"+term["slug"]+"/":False for term in terms})
 metas["terms/"]=False
 for route,hide in metas.items():

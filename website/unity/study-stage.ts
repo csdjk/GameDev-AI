@@ -171,8 +171,9 @@ export async function prepareSubjects(
   }
   data.scene.userData.unityReplacedFloors = replacedFloors;
   const mirror = item.name === "Mirror" ? installMirror(data) : undefined;
-  if (item.name==="CartoonWater") contactFoam(data);
+  const pond = item.name==="CartoonWater" ? contactFoam(data) : undefined;
   return () => {
+    pond?.();
     mirror?.();
     characters.dispose();
     delete data.scene.userData.unityReplacedFloors;
@@ -253,7 +254,8 @@ export function studyFrame(
   const animatedCharacter = !!(scene.userData.previewModel || scene.userData.geometryAnimation);
   const focusBounds = item.name === "CartoonWater" ? cartoonWaterFraming(scene) :
     scene.userData.showcaseBounds as T.Box3 | undefined;
-  const focusPoints = item.name === "CartoonWater" ? cartoonWaterFramingPoints(scene) : undefined;
+  const focusPoints = item.name === "CartoonWater" ? cartoonWaterFramingPoints(scene) :
+    scene.userData.showcasePoints as T.Vector3[] | undefined;
   const poolShowcase = !!scene.userData.waterShowcase || !!focusBounds;
   const completeLayout = /^(FlowMap|ToneMapping|PainterBaseWorldPos|BrushShader|PrefabPainter|WaterBottle|GuiPaiQiGong|OutlineObject)$/.test(item.name);
   const studioBackdrop = new Set<T.Object3D>(scene.userData.studioBackdrop ?? []);
@@ -320,6 +322,18 @@ export function studyFrame(
     scene.userData.waterShowcase ? new T.Vector3(2.6, 2.4, 3.7) :
     poolShowcase ? new T.Vector3(2.6, 3.1, 3.7) : filmSample ? new T.Vector3(.25, .13, 1) : new T.Vector3(2.6, 1.7, 3.4)).normalize();
   if (showcaseDirection) direction.copy(showcaseDirection).normalize();
+  const vertical = 1 - T.MathUtils.smoothstep(aspect,.55,1.2);
+  if (item.name === "CartoonWater" && vertical > 0) {
+    direction.y += vertical * .52;
+    direction.normalize();
+  }
+  if (item.name === "PlanarShadow" && vertical > 0) {
+    // Include the ground projection in a tall composition. The orbit target
+    // moves slightly toward the shadow instead of cutting off the head.
+    direction.x += .40 * vertical;
+    direction.normalize();
+    target.addScaledVector(new T.Vector3(-.16,-.055,-.085),size.y*vertical);
+  }
   if (animatedCharacter && bearing && bearing.lengthSq() > 1e-8) direction.copy(bearing).normalize();
   const camera = createStudioCamera();
   if (sourceView instanceof T.PerspectiveCamera) camera.fov = sourceView.getEffectiveFOV();
@@ -329,6 +343,21 @@ export function studyFrame(
   camera.userData = { ...authored?.userData };
   camera.near = Math.max(0.0001, extent / 500);
   camera.far = Math.max(40, extent * 120);
+
+  // Fit the bright disk independently of the much larger sweep of its sparks.
+  if (item.kind === "scene" && item.name === "EnergyBall") {
+    camera.fov = 42;
+    const tan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+    const distance = .5*extent*Math.hypot(1,1/(tan*.572*Math.min(1,aspect)));
+    direction.set(0,.105,1).normalize();
+    camera.position.copy(target).addScaledVector(direction,distance);
+    camera.lookAt(target);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    // The outer halo reaches 3.35 shell radii at full release.
+    const sweep = bounds.clone().expandByScalar(1.18*extent);
+    return { camera,target,bounds:sweep,focusBounds:bounds,objects:subjects.map(s=>s.object),distance };
+  }
 
   // The original cameras sit inside both instance shells and outside a
   // Cornell side wall. Frame the shells from outside and look into the opening.
@@ -347,6 +376,17 @@ export function studyFrame(
     return { camera, target, bounds, focusBounds, objects: subjects.map(s => s.object), distance };
   }
 
+  if (scene.userData.snowRefill) {
+    // Follow the diagonal of the seeded boot prints as the viewport narrows.
+    const portrait=1-T.MathUtils.smoothstep(aspect,.66,1.5);
+    direction.set(-.035-.665*portrait,1.26+.49*portrait,.95-.25*portrait).normalize();
+    const distance=extent*(.209+.06*portrait)*Math.min(1,1.86/aspect);
+    camera.position.copy(target).addScaledVector(direction,distance);
+    camera.lookAt(target);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    return { camera, target, bounds, focusBounds, objects: subjects.map(s => s.object), distance };
+  }
   if (sourceView && subjects.length) {
     // View-dependent shaders, outlines, and image plates need their original line of sight.
     // Orbit about a point on that ray to preserve off-centre compositions on the first frame.
@@ -490,6 +530,7 @@ export function studyFrame(
     }
   } else if (animatedCharacter) {
     distance = animatedStudyDistance(bounds, direction, aspect, camera.fov);
+    if (item.name === "PlanarShadow") distance *= 1 + .22 * vertical;
   } else if (item.group === "ShaderToy" || filmSample || completeLayout) {
     // A rotated display or a jacket's sloping sleeves leave large empty corners in its bounding box.
     const point = new T.Vector3();
@@ -526,6 +567,11 @@ export function studyFrame(
             fit(corner.set(x, y, z).sub(target));
     }
     if (!subjects.length) distance = extent * 1.75;
+  }
+  if (item.name === "airflow") {
+    // Fitting the corners of the rotated torus box overestimates the UV
+    // stream bundle. Leave room for the maximum animated displacement.
+    distance *= .78;
   }
   if (/depth|reconstruct|scan/i.test(item.group + " " + item.name))
     camera.far = Math.max(0.3, distance + extent * 1.55);

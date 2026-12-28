@@ -4,8 +4,9 @@ import { createWaterContactField, waterImpulses } from "../../water-impulses";
 import { createWaterStroke, waterStrokeCapacity } from "../../ui/water-stroke";
 import { meshFor } from "./source-runtime";
 import { createPoolWaterAppearance } from "../pool-water";
+import { installPoolStudy } from "../pool-interaction";
 import { createPoolWaves, poolWaveField } from "../pool-waves";
-import type { UnityBehavior, UnityBehaviorContext } from "./types";
+import { slider, type UnityBehavior, type UnityBehaviorContext } from "./types";
 
 // These two particle shaders receive a varying lifetime from Unity's emitter.
 // Standalone material inspectors have one fixed mesh, so supply that phase here.
@@ -32,23 +33,38 @@ function standaloneRing(ctx: UnityBehaviorContext, surface: T.Mesh, material: T.
   const normalOnly = surface.name === "WaterRing";
   // The native particle is an alpha-blended overlay. Give the standalone
   // color study a water surface to refract instead of the studio checker.
-  const timeInput = {value:0};
+  const timeInput = {value:0}, caustics={value:.92};
   const substrate = normalOnly ? undefined : new T.Mesh(surface.geometry, new T.ShaderMaterial({
     side:T.DoubleSide,
-    uniforms:{clock:timeInput, strength:material.uniforms._BumpScale,
+    uniforms:{clock:timeInput, center, phase, caustics, span:_RingRange, strength:material.uniforms._BumpScale,
       speedX:material.uniforms._WaveXSpeed, speedY:material.uniforms._WaveYSpeed},
     vertexShader:`varying vec2 coord;
       void main(){ coord=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader:`varying vec2 coord;
-      uniform float clock, strength, speedX, speedY;
+      uniform float clock, strength, speedX, speedY, phase, span, caustics;
+      uniform vec2 center;
+      float bands(vec2 x) {
+        vec2 q=x+.78*sin(x.yx*1.32+clock*.78)+.22*cos(x*2.5-clock*.89);
+        float line=sin(q.x)+cos(q.y)+.71*cos(q.x*.82+q.y*.91+clock*.68);
+        return exp(-abs(line)*6.8);
+      }
       void main(){
         vec2 p=coord+clock*vec2(speedX,speedY);
-        float diagonal=dot(p,vec2(41.,72.)) + 1.35*sin(p.x*29.-p.y*7.);
+        float diagonal=dot(p,vec2(37.,58.)) + 2.05*sin(p.x*19.-p.y*8.) + 1.46*cos(p.y*20.+p.x*11.+clock*.45);
         float slope=cos(diagonal)+.45*cos(diagonal*1.67+6.*p.y);
-        float sheen=smoothstep(.52,1.38,slope)*min(strength*.36,1.);
-        vec3 deep=vec3(.023,.17,.23),shallow=vec3(.044,.36,.42);
-        vec3 base=mix(deep,shallow,clamp(.26+.58*coord.y+.07*strength*slope,0.,1.));
-        gl_FragColor=vec4(base+vec3(.075,.15,.16)*sheen,1.);
+        float sheen=smoothstep(.67,1.38,slope)*min(strength*.19,1.);
+        vec2 q=coord-center;
+        float r=length(q);
+        float front=r-span*phase;
+        float wave=exp(-abs(front)*9.)*cos(82.*front)*smoothstep(.0,.07,phase)*(1.-smoothstep(.4,1.,phase));
+        vec2 samplePoint=coord+.016*wave*q/max(.001,r)+.004*strength*vec2(slope,sin(diagonal));
+        float caustic=bands(samplePoint*21.)*.7+bands(samplePoint*34.+4.71)*.3;
+        vec3 deep=vec3(.004,.043,.11), shallow=vec3(.016,.31,.32);
+        float light=clamp(.03+.66*coord.y+.13*sin(coord.x*8.+coord.y*6.)+.052*strength*slope,0.,1.);
+        vec3 base=mix(deep,shallow,light);
+        base*=.79+.21*wave+.16*sin(dot(samplePoint,vec2(13.,7.)));
+        base+=vec3(.072,.29,.27)*caustics*caustic*(.38+.62*light);
+        gl_FragColor=vec4(base+vec3(.055,.11,.14)*sheen,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -98,6 +114,8 @@ function standaloneRing(ctx: UnityBehaviorContext, surface: T.Mesh, material: T.
   });
   return {
     implemented: ["Water ring emitter"],
+    controlsLabel: {zh:"水下光照",en:"Underwater light"},
+    controls: substrate ? [slider("Pool caustics","池底焦散",caustics.value,0,2,.01,v=>caustics.value=v)] : [],
     interactionHint: { zh: "点按表面，从此处重新扩散波环", en: "Tap the surface to restart the ring here" },
     update(t) {
       time = t;
@@ -130,7 +148,8 @@ export function installWaterContact(ctx: UnityBehaviorContext): UnityBehavior | 
   // The original water samples two scrolling normals before its GrabPass refraction
   // and reflection calculations. Apply the contact gradient at the unscrolled UV so
   // the waves stay attached to the surface as the user orbits.
-  const appearance = ctx.scene.userData.waterShowcase ? createPoolWaterAppearance(material, ctx.scene, surface, ctx.textures) : undefined;
+  const interactivePool = ctx.manifest?.name === "Water_InteractionParticle";
+  const appearance = ctx.scene.userData.waterShowcase ? createPoolWaterAppearance(material, ctx.scene, surface, ctx.textures, interactivePool) : undefined;
   const previousSurface = { renderOrder: surface.renderOrder, castShadow: surface.castShadow,
     transparent: material.transparent, blending: material.blending, depthWrite: material.depthWrite };
   const hadComposite = Object.prototype.hasOwnProperty.call(material.userData, "poolRefractionComposite");
@@ -146,7 +165,7 @@ export function installWaterContact(ctx: UnityBehaviorContext): UnityBehavior | 
     material.userData.poolRefractionComposite = true;
   }
   // Keep the separate normal-map lesson and standalone shaders on their original path.
-  const pool = ctx.manifest?.name === "Water_InteractionParticle" && !!appearance;
+  const pool = interactivePool && !!appearance;
   const waves = pool && (ctx.renderer.extensions.has("EXT_color_buffer_float") ||
     ctx.renderer.extensions.has("EXT_color_buffer_half_float"))
     ? createPoolWaves(ctx.renderer, material.uniforms.poolFoamRecovery) : undefined;
@@ -164,23 +183,27 @@ export function installWaterContact(ctx: UnityBehaviorContext): UnityBehavior | 
   material.uniforms.contactTime = clock;
   material.vertexShader = originalVertex.replace(/void main\(\)\s*\{/, `out highp vec2 contactUV;
     void main() { contactUV = uv;`);
+  const field = waves ? poolWaveField : createWaterContactField(waterStrokeCapacity, true);
   material.fragmentShader = (appearance?.fragment() ?? originalFragment)
     .replaceAll("texture(_NormalTex,", "sampleContactNormal(_NormalTex,")
     .replace(/void main\(\)\s*\{/, `
 in highp vec2 contactUV;
 uniform highp float contactTime;
-${waves ? poolWaveField : createWaterContactField(waterStrokeCapacity, true)}
+${field}
 vec3 contact;
 vec4 sampleContactNormal(sampler2D normalMap, vec2 uv) {
+  ${pool ? "uv += vs_TEXCOORD1.xy * (1. / pNoiseScale - 1.);" : ""}
   vec4 base = texture(normalMap, uv);
   ${appearance ? "" : "if (dot(contact.xy, contact.xy) < 1.e-10) return base;"}
   // Tilt the existing tangent-space normal so the pool tiles refract through the wave.
   vec2 xy = (vec2(base.r * base.a, base.g) * 2. - 1.) * ${appearance ? "poolNormalStrength" : "1."};
+  ${pool ? "xy *= pFine;" : ""}
   float z = sqrt(max(.0001, 1. - dot(xy, xy)));
   vec3 normal = normalize(vec3(xy + .34 * contact.xy * z, z));
   return vec4(normal.xy * .5 + .5, base.b, 1.);
 }
-void main() { contact = contactField(contactUV, contactTime) * ${material.uniforms._RingPower ? "clamp(_RingPower, 0., 2.)" : "1."};`);
+void main() { contact = contactField(contactUV, contactTime) * ${pool ? "pTouch * " : ""}${material.uniforms._RingPower ? "clamp(_RingPower, 0., 2.)" : "1."};`);
+  const study = pool ? installPoolStudy(ctx.scene, surface, material, field) : undefined;
   material.userData.waterContacts = true;
   material.needsUpdate = true;
 
@@ -206,6 +229,7 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
   let tip: { x: number; y: number } | undefined;
   const stroke = createWaterStroke((segment, replace) => {
     const { start, bend, end, amplitude } = segment;
+    study?.hit(end.x, end.y, clock.value, amplitude);
     if (waves) {
       // Only inject the new piece. The height field already contains the rest of the stroke.
       const from = replace && tip ? tip : start;
@@ -326,11 +350,13 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
     const uv = ray.intersectObject(surface, false)[0]?.uv;
     prop.hit = clock.value;
     if (uv) {
+      study?.hit(uv.x, uv.y, clock.value, 1.2, prop.radius * 1.15);
       waves?.add(uv.x, uv.y, 1.2);
       impulses?.add(uv.x, uv.y, clock.value, 1.2);
     }
   });
   function resetContacts() {
+    study?.reset();
     waves?.reset();
     impulses?.clear();
     stroke.break();
@@ -345,7 +371,7 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
   function release() { cancelAll(); listeners.abort(); releaseTap(); }
   return {
     implemented: ["Water contact ripples"],
-    controls: appearance?.controls,
+    controls: study ? [...study.controls, ...appearance!.controls] : appearance?.controls,
     controlsLabel: appearance ? { zh: "水体质感", en: "Water appearance" } : undefined,
     interactionHint: props.size ? {
       zh: "按住水面滑动可连续拨动水波，点按球体或方块让它上下浮动",
@@ -354,6 +380,7 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
     reset: pool ? resetContacts : undefined,
     prepareRender(time, dirty, paused) {
       waves?.update(time, paused);
+      study?.prepare(ctx.renderer,time);
       appearance?.prepareRender(ctx.renderer, ctx.camera, time, dirty, paused);
     },
     update(time) {
@@ -371,6 +398,7 @@ void main() { contact = contactField(contactUV, contactTime) * ${material.unifor
       release();
       if (ringQuad) ringQuad.visible = ringWasVisible;
       for (const [object, prop] of props) object.position.y = prop.rest;
+      study?.dispose();
       material.vertexShader = originalVertex;
       material.fragmentShader = originalFragment;
       delete material.uniforms.contactTime;

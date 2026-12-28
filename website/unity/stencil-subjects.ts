@@ -1,5 +1,6 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { screenFinish } from "./occlusion-screen";
 import { createPreviewModel } from "../catalog/preview-model";
 import { slider } from "./behaviors/types";
 
@@ -16,13 +17,13 @@ export async function stencilSubjects(scene: T.Scene) {
   actor.renderOrder=2;
   // Preserve Obstacle's Replace(1) and OutlineObject's back-face Greater /
   // Equal(1) / IncrSat. Only the hidden part of Quinn can advance to 2.
-  const barrier=new T.MeshStandardMaterial({
-    color:0x33495f,roughness:.51,stencilWrite:true,
-    stencilRef:1,stencilZPass:T.ReplaceStencilOp,
-  });
+  const barrier=screenFinish();
+  barrier.stencilWrite=true;
+  barrier.stencilRef=1;
+  barrier.stencilZPass=T.ReplaceStencilOp;
   const wall = new T.Mesh(new RoundedBoxGeometry(.6*h,.54*h,.075*h,4,.02*h),barrier);
   wall.rotation.y=.25;
-  wall.rotation.z=-.13;
+  wall.rotation.z=-.058;
   wall.position.set(-.18*h,.29*h,.27*h);
   wall.renderOrder=1;
   const behind = new T.MeshBasicMaterial({
@@ -39,7 +40,7 @@ export async function stencilSubjects(scene: T.Scene) {
   camera.lookAt(0,.5*h,0);
   const controls=[slider("Show stencil mask","显示模板遮罩",0,0,1,1,v=>{
     scene.userData.stencilDiagnostic=behind.colorWrite=v>=.5;
-  })];
+  }), slider("Occluder offset","遮挡偏移",0,-1.5,1.5,.05,v=>{wall.position.x=v-.18*h;})];
   return {camera,controls,dispose(){
     wall.geometry.dispose(); barrier.dispose(); body.dispose(); behind.dispose(); quinn.dispose();
   }};

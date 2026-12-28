@@ -32,9 +32,12 @@ const visibilityFragment = /* glsl */ `
   uniform float frontDepth;
   void main() {
     vec3 light = vec3(0.);
-    // Test the visible emitting surface across its projected disc, not just its center pixel.
-    for (int y=-1; y<=1; ++y) for (int x=-1; x<=1; ++x) {
-      vec2 p = lightUV + vec2(float(x),float(y)) * radiusUV * .45;
+    // A low-discrepancy disk avoids visible steps as the sun clears a roof.
+    vec2 direction = vec2(1.,0.);
+    for (int i=0; i<48; ++i) {
+      float r = sqrt((float(i)+.5)/48.);
+      direction = mat2(-.737369,.67549,-.67549,-.737369)*direction;
+      vec2 p = lightUV + direction*r*radiusUV*.96;
       if (any(lessThan(p,vec2(0.))) || any(greaterThan(p,vec2(1.)))) continue;
       if (texture2D(sourceDepth,p).r + .000015 < frontDepth) continue;
       vec3 c = texture2D(source,p).rgb;
@@ -42,7 +45,7 @@ const visibilityFragment = /* glsl */ `
       if (!(peak > .65) || isinf(peak)) continue;
       light += c * min(peak - .65, 6.) / peak;
     }
-    gl_FragColor = vec4(light / 9., 1.);
+    gl_FragColor = vec4(light / 48., 1.);
   }
 `;
 export const opticsResolveGLSL = /* glsl */ `
@@ -54,19 +57,36 @@ export const opticsResolveGLSL = /* glsl */ `
   float studioAutoExposure() {
     return useAutoExposure ? exp2(texture2D(adaptedExposure,vec2(.5)).r * 8. - 4.) : 1.;
   }
+  float aperture(vec2 v) {
+    vec2 u = abs(v);
+    return max(u.x, .5*u.x + .8660254*u.y);
+  }
   vec3 studioLensFlare(vec2 p, float aspect) {
     if (flareAmount <= 0.) return vec3(0.);
     vec3 light = texture2D(flareRadiance,vec2(.5)).rgb;
     vec2 scale=vec2(aspect,1.);
     vec2 axis=(projectedLight-.5)*scale, q=(p-.5)*scale;
-    // Aperture ghosts lie on the line through the emitter and the principal point.
+    vec2 sun=q-axis;
+    float radius=length(sun);
+    // Radiance and occlusion modulate the entire lens train, including streaks.
+    float energy=dot(light,vec3(.2126,.7152,.0722));
+    vec3 rays = light*(.165*exp(-radius*12.) + .029*exp(-radius*3.8));
+    float streak=exp(-abs(sun.y)*255.)*exp(-abs(sun.x)*3.7);
+    float star=min(abs(sun.y),abs(.8660254*abs(sun.x)-.5*abs(sun.y)));
+    rays+=light*(.36*streak+.33*exp(-star*290.-radius*11.));
     vec2 a=q+.64*axis, b=q+1.32*axis, c=q-.30*axis;
-    float g1=1.-smoothstep(.042,.06,length(a));
-    float g2=1.-smoothstep(.013,.021,length(b));
-    float ring=exp(-160.*abs(length(b)-.062));
+    float iris=aperture(a);
+    float g1=(1.-smoothstep(.047,.055,iris))*(.08+iris*1.4);
+    float g2=1.-smoothstep(.014,.021,length(b));
+    float ring=exp(-220.*abs(length(b)-.062));
     float g3=exp(-90.*length(c));
-    vec3 ghosts=(g1*.12+ring*.07)*vec3(.67,.88,1.) + g2*.33*vec3(1.,.56,.31) + g3*.22*vec3(.71,.98,.78);
-    return flareAmount * light * ghosts;
+    vec3 ghosts=(g1+.054*exp(-430.*abs(iris-.052)))*vec3(.15,.68,1.);
+    ghosts+=g2*.42*vec3(.99,.42,.13)+g3*.36*vec3(.34,1.,.67);
+    ghosts+=ring*.13*vec3(1.,.43,.11)+exp(-300.*abs(length(b)-.068))*.072*vec3(.06,.5,1.);
+    float violet=aperture(q+.91*axis);
+    ghosts+=vec3(.043,.014,.098)*(.4+7.*violet)*(1.-smoothstep(.058,.085,violet));
+    ghosts+=vec3(.055,.31,.36)*(1.-smoothstep(.006,.01,aperture(q-.46*axis)));
+    return flareAmount*(rays + .84*energy*ghosts*smoothstep(.01,.17,length(axis)));
   }
 `;
 

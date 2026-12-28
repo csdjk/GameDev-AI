@@ -49,7 +49,9 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
   let totals: Map<string, Counts> | undefined;
   let mine: { likes: Set<string>; favorites: Set<string> } | undefined;
   let loading = false, generation = 0;
-  const imports = () => available().filter(key => local.has(key) && !mine?.favorites.has(key));
+  // Submitted resources are not registered in the cloud effects table.
+  const cloud = (key: string) => !!session && !key.startsWith("community:");
+  const imports = () => available().filter(key => cloud(key) && local.has(key) && !mine?.favorites.has(key));
   function controls() {
     const count = mine ? imports().length : 0;
     merge.hidden = !count;
@@ -136,8 +138,8 @@ export function createSocial(local: ReturnType<typeof createFavorites>, redraw: 
   return {
     start: () => account.ready,
     controls,
-    has: (key: string) => session ? !!mine?.favorites.has(key) : local.has(key),
-    cloud: () => !!session,
+    has: (key: string) => cloud(key) ? !!mine?.favorites.has(key) : local.has(key),
+    cloud,
     busy: () => account.identifying || account.writing || (!!session && (loading || !mine)),
     favorite: (key: string) => set("favorite", [key], !mine?.favorites.has(key)),
     like: (key: string) => set("like", [key], !mine?.likes.has(key)),

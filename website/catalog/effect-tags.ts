@@ -157,7 +157,7 @@ const urpKernels: TagsBySource = {
   coords: ["depth", "screen-space"],
   crack: ["distance-field", "distortion"],
   cubeblur: ["reflections", "blur"],
-  decal: ["projection", "screen-space", "depth"],
+  decal: ["projection", "screen-space", "depth", "post-process"],
   depth: ["depth", "screen-space"],
   diamond: ["refraction", "fresnel"],
   dispatch: ["compute"],
@@ -188,7 +188,7 @@ const urpKernels: TagsBySource = {
   polar: ["mapping"],
   probe: ["global-illumination", "light-probes"],
   rain: ["weather", "animation"],
-  rim: ["rim-light", "screen-space", "depth"],
+  rim: ["rim-light", "screen-space", "depth", "post-process"],
   ripple: ["water", "ripples"],
   sdf: ["distance-field"],
   shafts: ["volumetrics", "screen-space", "post-process"],
@@ -298,7 +298,7 @@ const unityNames: ReadonlyArray<readonly [RegExp, readonly Tag[]]> = [
   [/outline/i, ["outline"]],
   [/(?:_SSS$|^ScreenSpaceSSS|^FastSSS|subface)/i, ["subsurface-scattering"]],
   [/screenspace|postprocess/i, ["screen-space"]],
-  [/^ScreenSpaceSSS$|^OutLine_PostProcess$|^GaussianBlur_qianmo$/i, ["post-process", "screen-space"]],
+  [/^(ScreenSpaceSSS|OutLine_PostProcess|OutLine_EdgeDetection|GaussianBlur_qianmo)$/i, ["post-process", "screen-space"]],
   [/bake|lightmap/i, ["baking"]],
   [/lightprobe|shadesh/i, ["light-probes"]],
   [/fastvolumelight/i, ["volumetrics"]],
@@ -348,7 +348,6 @@ const skills: TagsBySource = {
   "lens-distortion": ["lens", "distortion"],
   "panini-projection": ["lens", "screen-space", "rendering"],
   "white-balance": ["color-grading", "color", "screen-space"],
-  "channel-mixer": ["color-grading", "color", "screen-space"],
   "lift-gamma-gain": ["color-grading", "color", "screen-space"],
   "color-curves": ["color-grading", "color", "screen-space"],
   "color-grading-lut": ["color-grading", "color", "sampling"],
@@ -369,8 +368,8 @@ const skills: TagsBySource = {
   "basalt-tide": ["fire", "noise", "particle-system"],
   "molten-cleave": ["geometry", "animation", "deformation"],
   "rose-shafts": ["volumetrics", "ray-marching", "procedural"],
-  "vesper-duel": ["game-feel", "animation", "particle-system"],
   "tidal-lance": ["water", "refraction", "particle-system"],
+  "prism-shockwave": ["energy", "particle-system", "noise", "gpu-instancing"],
   "lava-flow": ["fire", "noise", "deformation"],
   "perfect-parry": ["game-feel", "animation", "particle-system"],
   "leaf-cyclone": ["particle-system", "animation", "deformation"],
@@ -379,7 +378,6 @@ const skills: TagsBySource = {
   "ember-brand": ["fire", "dissolve", "noise"],
   "meteor-fall": ["fire", "particle-system", "deformation"],
   "vfx-portal": ["particle-system", "distortion", "dissolve"],
-  "prismatic-black-hole": ["energy", "particle-system", "procedural"],
   "rainbow-black-hole": ["energy", "particle-system", "distortion", "gpu-instancing"],
   "mesh-particles": ["particle-system", "animation", "deformation"],
   "sdf-particle-collision": ["particle-system", "distance-field", "simulation"],
@@ -404,6 +402,7 @@ function unityTopics(item: EffectTagSource): string[] {
   if (item.group === "Test") tags.push("debugging");
   if (item.group === "ScreenEffect" && item.slug !== "OcclusionDissolve") tags.push("post-process");
   if (item.group === "LearnShader" && item.path.includes("/LearnShader3/")) tags.push("post-process", "screen-space");
+  if (item.path.includes("/OutLine/PostProcess/")) tags.push("post-process", "screen-space");
   if (item.path.endsWith("/UvAnimation/wave.shader")) tags.push("animation", "deformation");
   if (item.path.includes("/GuiPaiQiGong/")) tags.push("energy");
   if (item.path.includes("/Test/DrawcallTest/")) tags.push("performance");

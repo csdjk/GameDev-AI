@@ -1,13 +1,13 @@
 ## Effect goal
-Rose Window Rays — Moonlight filters through gilt tracery, catching motes in colored shafts and projecting petals on the floor.
+Deep-Sea Light Shafts — A whale parts a shoal as it crosses sunbeams.
 
 ## Preview setup
-Frame the entire subject in a dark blue studio with a perspective camera, ground reflections, contact shadows and subtle bloom. Allow orbit, wheel or pinch zoom and camera reset.
+Place the camera underwater, looking slightly up at the rippled surface. Let a whale cross the light between layers of fish, kelp and reef.
 
 ## Implementation
-Draw a twelvefold radial rose window. Project it obliquely onto the floor. Integrate the pane colors along each camera ray inside the oblique shaft and tint drifting motes by their beam coordinates.
+Integrate sunlight along the submerged part of each view ray. Modulate it with surface waves and use the same light direction for the shafts and caustics. Let the fish steer clear of the whale.
 
-Loop every 8 seconds starting at 2.1 seconds. Tap to replay and drag only to orbit. Allow pause, slow motion and seeking. Use deterministic seeds and restore the same pose on rewind.
+Bend the spine continuously, carrying the pectoral fins and flukes. Intersect each viewing ray with the light shafts, clip the intervals to the nearest visible surface and integrate scattering over the resulting lengths. Attenuate the light with depth. Use an eight-second cycle starting at 2.1 seconds.
 
 ## Current settings
 - Beam slope (slope) = {{slope}} [0.55, 1.25]
@@ -18,7 +18,7 @@ Loop every 8 seconds starting at 2.1 seconds. Tap to replay and drag only to orb
 - Playback rate (playRate) = {{playRate}} [0.1, 1.5]
 
 ## Acceptance checks
-Orbit and verify the beams stay anchored. Changing incidence should move the floor projection.
+Orbit with a left drag and inspect the shafts from the head and tail of the whale. With the animation paused, the light should hit the same part of the seabed throughout the orbit. Adjusting the beam slope should move the pattern.
 
 ## Deliverables
 Deliver a runnable TypeScript, Three.js and Vite example including source files, dependencies and launch commands. Generate the sample assets locally or include redistributable assets. Expose the effect as a reusable function, support resize, and release its listeners and GPU resources on teardown.

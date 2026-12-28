@@ -279,11 +279,16 @@ async function cameraGeometry(load, prepare, frame) {
   globalThis.fetch = async (url) =>
     new Response(await readFile(new URL(new URL(url).pathname.slice(1), base)));
   try {
-    for (const [name, meshName, index] of [
-      ["StylizedWater", "Plane", 73],
-      ["ToneMapping", "Plane", 110],
+    // Use the active pencil sketch ground plane and retain the original two-plane
+    // projection fixture even though its card is now the ACES shader.
+    const archived = JSON.parse(await readFile(new URL("scenes/9236b284b8ae0a8489d8ddb1a3d5d671.json", base), "utf8"));
+    assert.equal(archived.name, "ToneMapping");
+    for (const [item, meshName, index] of [
+      [inv.scenes.find(s => s.name === "PencilSketch"), "Plane", 73],
+      [archived, "Plane", 110],
     ]) {
-      const item = inv.scenes.find((s) => s.name === name);
+      assert.ok(item?.id);
+      const { name } = item;
       // Keep the authored hierarchy, matrix, camera and mesh bytes. Textures are not inputs to projection.
       const data = await load(item.id, {
         baseUrl: document.baseURI,
@@ -292,10 +297,11 @@ async function cameraGeometry(load, prepare, frame) {
       });
       let cleanup;
       try {
-        cleanup = prepare(data, item, []);
+        cleanup = await prepare(data, item, []);
         const result = frame(data.scene, item, data.camera, 16 / 9);
         const mesh = result.objects.find((m) => m.name === meshName);
-        assert.ok(mesh && index < mesh.geometry.getAttribute("position").count);
+        assert.ok(mesh && index < mesh.geometry.getAttribute("position").count,
+          name + " needs projection point " + meshName + "/" + index + " on " + result.objects.map(m => m.name).join(","));
         const world = mesh.localToWorld(
           new T.Vector3().fromBufferAttribute(
             mesh.geometry.getAttribute("position"),
@@ -351,7 +357,13 @@ async function shaderBindings() {
     assert.ok(compact.includes("SV_Target0=vec4(coverage);"));
   }
   const waterGLSL = waterContactField.replace(/\s+/g, "");
-  assert.ok(waterGLSL.includes("if(point.w==0.||age<0.||age>=2.)continue;"));
+  // The shared point / segment shader rejects empty slots before computing
+  // the (different) contact ages. Neither guard may follow the wave sample.
+  const empty = waterGLSL.indexOf("if(point.w==0.)continue;");
+  const age = waterGLSL.indexOf("floatage=time-point.z;");
+  const outside = waterGLSL.indexOf("if(age<0.||age>=2.)continue;");
+  const use = waterGLSL.indexOf("floatradius=length(delta);");
+  assert.ok(empty >= 0 && empty < age && age < outside && outside < use);
   const scene = JSON.parse(
     await readFile(
       "website/public/unity-assets/scenes/ba57ade93cdb26147b750e912f007119.json",

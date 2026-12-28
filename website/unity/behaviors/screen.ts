@@ -6,6 +6,7 @@ import type { Edit } from "../material-inputs";
 import { CameraPasses, type PassUniforms } from "./renderer";
 import { slider as control } from "./types";
 import { cityWave } from "./city-scan";
+import { droneMotion, shutterPass } from "./drone-motion";
 import { sampleNight } from "../post-layer";
 import {
   numberValue,
@@ -26,10 +27,11 @@ const effects: Record<string, string> = {
   ReconstructPositionViewPortRay2:
     "return (cameraWorld*vec4(viewPosition(uv),1.)).xyz*vec3(1.,1.,-1.);",
   BrightnessSaturationAndContrast: `vec3 c=sampleInput(uv);
-    return mix(vec3(.5),mix(vec3(sourceLuma(c)),c*brightness,saturation),contrast);`,
+    vec3 grade=mix(vec3(contrastPivot),mix(vec3(sourceLuma(c)),c,saturation)*brightness,contrast);
+    return max(grade,vec3(0.));`,
   EdgeDetection: `float x=0.,y=0.;
     for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
-      float l=sourceLuma(sampleInput(uv+vec2(float(i),float(j))*texel));
+      float l=sourceLuma(sampleInput(uv+vec2(float(i),float(j))*texel*edgeRadius));
       x+=float(i)*(j==0?2.:1.)*l; y+=float(j)*(i==0?2.:1.)*l;
     }
     float e=1.-smoothstep(.24,1.12,abs(x)+abs(y));
@@ -41,23 +43,47 @@ const effects: Record<string, string> = {
     float shake=(fract(sin(dot(vec2(t,2.),vec2(12.9898,78.233)))*43758.5453)-.5)*horizontalShake*.2;
     float drift=sin(jump+time*606.11)*colorDrift*.04;
     float burst=.1+.9*smoothstep(.80,.99,cos(time*2.4));
-    vec2 p=vec2(uv.x+(jitter+shake)*burst,mix(uv.y,jump,burst));
+    float line=floor(uv.y*31.+floor(time*8.)*.37);
+    float offset=fract(sin(line*45.282+floor(time*12.))*817.29)-.5;
+    float block=blockShift*smoothstep(.24,.49,abs(offset))*offset;
+    vec2 p=vec2(uv.x+(jitter+shake+.37*block)*burst,mix(uv.y,jump,burst));
     drift*=burst;
-    return vec3(sampleInput(fract(p)).r,sampleInput(fract(p+vec2(drift,0.))).g,sampleInput(fract(p)).b);`,
+    vec3 c=vec3(sampleInput(fract(p-vec2(.38*drift,0.))).r,sampleInput(fract(p+vec2(drift,0.))).g,sampleInput(fract(p)).b);
+    return c*(1.+block*burst*.47);`,
   Mask: `float d=length((uv-pointer)*vec2(viewport.x/viewport.y,1.));
     return sampleInput(uv)*(1.-smoothstep(size,size+edgeBlurLength,d));`,
   Mask1: `float d=length((uv-pointer)*vec2(viewport.x/viewport.y,1.)); float m=1.-smoothstep(size,size+edgeBlurLength,d); vec3 base=texture2D(baseTex,uv).rgb*(1.-m); return base+mix(base,sampleInput(uv),m)*m;`,
   Zoom: `float d=length((uv-pointer)*vec2(viewport.x/viewport.y,1.));
-    return sampleInput(uv+(pointer-uv)*zoomFactor*(1.-smoothstep(size,size+edgeFactor,d)));`,
+    float edge=1.-smoothstep(size,size+edgeFactor,d);
+    vec2 p=uv+(pointer-uv)*zoomFactor*edge;
+    vec3 c=sampleInput(p);
+    float rim=1.-smoothstep(.0,.005+fwidth(d),abs(d-size));
+    float angle=dot((uv-pointer)/max(d,.001),vec2(-.58,.78));
+    float crescent=exp(-67.*abs(d-size+.014))*smoothstep(.24,.92,angle);
+    c*=1.-.25*lensRim*smoothstep(size,size+.012,d)*(1.-smoothstep(size+.012,size+.041,d));
+    return mix(c,vec3(.82,.952,1.),lensRim*(rim*.76+crescent*.36));`,
   WaterWaveEffect_L: `float d=length((uv-pointer)*vec2(viewport.x/viewport.y,1.)); float r=waveDistance;
-    float shift=(d>r && d<=r+_waveWidth)?sin(d*_waveLength)*_waveHeight*.05:0.;
-    return sampleInput(uv+vec2(shift,0.));`,
+    float phase=clamp((d-r)/max(.0001,_waveWidth),0.,1.);
+    float envelope=sin(3.14159265*phase);
+    float crest=sin(d*_waveLength)*envelope;
+    float trailing=sin((d-r)*_waveLength-1.1)*smoothstep(r-.21,r,d)*(1.-smoothstep(r,r+.044,d));
+    float bend=_waveHeight*(crest+.36*trailing)*.064;
+    vec2 radial=(uv-pointer)/max(d,.0001);
+    vec3 water=sampleInput(uv+mix(vec2(1.,0.),radial,radialBend)*bend);
+    return water+radialBend*_waveHeight*vec3(.22,.33,.39)*max(0.,crest);`,
   WaterWaveEffect: `vec2 dv=(pointer-uv)*vec2(viewport.x/viewport.y,1.);float d=length(dv);
     float band=max(0.,1.-abs(waveDistance-d)/max(.0001,waveWidth));
     float shift=sin(d*distanceFactor+time*timeFactor)*totalFactor*.01;
     return sampleInput(uv+dv/max(d,.0001)*shift*band);`,
-  RadialBlur: `vec3 c=vec3(0.); for(int j=0;j<5;j++)
-    c+=sampleInput(uv+(blurCenter-uv)*blurFactor*float(j)); return c*.2;`,
+  RadialBlur: `vec2 ray=blurCenter-uv;
+    float r=length(ray*vec2(viewport.x/viewport.y,1.));
+    float scale=blurFactor*smoothstep(sharpRadius,sharpRadius+.28,r);
+    vec3 c=vec3(0.);
+    for(int j=0;j<13;j++){
+      float tap=float(j)/12.;
+      c+=sampleInput(uv+ray*scale*tap*4.)*(1.4-.8*tap);
+    }
+    return c/13.;`,
 };
 
 const gaussian = `vec2 d=direction*texel;
@@ -130,6 +156,7 @@ function screenControls(effect: string, uniforms: PassUniforms): Edit[] {
     for (const name of ["brightness", "saturation", "contrast"]) slider(name, 0, 3, .01);
   } else if (effect === "EdgeDetection") {
     slider("edgesOnly", 0, 1, .001);
+    slider("edgeRadius", .25, 4, .05);
     tint("edgeColor");
     tint("backgroundColor");
   }
@@ -177,7 +204,8 @@ export function installScreen(
     effect === "MotionBlur"
   ))
     return null;
-  const depth = /^(Depth|Reconstruct)/.test(effect);
+  const drone = ctx.galleryPreview && effect === "MotionBlur" && ctx.scene.userData.motionDrone;
+  const depth = !!drone || /^(Depth|Reconstruct)/.test(effect);
   const baseRef = vectorValue(data, "baseTex");
   const texture = ctx.textures?.get(
     String(baseRef.guid) + "_" + baseRef.fileID,
@@ -187,15 +215,24 @@ export function installScreen(
   program.enableStudioMSAA();
   const properties = params(data);
   if (ctx.galleryPreview && effect === "BrightnessSaturationAndContrast") {
-    properties.brightness.value = properties.saturation.value = 1;
-    properties.contrast.value = 1.4;
+    properties.brightness.value = 1.025;
+    properties.saturation.value = 1.17;
+    properties.contrast.value = 1.14;
   }
   const lineOverlay = ctx.sourcePath?.includes("OutLine_EdgeDetection");
-  if (ctx.galleryPreview && effect === "EdgeDetection" && lineOverlay) properties.edgesOnly.value = 0;
+  if (effect === "EdgeDetection") {
+    properties.edgeRadius = { value: ctx.galleryPreview ? (lineOverlay ? 1.25 : 1.5) : 1 };
+    if (ctx.galleryPreview) {
+      properties.edgesOnly.value = lineOverlay ? 0 : 1;
+      if (lineOverlay) properties.edgeColor.value.set(.09,.52,.85);
+      else properties.edgeColor.value.set(.04,.11,.24);
+      properties.backgroundColor.value.set(.93,.89,.78);
+    }
+  }
   if (ctx.galleryPreview && effect === "WaterWaveEffect_L") {
-    properties._waveWidth.value = .105;
-    properties._waveHeight.value = .44;
-    properties._waveLength.value = 44;
+    properties._waveWidth.value = .138;
+    properties._waveHeight.value = .54;
+    properties._waveLength.value = 57;
     properties.waveSpeed.value = .51;
   }
   if (ctx.galleryPreview && effect === "Bloom") {
@@ -224,7 +261,26 @@ export function installScreen(
   const cover = data.script.endsWith("/CoverDissolve.cs");
   const transition = cover && ctx.scene.userData.transitionPlate;
   if (transition) properties.nightPlate = { value: transition };
+  if (ctx.galleryPreview && effect==="RadialBlur") properties.blurFactor.value=.022;
+  if (ctx.galleryPreview && effect==="GlitchArt") {
+    properties.scanLineJitter.value=.48;
+    properties.colorDrift.value=.285;
+  }
+  if (ctx.galleryPreview && effect==="BoxBlur") properties.BlurRadius.value=1.25;
+  if (ctx.galleryPreview && effect==="GaussianBlur_qianmo") properties.BlurSpreadSize.value=2.3;
   const controls = screenControls(effect, properties);
+  function accent(name:string,en:string,zh:string,value:number,max=1) {
+    const prop=properties[name]={value};
+    controls.push(control(en,zh,value,0,max,.01,v=>{prop.value=v;}));
+  }
+  if (effect==="BrightnessSaturationAndContrast") accent("contrastPivot","Contrast pivot","对比度中点",.41);
+  if (effect==="GlitchArt") accent("blockShift","Block displacement","分块错位",.34);
+  if (transition) accent("apertureRim","Iris rim light","圆窗边光",.73,1.5);
+  if (effect==="Zoom") accent("lensRim","Lens rim","透镜边光",.77);
+  if (effect==="WaterWaveEffect_L") accent("radialBend","Radial refraction","径向折射",.91);
+  if (effect==="RadialBlur") accent("sharpRadius","In-focus radius","清晰区半径",.10,.5);
+  if (effect==="BoxBlur" || effect==="GaussianBlur_qianmo")
+    accent("blurMix","Blur mix","模糊混合",effect==="BoxBlur"?.92:.87);
   if (effect === "Bloom") {
     properties.bloomGain = {value:ctx.galleryPreview ? defaultBloomIntensity : 1};
     controls.push(control("Bloom strength","泛光强度",properties.bloomGain.value,0,10,.05,v=>{ properties.bloomGain.value=v; }));
@@ -243,7 +299,7 @@ export function installScreen(
     }
     const {x, y} = program.uniforms.pointer.value;
     const aspect = program.dimensions.x / Math.max(1, program.dimensions.y);
-    return [.12, Math.hypot(Math.max(x, 1-x) * aspect, Math.max(y, 1-y))];
+    return [.18, Math.hypot(Math.max(x, 1-x) * aspect, Math.max(y, 1-y))];
   }, readTime, cover ? "aperture" : "scan");
   const focus = focusKind && bindScreenFocus(ctx.element, focusKind, readTime, (x, y) => {
     const center = effect === "RadialBlur" ? properties.blurCenter : program.uniforms.pointer;
@@ -271,7 +327,17 @@ export function installScreen(
     const aperture = `float a=viewport.x/viewport.y;
       float d=length((uv-pointer)*vec2(a,1.));
       vec3 night=pow(nightColor(nightPlate,uv,a),vec3(1./2.2));
-      return mix(sampleInput(uv),night,smoothstep(size,size+edgeBlurLength,d));`;
+      float feather=smoothstep(size,size+edgeBlurLength,d);
+      vec3 image=mix(sampleInput(uv),night,feather);
+      // A reflected crescent follows the circular boundary, fading at the
+      // outermost corners. Distances stay in screen-height units.
+      float center=d-size-.5*edgeBlurLength;
+      vec2 dir=(uv-pointer)*vec2(a,1.)/max(.0001,d);
+      float spec=pow(max(0.,dot(dir,vec2(-.6,.8))),6.);
+      float ring=1.-smoothstep(.0006,.0021+fwidth(d),abs(center));
+      float halo=exp(-abs(center)*70.);
+      vec3 rim=mix(vec3(.16,.54,.88),vec3(1.,.82,.46),.5+.5*dir.y);
+      return image+apertureRim*rim*(.40+spec)*(.57*ring+.19*halo);`;
     const pass = program.pass(transition ? aperture : cityScan ? cityWave : effects[effect],
       properties,true,transition ? sampleNight : "");
     const prefilter = effect === "EdgeDetection" && !lineOverlay ? program.buffer(2) : null;
@@ -294,26 +360,33 @@ export function installScreen(
   const output = program.pass(
     effect === "Bloom"
       ? "return texture2D(tOriginal,uv).rgb+sampleInput(uv)*bloomColor*bloomGain;"
-      : copy,
+      : properties.blurMix ? "return mix(texture2D(tOriginal,uv).rgb,sampleInput(uv),blurMix);" : copy,
     properties,
     true,
   );
   if (effect === "MotionBlur") {
     let current = program.buffer(), previous = program.buffer();
     let lastTime: number | undefined;
+    const motion = drone ? droneMotion(ctx,drone,properties.blurAmount) : undefined;
     const mixPass = program.pass(
-      "return mix(texture2D(tOriginal,uv).rgb,sampleInput(uv),blurAmount);",
-      properties,
+      motion ? shutterPass : "return mix(texture2D(tOriginal,uv).rgb,sampleInput(uv),blurAmount);",
+      { ...properties, ...motion?.uniforms },
     );
     return {
       ...base,
+      prepareRender: motion?.prepare,
+      reset: motion?.reset,
+      dispose() {
+        motion?.dispose();
+        base.dispose();
+      },
       resize() {
         lastTime = undefined;
         program.resize();
       },
       render() {
         const time = readTime();
-        if (lastTime === undefined || time < lastTime) {
+        if (!motion && (lastTime === undefined || time < lastTime)) {
           // Seed the first exposure with a real preceding pose. This also
           // produces a representative still when paused on the opening frame.
           const previousTime=ctx.scene.userData.unityTime;
@@ -331,6 +404,7 @@ export function installScreen(
           [previous, current] = [current, previous];
         }
         const target = program.capture();
+        motion?.accumulate(lastTime === undefined ? -1 : time-lastTime);
         program.draw(mixPass, previous, current);
         lastTime = time;
         program.draw(output, current, target);

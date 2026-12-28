@@ -371,6 +371,34 @@ html[data-ui-motion="off"] #results picture > img { transition: none; transform:
   width: 38px;
   padding-inline: 0;
 }
+.viewer-bar:has(#tools.glass-demo) {
+  container: glass-actions / inline-size;
+}
+@container glass-actions (min-width: 258px) {
+  #tools.glass-demo button.gd-icon-action:is(#pause, #reset, #expand):not([hidden]) {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    width: auto;
+    min-width: 44px;
+    padding-inline: clamp(4px, (100cqi - 296px) / 6, 9px);
+  }
+  #tools.glass-demo :is(#pause, #reset, #expand)::after {
+    content: attr(aria-label);
+    white-space: nowrap;
+    font-size: .78rem;
+  }
+  #tools.glass-demo:lang(en) #pause::after {
+    /* Keep Pause and Resume in the same footprint. */
+    inline-size: 4em;
+  }
+}
+@container glass-actions (width < 318px) {
+  #tools.glass-demo:lang(en) :is(#pause, #reset, #expand)::after {
+    content: none;
+  }
+}
 .frames {
   display: grid;
   min-width: 0;
@@ -633,6 +661,21 @@ html[data-ui-motion="off"] #results picture > img { transition: none; transform:
   overflow-wrap: anywhere;
 }
 .parameter { min-width: 0; }
+:root .preview-workspace .preview-floating-inspector [data-parameter-module$="-waterLayers"] .parameter-module-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+[data-parameter-module$="-waterLayers"] .parameter-choice:has(input) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 28px;
+  gap: 4px;
+}
+[data-parameter-module$="-waterLayers"] .parameter-choice:has(select) {
+  grid-column: 1 / -1;
+  margin-bottom: 5px;
+}
+[data-parameter-module$="-waterLayers"] .parameter-choice label { cursor: pointer; }
 .parameter-choice {
   display: grid;
   grid-template-columns: minmax(0, .82fr) minmax(0, 1fr) var(--parameter-number-width, 3.85rem);

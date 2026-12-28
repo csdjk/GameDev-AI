@@ -6,6 +6,7 @@ const parameters: Record<string, string> = strings.parameters;
 const materials: Record<string, string> = strings.materials;
 // Some original inspector captions are ambiguous or share the same English label.
 const english: Record<string, string> = {
+  _EdgeGlow: "Burn intensity", _EmberTravel: "Ember travel", _EmberAmount: "Ember density",
   _Glaze: "Glaze strength",
   _Relief: "Glaze texture",
   _FresnelPower: "Fresnel exponent", _FresnelScale: "Fresnel scale",
@@ -17,9 +18,12 @@ const english: Record<string, string> = {
 };
 
 import { waterAppearanceLabels } from "./water-appearance-labels.ts";
+import { isLayerSwitch, poolViews } from "./pool-layers.ts";
 export { waterAppearanceLabels };
 
 function sourceParameterLabel(key: string, hint: string | undefined, lang: Language) {
+  if (key === "_Angle" && hint === "Page angle") return lang === "zh" ? "翻页角度" : hint;
+  if (key === "_PageSpread") return lang === "zh" ? "跨页" : "Spread";
   if (key === "_Tile" && hint === "Ramp cycles") return lang === "zh" ? "色带重复次数" : hint;
   if (waterAppearanceLabels[key]) return lang === "zh" ? waterAppearanceLabels[key] : key;
   if (key === "基础细波强度" || key === "Surface ripple strength") return lang === "zh" ? "基础细波强度" : "Surface ripple strength";
@@ -105,6 +109,8 @@ const modesEn: Record<string, string[]> = {
 };
 
 export function parameterChoices(key: string, lang: Locale) {
+  if (key === "Layer view") return poolViews.map(([en, zh]) => translate(en, zh, lang));
+  if (isLayerSwitch(key)) return [translate("Off", "关闭", lang), translate("On", "开启", lang)];
   return modesEn[key]?.map((caption, i) => translate(caption, modes[key]?.[i], lang));
 }
 

@@ -9,6 +9,18 @@ const prompts = import.meta.glob<string>("../../skills/*/prompts/*.md", {
 });
 export function skillSourcePaths(slug: string) {
   const files = ["skills/" + slug + "/src/index.ts"];
+  if (slug === "fog-of-war") {
+    for (const file of ["visibility", "expedition", "survey", "scenery"]) files.push(`skills/fog-of-war/src/${file}.ts`);
+  }
+  if (slug === "lens-flare") files.push("website/catalog/photography-studies.ts","website/catalog/flare-harbor.ts","website/catalog/studio-optics.ts");
+  if (slug === "vignette") files.push("website/catalog/post-studies.ts", "website/catalog/studio-post.ts");
+  if (slug === "leaf-cyclone") files.push("skills/leaf-cyclone/src/wind-spirit.ts");
+  if (slug === "prism-shockwave") files.push("skills/prism-shockwave/src/fracture.ts", "skills/prism-shockwave/src/timing.ts", "skills/prism-shockwave/src/motes.ts");
+  if (slug === "sdf-particle-collision") files.push("skills/sdf-particle-collision/src/physics.ts");
+  if (slug === "panini-projection") files.push("skills/panini-projection/src/projection.ts");
+  if (slug === "lens-flare" || slug === "vignette") files.push("website/rendering/subject-drag.ts");
+  if (["rose-aegis","leaf-cyclone","molten-cleave","mesh-particles","sdf-particle-collision","panini-projection"].includes(slug))
+    files.push("website/rendering/field-input.ts","website/rendering/subject-drag.ts");
   if (packageEntries.find(e => e.slug === slug)?.elemental) files.push("website/rendering/elemental.ts");
   if (slug === "vfx-portal") files.push("skills/vfx-portal/src/vortex.ts");
   if (slug === "parallax-foil")
@@ -46,7 +58,7 @@ export function previewSources(slug: string, urp?: UrpEntry) {
   if (urp?.kernel === "fur") sources.push("website/urp/fur-drag.ts", "website/catalog/cloth-contacts.ts");
   sources.push("website/rendering/backend.ts", "website/rendering/stage.ts", "website/ui/preview-runtime.ts");
   sources.push("website/catalog/tonal-ranges.ts", "website/catalog/studio-post.ts", "website/catalog/detail.ts", "website/catalog/studio.ts", "website/catalog/studio-radiance.ts");
-  return sources;
+  return [...new Set(sources)];
 }
 export function surfacePrompt(model: PreviewModelId, lang: Locale) {
   const option = previewModelOptions.find(item => item.id === model);

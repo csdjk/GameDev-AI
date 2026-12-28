@@ -15,12 +15,14 @@ import { retainRendererResource } from "../ui/preview-runtime";
 import { createStudioEnvironment, createStudioBackdropUniforms, type StudioBackdropUniforms } from "./studio-environment";
 import { createStudioEnvironmentResources } from "./studio-environment-resources";
 import { previewEnvironmentFromQuery, previewEnvironmentQueryKey, type PreviewEnvironmentId } from "./studio-environment-presets";
+import { harborUniforms, harborWater } from "./flare-harbor";
 import { captureReflectionGeometry } from "./reflection-capture";
+import { studioSweep, sweepLighting } from "./studio-sweep";
 import { createSoftboxEnvironment, studioRadiance } from "./studio-radiance";
 
 // The floor and background converge on the same world-direction radiance.
 // An orbit sees the same distant softboxes from a different angle.
-const backdrop = (cloud: boolean) => /* glsl */ `
+const backdrop = (settings: StageUniforms) => /* glsl */ `
 uniform highp sampler2D studioBackdropPanorama;
 uniform bool studioBackdropEquirect;
 uniform mat3 studioBackdropRotation;
@@ -28,6 +30,7 @@ uniform bool studioBackdropEnvironment;
 uniform float studioBackdropBlur;
 uniform float stageBrightness;
 ${studioRadiance}
+${settings.sweepTop ? sweepLighting : ""}
 vec3 backdropLight(vec3 ray) {
   if (studioBackdropEnvironment) {
     vec3 d = normalize(studioBackdropRotation * ray);
@@ -43,6 +46,7 @@ vec3 backdropLight(vec3 ray) {
     }
     return defaultSky(d, studioBackdropBlur*.28);
   }
+  ${settings.sweepTop ? "return softSweep(ray);" : ""}
   vec2 yaw = ray.xz / max(length(ray.xz), .001);
   float altitude = (ray.y + .055) / .29;
   float wall = exp(-altitude * altitude);
@@ -53,13 +57,13 @@ vec3 backdropLight(vec3 ray) {
     + vec3(.054, .030, .022)*pow(wide, 4.)
     + vec3(.013, .032, .068)*pow(edge, 5.);
   // Keep sky and floor continuous at the horizon, independent of the subject's exposure.
-  ${cloud ? `graphite = vec3(.0007,.0013,.004);
+  ${settings.surfaceCloudTime ? `graphite = vec3(.0007,.0013,.004);
   wash = vec3(.0008,.003,.007) + vec3(.002,.012,.022)*pow(edge, 7.);` : ""}
   return (graphite + wall * wash) * mix(vec3(.61,.76,1.2), vec3(1.), min(stageBrightness,1.)) * sqrt(stageBrightness);
 }
 `;
 
-type StageUniforms = StudioBackdropUniforms & ReturnType<typeof createStudioFloorSettings>["uniforms"] & {
+type StageUniforms = Partial<ReturnType<typeof studioSweep>> & StudioBackdropUniforms & ReturnType<typeof createStudioFloorSettings>["uniforms"] & {
   surfaceCloudTime?: T.IUniform<number>;
 };
 function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, environmentUniforms: StageUniforms, poolStudio = false) {
@@ -108,7 +112,21 @@ function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, 
     };
   }
 
+  const harbor = slug === "lens-flare"
+    ? { harborTime: {value: 0}, harborEmitter: {value: new T.Vector3()} }
+    : undefined;
+  if (harbor) {
+    floorMaterial.customProgramCacheKey = () => "lens-flare-harbor-" + !!reflector;
+    const reflect = floor.onBeforeRender;
+    floor.onBeforeRender = function (renderer, scene, camera, geo, material, group) {
+      harbor.harborTime.value = scene.userData.studioTime ?? 0;
+      scene.userData.studioFlareSource?.getWorldPosition(harbor.harborEmitter.value);
+      reflect.call(this, renderer, scene, camera, geo, material, group);
+    };
+  }
+  if (environmentUniforms.sweepTop) floorMaterial.customProgramCacheKey = () => "studio-sweep-" + !!reflector;
   floorMaterial.onBeforeCompile = (shader) => {
+    if (harbor) Object.assign(shader.uniforms, harbor);
     Object.assign(shader.uniforms, environmentUniforms);
     shader.uniforms.stageScale = scale;
     shader.uniforms.stageTileSize = tileSize;
@@ -133,6 +151,7 @@ function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, 
             : ""),
       );
     shader.fragmentShader =
+      (harbor ? harborUniforms : "") +
       (reflector
         ? "uniform sampler2D mirrorMap; varying vec4 mirrorCoord;\n"
         : "") +
@@ -148,7 +167,7 @@ float tileCoverage(vec2 uv) {
 }
 ` +
       (environmentUniforms.surfaceCloudTime ? "uniform float surfaceCloudTime;\n" : "") +
-      backdrop(!!environmentUniforms.surfaceCloudTime) +
+      backdrop(environmentUniforms) +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -162,6 +181,14 @@ float tileCoverage(vec2 uv) {
         vec3 graphite = vec3(.005, .007, .012)
           + vec3(.036, .038, .044)*exp(-dot(spread,spread))
           + vec3(.009, .020, .042)*exp(-dot(bounce,bounce));
+        ${environmentUniforms.sweepTop ? /* glsl */ `
+          if (!studioBackdropEnvironment) {
+            float area = exp(-dot(spread, spread)*1.8);
+            vec3 dye = mix(sweepTop, sweepWash, .24 + .24*area);
+            graphite = graphite*(.27 + .58*area) + dye*.29
+                     + sweepKicker*(.04*exp(-dot(bounce,bounce)*2.));
+          }
+        ` : ""}
         vec2 tileUV = (stagePoint.xz - stageOrigin) / stageTileSize + vec2(.28, -.21);
         float coverage = tileCoverage(tileUV);
         float viewY = abs(normalize(cameraPosition - stagePoint).y);
@@ -185,7 +212,7 @@ float tileCoverage(vec2 uv) {
         outgoingLight *= 1. - stageContact.x * dot(vec2(.49,.48), exp(-radius2 * stageContact.yz));
         ${benchmark ? "outgoingLight *= 1. - .35*exp(-dot(p,p)*5.8);" : ""}
         ${
-          reflector
+          reflector && !harbor
             ? /* glsl */ `
           vec2 uv = mirrorCoord.xy / mirrorCoord.w;
           // Use a consistent blur footprint across resolutions. Keep contact
@@ -226,7 +253,7 @@ float tileCoverage(vec2 uv) {
           outgoingLight = outgoingLight*.027 + stageBrightness * poolLight *
             (.36 + (.18 + 2.1*dotLight)*pow(crest,5.) + 1.4*exp(-r*r*21.));
         ` : ""}
-        outgoingLight = mix(outgoingLight, backdropLight(ray), curve);
+        ${harbor ? harborWater(!!reflector) : "outgoingLight = mix(outgoingLight, backdropLight(ray), curve);"}
         #include <opaque_fragment>
       `,
         );
@@ -262,7 +289,7 @@ function makeSky(environmentUniforms: StageUniforms) {
     `,
     fragmentShader: /* glsl */ `
       varying vec3 worldRay;
-      ${backdrop(!!environmentUniforms.surfaceCloudTime)}
+      ${backdrop(environmentUniforms)}
       void main(){
         gl_FragColor=vec4(backdropLight(normalize(worldRay)),1.);
         #include <tonemapping_fragment>
@@ -353,6 +380,7 @@ export function createStudio(
   sharedOutput = true,
   filmStudio = slug === "thin-film",
   shadow?: { type: T.ShadowMapType; position: T.Vector3 },
+  subject = slug,
 ) {
   const root = new T.Group();
   root.name = "Preview studio";
@@ -376,14 +404,27 @@ export function createStudio(
   const environmentResources = softbox
     ? retainRendererResource(renderer, "studio-environment-resources-v2", () => createStudioEnvironmentResources(renderer)) : undefined;
   const environment = softbox && environmentResources
-    ? createStudioEnvironment(renderer, scene, softbox.resource.target, filmStudio ? .68 : .78,
+    ? createStudioEnvironment(renderer, scene, softbox.resource.target, slug === "_BlurryRefraction" ? .088 : filmStudio ? .68 : .78,
         () => invalidateEnvironment(), environmentResources.resource.loadLighting,
         () => { environmentResources.release(); softbox.release(); }, environmentResources.resource.loadSky, softbox.resource.source)
     : undefined;
   const floorSettings = createStudioFloorSettings();
+  if (slug === "lens-flare") {
+    const { grid } = floorSettings.controls;
+    grid.initial = 0;
+    grid.apply(grid.initial);
+  }
+  if (slug === "fog-of-war") {
+    const { grid, stageBrightness } = floorSettings.controls;
+    grid.initial = 0;
+    stageBrightness.initial = .24;
+    grid.apply(grid.initial);
+    stageBrightness.apply(stageBrightness.initial);
+  }
   const backdropUniforms: StageUniforms = {
     ...(environment?.backdropUniforms ?? createStudioBackdropUniforms()),
     ...floorSettings.uniforms,
+    ...studioSweep(subject),
     ...(scene.userData.surfaceCloudTime ? {surfaceCloudTime: scene.userData.surfaceCloudTime} : {}),
   };
   renderer.toneMapping = imageReference ? T.NoToneMapping : filmStudio ? T.NeutralToneMapping : T.ACESFilmicToneMapping;
@@ -525,7 +566,8 @@ export function createStudio(
           receive: mesh.receiveShadow,
           depth: mesh.customDepthMaterial,
         });
-        mesh.castShadow = true;
+        // PlaneShadow already projects its own animated geometry onto the receiver.
+        mesh.castShadow = slug !== "PlanarShadow";
         if ((mat as T.MeshStandardMaterial).isMeshStandardMaterial)
           mesh.receiveShadow = true;
         const effect = mat as T.ShaderMaterial;

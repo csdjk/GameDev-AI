@@ -3,6 +3,15 @@ import { resolve } from "node:path";
 import { unzipSync } from "three/addons/libs/fflate.module.js";
 
 const read = path => readFileSync(resolve(path));
+const studyModules = [
+  "website/rendering/field-input.ts", "website/rendering/subject-drag.ts",
+  "website/catalog/post-studies.ts", "website/catalog/studio-post.ts",
+  "skills/leaf-cyclone/src/wind-spirit.ts",
+  "skills/prism-shockwave/src/fracture.ts",
+  "skills/prism-shockwave/src/motes.ts",
+  "skills/prism-shockwave/src/timing.ts",
+  "skills/sdf-particle-collision/src/physics.ts", "skills/panini-projection/src/projection.ts",
+];
 const valid = path => !path.includes("\\") && path.split("/").every(part =>
   part && !part.startsWith(".") && !/[<>:"|?*#%]/.test(part));
 
@@ -33,6 +42,8 @@ export function sourceFiles(base) {
   }
   files.set("urp/bundled.ts.txt", read("website/urp/bundled.ts"));
   files.set("website/rendering/elemental.ts.txt", read("website/rendering/elemental.ts"));
+  for (const path of studyModules)
+    files.set(path + ".txt", read(path));
   const removed = new Set(JSON.parse(read("website/content/gallery-removals.json")).removed);
   for (const slug of readdirSync("skills")) {
     if (removed.has("skills:" + slug) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) continue;
@@ -65,7 +76,8 @@ export function effectSources(base) {
     configureServer(server) {
       let sources;
       server.watcher.on("change", path => {
-        if (path.endsWith("elemental.ts") || /(?:[\\/]sources[\\/]|[\\/]src[\\/](?:index|vortex|layers|glsl|gpu|wgsl)\.ts$|[\\/]urp[\\/]bundled\.ts$)/.test(path))
+        if (studyModules.some(unit => path.replaceAll("\\", "/").endsWith(unit)) ||
+            /(?:elemental\.ts$|[\\/]sources[\\/]|[\\/]src[\\/](?:index|vortex|layers|glsl|gpu|wgsl)\.ts$|[\\/]urp[\\/]bundled\.ts$)/.test(path))
           sources = undefined;
       });
       server.middlewares.use((req, res, next) => {

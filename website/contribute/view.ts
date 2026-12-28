@@ -13,7 +13,7 @@ export const kinds = {
   other: t("Other", "其他"),
 };
 
-const library = import.meta.env.BASE_URL + "community/?lang=" + lang;
+const gallery = import.meta.env.BASE_URL + "?lang=" + lang + "#catalog";
 const guide = repo + "/blob/main/" + (lang === "zh" ? "CONTRIBUTING.zh-CN.md" : "CONTRIBUTING.md");
 const external = 'target="_blank" rel="noopener noreferrer"';
 
@@ -32,7 +32,7 @@ export function pageMarkup() {
   return siteHeader("contribute", lang) + `
     <main class="contribution" id="main-content" tabindex="-1">
       <header class="intro">
-        <a class="back" href="${library}">← ${t("Community library", "社区案例库")}</a>
+        <a class="back" href="${gallery}">← ${t("Back to effects", "返回效果馆")}</a>
         <h1 id="contribute-title">${t("Share a case", "分享案例")}</h1>
         <p>${t("Paste a project link and describe what other developers can do with it.", "粘贴项目链接，简单介绍它的用途。")}</p>
       </header>

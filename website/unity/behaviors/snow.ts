@@ -1,4 +1,5 @@
 import * as T from "three";
+import { snowfall } from "./snow-refill";
 import { sweepHelpers, sweepSnow } from "./snow-surface";
 import { createSnowWalker } from "./snow-walker";
 import { CameraPasses } from "./renderer";
@@ -173,13 +174,14 @@ export function installSnow(
   // Seed the same deformation mask that the brush edits. Alternating soles
   // have a rounded toe, a narrower heel and a small uncompressed arch.
   const falling = !!ctx.scene.userData.snowRefill;
+  const powderLayer = falling && brush ? snowfall(ctx.scene,surface,mats.find(m=>m.uniforms._FloorTex)!) : undefined;
   const trail = brush && ctx.galleryPreview ? p.pass(`
     vec2 q = uv - .5;
     ${falling ? "q = mat2(.8,.6,-.6,.8)*q;" : ""}
     float stepId = floor(q.y * 11. + .5);
     float side = mod(stepId, 2.) * 2. - 1.;
     float y = q.y * 11. - stepId;
-    float x = (q.x - .092 * sin(.85 * stepId) - .037 * side) * 45. - y * side * .46;
+    float x = (q.x - ${falling ? ".058" : ".092"} * sin(.85 * stepId) - .037 * side) * 45. - y * side * .46;
     float toe = length(vec2(x, (y-.105)*4.7));
     float heel = length(vec2(x*1.19, (y+.184)*8.));
     float tread = .86 + .14 * smoothstep(.32,.45,abs(fract(12.*y)-.5));
@@ -272,12 +274,14 @@ export function installSnow(
   const size = brush ? stamp.uniforms.size : blur.uniforms.radius;
   return {
     timeDependent: !!(refill || ball),
+    controlsLabel: refill ? {zh:"落雪与笔刷",en:"Snow and brush"} : undefined,
     update(t,dt) {
       if (ball && rest && untouched) {
         ball.position.x = rest.x + 1.65 * Math.sin(t * .88);
         ball.position.z = rest.z + .46 * Math.sin(t * 1.76);
         ball.updateWorldMatrix(true, true);
       }
+      powderLayer?.update(t,rate);
       if (refill && dt>0) {
         elapsed += dt;
         refill.uniforms.tick.value = Math.floor(t * 60);
@@ -290,7 +294,7 @@ export function installSnow(
     }, ...(refill ? [{
       label: zh ? "积雪回填速度" : "Snow refill rate", value:rate, min:0, max:.6, step:.01,
       set(next:number) { rate=this.value=next; },
-    }] : [])],
+    }] : []), ...(powderLayer ? [powderLayer.control] : [])],
     implemented: [data.script],
     interactionHint: brush ? { en: "Tap or drag on the snow to leave tracks", zh: "点按雪面留下印记，沿雪面拖动可画出轨迹" }
       : release ? { en: "Tap the snow to press a round imprint with the ball", zh: "点按雪面，用球压出圆形凹痕" } : undefined,
@@ -375,6 +379,7 @@ export function installSnow(
       }
     },
     dispose() {
+      powderLayer?.dispose();
       release?.();
       if (rest) ball!.position.copy(rest);
       ctx.element.removeEventListener("pointerdown", point, true);

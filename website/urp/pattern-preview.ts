@@ -7,6 +7,9 @@ import { tuningControls } from "./tuning";
 
 export type PatternInputs = Pick<Controls, "amount" | "surfaceLight" | "patternScale"> & {
   ditherStep: { value: number };
+  grayLevels: { value: number };
+  hexGlow: { value: number };
+  bandRim: { value: number };
 };
 
 // These three lessons have a single mesh slot. The controller owns its geometry,
@@ -20,6 +23,7 @@ export async function createPatternPreview(
   root.name = item.title.en;
   const inputs = {
     surfaceLight: { value: 1 }, patternScale: { value: 1 }, amount: { value: .7 },
+    grayLevels: { value: 8 }, hexGlow: { value: 1 }, bandRim: { value: 0 },
     ditherStep: { value: 1 }, dataMap: { value: null }, clock: { value: 0 },
     boltWidth: { value: 1 }, boltRate: { value: 7 }, lampHeight: { value: .84 },
   };

@@ -137,7 +137,8 @@ export function mountLearningReader(host: HTMLElement, lang: Locale, article: Ar
 
   function open(restore = false, hover = false) {
     if (active?.host === host) {
-      if (!active.pin()) active.close();
+      if (active.pin()) active.dialog.querySelector<HTMLButtonElement>(".learning-close")!.focus({ preventScroll: true });
+      else active.close();
       return;
     }
     active?.close(false);
@@ -158,7 +159,8 @@ export function mountLearningReader(host: HTMLElement, lang: Locale, article: Ar
     back.type = "button";
     back.setAttribute("aria-label", t("Close guide", "关闭说明"));
     back.title = back.getAttribute("aria-label")!;
-    back.autofocus = true;
+    // Appending an already-open dialog can still autofocus its descendants.
+    back.autofocus = !hover;
     back.append(icon("close"));
     header.append(heading, back);
     const body = element("div", "learning-reader-body");

@@ -926,6 +926,18 @@
       "sv": "Effekter",
       "fi": "Tehosteet"
     },
+    "Mini games": {
+      "ja": "ミニゲーム",
+      "ko": "미니게임",
+      "fr": "Mini-jeux",
+      "de": "Minispiele",
+      "es": "Minijuegos",
+      "pt-BR": "Minijogos",
+      "pl": "Minigry",
+      "ru": "Мини-игры",
+      "sv": "Minispel",
+      "fi": "Minipelit"
+    },
     "Community": {
       "ja": "コミュニティ",
       "ko": "커뮤니티",

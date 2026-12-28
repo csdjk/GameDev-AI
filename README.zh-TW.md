@@ -66,9 +66,9 @@ GameDev-AI 是由開發者共同維護的開源遊戲開發範例庫，收錄互
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/rose-aegis/?lang=zh">
         <img src="docs/showcase/rose-aegis.webp" width="100%" alt=""><br>
-        <strong>彩玻薔薇盾</strong>
+        <strong>磁暴護盾</strong>
       </a><br>
-      每次撞擊都在彩繪玻璃花瓣上震出新的裂紋。
+      光矛擊中黑鈦甲片，青白色電弧沿著接縫竄流。
     </td>
   </tr>
   <tr>
@@ -105,7 +105,7 @@ GameDev-AI 是由開發者共同維護的開源遊戲開發範例庫，收錄互
   </tr>
 </table>
 
-[進入特效館](https://csdjk.github.io/GameDev-AI/?lang=zh) · [互動術語圖鑑](https://csdjk.github.io/GameDev-AI/terms/?lang=zh) · [社群範例](https://csdjk.github.io/GameDev-AI/community/?lang=zh) · [投稿範例](https://csdjk.github.io/GameDev-AI/contribute/?lang=zh) · [精選 Unity 範例](https://csdjk.github.io/GameDev-AI/unity/?lang=zh)
+[進入特效館](https://csdjk.github.io/GameDev-AI/?lang=zh) · [互動術語圖鑑](https://csdjk.github.io/GameDev-AI/terms/?lang=zh) · [投稿範例](https://csdjk.github.io/GameDev-AI/contribute/?lang=zh) · [精選 Unity 範例](https://csdjk.github.io/GameDev-AI/unity/?lang=zh)
 
 線上展示與操作介面使用簡體中文。
 

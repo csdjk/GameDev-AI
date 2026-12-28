@@ -25,7 +25,7 @@ CAPTURE = STUDIO["CAPTURE"]
 REFERENCE_PATH = "/media/post-process-reference.webp"
 NATIVE = (
     "vignette", "film-grain", "lens-distortion", "image-sharpening",
-    "white-balance", "channel-mixer", "lift-gamma-gain", "color-curves",
+    "white-balance", "lift-gamma-gain", "color-curves",
     "color-grading-lut",
 )
 UNITY_BLUR = "2cd2b4ddf379feb4784549a9e9b97378"

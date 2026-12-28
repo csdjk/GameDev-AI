@@ -16,7 +16,7 @@ const camera = new THREE.PerspectiveCamera(40, 1, .05, 100);
 const demo = createDemo({ THREE, scene, camera, renderer, container, canvas: renderer.domElement });
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.target.set(0, 0, 0);
-orbit.enableRotate = false;
+orbit.enabled = false;
 orbit.minDistance = 2.5;
 orbit.maxDistance = 18;
 orbit.maxPolarAngle = Math.PI*.48;
@@ -58,25 +58,35 @@ function localize() {
   }
 }
 document.querySelector("#language").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localize(); };
-document.querySelector("#mode").onclick = () => { inspecting = !inspecting; orbit.enableRotate = inspecting; demo.setInputEnabled(!inspecting); localize(); };
-focus.onclick = () => {
+document.querySelector("#mode").onclick = () => {
+  inspecting = !inspecting;
+  orbit.enabled = inspecting;
+  orbit.enableDamping = inspecting;
+  if (!inspecting) frameMap();
+  demo.setInputEnabled(!inspecting);
+  localize();
+};
+function frameMap() {
+  const { target, eye, fov } = demo.interactionView(camera.aspect);
   orbit.enableDamping = false;
   orbit.update();
-  orbit.target.set(0,0,0);
-  camera.position.copy(demo.homeOffset);
+  orbit.maxDistance = eye.distanceTo(target) * 3;
+  orbit.target.copy(target);
+  camera.position.copy(eye);
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
   orbit.update();
-  orbit.enableDamping = true;
-};
+  orbit.enableDamping = inspecting;
+}
+focus.onclick = frameMap;
 localize();
 const history = import.meta.glob("../../../website/ui/standalone-parameters.ts", { eager: true, import: "mountExampleHistory" });
 Object.values(history)[0]?.();
 const resize = new ResizeObserver(() => {
   renderer.setSize(container.clientWidth, container.clientHeight, false);
   camera.aspect = container.clientWidth / Math.max(1, container.clientHeight);
-  // Keep the full map inside the shorter axis without resetting a user's orbit.
-  const fit = Math.max(.4, Math.min(1, camera.aspect));
-  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI / 9) / fit));
-  camera.updateProjectionMatrix();
+  if (inspecting) camera.updateProjectionMatrix();
+  else frameMap();
 });
 resize.observe(container);
 const readout = document.querySelector('#readout');
@@ -84,7 +94,9 @@ let previous;
 renderer.setAnimationLoop(time => {
   const seconds = time / 1000, delta = previous === undefined ? 0 : seconds - previous;
   previous = seconds;
-  demo.update(seconds, delta); orbit.update(); renderer.render(scene, camera);
+  demo.update(seconds, delta);
+  if (inspecting) orbit.update();
+  renderer.render(scene, camera);
   const text = demo.metrics();
   if (readout.textContent !== text) readout.textContent = text;
 });

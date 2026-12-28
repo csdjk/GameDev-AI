@@ -6,8 +6,8 @@
     "en": "Animated Mesh Particles"
   },
   "summary": {
-    "zh": "从不断弯曲的网格表面释放粒子，观察粒子保留出生位置、离开表面并形成拖尾。",
-    "en": "Emit particles from a deforming mesh surface and trace how they leave their birth positions over time."
+    "zh": "粒子从运动中的模型表面剥离，绕着触点拉出青蓝与琥珀色的弧线。",
+    "en": "Particles peel off an animated surface and curl around the pointer in cyan and amber arcs."
   },
   "aliases": {
     "zh": [
@@ -111,12 +111,12 @@
     "Assets/Scenes/MeshToParticle/MeshToParticle.vfx"
   ],
   "method": {
-    "zh": "按三角形面积采样动画网格表面，在粒子出生时记录当时的骨骼变形位置与法线，再按寿命计算扩散与短拖尾。网页默认使用 Quinn 角色，并支持切换基础模型；原 VFX Graph 可绑定 SkinnedMeshRenderer。",
-    "en": "Sample the animated mesh by triangle area. At birth, store its posed position and normal, then advect the particle and trail by age. The website defaults to Quinn and supports primitive inputs; the original VFX Graph binds a SkinnedMeshRenderer."
+    "zh": "按三角形面积选择发射点，粒子出生时记录网格当时的位置和法线。让发射带扫过网格，根据粒子年龄计算扩散与拖尾，拖动时让周围粒子绕触点偏转。 网页默认在 Quinn 的蒙皮姿态上取样。记录粒子的出生批次，只有更替时才重采样。每条拖尾沿先前时刻的轨迹细分，尾端渐隐，粒子重生时断开旧轨迹。",
+    "en": "Sample triangles in proportion to their area. Store each point and normal in the birth pose. Sweep the release band across the surface, advect particles by age and bend nearby trajectories around the pointer. Use the skinned pose of Quinn when available. Refresh the stored surface sample only on a new birth. Subdivide each trail along past positions, fade the tip and break the trail on respawn."
   },
   "checks": {
-    "zh": "关闭源网格仍可从粒子辨认形状；零扩散贴合出生时的表面；寿命和速度不改变粒子数量；关闭拖尾仅移除线段。",
-    "en": "Particles reveal the source shape with the mesh hidden. Zero spread preserves each sampled birth position. Lifetime and speed do not change particle count. Disabling trails removes only the line segments."
+    "zh": "拖动能改变释放带的高度。关闭拖尾后保留粒子，缩短寿命时旧粒子更早消失。",
+    "en": "Dragging changes the release height. Hiding trails leaves the particles visible. Shorter lifetimes retire old particles earlier."
   },
   "sourceNote": {
     "zh": "网页使用 Quinn 骨骼动画演示表面发射，独立 Skill 保留程序形变网格输入。",

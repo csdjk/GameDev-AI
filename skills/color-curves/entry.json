@@ -109,6 +109,7 @@
       "min": 0,
       "max": 1,
       "step": 0.01
-    }
+    },
+    {"key": "curveBlend", "type": "range", "label": {"en": "Curve mix", "zh": "曲线混合"}, "default": 0.89, "min": 0, "max": 1, "step": 0.01}
   ]
 }

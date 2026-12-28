@@ -212,7 +212,7 @@ export function createWaterShowcase(data: SceneResources): WaterShowcase | undef
   data.scene.updateMatrixWorld(true);
   const bounds = new T.Box3().setFromObject(root).union(waterBounds);
   for (const object of props) bounds.expandByObject(object);
-  data.scene.userData.waterShowcase = { bounds, waterY };
+  data.scene.userData.waterShowcase = { bounds, waterY, depth: waterY - floorY };
   let disposed = false;
   let actor: Awaited<ReturnType<typeof import("./pool-character").createPoolCharacter>> | undefined;
   return {

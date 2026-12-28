@@ -15,13 +15,29 @@ export function studyBackdrop(scene: T.Scene, clouds: boolean) {
       void main(){
         if(studioBackdropEnvironment)discard;
         ${clouds ? `
-          float horizon = .145+.004*sin(tc.x*39.)+.009*sin(tc.x*16.);
-          vec3 zenith = vec3(.032,.16,.415);
-          vec3 sky = mix(vec3(.83,.765,.66),zenith,smoothstep(.08,.92,tc.y));
-          sky += vec3(.46,.27,.108)*exp(-dot((tc-vec2(.19,.62))*vec2(2.,1.),(tc-vec2(.19,.62))*vec2(2.,1.))*7.);
-          vec3 distant = mix(vec3(.19,.31,.44),vec3(.47,.54,.6),tc.y/.17);
-          gl_FragColor=vec4(mix(distant,sky,smoothstep(horizon-.004,horizon+.005,tc.y)),1.);` : `
-          gl_FragColor=vec4(mix(vec3(.36,.39,.44),vec3(.68,.71,.75),tc.y),1.);`}
+          vec3 zenith=vec3(.018,.091,.33);
+          vec3 sky=mix(vec3(1.14,.654,.346),vec3(.31,.501,.83),smoothstep(.12,.46,tc.y));
+          sky=mix(sky,zenith,smoothstep(.38,1.,tc.y));
+          float aspect=abs(dFdy(tc.y))/max(.000001,abs(dFdx(tc.x)));
+          vec2 sunlight=(tc-vec2(.155,.724))*vec2(aspect,1.);
+          float radius=length(sunlight);
+          sky+=vec3(.72,.38,.18)*exp(-radius*5.1);
+          sky+=vec3(1.9,1.32,.74)*(1.-smoothstep(.031,.035,radius));
+          float x=(tc.x-.5)*aspect;
+          for (int layer=0;layer<3;layer++){
+            float k=float(layer);
+            float p=x*(7.8+k*1.9)+k*13.52;
+            float ridge=.159-k*.053+.035*sin(p)+.013*sin(3.14*p+1.3)
+              +.009*cos(7.76*p)+.004*sin(16.*p);
+            vec3 rock=mix(vec3(.375,.427,.587),vec3(.037,.086,.198),k*.45);
+            float haze=.52*exp(-24.*max(0.,ridge-tc.y))+.21*exp(-4.*radius);
+            rock=mix(rock,vec3(.787,.626,.613),haze);
+            sky=mix(sky,rock,1.-smoothstep(ridge-.002,ridge+.002,tc.y));
+          }
+          gl_FragColor=vec4(sky,1.);` : `
+          vec2 p=(tc-vec2(.48,.57))*vec2(1.,.72);
+          vec3 paper=mix(vec3(.29,.35,.45),vec3(.83,.787,.72),exp(-5.2*dot(p,p)));
+          gl_FragColor=vec4(paper,1.);`}
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

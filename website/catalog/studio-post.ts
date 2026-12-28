@@ -11,6 +11,7 @@ import { createStudioBloom } from "../../skills/ink-slash/src/studio-bloom";
 import { defaultBloomIntensity } from "./bloom";
 import { createStudioLens, studioLensGLSL } from "../../skills/ink-slash/src/studio-lens";
 import { paniniProjectionGLSL } from "../../skills/panini-projection/src/projection";
+import { bindPostAdjustment } from "./post-adjustments";
 import { AA, createAntialias } from "../../skills/ink-slash/src/antialias";
 
 const screenVertex = /* glsl */ `
@@ -41,6 +42,8 @@ const resolveFragment = /* glsl */ `
   uniform bool displayInput;
   uniform float saturation, contrast, linearExposure;
   uniform vec3 tonalRanges;
+  uniform float curveBlend, blackProtection, highlightProtection, whiteProtection;
+  uniform float grainChroma, lensSqueeze, detailThreshold, irisSoftness;
 
   ${sceneColor}
   vec3 readColor(vec2 p) {
@@ -52,6 +55,37 @@ const resolveFragment = /* glsl */ `
   ${studioWhiteBalanceGLSL}
   ${studioStudyGLSL}
   ${opticsResolveGLSL}
+  #ifdef VIGNETTE_STUDY
+    uniform vec3 studyIris;
+    float irisTransmission(vec2 uv) {
+      if(lensVignette <= 0.) return 1.;
+      // Fit the optical circle to the frame without squeezing the lit
+      // region into a thin stripe on a portrait or panoramic viewport.
+      float aspect=clamp(lensTexel.y/lensTexel.x,.52,2.24);
+      float width=pow(aspect,.33);
+      vec2 q=(uv-studyIris.xy)*vec2(width,1./width)/(studyIris.z*lensScale);
+      float r=length(q);
+      if (r<=.112) return 1.;
+      float slope=(r-.112)*1.96;
+      #ifdef IRIS_SOFTNESS
+        slope*=mix(1.34,.71,irisSoftness);
+      #endif
+      float cos2=1./(1.+slope*slope);
+      // Off-axis rays see a clipped exit pupil. Use the actual overlap
+      // area of two circles and soften the corners of the eight blades.
+      float facet=cos(8.*atan(q.y,q.x));
+      float stop=r*(1.+.014*facet);
+      #ifdef IRIS_SOFTNESS
+        float offset=smoothstep(.28-.19*irisSoftness,.58+.31*irisSoftness,stop);
+      #else
+        float offset=smoothstep(.195,.712,stop);
+      #endif
+      float pupil=.63661977*(acos(offset)-offset*sqrt(max(0.,1.-offset*offset)));
+      float transmission=cos2*cos2*(.086+.914*pupil);
+      float exposure=1.-pow(max(0.,1.-lensVignette),2.23);
+      return mix(1.,transmission,exposure);
+    }
+  #endif
   vec3 studioLensSource(vec2 p) { return readColor(p); }
   vec3 viewPoint(vec2 p) {
     float z=texture2D(sourceDepth,p).x;
@@ -101,10 +135,31 @@ const resolveFragment = /* glsl */ `
     if (aoStrength > 0.) color *= 1. - aoStrength * ambientOcclusion(p);
     if (bloomStrength > 0.) color += texture2D(bloomTex,p).rgb * bloomStrength;
     color += studioLensFlare(p, lensTexel.y / lensTexel.x);
-    color *= studioVignette(vUv);
-    color = studioWhiteBalance(color) * linearExposure * studioAutoExposure();
-    color = studioStudyGrade(color);
-    gl_FragColor = vec4(studioGradeLut(color), 1.);
+    #ifdef VIGNETTE_STUDY
+      color *= irisTransmission(vUv);
+    #else
+      color *= studioVignette(vUv);
+    #endif
+    #ifdef WHITE_PROTECTION
+      float bright=smoothstep(.45,1.,dot(color,vec3(.2126,.7152,.0722)));
+      color=mix(studioWhiteBalance(color),color,bright*whiteProtection)*linearExposure*studioAutoExposure();
+    #else
+      color = studioWhiteBalance(color) * linearExposure * studioAutoExposure();
+    #endif
+    #ifdef CURVE_BLEND
+      color=mix(color,studioStudyGrade(color),curveBlend);
+    #elif defined(BLACK_PROTECTION)
+      float toe=1.-smoothstep(.0,.11,dot(color,vec3(.2126,.7152,.0722)));
+      color=mix(studioStudyGrade(color),color,toe*blackProtection);
+    #else
+      color = studioStudyGrade(color);
+    #endif
+    #ifdef LUT_HIGHLIGHTS
+      float shoulder=smoothstep(.46,1.,max(color.r,max(color.g,color.b)));
+      gl_FragColor=vec4(mix(studioGradeLut(color),color,shoulder*highlightProtection),1.);
+    #else
+      gl_FragColor = vec4(studioGradeLut(color), 1.);
+    #endif
     #include <tonemapping_fragment>
     vec3 mapped = gl_FragColor.rgb;
     if (any(notEqual(tonalRanges, vec3(0.)))) {
@@ -203,8 +258,15 @@ export function createStudioPipeline(
     },
     true,
   );
+  const unbindAdjustment = reference ? undefined : bindPostAdjustment(scene,resolve,study);
   if (mobile) resolve.defines.STUDIO_MOBILE = 1;
   if (colorStudy) resolve.defines[colorStudy.define] = 1;
+  if (!reference && study === "vignette") {
+    resolve.defines.VIGNETTE_STUDY = 1;
+    const iris = new T.Vector3(.5,.5,1);
+    resolve.uniforms.studyIris = { value: iris };
+    scene.userData.studyIris = iris;
+  }
   if (study === "panini-projection") {
     resolve.defines.PANINI_PROJECTION = 1;
     const parameters = new T.Vector2(0, 1);
@@ -383,6 +445,9 @@ export function createStudioPipeline(
       }
     },
     dispose() {
+      unbindAdjustment?.();
+      if (resolve.defines.VIGNETTE_STUDY && scene.userData.studyIris === resolve.uniforms.studyIris.value)
+        delete scene.userData.studyIris;
       renderer.domElement.removeEventListener("webglcontextlost", releaseFrameTargets);
       aa.dispose();
       depthEffects.dispose();

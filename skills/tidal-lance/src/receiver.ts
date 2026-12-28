@@ -1,4 +1,5 @@
 import * as T from "three";
+import { previewCapsule, targetMarkings } from "../../../website/catalog/preview-capsule";
 
 export const hitTime = 0.8;
 export const contactHz = 30;
@@ -41,7 +42,7 @@ function pose(t: number, base: T.Vector3, contact: T.Vector3) {
 }
 
 export function createReceiver() {
-  const geometry = new T.CapsuleGeometry(radius, length, 16, 48);
+  const geometry = previewCapsule(radius,length);
   geometry.translate(0, length / 2, 0);
   const tint = new T.Color();
   const wet = { value: 0 },
@@ -60,8 +61,12 @@ export function createReceiver() {
     shader.uniforms.waterTint = { value: tint };
     shader.uniforms.wet = wet;
     shader.uniforms.flash = flash;
+    shader.vertexShader="varying float targetY;\n"+shader.vertexShader.replace(
+      "#include <begin_vertex>",`#include <begin_vertex>
+        targetY=position.y/${length};`);
     shader.fragmentShader =
-      "uniform vec3 hitPoint,waterTint; uniform float wet,flash;\n" +
+      "varying float targetY; uniform vec3 hitPoint,waterTint; uniform float wet,flash;\n" +
+      targetMarkings +
       shader.fragmentShader.replace(
         "#include <emissivemap_fragment>",
         `
@@ -72,7 +77,9 @@ export function createReceiver() {
         float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
         float shine=max(0.,dot(reflect(-normalize(vViewPosition),normal),normalize(vec3(-.62,.61,.49))));
         roughnessFactor=mix(roughnessFactor,.12,patchWet);
-        diffuseColor.rgb*=1.-.25*patchWet;
+        diffuseColor.rgb=markTarget(diffuseColor.rgb,targetY)*(1.-.25*patchWet);
+        float wetRim=1.-smoothstep(.0,.036,abs(dist-.43*wet));
+        totalEmissiveRadiance+=.38*waterTint*wetRim*patchWet;
         totalEmissiveRadiance+=diffuseColor.rgb*(.075+.39*key)
           +vec3(.25,.15,.11)*rim+vec3(.42)*pow(shine,78.)
           +waterTint*(flash*exp(-9.*dist*dist)+patchWet*(.08+.93*rim));

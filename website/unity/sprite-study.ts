@@ -1,4 +1,5 @@
 import * as T from "three";
+import { slider } from "./behaviors/types";
 import type { Item } from "./index-types";
 import type { SceneResources } from "./viewer";
 
@@ -35,6 +36,20 @@ function relicSprite(card: boolean, banner: boolean) {
       for(let x=-50;x<=50;x+=25) path([[x,298],[x+5,305],[x,312],[x-5,305]],"#e1b358");
     }
     c.scale(.78,.78);
+  }
+  if(!card) {
+    c.save();
+    const ring=c.createLinearGradient(-115,-110,118,120);
+    ring.addColorStop(0,"#f9dd96"); ring.addColorStop(.52,"#feecc1");ring.addColorStop(1,"#98602c");
+    for(const r of [134,145]){
+      c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.strokeStyle=ring;c.lineWidth=r===134?7:3;c.stroke();
+    }
+    for(let i=0;i<8;i++){
+      c.rotate(Math.PI/4);
+      path([[-5,-138],[0,-157],[5,-138],[0,-126]],"#d6fdff","#98612a",2);
+      path([[-11,-129],[0,-139],[11,-129],[0,-114]],"#08bdd5","#ffdf8b",2.5);
+    }
+    c.restore();
   }
   const points=Array.from({length:16},(_,i)=>{
     const a=i*Math.PI/8, radius=i%2 ? 90 : i%4 ? 147 : 230;
@@ -87,21 +102,100 @@ export function spriteStudy(item: Item, data: SceneResources | undefined, primar
     u._CenterPoint.value=[-45,-16,0,0];
     u._EdgeFirstColor.value=[1,.36,.09,1];
     u._EdgeSecondColor.value=[1,.93,.39,1];
+    const heat = u.emberRadiance={value:.86};
+    material.userData.studyFields=[
+      slider("Ember glow","灼边辉光",heat.value,0,2,.01,v=>heat.value=v),
+    ];
+    const output="SV_Target0 = u_xlat2;";
+    if (!material.fragmentShader.includes(output)) throw new Error("UI dissolve output changed");
+    material.fragmentShader=material.fragmentShader
+      .replace("void main()", "uniform float emberRadiance; void main()")
+      .replace("u_xlat0.x / _MaxDistance", "u_xlat0.x / max(.0001,_MaxDistance)")
+      .replace("u_xlat0.x / _EdgeLength", "u_xlat0.x / max(.0001,_EdgeLength)")
+      .replace("u_xlat0.x / _EdgeBlur", "u_xlat0.x / max(.0001,_EdgeBlur)")
+      .replace(output, `
+        float edge=1.-smoothstep(.08,.93,u_xlat0.x);
+        float grain=texture(_NoiseTex,vs_TEXCOORD0.xy*4.1).r;
+        vec3 radiance=mix(_EdgeFirstColor.rgb,_EdgeSecondColor.rgb,grain);
+        u_xlat2.rgb+=emberRadiance*edge*radiance*(.19+.66*grain*grain);
+        SV_Target0 = u_xlat2;`);
   }
   if(outline) {
-    u._lineColor.value=[.06,.85,.98,1];
-    u._lineWidth.value=5;
+    u._lineColor.value=[.09,.91,1.,1];
+    u._lineWidth.value=4;
+    const bloom=u.edgeHalo={value:.56};
+    material.userData.studyFields=[
+      slider("Outline glow","轮廓辉光",bloom.value,0,1,.01,v=>bloom.value=v),
+    ];
+    material.fragmentShader=material.fragmentShader
+      .replace("void main()", "uniform float edgeHalo; void main()")
+      .replace("SV_Target0 = u_xlat1;", `
+        vec2 delta=_MainTex_TexelSize.xy*_lineWidth;
+        float halo=0.;
+        for(int i=0;i<8;i++){
+          float a=float(i)*.78539816;
+          vec2 dir=vec2(sin(a),cos(a))*delta;
+          halo+=texture(_MainTex,vs_TEXCOORD0.xy+dir*1.5).a;
+          halo+=.38*texture(_MainTex,vs_TEXCOORD0.xy+dir*3.).a;
+        }
+        float light=halo*edgeHalo*.115;
+        u_xlat1.rgb=mix(_lineColor.rgb,u_xlat1.rgb,u_xlat1.a);
+        u_xlat1.a=max(u_xlat1.a,light);
+        SV_Target0 = u_xlat1;`);
+  }
+  if(item.name==="UI-OldPhoto") {
+    const wear=u.paperAge={value:.62};
+    material.userData.studyFields=[
+      slider("Print grain","相纸颗粒",wear.value,0,1,.01,v=>wear.value=v),
+    ];
+    material.fragmentShader=material.fragmentShader
+      .replace("void main()", "uniform float paperAge; void main()")
+      .replace("SV_Target0.xyz = vec3(vec3(_OldPower, _OldPower, _OldPower)) * u_xlat16_2.xyz + u_xlat16_1.xyz;", `
+        vec3 sepia=u_xlat16_2.xyz+u_xlat16_1.xyz;
+        vec2 p=vs_TEXCOORD0.xy;
+        float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+        float falloff=smoothstep(.18,.71,length(p-.5));
+        sepia=sepia/(1.+.48*max(sepia-.68,vec3(0.)));
+        sepia=sepia*vec3(1.,.90,.85)+vec3(.055,.041,.027);
+        sepia*=1.-.29*falloff;
+        sepia+=paperAge*(grain-.5)*.155;
+        SV_Target0.xyz=mix(u_xlat16_1.xyz,sepia,_OldPower);`);
   }
   if (item.name==="Fog" || banner || item.name==="Distortion") {
     // Keep a still foreground (or a stitched border) around the moving layer.
-    const weight = item.name==="Fog"
-      ? "smoothstep(.12,.55,uv.y)"
-      : "1.-smoothstep(.24,.45,length(uv-.5))";
+    const fog=item.name==="Fog";
+    const falloff=u.layerFalloff={value:fog?.34:banner?.26:.33};
+    material.userData.studyFields=[
+      fog ? slider("Mist horizon","雾带高度",falloff.value,.08,.86,.01,v=>falloff.value=v)
+        : slider("Distortion radius","扭曲范围",falloff.value,.08,.42,.01,v=>falloff.value=v),
+    ];
+    if(fog){
+      u._FogDensity.value=4.83;
+      u._Color.value.set([.44,.63,.85,1]);
+    }else {
+      u._HeatForceX.value=banner?.067:.062;
+      u._HeatForceY.value=banner?.044:.029;
+    }
     material.fragmentShader=material.fragmentShader.replace(/void\s+main\s*\(\s*\)/,"void movingLayer()")+`
+      uniform float layerFalloff;
       void main(){
         movingLayer();
         vec2 uv=vs_TEXCOORD0.xy;
-        SV_Target0=mix(texture(_MainTex,uv),SV_Target0,${weight});
+        vec4 base=texture(_MainTex,uv);
+        ${fog?`
+          float ridge=uv.y+.044*sin(uv.x*11.+_Time.y*.29)+.036*cos(19.*uv.x-_Time.y*.21);
+          float mist=smoothstep(layerFalloff-.20,layerFalloff+.26,ridge);
+          float sky=smoothstep(.51,.91,uv.y);
+          vec3 scatter=mix(SV_Target0.rgb,base.rgb*vec3(1.048,.99,.92),sky*.68);
+          SV_Target0=vec4(mix(base.rgb,scatter,mist),base.a);`:`
+          float r=length(uv-.5);
+          float mask=1.-smoothstep(layerFalloff*.61,min(.493,layerFalloff+.14),r);
+          vec2 flow=(texture(_NoiseTex,vs_TEXCOORD0.zw+vec2(_Uspeed,_Vspeed)*_Time.y*.19).gr-.5);
+          vec2 shift=flow*vec2(_HeatForceX,_HeatForceY)*.28;
+          vec3 layer=SV_Target0.rgb;
+          layer.r=mix(layer.r,texture(_MainTex,uv+shift).r,.24);
+          layer.b=mix(layer.b,texture(_MainTex,uv-shift).b,.24);
+          SV_Target0=mix(base,vec4(layer,SV_Target0.a),mask);`}
       }`;
   }
   material.depthTest=material.depthWrite=false;

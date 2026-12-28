@@ -129,24 +129,32 @@ export function outlined(item: UrpEntry, u: Controls) {
   const height = { value: 1 };
   for (const mask of simple ? [false] : [true, false]) {
     const material = new T.ShaderMaterial({
-      uniforms: { amount: u.amount, height },
+      uniforms: { amount: u.amount, strokeFade: u.strokeFade!, height },
       side: T.BackSide, colorWrite: !mask, depthWrite: false, depthTest: !mask,
       stencilWrite: !simple, stencilRef: 1,
       stencilFunc: mask ? T.AlwaysStencilFunc : T.NotEqualStencilFunc,
       stencilZPass: mask ? T.ReplaceStencilOp : T.KeepStencilOp,
-      vertexShader: `uniform float amount, height;
+      vertexShader: `uniform float amount, height, strokeFade;
+        varying float edgeLight;
         void main() {
           vec4 clip=projectionMatrix*modelViewMatrix*vec4(position,1.);
           vec2 dir=(normalMatrix*normal).xy;
           vec2 aspect=vec2(projectionMatrix[0][0]/projectionMatrix[1][1],1.);
           float width=${mask ? "3." : simple ? "6." : "10."} * sqrt(amount);
+          edgeLight=smoothstep(-.7,.95,dot(dir,vec2(-.52,.85))+.42*clip.y/max(.001,clip.w));
+          width*=1.-strokeFade*.23*edgeLight;
           clip.xy+=dir/max(.25,length(dir))*aspect*clip.w*(2.*width/height);
           // Bias the expanded shell behind neighbouring front-facing plates.
           clip.z += ${simple ? ".025" : ".008"} * sqrt(amount) * projectionMatrix[3][2] * -1.;
           gl_Position=clip;
         }`,
-      fragmentShader: simple ? "void main(){gl_FragColor=vec4(1.,.055,.012,1.);}"
-        : "void main(){gl_FragColor=vec4(.008,.012,.032,1.);}",
+      fragmentShader: `uniform float strokeFade;
+        varying float edgeLight;
+        void main(){
+          vec3 ink=${simple ? "vec3(1.,.055,.012)" : "vec3(.008,.012,.032)"};
+          vec3 lit=${simple ? "vec3(1.7,.65,.12)" : "vec3(.027,.157,.29)"};
+          gl_FragColor=vec4(mix(ink,lit,strokeFade*edgeLight),1.);
+        }`,
     });
     material.onBeforeRender = renderer => { height.value = renderer.getSize(size).y; };
     const shell = new T.Mesh(g, material);

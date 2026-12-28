@@ -47,8 +47,8 @@
   ],
   "thin-film": [
     {
-      "name": "SimpleFilmInterference",
-      "id": "d9296ad81eb27f049b4e827099440bca"
+      "name": "LaserPBRFilm",
+      "id": "ad24907fb4ecfae418cfc66062926331"
     }
   ]
 }

@@ -130,6 +130,10 @@ test("only compatible detail links opt in to an actual node backend", () => {
     assert.equal(detailRoute(key, query, false, false), "A");
     query.set("pipeline","B");
     assert.equal(detailRoute(key, query, false, false), "B");
+    query.set("studio.environmentRotation", "56");
+    assert.equal(detailRoute(key, query, false, true),
+      key === "urp:370fb8acb23259f4caa5be1688c09c93" ? "B" : "A");
+    query.delete("studio.environmentRotation");
     for (const setting of ["environment", "lights", "post.motionBlur", "aa", "quality"]) {
       query.set("studio."+setting, "1");
       assert.equal(detailRoute(key, query, false, true), "A");

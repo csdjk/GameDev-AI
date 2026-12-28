@@ -53,6 +53,16 @@ export function createStageLights(options: StageOptions) {
   );
   const rim = new T.DirectionalLight(0xdbe6fb, 1.24);
   rim.position.set(2.3, 3.8, -3.2);
+  if (options.slug === "_BlurryRefraction") {
+    key.position.set(-3.6,4.3,4.9);
+    key.color.set(0x79caff);
+    key.intensity = 1.64;
+    fill.color.set(0x788cff);
+    fill.intensity = .22;
+    rim.position.set(1.6,1.6,-4.3);
+    rim.color.set(0xff7041);
+    rim.intensity = 2.05;
+  }
   if (ssprCourtyard) {
     key.position.set(-3.3, 5.3, 2.6);
     key.color.set(0xffe3c3);

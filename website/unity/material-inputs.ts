@@ -14,6 +14,9 @@ export interface Edit {
   max: number;
   step: number;
   set(value: number): void;
+  // A direct gesture can commit several linked fields together. History
+  // and saved settings still replay the individual values through set().
+  input?(value: number): void;
   read?(): number;
   restoreVariants?(): void;
 }
@@ -165,7 +168,9 @@ function editFields(
         min: Math.min(min, value),
         max: Math.max(max, value),
         integer: p.type === "Int",
-        step: p.type === "Int" ? 1 : (max - min) / 200,
+        step: p.type === "Int" ? 1
+          : (program.name === "Geometry_hair" && p.key === "_Length") ||
+            (program.name === "Geometry_particl" && p.key === "_Size") ? .001 : (max - min) / 200,
         value,
         read: () => uniform.value,
         set(next: number) {

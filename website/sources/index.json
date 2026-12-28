@@ -386,7 +386,6 @@
   "unity/Assets/Scenes/ShaderToy/fog.unity",
   "unity/Assets/Scenes/ShaderToy/sea.mat",
   "unity/Assets/Scenes/ShaderToy/sea.shader",
-  "unity/Assets/Scenes/ShaderToy/sea.unity",
   "unity/Assets/Scenes/ShaderToy/sun.mat",
   "unity/Assets/Scenes/ShaderToy/sun.shader",
   "unity/Assets/Scenes/ShaderToy/sun.unity",
@@ -423,11 +422,6 @@
   "unity/Assets/Scenes/TessellShader/SnowGround/Shader/FloorShader.shader",
   "unity/Assets/Scenes/TessellShader/SnowGround/Shader/SnowFall.shader",
   "unity/Assets/Scenes/TessellShader/SnowGround/SnowGround.unity",
-  "unity/Assets/Scenes/TessellShader/SnowGround2/Mat/SnowGround.mat",
-  "unity/Assets/Scenes/TessellShader/SnowGround2/Shader/PathDrawing.shader",
-  "unity/Assets/Scenes/TessellShader/SnowGround2/Shader/SnowGround.shader",
-  "unity/Assets/Scenes/TessellShader/SnowGround2/SnowGround.cs",
-  "unity/Assets/Scenes/TessellShader/SnowGround2/SnowGround.unity",
   "unity/Assets/Scenes/Test/Owerdraw/Owerdraw.unity",
   "unity/Assets/Scenes/TextureSamplerState/TextureSamplerState.mat",
   "unity/Assets/Scenes/TextureSamplerState/TextureSamplerState.shader",
@@ -661,9 +655,6 @@
   ],
   "Assets/Scenes/TessellShader/SnowGround/Tex/snow.jpg": [
    "unity-assets/textures/e2fba0cf61b28b64fa9fcb91d2919586_2800000.jpg"
-  ],
-  "Assets/Scenes/TessellShader/SnowGround2/Tex/snowHeightMap.png": [
-   "unity-assets/textures/46a6625cdba6a324eb5f70764b7b0fcd_2800000.png"
   ],
   "Assets/Scenes/ToonShading/CartoonWater/Mesh/Lifesaver.FBX": [
    "unity-assets/meshes/6784c203b155a164c97a2dac0820ffc4_4300000.bin"

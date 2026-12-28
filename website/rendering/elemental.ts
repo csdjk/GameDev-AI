@@ -8,7 +8,14 @@ type Model = {
   update(seconds: number, attributes: "surface"): boolean;
   dispose(): void;
 };
-export type Host = { scene: T.Object3D; previewModel?: Model };
+export type Host = {
+  scene: T.Object3D;
+  previewModel?: Model;
+  camera?: T.PerspectiveCamera;
+  canvas?: HTMLCanvasElement;
+  orbit?: import("three/addons/controls/OrbitControls.js").OrbitControls;
+  requestDraw?(): void;
+};
 type Config = {
   duration: number;
   view: [number, number, number];
@@ -96,7 +103,9 @@ export function sequence(host: Host, config: Config) {
       model.bounds.getCenter(center);
       layout.supportY = model.bounds.min.y;
       model.bounds.getSize(size);
-      size.x = Math.max(2.1, size.x + 0.4);
+      // Include side effects such as the shell spires when portrait framing
+      // is limited by the width of the subject rather than its height.
+      size.x = Math.max(config.frame[0], 2.1, size.x + .4);
       size.z = Math.max(1.1, size.z + 0.24);
       size.y += 0.35;
       uniforms.baseY.value = layout.supportY;

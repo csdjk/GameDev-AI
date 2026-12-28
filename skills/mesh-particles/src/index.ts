@@ -1,11 +1,15 @@
 import type * as Three from "three";
 
-// The standalone Skill needs no website import. A host may provide its shared animated surface.
+import { fieldInput, type FieldHost } from "../../../website/rendering/field-input.ts";
+
+// A host may provide its shared animated surface or use the deforming knot.
 type PreviewModel = {
   geometry: Three.BufferGeometry; bounds: Three.Box3; version: number; animated?: boolean;
+  state?: { phase: number; duration: number };
+  restorePhase?(seconds: number): boolean;
   update(time: number, attributes?: "surface"): boolean; dispose(): void;
 };
-type Host = { THREE: typeof Three; scene: Three.Scene; camera: Three.PerspectiveCamera; renderer?: Three.WebGLRenderer; lang?: "zh" | "en"; previewModel?: PreviewModel };
+type Host = FieldHost & { THREE: typeof Three; scene: Three.Scene; camera: Three.PerspectiveCamera; renderer?: Three.WebGLRenderer; lang?: "zh" | "en"; previewModel?: PreviewModel };
 type Values = Record<string, string | number | boolean>;
 const finite = (value: unknown, fallback: number, min: number, max: number) => {
   const n = Number(value);
@@ -13,9 +17,11 @@ const finite = (value: unknown, fallback: number, min: number, max: number) => {
 };
 const deformation = /* glsl */ `
 uniform float uModelDeform, uRelease;
+uniform vec4 uPull;
 float released(vec3 p) {
   float height=mix(p.y/2.4,p.y*.4+.5,uModelDeform);
-  return smoothstep(height-.13,height+.13,uRelease);
+  height+=.068*sin(p.x*6.1+p.y*3.2)+.039*sin(p.z*9.-p.x*13.2);
+  return smoothstep(height-.092,height+.092,uRelease);
 }
 vec3 deform(vec3 p,float t) {
   if (uModelDeform < .5) return p;
@@ -31,7 +37,22 @@ vec3 drift(vec3 p,vec3 n,float seed,float birth,float age,float spread) {
   vec3 direction=normalize(n+vec3(.15*sin(seed*29.),.3,.15*cos(seed*17.)));
   vec3 wind=vec3(.24*sin(birth+seed*12.),.2,.24*cos(birth*.7+seed*9.));
   float scatter=fract(seed*213.07);
-  return origin+spread*(.04+1.33*released(p))*(.13+1.06*scatter*scatter)*(direction*age*.32+wind*age*age*.24);
+  float charge=released(p);
+  float a=p.y*5.89+.77*seed+age*1.93+birth*1.61+p.z*.83;
+  float side=step(.5,seed)*2.-1.;
+  vec3 orbit=vec3((.61+.39*cos(a))*side,.29+.36*sin(a),sin(a)*side*.67);
+  vec3 travel=direction*age*.24+wind*age*age*.12+orbit*(1.-exp(-age*1.37))*.84;
+  float distance=spread*(.036+1.32*charge)*(.122+1.16*scatter*scatter);
+  vec3 q=origin+travel*distance;
+  // A fraction of the released grains describe a helix along the moving
+  // fracture. Start with the same birth position and blend out with age.
+  float turn=seed*19.+age*3.62+birth*1.1;
+  float band=1.-smoothstep(.0,.25,abs(mix(p.y/2.4,p.y*.4+.5,uModelDeform)-uRelease));
+  float wake=smoothstep(.14,.72,age)*smoothstep(.62,.8,scatter)*band;
+  vec3 arc=vec3(cos(turn)*1.17,.215*sin(turn*2.)+.032,sin(turn)*.72);
+  q=mix(q,origin+arc*spread*1.39,wake);
+  vec3 aim=vec3(uPull.xy,.19)-q;
+  return q+aim*uPull.w*charge*smoothstep(.0,.84,age)*(.33+.55*scatter);
 }
 `;
 
@@ -94,7 +115,7 @@ function particleUniforms(T: typeof Three, animated: boolean) {
   return {
     uModelDeform: { value: animated ? 0 : 1 }, uRelease: { value: .46 },
     uTime: { value: 0 }, uLife: { value: 1.8 }, uSpread: { value: .8 },
-    uColor: { value: new T.Color("#58deff") },
+    uColor: { value: new T.Color("#58deff") }, uPull: { value: new T.Vector4(0, 0, 0, 0) },
   };
 }
 
@@ -115,6 +136,13 @@ export type ParticleLayers = {
 };
 
 function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: ParticleInputs): ParticleLayers {
+  const spectrum = /* glsl */ `
+    uniform vec3 uColor;
+    vec3 light(float hue,float energy){
+      vec3 cool=mix(uColor*1.7,vec3(.29,.085,1.71),smoothstep(.49,.82,hue));
+      return mix(cool,vec3(2.94,.76,.093),smoothstep(.857,.944,hue))+.35*energy;
+    }
+  `;
   const surfaceMaterial = new T.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, side: T.FrontSide,
     vertexShader: deformation + `
@@ -146,15 +174,17 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
       varying vec2 vUv;
       void main() {
         float rim=pow(max(0.,1.-abs(dot(normalize(vNormal),normalize(vView)))),2.3);
-        vec2 st=vUv*vec2(48.,18.);
+        vec2 st=vUv*vec2(67.,36.);
         vec2 edge=abs(fract(st)-.5)/max(fwidth(st),vec2(.001));
         float wire=1.-smoothstep(.16,1.1,min(edge.x,edge.y));
         float wave=.5+.5*cos(vView.y*8.+uTime*2.);
-        float diffuse=.19+.69*max(0.,dot(normalize(vNormal),normalize(vec3(-.48,.62,.59))));
-        vec3 solid=mix(uColor,vec3(.67,.84,.9),.49)*diffuse;
-        vec3 coating=uColor*(.84*rim+.17*wire+.18*pow(wave,12.));
-        vec3 color=solid+coating+uColor*3.5*vRelease*(1.-vRelease);
-        gl_FragColor=vec4(color,mix(.98,.07,vRelease));
+        float diffuse=.12+.78*max(0.,dot(normalize(vNormal),normalize(vec3(-.48,.62,.59))));
+        vec3 solid=mix(uColor,vec3(.048,.065,.21),.86)*diffuse;
+        float glow=4.*vRelease*(1.-vRelease);
+        vec3 coating=uColor*(1.24*rim+.115*wire+.14*pow(wave,24.));
+        vec3 lineColor=mix(uColor*1.73,vec3(2.63,.64,.148),vRelease);
+        vec3 color=solid+coating+lineColor*glow*glow+vec3(1.22,.72,.31)*pow(glow,17.);
+        gl_FragColor=vec4(color,mix(.994,.022,vRelease*vRelease));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -170,20 +200,21 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
     uniform float uTime,uLife,uSpread,uResolution;
     attribute vec3 aNormal;
     attribute float aSeed;
-    varying float vFade,vSpark;
+    varying float vFade,vSpark,vHue;
     void main() {
       float age=fract(uTime/uLife+aSeed)*uLife;
       float birth=uTime-age;
       vec3 p=drift(position,aNormal,aSeed,birth,age,uSpread);
       vFade=smoothstep(0.,.08,age/uLife)*(1.-smoothstep(.45,1.,age/uLife));
-      vFade*=.39+.76*released(position);
-      vSpark=pow(fract(127.*aSeed),7.)*(.64+.36*sin(uTime*4.+aSeed*813.));
+      vFade*=.08+.88*released(position);
+      vHue=fract(aSeed*47.1);
+      vSpark=pow(fract(127.*aSeed),4.)*(.64+.36*sin(uTime*4.+aSeed*813.));
       vec4 mv=modelViewMatrix*vec4(p,1.);
       gl_Position=projectionMatrix*mv;
       #ifdef WIREFRAME_VIEW
         gl_PointSize=1.;
       #else
-        gl_PointSize=clamp((2.3+vSpark*5.5)*uResolution/max(.5,-mv.z),1.5,14.);
+        gl_PointSize=clamp((3.22+vSpark*11.8)*uResolution/max(.5,-mv.z),1.5,23.);
       #endif
     }
   `;
@@ -191,14 +222,13 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
     uniforms: { ...uniforms, uResolution: { value: 6 } },
     transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     vertexShader: particleVertex,
-    fragmentShader: `
-      uniform vec3 uColor;
-      varying float vFade,vSpark;
+    fragmentShader: spectrum + `
+      varying float vFade,vSpark,vHue;
       void main() {
         float d=length(gl_PointCoord-.5)*2.;
-        float alpha=exp(-d*d*3.8)*(1.-smoothstep(.7,1.,d))*vFade;
+        float alpha=(exp(-d*d*9.1)+.22*exp(-d*d*2.6))*(1.-smoothstep(.71,1.,d))*vFade;
         if(alpha<.005) discard;
-        gl_FragColor=vec4(mix(uColor*1.85,vec3(3.1,3.45,3.85),vSpark),alpha);
+        gl_FragColor=vec4(light(vHue,vSpark)+vec3(1.36,1.22,1.07)*vSpark*exp(-d*d*38.),alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -206,7 +236,7 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
   });
   const particles = new T.Points(geo, particleMat);
   particles.onBeforeRender = renderer => {
-    particleMat.uniforms.uResolution.value = Math.max(3.2, renderer.getCurrentViewport(drawingArea).w*.009);
+    particleMat.uniforms.uResolution.value = Math.max(3.2, renderer.getCurrentViewport(drawingArea).w*.008);
   };
   const trailMat = new T.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
@@ -215,22 +245,22 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
       attribute vec3 aNormal;
       attribute vec3 aBirth;
       attribute float aSeed;
-      varying float vFade;
+      varying float vFade,vHue;
       void main() {
         float age=fract(uTime/uLife+aSeed)*uLife;
         float birth=uTime-age;
         float aLag=position.x;
-        float sampleAge=max(0.,age-aLag*min(.24,uLife*.18));
+        float sampleAge=max(0.,age-aLag*min(.28,uLife*.18));
         vec3 p=drift(aBirth,aNormal,aSeed,birth,sampleAge,uSpread);
-        vFade=(1.-aLag*.9)*smoothstep(0.,.12,age/uLife)*(1.-smoothstep(.5,1.,age/uLife))*.42;
+        vHue=fract(aSeed*47.1);
+        vFade=(1.-aLag*.98)*smoothstep(0.,.12,age/uLife)*(1.-smoothstep(.5,1.,age/uLife))*(.09+.49*released(aBirth));
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }
     `,
-    fragmentShader: `
-      uniform vec3 uColor;
-      varying float vFade;
+    fragmentShader: spectrum + `
+      varying float vFade,vHue;
       void main() {
-        gl_FragColor=vec4(uColor,vFade);
+        gl_FragColor=vec4(light(vHue,.0),vFade);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -245,9 +275,15 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
   };
 }
 
-export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host,
+export function createDemo(host: Host,
   layers: (input: ParticleInputs) => ParticleLayers = glslLayers) {
+  const { THREE: T, scene, lang = "zh", previewModel } = host;
   const root = new T.Group();
+  const input = fieldInput(host, (point, local) => {
+    root.worldToLocal(point);
+    local.set(point.x / 1.54, (point.y - (previewModel ? 1.2 : 0)) / 1.26);
+    return Math.abs(local.x) < .81 && Math.abs(local.y) < 1.06;
+  }, 0, 1.78);
   scene.add(root);
   const source = previewModel?.geometry ?? new T.TorusKnotGeometry(.72, .22, 192, 12, 2, 3);
   if (!previewModel) source.rotateZ(Math.PI / 2);
@@ -260,9 +296,18 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host,
   const geo = particles.geometry;
   particles.frustumCulled = false;
   root.add(mesh, particles);
-  // One line per particle. Both vertices sample the same frozen birth pose.
+  // Subdivide each wake along the same trajectory as its moving head.
   const trailGeo = new T.InstancedBufferGeometry();
-  trailGeo.setAttribute("position", new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0], 3));
+  const segments = 14;
+  const ages = new Float32Array((segments + 1) * 3);
+  const links = new Uint16Array(2 * segments);
+  for (let i = 0; i < segments; i++) {
+    ages[3 * (i + 1)] = (i + 1) / segments;
+    links[2 * i] = i;
+    links[2 * i + 1] = i + 1;
+  }
+  trailGeo.setAttribute("position", new T.BufferAttribute(ages, 3));
+  trailGeo.setIndex(new T.BufferAttribute(links, 1));
   // Node particles and trails are both instanced and can use one GPU buffer.
   // WebGL points still need an independent instanced view of the same samples.
   const shared = positions instanceof T.InstancedBufferAttribute;
@@ -286,26 +331,87 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host,
     attr.needsUpdate = true;
   }
   const trails = new T.LineSegments(trailGeo, trailMat);
-  // The two unit-line vertices describe age, not world positions. The emitter
+  // The line vertices describe age, not world positions. The emitter
   // already contributes every live birth point to the studio framing bounds.
   trails.userData.previewFraming = false;
   trailGeo.boundingSphere = new T.Box3().setFromBufferAttribute(trailBirth).getBoundingSphere(new T.Sphere());
   trails.frustumCulled = false;
   root.add(trails);
   let count = 4200, speed = 1, last = 0, modelVersion = previewModel?.version;
+  // A grain stays at its birth pose as the rig moves away. Adjacent seeds
+  // usually emit together, so a paused link needs just one pose per batch,
+  // not thousands of positions. Bound both link size and work on restore.
+  const birthPose = new Uint16Array(maxCount);
+  const maxBatches = 192, clipSteps = 36 ** 3 - 1;
+  let order = new Uint16Array(0);
+  let replay: { clock: number; batches: string } | undefined;
+  function seedOrder() {
+    if (order.length !== count) order = Uint16Array.from({length: count}, (_, i) => i).sort((a,b) => seeds[a] - seeds[b]);
+    return order;
+  }
+  function snapshot() {
+    const contact = input.state.interactionState.snapshot();
+    if (!last) return contact;
+    let batches = "";
+    if (previewModel?.animated && previewModel.state) {
+      const indices = seedOrder();
+      // For unusually slow emitters, coalesce runs into equal seed intervals.
+      const word = (n: number) => n.toString(36).padStart(3,"0");
+      for (let i = 0; i < count;) {
+        const pose = birthPose[indices[i++]];
+        while (i < count && birthPose[indices[i]] === pose) i++;
+        batches += word(i) + word(pose);
+        if (batches.length > maxBatches * 6) {
+          batches = "";
+          const stride = Math.ceil(count / maxBatches);
+          for (let start = 0; start < count; start += stride) {
+            const end = Math.min(start + stride, count);
+            batches += word(end) + word(birthPose[indices[(start + end) >> 1]]);
+          }
+          break;
+        }
+      }
+    }
+    return contact + "~" + uniforms.uTime.value.toFixed(7) + "~" + batches;
+  }
+  function restore(value: string) {
+    const [contact, clock, batches] = value.split("~");
+    if (contact) input.state.interactionState.restore(contact);
+    if (!clock || !Number.isFinite(+clock) || +clock < 0 || +clock > 172800 || batches === undefined ||
+        batches.length > maxBatches * 6 || batches.length % 6 || /[^0-9a-z]/.test(batches)) return;
+    replay = { clock: +clock, batches };
+  }
+  function restoreSamples(batches: string) {
+    if (!batches || !previewModel?.animated || !previewModel.state || !previewModel.restorePhase) return;
+    const { phase, duration } = previewModel.state;
+    const indices = seedOrder();
+    let first = 0;
+    for (let j = 0; j < batches.length; j += 6) {
+      const end = parseInt(batches.slice(j,j+3),36), pose = parseInt(batches.slice(j+3,j+6),36);
+      if (end <= first || end > count) break;
+      previewModel.restorePhase(pose / clipSteps * duration);
+      for (; first < end; first++) {
+        const i = indices[first];
+        birthPose[i] = pose;
+        sampleBirth(i);
+      }
+    }
+    previewModel.restorePhase(phase);
+  }
   const previewBounds = new T.Box3();
   const motion = new T.Box3();
   function measureEmitter() {
     if (!previewModel) return;
     previewBounds.copy(previewModel.bounds).expandByScalar(.38);
-    // drift() is bounded by a unit direction and wind <= .24 per component.
-    // The oldest trail sample cannot exceed the particle lifetime.
+    // Bound the outward drift, the curved path and the manual attractor.
     const life = uniforms.uLife.value;
-    const extent = uniforms.uSpread.value * 1.37 * 1.19 * (.32 * life + .24 * .24 * life * life);
+    const extent = Math.max(1.66, uniforms.uSpread.value * Math.max(1.71, 1.356 * 1.282 * (.24 * life + .24 * .12 * life * life + .84)));
     motion.copy(previewModel.bounds).expandByScalar(Math.max(.38, extent));
   }
   measureEmitter();
   return {
+    ...input.state,
+    interactionState: { snapshot, restore },
     homeOffset: new T.Vector3(.75, .55, 4.5),
     layout: previewModel ? { kind: "floating" as const, motion, framing: previewBounds, supportY: 0 } : undefined,
     groundY: previewModel ? undefined : -1.58,
@@ -329,6 +435,7 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host,
         modelVersion = previewModel.version;
         measureEmitter();
         rebuildSamples();
+        order = new Uint16Array(0);
         geo.getAttribute("aSeed").needsUpdate = true;
         if (!shared) trailGeo.getAttribute("aSeed").needsUpdate = true;
         if (previewModel.animated === false) {
@@ -338,10 +445,18 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host,
       }
       const dt = Number.isFinite(delta) ? Math.max(0, Math.min(.1, delta!)) : Math.max(0, Math.min(.1, time - last));
       if (time < last) { uniforms.uTime.value = 0; births.fill(NaN); }
-      uniforms.uTime.value += dt * speed;
+      // A paused link opens on its saved clock, with no live frame delta.
+      if (replay) uniforms.uTime.value = replay.clock;
+      else if (!dt && time !== last) uniforms.uTime.value = time * speed;
+      else uniforms.uTime.value += dt * speed;
       // A complete release and return fits one loop. Keep each particle's
       // sampled birth pose and its lifetime independent from the moving front.
-      uniforms.uRelease.value = .5 + .68 * Math.sin(uniforms.uTime.value*1.65-.06);
+      input.advance(time);
+      const field = input.field;
+      uniforms.uPull.value.set(1.54 * field.x, 1.26 * field.y + (previewModel ? 1.2 : 0), 0, field.w);
+      uniforms.uRelease.value = T.MathUtils.lerp(
+        .5 + .68 * Math.sin(uniforms.uTime.value*1.65+.21), .57 + .56*field.y, field.w,
+      );
       last = time;
       sync?.();
       // Freeze the posed sample at birth; emitted particles must not be pulled
@@ -349,13 +464,19 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host,
       if (previewModel && previewModel.animated !== false) {
         let first = count, end = 0, trailEnd = 0;
         const phase = uniforms.uTime.value / uniforms.uLife.value;
+        const pose = previewModel.state;
+        const clip = pose ? Math.round(clipSteps * pose.phase / pose.duration) : 0;
         for (let i = 0; i < count; i++) {
           const birth = Math.floor(phase + seeds[i]);
           if (birth === births[i]) continue;
-          births[i] = birth; sampleBirth(i);
+          births[i] = birth; birthPose[i] = clip; sampleBirth(i);
           first = Math.min(first, i);
           end = i + 1;
           if (i < maxTrails) trailEnd = end;
+        }
+        if (replay?.batches) {
+          restoreSamples(replay.batches);
+          first = 0; end = count; trailEnd = Math.min(count, maxTrails);
         }
         if (end) {
           upload(positions, first, end);
@@ -366,9 +487,11 @@ export function createDemo({ THREE: T, scene, lang = "zh", previewModel }: Host,
           upload(trailDirection, first, trailEnd);
         }
       }
+      replay = undefined;
     },
     metrics() { return lang === "zh" ? count + " 粒子 · 三角形面积采样" : count + " particles · area-weighted surface sampling"; },
     dispose() {
+      input.dispose();
       scene.remove(root);
       if (previewModel) previewModel.dispose(); else source.dispose();
       surfaceMaterial.dispose(); geo.dispose();

@@ -6,20 +6,26 @@
     "en": "Leaf Cyclone"
   },
   "summary": {
-    "zh": "玉绿色气流贴地卷起，枫叶沿不同半径翻转上升，掠过中空的风眼。",
-    "en": "Jade streamers skim the floor, lifting tumbling leaves around a hollow eye."
+    "zh": "拖动风柱，游龙会带着青色气流转向，枫叶和银杏叶从风眼旁掠过。",
+    "en": "Steer a jade vortex. A dragon rides its crest as maple and ginkgo leaves sweep past the eye."
   },
   "aliases": {
     "zh": [
       "风暴",
       "旋风",
       "龙卷风",
-      "元素特效"
+      "元素特效",
+      "游龙",
+      "银杏",
+      "枫叶"
     ],
     "en": [
       "tornado",
       "leaf cyclone",
-      "Elemental VFX"
+      "Elemental VFX",
+      "wind dragon",
+      "ginkgo",
+      "maple"
     ]
   },
   "terms": [

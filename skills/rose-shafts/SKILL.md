@@ -1,12 +1,16 @@
 ---
 name: rose-shafts
-description: Moonlight filters through gilt tracery, catching motes in colored shafts and projecting petals on the floor.
+description: A whale parts a shoal as it crosses sunbeams.
 ---
 
-# 彩窗体积光
+# 深海体积光
 
-用十二重对称绘出花窗，将光线沿倾斜方向投到地面。沿相机射线在圆柱光体内积分彩窗透射色，让尘粒随光束位置着色。
+把相机放到水下，仰望波动的海面。让鲸鱼横穿亮区，在前后景放置鱼群、礁石和海藻。
 
-通过 npm install 和 npm run dev 运行示例。按 examples/main.ts 提供场景和所需输入，调用 createDemo 后用 entry.json 默认值初始化 set，以秒为单位调用 update，结束时调用 dispose。
+将视线穿过的水体分段，沿每段采样由水面波纹调制的阳光。光束、鲸背亮纹和海床焦散共用入射方向，让鱼群避开游动的鲸鱼。
 
-转动视角后光束仍连着窗与地面，改变入射角时光斑随之移动。
+让鲸身沿脊柱连续弯曲，带动胸鳍和尾鳍。求出视线与每束光相交的区间，截到最近的可见表面，再按穿过的厚度和水深计算散射。每轮 8 秒，从 2.1 秒起播。
+
+在示例目录运行 `npm install` 和 `npm run dev`。按 [examples/main.ts](examples/main.ts) 创建场景，向 `createDemo` 传入 `scene`、`camera`、`canvas` 和 `orbit`。按 [entry.json](entry.json) 初始化 `set`，用秒调用 `update`，退出时调用 `dispose`。
+
+从鲸头环绕到鲸尾，对照鲸背和海床上的亮纹。把浮尘密度调到零，再单独改变光束浓度。

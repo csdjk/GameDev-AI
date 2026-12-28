@@ -3,8 +3,8 @@ import { motionPreferenceKey, readMotionPause } from "../website/ui/motion-prefe
 import { renderHeader } from "../website/ui/header.ts";
 
 const sectionNames = {
-  effects: "Effect library", palettes: "Game art palettes", terms: "Game development glossary",
-  community: "Community library", contribute: "Contribute a case", admin: "Gallery management",
+  effects: "Effect library", palettes: "Game art palettes", games: "Mini games", terms: "Game development glossary",
+  community: "Effect library", contribute: "Contribute a case", admin: "Gallery management",
 };
 
 function bootstrapLocale(options) {
@@ -47,7 +47,6 @@ function activateStart(localAdmin) {
     shell.querySelector('.gd-links a[href*="/admin/"]')?.remove();
   }
   shell.querySelector(".gd-theme")?.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "light"));
-  const alternate = new URL(location.href);
   const locale = document.documentElement.dataset.locale || (zh ? "zh" : "en");
   const selector = shell.querySelector("[data-site-language]");
   if (selector) {
@@ -87,7 +86,7 @@ function activateStart(localAdmin) {
   const section = shell.dataset.siteStart;
   const indexPath = value => value.replace(/\/(?:index\.html)?$/, "");
   const sameIndex = active && indexPath(new URL(active.href).pathname) === indexPath(location.pathname);
-  if (sameIndex && !(section === "community" && alternate.searchParams.has("case"))) {
+  if (sameIndex) {
     active.href = section === "effects" ? "#catalog" : "#main-content";
   }
   const status = shell.querySelector("[role=status]");

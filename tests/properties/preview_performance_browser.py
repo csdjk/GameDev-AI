@@ -79,6 +79,9 @@ async def main():
     assert (colors["fixed"],colors["resized"])==(9,25),colors
     assert colors["attenuated"]>colors["resized"],colors
    for source,key in CASES:
+    # A cursor left on the previous toolbar opens the next page's hover
+    # menu before we can observe its initial (closed) state.
+    await page.mouse.move(2,2)
     url=CAPTURE["default_url"](BASE,source,key)
     await page.goto(url,wait_until="domcontentloaded")
     await page.wait_for_function("document.documentElement.dataset.previewReady==='true'",timeout=60000)

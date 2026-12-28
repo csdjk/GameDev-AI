@@ -167,7 +167,7 @@ const flight = `
 export function createDemo(host: Host) {
   const fx = sequence(host, {
     duration: 3.2,
-    frame: [3.85, 2.44, 1.68],
+    frame: [3.85, 2.44, 2.46],
     view: [0.31, 0.4, 1],
     extent: 3,
     fields: ["mass", "tail", "shock", "pitDepth", "ejecta"],
@@ -239,6 +239,10 @@ export function createDemo(host: Host) {
  col=vec3(.077,.066,.082)*(.21+crust*.61)*(.48+.52*facing)
     +tint*heat*(.009+edge*(.46+1.23*st.y)+crust*.062)
     +vec3(1.,.48,.06)*pow(seam,4.)*heat*heat;
+ float scaleEdge=bell(rough-.645,.039)*rim;
+ float pulseHeat=.67+.33*sin(14.*p+coord.x*9.+rough*7.);
+ col+=vec3(.29,.44,.77)*(.089*rim+.23*scaleEdge)*(1.-seam);
+ col+=vec3(1.32,.29,.006)*vein*heat*pulseHeat;
  `,
     "solid",
     1,
@@ -384,6 +388,10 @@ export function createDemo(host: Host) {
  vec3 basalt=mix(vec3(.015,.012,.021),vec3(.14,.115,.118),grain*rough)+vec3(.13,.085,.06)*edgeLight;
  col=basalt*shadow+tint*warmth*(bounce*.26+.051*depth+breaks*.12)
      +tint*heat*2.07+vec3(1.4,.63,.11)*pow(heat,3.);
+ // A fast incandescent lip crosses the excavated ground before it cools.
+ float leading=bell(r-.16-3.18*max(.0,p-1.017),.046+.048*grain);
+ col+=vec3(1.29,.53,.09)*leading*(.16+.84*rough)*propagation;
+ col+=vec3(.20,.135,.103)*warmth*edgeLight*(.3+lava);
  float coverage=max(chipped,1.-smoothstep(1.04,1.37,rim));
  opacity=max(coverage,sqrt(breaks))*(1.-smoothstep(1.69,1.85,r))
           *smoothstep(.997,1.071,p-.087*r)*(1.-smoothstep(2.65,3.17,p));

@@ -9,15 +9,15 @@ import { createSurfacePresets } from "../catalog/surface-presets";
 // These values are applied to a single material on the interactive studio stage.
 const settings: Record<string, Record<string, number>> = {
   SimpleFilmInterference: { _Distortion: 1.38, _Hue: .03, _Saturation: .40, _Brightness: .55, _Contrast: .46 },
-  LaserMatcap: { _Blend: .78, _Distortion: 1.65, _Hue: .02, _Saturation: .56, _Brightness: .54, _Contrast: .47, _FresnelPower: 2.8 },
-  LaserPBR: { _Metallic: .28, _Roughness: .39, _Distortion: 1.25, _Hue: .055, _Saturation: .62, _Brightness: .57, _FresnelPower: .30, _LaserBlend: .89, _FresnelAlpha: .96 },
-  LaserPBRFilm: { _Metallic: .26, _Roughness: .39, _Tile: 5.9 },
-  LaserPBR_Reflect: { _Metallic: .18, _Roughness: .32, _Distortion: 1.50, _LaserPower: .55, _Hue: .19, _Saturation: .55, _Brightness: .57 },
+  LaserMatcap: { _Blend: .91, _Distortion: 1.48, _Hue: .046, _Saturation: .71, _Brightness: .59, _Contrast: .54, _FresnelPower: 2.24 },
+  LaserPBR: { _Metallic: .32, _Roughness: .43, _Distortion: 1.34, _Hue: .09, _Saturation: .68, _Brightness: .57, _FresnelPower: .30, _LaserBlend: .89, _FresnelAlpha: .96 },
+  LaserPBRFilm: { _Metallic: .33, _Roughness: .38, _Tile: 3.55 },
+  LaserPBR_Reflect: { _Metallic: .31, _Roughness: .37, _Distortion: 1.27, _LaserPower: .72, _Hue: .19, _Saturation: .55, _Brightness: .57 },
 };
 const tints: Record<string, Record<string, number[]>> = {
-  LaserMatcap: { _MainColor: [.46, .49, .54, 1], _Specular: [.72, .81, .89, 1] },
+  LaserMatcap: { _MainColor: [.48, .56, .65, 1], _Specular: [.72, .81, .89, 1] },
   LaserPBR: { _DiffuseColor: [.28, .47, .53, 1] },
-  LaserPBRFilm: { _DiffuseColor: [.33, .41, .57, 1], _ContrastMask1: [.87, .29, .70, 1], _MaskRgb: [.64, .84, 1, 1], _MainColor: [.34, .10, .46, 1] },
+  LaserPBRFilm: { _DiffuseColor: [.33, .41, .57, 1], _ContrastMask1: [.88, .57, .68, 1], _MaskRgb: [.44, .98, 1, 1], _MainColor: [.54, .21, .63, 1] },
   LaserPBR_Reflect: { _DiffuseColor: [.48, .34, .29, 1] },
 };
 

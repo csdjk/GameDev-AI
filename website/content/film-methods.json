@@ -18,23 +18,6 @@
     ]
   },
   {
-    "id": "d9296ad81eb27f049b4e827099440bca",
-    "name": "SimpleFilmInterference",
-    "title": {
-      "zh": "噪声扰动虹彩",
-      "en": "Noise-Modulated Iridescence Ramp"
-    },
-    "summary": {
-      "zh": "噪声使色带在表面弯曲，光照高光照亮其中一段。",
-      "en": "Noise bends the view-angle bands across the surface and direct lighting picks out a highlight."
-    },
-    "tags": [
-      "iridescence",
-      "noise",
-      "highlights"
-    ]
-  },
-  {
     "id": "7b2bd0da096e1c94dbde79bfee25b2df",
     "name": "LaserMatcap",
     "title": {

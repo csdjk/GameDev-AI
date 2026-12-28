@@ -142,3 +142,59 @@ property('Legacy foam settings and new defaults resolve to one canonical control
     assert.equal(link.defaults.get(field),cfg.fallback);
   } finally { setSavedPreviewDefaults(null); }
 });
+
+property('Energy layer edits survive old localized links, saved defaults and a language change', rng => ({
+  zh: rng.bool(), core: rng.int(0,1), shell: rng.int(0,1),
+}), cfg => {
+  function orb(zh) {
+    const view = scene(zh, {t: 1.28});
+    view.parameters = new Map([[zh ? '能量分层' : 'Energy layers', [
+      {...view.exposure, label: zh ? '能量球内核' : 'Plasma core'},
+      {...view.exposure, label: zh ? '流动外壳' : 'Outer shell'},
+    ]]]);
+    return view;
+  }
+  const input = new URLSearchParams();
+  input.append('edit', JSON.stringify(['能量分层','能量球内核',cfg.core]));
+  input.append('edit', JSON.stringify(['能量分层','流动外壳',cfg.shell]));
+  mergePreviewDefaults(input,[['edit',JSON.stringify(['Energy layers','Outer shell',1-cfg.shell])]]);
+  assert.equal(input.getAll('edit').length,2);
+  const previous = Object.getOwnPropertyDescriptor(globalThis,'document');
+  Object.defineProperty(globalThis,'document',{configurable:true, value:{getElementById:()=>null}});
+  try {
+    const url = previewLink(orb(cfg.zh),input).write(new URL('https://example.test/'));
+    assert.deepEqual(url.searchParams.getAll('edit').map(value => JSON.parse(value)), [
+      ['Energy layers','Plasma core',cfg.core], ['Energy layers','Outer shell',cfg.shell],
+    ]);
+    const fresh = orb(!cfg.zh);
+    previewLink(fresh,url.searchParams);
+    assert.deepEqual([...fresh.parameters.values()][0].map(f=>f.value),[cfg.core,cfg.shell]);
+  } finally {
+    if (previous) Object.defineProperty(globalThis,'document',previous);
+    else delete globalThis.document;
+  }
+});
+
+property('A paused page saves the displayed angle without turning playback into an override', rng => ({
+  angle: rng.int(0,1800)/10, t: rng.int(0,1000)/10,
+}), cfg => {
+  const view = scene(false,cfg);
+  const pose = {...view.exposure, label:'_Angle · Page angle', value:cfg.angle, min:0, max:180};
+  view.pausedPose = pose;
+  view.parameters = new Map([['Book',[pose,view.material]]]);
+  const link = previewLink(view,new URLSearchParams());
+  const previous = Object.getOwnPropertyDescriptor(globalThis,'document');
+  Object.defineProperty(globalThis,'document',{configurable:true, value:{getElementById:()=>null}});
+  try {
+    const url = link.write(new URL('https://example.test/'));
+    assert.deepEqual(url.searchParams.getAll('edit'),[JSON.stringify(['Book','_Angle',cfg.angle])]);
+    assert.equal(link.has(pose),false);
+    view.pausedTime = () => null;
+    link.write(url);
+    assert.equal(url.searchParams.has('edit'),false);
+    assert.equal(url.searchParams.has('t'),false);
+  } finally {
+    if (previous) Object.defineProperty(globalThis,'document',previous);
+    else delete globalThis.document;
+  }
+});

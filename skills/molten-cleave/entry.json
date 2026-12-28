@@ -6,21 +6,23 @@
     "en": "Molten Cleave"
   },
   "summary": {
-    "zh": "光刃穿过运动中的模型，两侧沿斜面错开，亮白的切缘逐渐冷却。",
-    "en": "A light sweep freezes a moving mesh. The halves slide apart along a glowing cut that cools from white to amber."
+    "zh": "按住模型瞄准，松手挥出光刃。黑曜石环随切口崩开，断面之间拉出熔丝。",
+    "en": "Aim on the model and release to strike. A basalt ring splits behind the target as molten threads stretch across the gap."
   },
   "aliases": {
     "zh": [
       "彩窗之战",
       "动态模型切割",
       "熔岩切面",
-      "切片"
+      "切片",
+      "黑曜石"
     ],
     "en": [
       "Vesper Duel",
       "slice",
       "mesh cut",
-      "section"
+      "section",
+      "basalt"
     ]
   },
   "terms": [

@@ -55,6 +55,14 @@ export function createInlineVectorRow(caption: string) {
 }
 
 const captions: Record<string, Caption> = {
+  waterLayers: { en: "Rendering layers", zh: "渲染分层" },
+  waterNoise: { en: "Surface noise", zh: "水面噪声" },
+  waterCaustics: { en: "Caustics", zh: "动态焦散" },
+  waterBed: { en: "Pool floor", zh: "水下场景" },
+  waterParticles: { en: "Suspended particles", zh: "悬浮微粒" },
+  waterLight: { en: "Underwater light", zh: "水下光照" },
+  waterSpecular: { en: "Reflection & glints", zh: "反射与高光" },
+  waterContact: { en: "Waterline & splashes", zh: "水线与飞溅" },
   waterSurface: { en: "Water surface", zh: "水面质感" },
   waterDepth: { en: "Color & depth", zh: "水色与深度" },
   waterRipples: { en: "Interactive ripples", zh: "交互涟漪" },

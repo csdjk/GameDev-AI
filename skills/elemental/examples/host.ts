@@ -21,6 +21,7 @@ type Example = {
 };
 
 type Demo = ReturnType<ReturnType<typeof sequence>["finish"]> & {
+  resetInteraction?(): () => void;
   renderShot?(camera: T.PerspectiveCamera, target: T.Vector3, render: () => void): void;
 };
 
@@ -45,24 +46,28 @@ export function mount(
       return;
     }
     const scene = new T.Scene();
+    const renderer = new T.WebGLRenderer({ antialias: true });
+    const canvas = renderer.domElement;
+    const camera = new T.PerspectiveCamera(37, 1, 0.03, 80);
+    const orbit = new OrbitControls(camera, canvas);
     let demo: Demo;
     try {
-      demo = await createDemo({ scene, previewModel });
+      demo = await createDemo({ scene, previewModel, camera, canvas, orbit });
     } catch (error) {
       previewModel?.dispose();
+      orbit.dispose();
+      renderer.dispose();
       throw error;
     }
     if (abort.signal.aborted) {
       demo.dispose();
+      orbit.dispose();
+      renderer.dispose();
       return;
     }
-    const renderer = new T.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setClearColor(0x080f20);
-    const canvas = renderer.domElement;
     stage.append(canvas);
-    const camera = new T.PerspectiveCamera(37, 1, 0.03, 80);
-    const orbit = new OrbitControls(camera, canvas);
     orbit.mouseButtons.MIDDLE = orbit.mouseButtons.RIGHT = T.MOUSE.PAN;
     canvas.addEventListener(
       "mousedown",
@@ -155,6 +160,7 @@ export function mount(
     const restart = document.querySelector<HTMLButtonElement>("#replay")!;
     restart.textContent = lang === "zh" ? "重播" : "Replay";
     restart.onclick = () => {
+      demo.resetInteraction?.();
       elapsed = 0;
       playing = true;
       sync();
@@ -163,7 +169,7 @@ export function mount(
     canvas.addEventListener(
       "pointerdown",
       (e) => {
-        press = e.isPrimary && e.button === 0 ? e : undefined;
+        press = !e.defaultPrevented && e.isPrimary && e.button === 0 ? e : undefined;
       },
       options,
     );

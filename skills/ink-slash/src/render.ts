@@ -255,6 +255,17 @@ float tileCoverage(vec2 uv) {
       vec3 graphite = mix(vec3(.011,.016,.029), vec3(.005,.007,.014), wall);
       graphite += vec3(.054,.047,.037)*exp(-dot(key,key)*1.8)
         + vec3(.009,.022,.044)*exp(-dot(fill,fill));
+      // Keep the path and landing legible without an extra translucent layer.
+      float radius = length(p*vec2(.88,1.));
+      float angle = atan(p.y,p.x+.00001);
+      float cut = .87+.08*sin(11.*angle)+.05*cos(17.*angle);
+      float bristle = sin(98.*radius+2.48*sin(angle*7.));
+      float stroke = abs(radius-(3.062+.035*sin(5.*angle))+.012*bristle);
+      float ring = (1.-smoothstep(.012,.084,stroke))*smoothstep(-.84,.4,sin(angle+.54));
+      ring*=smoothstep(.01,.38,cut+.32*bristle-.66)*(1.-smoothstep(.02,.08,fwidth(radius)));
+      vec3 lightPool = mix(vec3(.12,.144,.189),vec3(.218,.195,.171),.5+.5*sin(p.x*.51));
+      graphite+=lightPool*exp(-radius*radius*.055)*(1.-wall);
+      graphite*=1.-.58*ring;
       float coverage = tileCoverage(p / .74 + vec2(.28, -.21));
       float viewY = abs(normalize(cameraPosition - studioPoint).y);
       float visible = (1. - smoothstep(3., 13., length(p)))

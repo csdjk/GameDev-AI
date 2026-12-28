@@ -1,10 +1,17 @@
+import { windSpirit } from "./wind-spirit";
 import type { InstancedBufferGeometry } from "three";
+import { fieldInput, interactiveSequence } from "../../../website/rendering/field-input";
 import { sequence, type Host } from "../../../website/rendering/elemental";
 
 // All layers share the same travelling gust. Distances are measured from
 // a moving spine, preserving an open eye even as the crown leans sideways.
 const air = /* glsl */ `
+ uniform vec4 contactPoint;
  float lag=0.;
+ float held(float h){
+   float target=.5+.5*contactPoint.y;
+   return contactPoint.w*(.43+.57*bell(h-target,.286));
+ }
  float clockTime(){return t*wind-lag;}
  float spacing(){return 1.-.42*smoothstep(1.35,3.,turns);}
  float pressure(float h){
@@ -12,35 +19,37 @@ const air = /* glsl */ `
    return a+.42*sin(.61*a);
  }
  float gust(float h){
-   return .05+.95*sq(.5+.5*cos(pressure(h)));
+   return .05+.95*sq(.5+.5*cos(pressure(h)))+.43*held(h);
  }
  float throat(float h){
    float bellMouth=1.-smoothstep(0.,.31,h);
    float lip=smoothstep(.29,1.13,h);
-   return waist+.25*bellMouth+.82*lip+(.081+.388*lip)*gust(h);
+   return waist+.29*bellMouth+.92*lip+(.097+.408*lip)*gust(h)+.23*held(h);
  }
  vec2 spine(float h){
    float a=clockTime()*1.22-4.1*h;
-   return h*vec2(.49*cos(a)+.23,.32*sin(a*.83));
+   vec2 base=h*vec2(.61*cos(a)+.24,.41*sin(a*.83));
+   float pull=held(h)*smoothstep(-.12,.27,h);
+   return mix(base,vec2(1.74*contactPoint.x,.24*contactPoint.y),pull);
  }
  float twist(float h){
-   return tau*turns*(h+.029*sin(h*6.2)) + .276*sin(7.*h-clockTime()*2.8);
+   return tau*turns*(h+.029*sin(h*6.2)) + .276*sin(7.*h-clockTime()*2.8)+.78*held(h);
  }
  vec3 flow(float h,float a,float offset){
    float wave=sin(3.*a-5.*h-4.1*clockTime());
    float d=throat(h)*(1.+.064*wave)+offset;
    vec2 at=spine(h)+polar(a)*d;
-   return vec3(at.x,.014+h*2.91,at.y);
+   return vec3(at.x,.014+h*(2.91+.44*contactPoint.w*contactPoint.y),at.y);
  }
 `;
 
 export function createDemo(host: Host) {
   const fx = sequence(host, {
     duration: Infinity,
-    frame: [4.55, 3.18, 1.92],
-    view: [0.28, 0.255, 1],
+    frame: [4.36, 3.26, 1.92],
+    view: [0.24, 0.174, 1],
     extent: 2.76,
-    fields: ["waist", "turns", "wind"],
+    fields: ["waist", "turns", "wind", "leaves"],
   });
 
   // Two open shells carry streaked, slowly unravelling mist. Sample noise
@@ -66,9 +75,9 @@ export function createDemo(host: Host) {
       float facing=abs(dot(normal,normalize(cameraPosition-point3)));
       float w=smoothstep(.12,.73,facing)*smoothstep(.0,.19,h)*(1.-smoothstep(.54,.97,h+.28*(mist-.48)));
       float dense=smoothstep(.26,.84,mist*.79+lines*.21);
-      vec3 deep=tint*vec3(.16,.29,.93);
+      vec3 deep=tint*vec3(.083,.157,.74);
       col=mix(deep,tint*1.27+.12,dense*dense);
-      opacity=w*(.025+.407*sq(dense))*(.42+.9*gust(h))*(1.-.47*id);
+      opacity=w*(.019+.32*sq(dense))*(.42+.9*gust(h))*(1.-.47*id);
     `,
     "glow",
     68,
@@ -130,7 +139,7 @@ export function createDemo(host: Host) {
       float radius=.148+.096*sin(7.*h-c*2.4+id)+.58*tip+.26*bell(h,.137);
       radius+=.048*side*sin(54.*x+id-12.*c);
       pos=flow(h,a,radius+side*w*.28*width);
-      pos.y+=side*w*.59*width+.15*tip*sin(2.*a+c);
+      pos.y+=side*w*.65*width+.24*tip*sin(2.*a+c);
     `,
     `
       float x=st.x,y=st.y,c=clockTime();
@@ -147,7 +156,7 @@ export function createDemo(host: Host) {
       float farSide=.18+.82*smoothstep(-.5,.22,dot(normalize(cameraPosition-point3),point3-vec3(0.,1.55,0.)));
       col=mix(deep,edge,sq(y))+.29*light;
       col+=vec3(.65,.26,.02)*bell(h-.76,.14)*gust(h)*light;
-      opacity=spacing()*farSide*(.43+.998*gust(h))*stroke*mask*(.86*light+.7*feather*sq(y)+.18*k*feather);
+      opacity=spacing()*farSide*(.39+.682*gust(h))*stroke*mask*(.86*light+.7*feather*sq(y)+.18*k*feather);
     `,
     "glow",
     5,
@@ -207,6 +216,64 @@ export function createDemo(host: Host) {
     air,
   );
 
+  // The outer gust tears into braided filaments. Their amber edges pick up
+  // the colour of the leaves while the cores keep the air's selected tint.
+  fx.strip(
+    6,
+    132,
+    `
+      float c=clockTime();
+      float x=uv.x;
+      float side=uv.y-.5;
+      float phase=id*2.4+c*(1.42+.276*seed.y);
+      float h=x*.81+.031+.093*sin(phase+x*4.1);
+      float tip=smoothstep(.65,1.,x);
+      float a=twist(h)+phase+tip*(1.46+seed.x)+.16*cos(phase+5.*x);
+      float mode=step(id,1.5);
+      float r=.284+.179*seed.x+.23*bell(x-.11,.165)+.56*tip;
+      float width=sin(x*3.14159)*(.14+.21*mode+.12*tip);
+      float flutter=sin(8.*x+phase*.77);
+      pos=flow(h,a,r+side*width*(.45+.51*flutter));
+      pos.y+=side*width+.194*tip*flutter+.118*tip*sin(2.*a);
+      pos.y=max(.025,pos.y);
+    `,
+    `
+      float c=clockTime();
+      float x=st.x,d=st.y;
+      float h=point3.y/2.91;
+      float fiber=grain2(vec2(x*7.-c*2.+id,d*19.+id*5.));
+      float n=fbm(vec2(x*5.-c*1.4+id,d*3.1+.21*fiber));
+      float ridge=bell(d-.21-.058*n,.032)+.61*bell(d-.57+.081*fiber,.023);
+      float veil=bell(d-.33,.28)*smoothstep(.29,.64,n)*(.34+.72*fiber);
+      float width=sin(x*3.14159);
+      float wave=smoothstep(.21,.86,.61*n+.39*gust(h));
+      vec3 flame=mix(vec3(1.64,.076,.001),vec3(2.16,1.1,.11),fiber);
+      col=mix(flame,tint+.2,step(1.5,id));
+      opacity=spacing()*width*wave*(ridge*.68+veil*.5)*(.64+.8*held(h));
+    `,
+    "glow",
+    4,
+    air,
+  );
+  // Golden grains swept from the floor spiral up most strongly on a drag.
+  fx.flare(
+    `
+      float c=clockTime();
+      float u=fract(seed.z+c*(.16+.22*seed.y));
+      float a=id*2.4+u*10.+c*1.21+.82*twist(u);
+      float reach=.32+1.31*seed.x+.39*sq(sin(u*5.+id));
+      pos=flow(u,a,reach);
+      radius=vec2(.014+.038*seed.z)*sin(3.14159*u)*(.68+.64*held(u));
+    `,
+    `
+      float u=fract(seed.z+clockTime()*(.16+.22*seed.y));
+      col=mix(tint+.28,vec3(1.34,.43,.039),step(.43,seed.y));
+      opacity=(glint(q)*.61+.29*bell(r,.33))*(.53+held(u));
+    `,
+    442,
+    air,
+  );
+
   // Follow a material point from the ground into the updraft and out
   // over the lip. The heavier leaves skim longer before they lift.
   const maple =
@@ -220,13 +287,13 @@ export function createDemo(host: Host) {
       float c=clockTime();
       float rise=sat((u-.112-.052*mass)/.69);
       float lift=rise*rise*(2.-rise);
-      float release=smoothstep(.68,1.,u);
-      float h=(.74+.18*seed.x)*lift;
+      float release=smoothstep(.66,1.,u);
+      float h=(.71+.239*seed.x)*lift;
       float a=phase+u*(8.6+seed.x*3.)+twist(h)*.63;
       float flutter=sin(a*1.42+c*1.74+id);
-      float r=1.08*(1.-smoothstep(.0,.29,u))+.17+.45*seed.y+.088*flutter+.51*release;
+      float r=1.88*(1.-smoothstep(.0,.32,u))+.091+.57*seed.y+.117*flutter+(.54+.86*seed.y)*release;
       vec3 center=flow(h,a,r);
-      center.y+=.03+.036*abs(flutter)+lift*(.113*flutter+.236*gust(h))-1.16*sq(release);
+      center.y+=.03+.036*abs(flutter)+lift*(.113*flutter+.236*gust(h))-1.49*sq(release);
       flight=vec3(a,flutter,lift);
       return center;
     }
@@ -234,17 +301,20 @@ export function createDemo(host: Host) {
   `;
   const foliage = fx.strip(
     140,
-    8,
+    10,
     `
       float c=clockTime();
       float mass=hash(vec2(23.,id));
       float u=fract(seed.z+c*speedFor(mass));
       float phase=azimuth();
       vec3 center=leafPath(u,mass,phase);
-      float size=(.126+.264*mass*mass+.084*seed.y)*smoothstep(.0,.085,u)*(1.-smoothstep(.835,1.,u));
+      float size=(.165+.53*mass*mass+.127*seed.y)*smoothstep(.0,.048,u)*(1.-smoothstep(.89,1.,u));
+      size*=1.+.45*smoothstep(.84,1.,mass)*flight.z;
       vec2 v=uv-.5;
       vec3 leaf=vec3(v,.41*abs(v.x)+.38*v.y*v.y+v.x*v.y*flight.y*.85);
       float updraft=smoothstep(.09+.045*mass,.33,u);
+      // A flexible edge trails the midrib, strongest at the free tips.
+      leaf.z+=.098*updraft*v.x*sin(17.*c+3.7*phase+v.y*7.)*(.58+flight.z);
       leaf.xy=spin(phase+u*8.)*leaf.xy;
       leaf.yz=spin(1.57+updraft*((u-.21)*(11.+16.*seed.y)+(seed.x-.5)*3.14))*leaf.yz;
       leaf.xz=spin(flight.x+.64*flight.y)*leaf.xz;
@@ -260,29 +330,60 @@ export function createDemo(host: Host) {
       float lobe=min(3.,floor(a/.715+.5));
       vec2 local=spin(lobe*.715)*vec2(abs(v.x),v.y);
       float u=local.y/(.644-.127*lobe);
+      bool fan=hash(vec2(id,29.))>.67;
       float width=(.145-.014*lobe)*(1.-pow(abs(u),1.34))*(.83+.17*cos(13.*u));
       float teeth=.022*(1.-fract(u*6.+.2));
       vec3 normal=normalize(cross(dFdx(point3),dFdy(point3)));
-      bool stem=abs(v.x+.038*sq(v.y))<.009 && v.y<.025;
-      if(!stem && (abs(local.x)>width+teeth || u<.0 || u>1. || a>2.48))discard;
+      float petiole=max(abs(v.x+.038*sq(v.y))-.013,v.y-.025);
+      float outline=max(abs(local.x)-width-teeth,max(max(-u,u-1.),a-2.48)*.3);
+      float aa=clamp(.55*length(fwidth(v)),.004,.052);
+      // Ginkgo leaves have a split fan, wavy rim and radiating capillaries.
+      if(fan){
+        float angle=atan(v.x,v.y);
+        float r=length(v);
+        float edge=.56-.097*bell(a,.115)-.168*pow(a,3.)+.021*sin(angle*18.)+.013*sin(angle*43.);
+        outline=max(r-edge,(a-1.12)*r);
+      }
+      bool stem=petiole<outline;
+      opacity=1.-smoothstep(-aa,aa,min(petiole,outline));
+      if(opacity<.18){
+        discard;
+      }
       float vein=bell(local.x,.008)*(1.-u);
       float branch=bell(fract(u*5.-abs(local.x)*4.2)-.5,.056);
-      float soft=.26+.74*abs(dot(normal,normalize(vec3(-.41,.85,.34))));
+      if(fan){
+        vein=.63*pow(.5+.5*cos(a*33.),5.);
+        branch=cos(a*88.);
+      }
+      float soft=.38+.68*abs(dot(normal,normalize(vec3(-.41,.85,.34))));
       float rim=pow(sat(1.-abs(dot(normal,normalize(cameraPosition-point3)))),3.);
       float hue=hash(vec2(id,63.))+.086*flight.y;
-      vec3 red=mix(vec3(.31,.002,.019),vec3(1.07,.041,.003),smoothstep(.0,.84,st.y));
+      vec3 red=mix(vec3(.36,.001,.036),vec3(1.36,.039,.003),smoothstep(.0,.84,st.y));
       vec3 gold=mix(vec3(1.03,.057,.002),vec3(2.06,.88,.016),st.y);
       vec3 color=mix(red,gold,smoothstep(.36,.95,hue));
+      if(fan)color=mix(vec3(.88,.129,.004),vec3(1.45,.626,.021),length(v)*1.79);
       float trim=smoothstep(.64,1.,abs(local.x)/max(.013,width+teeth));
-      col=color*(soft+.24*flight.z+.28*trim+.34*rim)+vec3(.41,.186,.018)*(vein+.19*branch);
+      if(fan)trim=smoothstep(.42,.55,length(v)+.096*a);
+      color*=.87+.26*grain2(st*11.+id);
+      col=color*(soft+.18*flight.z+.22*trim+.29*rim)+vec3(.41,.186,.018)*(vein+.19*branch);
       // The backlit edge flashes warm as it rolls past the key.
-      col+=vec3(1.64,.72,.11)*sq(rim)*trim;
+      float translucency=abs(dot(normal,normalize(vec3(.34,.74,-.5))));
+      float freckles=smoothstep(.64,.79,grain2(st*24.+id*8.));
+      float foldLight=bell(abs(local.x)-.036,.021)*(1.-smoothstep(.63,.98,u));
+      col*=1.-.28*freckles*(1.-trim);
+      col+=vec3(.79,.19,.009)*(.43*foldLight+.32*translucency*trim);
+      col+=vec3(1.01,.45,.11)*sq(rim)*trim;
       if(stem)col=vec3(.42,.082,.007);
     `,
     "solid",
     7,
     maple,
   );
+
+  // Keep the folded leaves in front of the additive streamers and soften
+  // their silhouette over a pixel, even when a thin lobe turns edge-on.
+  foliage.material.transparent = true;
+  foliage.renderOrder = 1;
 
   // A short warm wake uses the actual earlier leaf positions. Clamp the
   // history at birth so a new leaf never connects to its previous flight.
@@ -293,18 +394,18 @@ export function createDemo(host: Host) {
       float mass=hash(vec2(23.,id));
       float speed=speedFor(mass);
       float u=fract(seed.z+t*wind*speed);
-      lag=min(u/speed,(1.-uv.x)*(.086+.136*seed.y));
+      lag=min(u/speed,(1.-uv.x)*(.138+.233*seed.y));
       float phase=azimuth();
       pos=leafPath(u-lag*speed,mass,phase);
       float life=smoothstep(.09,.29,u)*(1.-smoothstep(.82,.99,u));
       float size=life*smoothstep(.39,.85,mass);
-      pos.y+=(uv.y-.5)*(.044+.091*seed.y)*size*uv.x;
+      pos.y+=(uv.y-.5)*(.058+.109*seed.y)*size*uv.x;
       flight.z=size;
     `,
     `
       vec3 ember=mix(vec3(1.71,.088,.006),vec3(2.3,1.17,.21),hash(vec2(id,63.)));
       col=ember;
-      opacity=flight.z*sq(st.x)*(.16+.5*bell(st.y-.5,.139));
+      opacity=flight.z*sq(st.x)*(.104+.54*bell(st.y-.5,.103));
     `,
     "glow",
     2,
@@ -419,8 +520,13 @@ export function createDemo(host: Host) {
     132,
     air,
   );
+  windSpirit(fx,air);
   // Skip unused leaf instances, including their history and fragment work.
-  const effect = fx.finish();
+  const input = fieldInput(host, (world, local) => {
+    local.set(world.x / 2.08, (world.y - 1.48) / 1.53);
+    return Math.abs(local.x) < .88 + .31 * local.y * local.y && Math.abs(local.y) < 1.07;
+  }, 0, 1.65);
+  const effect = interactiveSequence(fx.finish(), foliage.material.uniforms, input);
   return {
     ...effect,
     set(values: Parameters<typeof effect.set>[0]) {

@@ -2,6 +2,7 @@ import { slider } from "./types";
 import * as THREE from "three";
 import { bindUnityBuffer } from "../shaders-buffer";
 import { distanceToSite } from "./distance-field";
+import { particleFlow } from "./particle-flow";
 import { CameraPasses } from "./renderer";
 import type { UnityBehavior, UnityBehaviorContext } from "./types";
 
@@ -200,6 +201,7 @@ function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const valid: number[] = [];
+  const shellEnds: number[] = [];
   const sourceMaterial = Array.from(ctx.materials?.values() || []).find(
     (m) => (m as THREE.ShaderMaterial).uniforms?.atlasData_particleDataBuffer,
   ) as THREE.ShaderMaterial | undefined;
@@ -215,7 +217,6 @@ function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
       if (z2 < 0) continue; // An invalid HLSL square root emits no visible point.
       valid.push(i);
       const dx = Math.fround(x), dy = Math.fround(y), dz = Math.fround(Math.sqrt(z2));
-      // The studio frames the CPU-side geometry at the opening pose.
       positions.set([dx * initial, dy * initial, dz * initial], o);
       colors.set([Math.max(0, x), Math.max(0, y), Math.cos(j) * 0.5 + 0.5], o);
       if (ctx.galleryPreview) {
@@ -226,8 +227,11 @@ function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
       directions?.set([dx, dy, dz], o);
       records?.set([dx, dy, -dz, colors[o], colors[o + 1], colors[o + 2], 1], i * 7);
     }
+    shellEnds.push(valid.length);
   }
-  const geometry = new THREE.BufferGeometry();
+  // Share one index range and one buffer between sparks, suspended dust and glow.
+  const geometry = ctx.galleryPreview && records ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry();
+  if (geometry instanceof THREE.InstancedBufferGeometry) geometry.instanceCount = 4;
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.setIndex(valid);
@@ -235,8 +239,8 @@ function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
   const originalVertex = sourceMaterial?.vertexShader;
   let fallback: THREE.PointsMaterial | undefined;
   if (sourceMaterial && records) {
-    // Keep the archived shader's color and transforms. Scale only the three
-    // position words as the shader reads its immutable particle records.
+    // The gallery reads the unscaled direction even on a shell's first
+    // frame. Its staggered particles apply the travel distance individually.
     bindUnityBuffer(sourceMaterial, "_particleDataBuffer", records, 7);
     sourceMaterial.uniforms.particleShellScale = scales;
     sourceMaterial.vertexShader = sourceMaterial.vertexShader.replace(/void main\(\)\s*\{/, `
@@ -246,13 +250,10 @@ function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
         if (field >= 3 || row >= ${count}) return word;
         return floatBitsToUint(uintBitsToFloat(word) * particleShellScale[row / ${perShell}]);
       }
-      #define atlasRead_particleDataBuffer movingParticleWord
+      ${ctx.galleryPreview ? "" : "#define atlasRead_particleDataBuffer movingParticleWord"}
       void main() {
         ${sourceMaterial.vertexShader.includes("gl_PointSize") ? "" : "gl_PointSize = " + pointSize + ".0;"}
     `);
-    if (ctx.galleryPreview)
-      sourceMaterial.vertexShader = sourceMaterial.vertexShader.replace(/gl_PointSize\s*=\s*[^;]+;/,
-        "gl_PointSize = 2. + 2. * fract(float(gl_VertexID)*.618);");
     sourceMaterial.needsUpdate = true;
   } else {
     geometry.setAttribute("particleDirection", new THREE.BufferAttribute(directions!, 3));
@@ -268,21 +269,27 @@ function particle(ctx: UnityBehaviorContext, path: string): UnityBehavior {
   points.frustumCulled = false;
   points.name = "Unity UpdateParticle";
   ctx.scene.add(points);
+  const flow = ctx.galleryPreview && sourceMaterial ? particleFlow(ctx, points, sourceMaterial, perShell, shells) : undefined;
+  function update(time: number) {
+    lastTime=time;
+    for (let shell = 0; shell < shells; shell++)
+      scales.value[shell] = scaleAt(time, shell);
+    flow?.update(time,expansion*shells);
+  }
   return {
     implemented: [path],
     controls: [
-      slider("Active shells","粒子层数",shells,1,shells,1,v=>geometry.setDrawRange(0,perShell*Math.round(v))),
+      slider("Active shells","粒子层数",shells,1,shells,1,v=>geometry.setDrawRange(0,shellEnds[Math.round(v)-1])),
       slider("Expansion rate","粒子扩散速率",expansion,.05,.5,.01,v=>{
         expansion=v;
-        for (let shell=0;shell<shells;shell++) scales.value[shell]=scaleAt(lastTime,shell);
+        update(lastTime);
       }),
     ],
-    update(time) {
-      lastTime=time;
-      for (let shell = 0; shell < shells; shell++)
-        scales.value[shell] = scaleAt(time, shell);
-    },
+    update,
+    resize: flow?.resize,
+    reset: flow?.reset,
     dispose() {
+      flow?.dispose();
       points.removeFromParent();
       geometry.dispose();
       fallback?.dispose();
@@ -330,7 +337,7 @@ export function installCompute(
   const program = new CameraPasses(ctx);
   const outline = mode === "OutlineTools";
   const shape = new THREE.Vector3(.28, 5, .017);
-  const rawKernel = { value: 0 };
+  const rawKernel = { value: 0 }, bevel = {value:.93};
   const pass = program.pass(
     `vec2 p=(uv-vec2(.5)-imageView.xy)/imageView.z*viewport/min(viewport.x,viewport.y);
     ${outline ? `if(rawKernel < .5) {
@@ -339,14 +346,26 @@ export function installCompute(
       float d = length(p) - shape.x - .08*cos(shape.y*atan(p.y,p.x + 1e-7));
       float px = 1./(min(viewport.x,viewport.y)*imageView.z);
       float gradient = clamp(length(vec2(dFdx(d),dFdy(d)))/px,1.,8.);
-      d /= gradient;
+      d /= mix(1.,gradient,smoothstep(.01,.14,length(p)));
       float rim = 1.-smoothstep(shape.z-px,shape.z+px,abs(d));
-      vec3 ink=mix(vec3(.98,.32,.035),vec3(.12,.85,.65),smoothstep(-.36,.36,p.y));
-      vec3 paper=mix(vec3(.95,.98,1.),vec3(.017,.032,.062),step(0.,d));
-      return mix(paper,ink,rim);
+      vec3 ink=mix(vec3(1.,.32,.035),vec3(.12,.91,.77),smoothstep(-.29,.29,p.y));
+      vec2 normal=vec2(dFdx(d),dFdy(d));
+      float light=dot(normal,vec2(-.54,.84))/max(.000001,length(normal));
+      float crest=exp(-6.*abs(abs(d)/shape.z-.64));
+      float highlight=pow(max(0.,light),5.);
+      vec3 metal=ink*(.65+.38*light)+vec3(.78,.71,.42)*(crest*.47+highlight*.84);
+      vec3 face=mix(vec3(.032,.087,.21),vec3(.075,.46,.52),smoothstep(-.37,.28,p.y));
+      float inner=-d-shape.z;
+      float border=1.-smoothstep(px,px*2.8,abs(inner-.016));
+      face+=vec3(.39,.91,.84)*(.42*border+.26*exp(-abs(inner)*23.));
+      face+=.067*smoothstep(-px,px,p.y-.066+.27*p.x);
+      vec3 backdrop=mix(vec3(.005,.008,.028),vec3(.056,.128,.21),exp(-dot(p,p)*6.));
+      backdrop*=1.-.58*exp(-max(d,.0)*22.);
+      vec3 paper=mix(vec3(.95,.98,1.),face,bevel);
+      return mix(mix(paper,backdrop,step(0.,d)),mix(ink,metal,bevel),rim);
     }` : ""}
     p+=.5; return (any(lessThan(p,vec2(0.)))||any(greaterThan(p,vec2(1.))))?vec3(.025):texture2D(resultTexture,p).rgb;`,
-    { resultTexture: { value: texture }, imageView: { value: ctx.imageView }, ...(outline ? {shape:{value:shape},rawKernel} : {}) },
+    { resultTexture: { value: texture }, imageView: { value: ctx.imageView }, ...(outline ? {shape:{value:shape},rawKernel,bevel} : {}) },
     true,
   );
   const outputs =
@@ -367,6 +386,7 @@ export function installCompute(
       slider("Lobes","花瓣数量",lobes,3,12,1,v=>{shape.y=lobes=Math.round(v);dirty=true;}),
       ...(outline ? [
         slider("Outline width","描边宽度",shape.z,.003,.035,.001,v=>{shape.z=v;}),
+        slider("Enamel relief","珐琅浮雕",bevel.value,0,1,.01,v=>{bevel.value=v;}),
         slider("Original 128 px kernel","查看原始 128 像素采样",0,0,1,1,v=>{rawKernel.value=v;}),
       ] : []),
     ] : undefined,

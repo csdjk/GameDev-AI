@@ -1,4 +1,4 @@
-import { bloomMobileId, bloomSceneId, bloomStandardId, uiDissolveShaderId } from "./bloom";
+import { bloomMobileId, bloomSceneId, bloomStandardId, uiDissolveSceneId, uiDissolveShaderId } from "./bloom";
 import { meadowKey, autumnId } from "./field-presets";
 import state from "./curation-state";
 import removals from "../content/gallery-removals.json";
@@ -32,6 +32,7 @@ export function visibleKey(key: string): string | undefined {
 
 export function effectURL(key: string, lang = localLanguage()) {
   const [source, id] = key.split(":") as [Collection, string];
+  if (source === "community") return import.meta.env.BASE_URL + "community/?" + new URLSearchParams({ lang, case: id });
   return source === "skills"
     ? import.meta.env.BASE_URL + id + "/?lang=" + lang
     : caseURL(source, id, lang);
@@ -59,7 +60,11 @@ export function redirectUnlisted(collection: Collection, id: string | null, befo
       return false;
     }
     if (collection === "unity") clearLegacyUnityView(initial.searchParams);
-    const target = new URL(effectURL(replacement), location.origin);
+    // The legacy UI shader opens the emblem variant, even when its gallery
+    // owner is the point-dissolve material.
+    const variant = id === uiDissolveShaderId && !hidden.has("unity:" + uiDissolveSceneId)
+      ? "unity:" + uiDissolveSceneId : replacement;
+    const target = new URL(effectURL(variant), location.origin);
     copyGalleryFilters(initial, target);
     // Comparison and capture are viewer-wide preferences, not effect-specific parameters.
     for (const key of ["compare", "capture"]) {

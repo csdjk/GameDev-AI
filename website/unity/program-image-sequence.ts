@@ -1,4 +1,6 @@
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { slider } from "./behaviors/types";
 import type { StudioPostEffect } from "../catalog/studio-post";
 import type { Edit } from "./material-inputs";
 import type { Program } from "./index-types";
@@ -78,7 +80,7 @@ export async function imageSequence(
   }
   if (!glass) screenState(primary);
   screenState(blur);
-  const paneGeometry = glass ? new T.BoxGeometry(1.38, 1.02, 0.11) : null;
+  const paneGeometry = glass ? new RoundedBoxGeometry(1.38, 1.02, .13, 4, .061) : null;
   const pane = paneGeometry ? new T.Mesh(paneGeometry, primary) : null;
   if (pane) {
     pane.position.set(0.14, 0.82, 0.71);
@@ -89,9 +91,13 @@ export async function imageSequence(
   const marker = motion ? scene.getObjectByName("Image motion subject") : null;
   const resting = marker?.position.clone();
   const oldHook = scene.onBeforeRender;
+  let pace = 2.6;
   function positionAt(t: number) {
     if (marker && resting) {
-      marker.position.x = .98 * T.MathUtils.clamp(1.45 * Math.sin(t * 2.4 + .4),-1,1);
+      const phase=t*pace+.24;
+      marker.position.x = .97*Math.sin(phase);
+      marker.position.y = resting.y+.071*Math.cos(phase*2.);
+      marker.rotation.set(.19,phase*1.6,.11*Math.sin(phase));
       marker.updateMatrixWorld();
     }
   }
@@ -127,7 +133,7 @@ export async function imageSequence(
     renderer.render(screen, ortho);
   };
   const zh = document.documentElement.lang.startsWith("zh");
-  const radius: Edit = { label: zh ? "模糊半径" : "Blur radius", value: 1, min: 0, max: 4, step: .05, set(v) {this.value=v;} };
+  const radius: Edit = { label: zh ? "模糊半径" : "Blur radius", value: separable ? .64 : glass ? .74 : 1, min: 0, max: 4, step: .05, set(v) {this.value=v;} };
   const aspect: Edit = { label: zh ? "纵向扩散" : "Vertical spread", value: 1, min: 0, max: 3, step: .05, set(v) {this.value=v;} };
   const axis: Edit = {label:zh?"横向 / 纵向 / 双向":"Horizontal / Vertical / Both",value:2,min:0,max:2,step:1,set(v){this.value=Math.round(v);}};
   let initialized = false,
@@ -150,7 +156,7 @@ export async function imageSequence(
         const seed = !initialized || t < lastTime;
         if (seed) {
           // Seed the accumulator with the same real scene at an earlier pose for paused stills.
-          capturedTime = t - 0.18;
+          capturedTime = t - .066;
           renderer.autoClear = true;
           renderer.setRenderTarget(a);
           renderer.render(scene, camera);
@@ -211,7 +217,7 @@ export async function imageSequence(
   };
   return {
     render,
-    controls: motion ? undefined : separable ? [radius,aspect,axis] : [radius,aspect],
+    controls: motion ? [slider("Travel speed","往返速度",pace,.5,5,.05,v=>{pace=v;initialized=false;})] : separable ? [radius,aspect,axis] : [radius,aspect],
     dispose() {
       if (motion) {
         scene.onBeforeRender = oldHook;

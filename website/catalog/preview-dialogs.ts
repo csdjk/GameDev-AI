@@ -59,7 +59,9 @@ if (embedded) {
   function visualFor(url: string, opener?: HTMLElement): Visual {
     const link = opener ?? [...document.querySelectorAll<HTMLAnchorElement>("a.effect-open, a.term-card")].find(a => a.href === url);
     const image = link?.querySelector<HTMLImageElement>(".thumb img, .term-sample, img");
-    const title = link?.querySelector("h3, h2, .card-copy, .feature-label")?.textContent?.trim();
+    const title = link?.closest("[data-preview-methods]")
+      ? link.textContent?.trim()
+      : link?.querySelector("h3, h2, .card-copy, .feature-label")?.textContent?.trim();
     return { title: title || translate("Interactive preview", "交互预览", localLanguage()),
       image: image?.complete && image.naturalWidth ? image.currentSrc || image.src : undefined };
   }
@@ -174,7 +176,20 @@ if (embedded) {
     const url = new URL(link.href);
     if (!previewKind(url)) return;
     if (url.pathname === source.location?.pathname && url.search === source.location?.search) return;
+    // Sibling implementations occupy the same viewer. Standalone pages use
+    // their own router. In a gallery dialog, replace just the visible frame.
+    const switchMethod = link.closest("[data-preview-methods]");
+    if (switchMethod && source === document) return;
     event.preventDefault();event.stopImmediatePropagation();
+    if (switchMethod) {
+      if (source !== entries.at(-1)?.frame.contentDocument) return;
+      const urls = entries.map(entry => entry.url);
+      urls[urls.length - 1] = url.href;
+      pendingVisual = { url: url.href, visual: visualFor(url.href, link) };
+      history.replaceState({ ...history.state, galleryPreviewStack: urls }, "");
+      reconcile(urls);
+      return;
+    }
     open(url, link);
   }
   function refreshLoading() {
@@ -228,6 +243,8 @@ if (embedded) {
     entry.ready = true;
     entry.slow = false;
     entry.frame.dataset.previewReady = "true";
+    const title = entry.frame.contentDocument?.title;
+    if (title) entry.frame.title = title;
     entry.frame.inert = entry !== entries.at(-1);
     refreshLoading();
   }

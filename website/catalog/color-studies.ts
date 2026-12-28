@@ -11,7 +11,7 @@ import { setStudioEffectOverrides } from "./studio-panel";
 type Study = "white-balance" | StudioColorStudy["type"];
 const channels = ["r", "g", "b"] as const;
 
-// Keep the output rows of the mixer and the three tonal ranges together in the inspector.
+// Keep the three tonal ranges together in the inspector.
 function groupRows(keys: string[], en: string, zh: string) {
   const rows = keys.map(key => document.getElementById("control-" + key)?.closest(".control-row"));
   if (!rows[0]) return;
@@ -29,10 +29,7 @@ export function createColorStudy({ scene, canvas }: PostStudyContext, study: Stu
   root.rotation.y = .65;
   scene.add(root);
   if (!scene.userData.studioReferenceImage) colorChart(root);
-  if (study === "channel-mixer") {
-    channels.forEach((c,i) => groupRows(channels.map(s => c+s),
-      ["Red output", "Green output", "Blue output"][i], ["红色输出", "绿色输出", "蓝色输出"][i]));
-  } else if (study === "lift-gamma-gain") {
+  if (study === "lift-gamma-gain") {
     for (const [key, en, zh] of [["lift","Lift","暗部 Lift"],["gamma","Gamma","中间调 Gamma"],["gain","Gain","增益 Gain"]]) {
       groupRows(channels.map(c => key+c.toUpperCase()), en, zh);
     }
@@ -41,6 +38,7 @@ export function createColorStudy({ scene, canvas }: PostStudyContext, study: Stu
   return {
     staticPreview: true,
     set(v: Values) {
+      scene.userData.applyPostAdjustment?.(v);
       const enabled = v.enabled !== false;
       if (study === "white-balance") {
         setStudioEffectOverrides(canvas, {
@@ -49,9 +47,7 @@ export function createColorStudy({ scene, canvas }: PostStudyContext, study: Stu
         return;
       }
       let grade: StudioColorStudy;
-      if (study === "channel-mixer") {
-        grade = { type: study, matrix: channels.flatMap(row => channels.map(col => Number(v[row + col]))) };
-      } else if (study === "lift-gamma-gain") {
+      if (study === "lift-gamma-gain") {
         const triplet = (key: string) => channels.map(c => Number(v[key + c.toUpperCase()]));
         grade = { type: study, lift: triplet("lift"), gamma: triplet("gamma"), gain: triplet("gain") };
       } else {

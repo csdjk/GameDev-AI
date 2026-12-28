@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { Controls } from "./surfaces";
 import { shaderLibrary } from "./surfaces";
+import { createPreviewPrimitive } from "../catalog/preview-model";
 
 function mesh(
   geometry: T.BufferGeometry,
@@ -35,13 +36,23 @@ export function paintCan(u: Controls) {
     new T.ShaderMaterial({
       uniforms: u,
       vertexShader:
-        "varying vec2 tc;varying vec3 n;void main(){tc=uv;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+        "varying vec2 tc;varying vec3 n;void main(){tc=uv;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader: `varying vec2 tc;varying vec3 n;void main(){float band=step(.15,tc.y)*step(tc.y,.79);
  vec3 label=mix(vec3(.86,.69,.42),vec3(.08,.23,.27),step(.46,fract(tc.x*5.+tc.y*.6)));
- vec3 c=mix(vec3(.24,.30,.32),label,band);gl_FragColor=vec4(c*(.44+.65*max(dot(normalize(n),normalize(vec3(-.5,.7,.5))),0.)),1.);}`,
+ float rail=1.-smoothstep(.006,.009,abs(abs(tc.y-.47)-.284));
+ label=mix(label,vec3(.94,.75,.36),rail);
+ float light=max(dot(normalize(n),normalize(vec3(-.5,.7,.5))),0.);
+ float gloss=pow(max(dot(normalize(n),normalize(vec3(-.41,-.54,.75))),0.),39.);
+ vec3 c=mix(vec3(.24,.30,.32),label,band);
+ c*=.31+.92*light+.09*sin(tc.x*41.);
+ c+=vec3(.64,.83,1.)*gloss*(.81-.63*band);
+ gl_FragColor=vec4(c,1.);}`,
     }),
   );
   group.add(side);
+  const endcap=mesh(new T.CylinderGeometry(.513,.501,.028,72),0x7c8989,.29,.79);
+  endcap.position.y=-.442;
+  group.add(endcap);
   for (const y of [-0.45, 0.45]) {
     const rim = mesh(
       new T.TorusGeometry(y > 0 ? 0.553 : 0.51, 0.022, 10, 72),
@@ -59,11 +70,22 @@ export function paintCan(u: Controls) {
       uniforms: u,
       vertexShader:
         "varying vec2 tc;void main(){tc=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `uniform float clock,amount,stripeDensity;varying vec2 tc;${shaderLibrary}
- void main(){vec2 q=tc-.5;float r=length(q),a=atan(q.y,q.x)+clock*.65+amount*6.*r;
- vec2 flow=r*vec2(cos(a),sin(a));float layers=.5+.5*cos(flow.y*36.*stripeDensity+8.*noise(flow*5.));
- vec3 color=mix(vec3(.016,.23,.25),vec3(1.,.68,.32),smoothstep(.32,.70,layers));
- gl_FragColor=vec4(color+.08*pow(max(0.,1.-length(q-vec2(-.22,.12))*4.),5.),1.);}`,
+      fragmentShader: `uniform float clock,amount,stripeDensity,paintGloss;varying vec2 tc;${shaderLibrary}
+ void main(){
+   vec2 q=tc-.5;float r=length(q);
+   float a=atan(q.y,q.x+.000001)+clock*.65+amount*(9.*r+.41*sin(17.*r+clock));
+   vec2 flow=r*vec2(cos(a),sin(a));
+   float swirl=flow.y*36.*stripeDensity+8.*noise(flow*5.)+1.35*noise(flow*14.);
+   float phase=sin(swirl)+.092*sin(3.*swirl+1.);
+   vec3 color=mix(vec3(.008,.17,.20),vec3(1.,.66,.30),smoothstep(-.32,.4,phase));
+   color+=vec3(.37,.28,.17)*exp(-abs(phase-.21)*9.);
+   float ridge=cos(swirl)*.032+.13*exp(-55.*abs(.484-r));
+   float ribbon=abs(q.x+q.y*.33+.16+ridge);
+   float gloss=exp(-42.*ribbon)+.31*exp(-17.*abs(ribbon-.07));
+   color*=1.-.44*smoothstep(.42,.502,r);
+   color+=paintGloss*(gloss*vec3(.82,1.,1.1)+.36*exp(-abs(r-.476)*247.));
+   gl_FragColor=vec4(color,1.);
+ }`,
     }),
   );
   paint.rotation.x = -Math.PI / 2;
@@ -76,7 +98,13 @@ export function paintCan(u: Controls) {
     0.8,
   );
   handle.position.y = 0.16;
-  handle.rotation.x = 0.6;
+  handle.rotation.x = 1.94;
+  for(const sign of [-1,1]) {
+    const pivot=mesh(new T.CylinderGeometry(.049,.049,.059,32),0xbac9d2,.2,.82);
+    pivot.rotation.z=Math.PI/2;
+    pivot.position.set(sign*.547,.16,0);
+    group.add(pivot);
+  }
   group.add(handle);
   return group;
 }
@@ -109,7 +137,18 @@ export function workshop(u: Controls) {
     0.36,
   );
   group.add(toolbox);
-  group.add(box(0.4, 0.04, 0.045, -0.55, 0.47, 0.03, 0x344447, 0.37, 0.68));
+  group.add(box(.568,.041,.356,-.55,.405,.03,0x91251d,.26,.42));
+  for(const side of [-1,1]) {
+    const x=-.55+side*.158;
+    group.add(box(.043,.073,.027,x,.375,.21,0xe6b66a,.29,.8));
+    group.add(box(.031,.072,.04,x,.46,.03,0x344447,.37,.68));
+  }
+  group.add(box(.356,.04,.045,-.55,.498,.03,0x344447,.37,.68));
+  // A glossy reference next to the matte worktop follows the lamp.
+  const sample=mesh(createPreviewPrimitive("knot"),0xe0a348,.19,.76);
+  sample.position.set(-.02,.141,-.185);
+  sample.scale.setScalar(.148);
+  group.add(sample);
   const head = box(0.23, 0.08, 0.1, 0.2, 0.21, 0.2, 0x8c9997, 0.23, 0.85);
   const shaft = box(0.053, 0.058, 0.43, 0.2, 0.19, -0.02, 0xa37e4e);
   group.add(head, shaft);
@@ -164,6 +203,7 @@ export function workshop(u: Controls) {
     tick: () => {
       lamp.position.y = u.lampHeight.value;
       lamp.intensity = u.amount.value * 4.2;
+      panel.material.color.setRGB(1,.69,.31).multiplyScalar(.024+3.3*u.amount.value);
       panel.position.y = housing.position.y = lamp.position.y + .12;
       post.scale.y=(housing.position.y-.13)/.81;
       post.position.y=(housing.position.y+.13)/2;

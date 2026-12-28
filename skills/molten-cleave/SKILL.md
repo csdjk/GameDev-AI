@@ -1,9 +1,11 @@
 ---
 name: molten-cleave
-description: A light sweep freezes a moving mesh. The halves slide apart along a glowing cut that cools from white to amber.
+description: Aim on the model and release to strike. A basalt ring splits behind the target as molten threads stretch across the gap.
 ---
 
 # 熔光切割
+
+左右拖动改变切角，上下拖动改变落点。暂停后调整分离距离，转到侧面看熔丝从哪里断开。 黑曜石环也沿当前切面分开，地面的热痕随落地冲击扩散。
 
 光点从入刀处汇聚，约 0.96 秒加速划出弧光，中心留白热细线，边缘分出渐细的余辉。1.18 秒冻结蒙皮姿态，短暂停顿后沿切面法线分离。用同一平面裁剪两侧三角形，求相交线段，将交点投影到切面内。沿刀向扫描，按绕数填充有厚度的区间，手臂和躯干之间保持空隙。开放薄片只保留切边。姿态、切角或高度改变时重算断面。
 

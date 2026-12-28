@@ -6,10 +6,10 @@ import { stencilSubjects } from "./stencil-subjects";
 
 export function framePencilSketch(frame: {camera:T.PerspectiveCamera;target:T.Vector3;bounds:T.Box3}) {
   const height=frame.bounds.max.y-frame.bounds.min.y;
-  const shift=.23*height;
+  const shift=.218*height;
   frame.target.y+=shift;
   frame.camera.position.y+=shift;
-  frame.camera.zoom=Math.min(2,Math.max(1,frame.camera.aspect*2));
+  frame.camera.zoom=Math.min(1.82,Math.max(1,frame.camera.aspect*1.86));
   frame.camera.updateProjectionMatrix();
   frame.camera.updateMatrixWorld();
 }
@@ -26,7 +26,7 @@ export async function preparePostSubjects(scene: T.Scene, item: Item, authored?:
       if (!(mesh instanceof T.Mesh && mesh.material instanceof T.ShaderMaterial)) return;
       const material=mesh.material;
       if (!material.uniforms._TileFactor || !material.uniforms._Level1) return;
-      material.uniforms._TileFactor.value=4;
+      material.uniforms._TileFactor.value=3.48;
       // Keep the six original hatch levels, bending the screen-space strokes
       // toward the underlying normal to convey the helmet and armour planes.
       material.fragmentShader=material.fragmentShader.replace("vs_TEXCOORD0.xy / vs_TEXCOORD0.ww",
@@ -34,27 +34,6 @@ export async function preparePostSubjects(scene: T.Scene, item: Item, authored?:
     });
   }
   if(item.kind==="scene" && item.name==="ShieldOutline") return stencilSubjects(scene);
-  if(item.kind==="scene" && item.name==="MotionBlur") {
-    const crate=scene.getObjectByName("Cube");
-    if(!crate) throw Error("Missing motion blur crate");
-    for (const name of ["Cube (1)","Cube (2)","Cube (3)","Plane"]) {
-      const prop=scene.getObjectByName(name);
-      if(prop) prop.visible=false;
-    }
-    crate.position.set(0,.72,0);
-    crate.rotation.set(-.14,.48,.12);
-    const old=scene.onBeforeRender;
-    scene.onBeforeRender=function(...args){
-      old.apply(this,args);
-      const time=Number(scene.userData.unityTime ?? 0);
-      crate.position.x=1.12*T.MathUtils.clamp(Math.sin(2.5*time+.21)*1.52,-1,1);
-      crate.updateMatrixWorld();
-    };
-    const camera=new T.PerspectiveCamera(36,16/9,.03,60);
-    camera.position.set(0,1.18,3.86);
-    camera.lookAt(0,.72,0);
-    return {camera,dispose(){scene.onBeforeRender=old;}};
-  }
   if (item.kind === "shader" && (item.name === "OutLine" || item.name === "OutLine_c")) {
     // Keep the three screen passes off the character surface itself.
     const model = scene.getObjectByName("Shared material preview")?.getObjectByProperty("isMesh", true);
@@ -71,10 +50,10 @@ export async function preparePostSubjects(scene: T.Scene, item: Item, authored?:
     camera.position.set(.64,1.69,3.92);
     camera.lookAt(.02,.92,0);
     camera.updateMatrixWorld();
-    return {camera,dispose:addLampStudy(scene,item.name.endsWith("ACES"),item.kind==="scene")};
+    return {camera,lights:true,...addLampStudy(scene,item.name.endsWith("ACES"),item.kind==="scene")};
   }
   if (item.kind !== "scene") return;
-  if (item.name === "OutLine" || item.name === "OutLine_PostProcess" || item.name === "OutLine_EdgeDetection") {
+  if (item.name === "OutLine" || item.name === "OutLine_PostProcess" || item.name === "OutLine_DepthShield" || item.name === "OutLine_EdgeDetection") {
     const body = new T.Box3();
     scene.updateMatrixWorld(true);
     scene.traverseVisible(mesh => {

@@ -2,7 +2,7 @@ import { localGalleryEditor } from "../ui/navigation";
 import { translate, type Locale } from "../language";
 import { isPreviewStateKey } from "./studio-state";
 import "./preview-defaults.css";
-import { setSavedPreviewDefaults, mergePreviewDefaults, type PreviewDefaultPair } from "./preview-default-state";
+import { savedPreviewQuery, setSavedPreviewDefaults, mergePreviewDefaults, type PreviewDefaultPair } from "./preview-default-state";
 export { savedPreviewQuery, hasSavedPreviewDefaults, mergePreviewDefaults } from "./preview-default-state";
 
 type Pair = PreviewDefaultPair;
@@ -21,7 +21,7 @@ function loadRegistry() {
 }
 
 /** Seed the existing share-link readers before any scene, material or model mounts. */
-export async function preparePreviewDefaults(key: string) {
+export async function preparePreviewDefaults(key: string, supports?: (name: string) => boolean) {
   const ticket = ++generation;
   currentKey = key; currentPairs = null; setSavedPreviewDefaults(null);
   const href = location.href;
@@ -29,16 +29,28 @@ export async function preparePreviewDefaults(key: string) {
     const data = await (import.meta.env.DEV ? loadRegistry() : registry ??= loadRegistry());
     if (ticket !== generation || location.href !== href) return false;
     currentPairs = data.defaults[key] ?? null;
-    setSavedPreviewDefaults(currentPairs);
-    if (currentPairs) {
+    // Keep the complete revision for the editor's optimistic write check.
+    // An explicitly selected alternate renderer can replay only its own defaults.
+    const applicable = currentPairs && supports ? currentPairs.filter(([name]) => supports(name)) : currentPairs;
+    setSavedPreviewDefaults(applicable);
+    if (applicable) {
       const url = new URL(href);
-      mergePreviewDefaults(url.searchParams, currentPairs);
+      mergePreviewDefaults(url.searchParams, applicable);
       if (url.href !== href) history.replaceState(history.state, "", url);
     }
   } catch (error) {
     if (ticket === generation) console.warn("Preview defaults unavailable", error);
   }
   return ticket === generation;
+}
+
+// An opt-in renderer only applies settings that it supports. Portable replays
+// use the full studio. Keep its other settings in both the kit and the editor
+// snapshot without putting them back in the live node-renderer URL.
+export function completePreviewSnapshot(key: string, query: URLSearchParams) {
+  if (key !== currentKey || !currentPairs) return;
+  const active = savedPreviewQuery();
+  mergePreviewDefaults(query, currentPairs.filter(([name]) => !active.has(name)));
 }
 
 export function snapshotPreviewDefaults(url: URL, keys: Iterable<string> = []): Pair[] {

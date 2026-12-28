@@ -66,9 +66,9 @@ GameDev-AI is a community collection of interactive shaders, visual effects, too
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/rose-aegis/?lang=en">
         <img src="docs/showcase/rose-aegis.webp" width="100%" alt=""><br>
-        <strong>Rose Aegis</strong>
+        <strong>Storm Aegis</strong>
       </a><br>
-      Each hit sends fresh cracks through the stained-glass petals.
+      Blue arcs race between titanium plates as each spear hits.
     </td>
   </tr>
   <tr>
@@ -105,7 +105,7 @@ GameDev-AI is a community collection of interactive shaders, visual effects, too
   </tr>
 </table>
 
-[Open the gallery](https://csdjk.github.io/GameDev-AI/?lang=en) · [Interactive glossary](https://csdjk.github.io/GameDev-AI/terms/?lang=en) · [Community demos](https://csdjk.github.io/GameDev-AI/community/?lang=en) · [Contribute a demo](https://csdjk.github.io/GameDev-AI/contribute/?lang=en) · [Unity studies](https://csdjk.github.io/GameDev-AI/unity/?lang=en)
+[Open the gallery](https://csdjk.github.io/GameDev-AI/?lang=en) · [Interactive glossary](https://csdjk.github.io/GameDev-AI/terms/?lang=en) · [Contribute a demo](https://csdjk.github.io/GameDev-AI/contribute/?lang=en) · [Unity studies](https://csdjk.github.io/GameDev-AI/unity/?lang=en)
 
 ## Try an effect
 

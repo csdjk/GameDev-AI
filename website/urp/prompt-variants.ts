@@ -71,8 +71,8 @@ const variants: Record<string, Variant> = {
     "亮云心外侧可见断续壳层，环绕时能在背光边缘看到蓝色轮廓。",
   ],
   "cloudshell:2": [
-    "Use a narrow threshold to separate the bright and shaded sides of rounded cloud lobes.",
-    "用窄阈值把圆云瓣分成向光和背光两面。",
+    "Group rounded lobes at different heights and use two filtered thresholds for bands of light. Add a view-dependent silver lining.",
+    "将大小不同的云瓣按高低错开，用两条平滑阈值划分明暗色阶，沿掠射角加一圈可调节的亮边。",
     "A crisp divide follows the lobe curvature and stays attached to it during orbit.",
     "明暗分界清晰并沿云瓣曲率弯折，环绕时附着在云体上。",
   ],
@@ -335,8 +335,8 @@ const variants: Record<string, Variant> = {
     "冻结后轮廓完整，时间暂停时流纹也停止。",
   ],
   "flow:1": [
-    "Shade draped red cloth with a fixed, filtered UV weave and darker folds. Warp scrolling noise with a slower field, add fine ash noise and clip below 0.24. On the surviving side grade the edge from yellow-hot embers through orange glow and a dark char band into the cloth.",
-    "红色垂布的经纬纹固定在网格 UV 上，用屏幕导数滤除过密织纹，并压暗褶皱深处。以慢速噪声扭曲滚动噪声，加入细碎灰烬纹理，低于 0.24 时裁剪。在保留侧从缺口向外依次绘制亮黄余烬、橙色热晕、焦黑带和布面。",
+    "Shade draped red cloth with a fixed, filtered UV weave and darker folds. Warp scrolling noise with a slower field, add fine ash noise and clip below the dissolve threshold (0.24 by default). Divide the signed distance by the ember width to adjust the band independently. Keep the stitched hem in fabric UVs. On the surviving side grade the edge from yellow-hot embers through orange glow and a dark char band into the cloth.",
+    "红色垂布的经纬纹固定在网格 UV 上，用屏幕导数滤除过密织纹，并压暗褶皱深处。以慢速噪声扭曲滚动噪声，加入细碎灰烬纹理，低于溶解阈值（默认 0.24）时裁剪。用灼边宽度缩放相对阈值的距离，针脚沿布面边线排布。在保留侧从缺口向外依次绘制亮黄余烬、橙色热晕、焦黑带和布面。",
     "Holes travel through the cloth with a bright rim on the remaining side.",
     "孔洞随噪声在布面移动，亮边紧贴保留下来的那一侧。",
   ],

@@ -5,6 +5,34 @@ import type { Item } from "./index-types";
 type LearningNotes = { what: [string, string]; use: [string, string]; tryIt: [string, string] };
 const recipes: [RegExp, string, string, string, string, string, string, LearningNotes][] = [
   [
+    /^scene\/[^/]+\/Ghost$/i,
+    "A three-tailed fox leaves a sequence of luminous poses as it bounds across the floor.",
+    "三尾灵狐腾跃时，身后依次留下青色的奔跑姿态。",
+    "Sample the spine, paws and tails at seven earlier times. Fade older poses and narrow the trail as the fox turns. When dragged, lead with the current pose and let the echoes follow in sequence.",
+    "回采过去七个时刻的脊柱、四爪和尾巴。让较早的姿态逐渐变淡，转弯时收拢光带。拖动时让灵狐先跃向触点，残影依次跟上。",
+    "The paws change pose between samples. Pausing freezes the stride, sparks and trails together.",
+    "每层残影的步态有所不同。暂停时步态、火星和光带同时定格。",
+    {
+      what: ["A leaping fox leaves translucent blue silhouettes and fine trails from the tips of its three tails.", "灵狐跃起时留下半透明的蓝色身影，三条尾巴在空中划出细长的光迹。"],
+      use: ["Show the direction and speed of a dash, leap or dodge.", "用在冲刺、腾跃或闪避动作中，让人看清角色的速度和去向。"],
+      tryIt: ["Drag the fox upward. Increase the echo interval, pause and compare the paws in adjacent poses.", "把灵狐向上拖，调大残影间隔。暂停后，对比相邻两层残影的前爪位置。"],
+    },
+  ],
+  [
+    /^scene\/[^/]+\/WaterBottle$/i,
+    "A suspended potion flask with a moving liquid surface",
+    "悬浮的药剂瓶里，液面随着瓶身的摆动来回起伏。",
+    "Use one pass for the liquid and a second for the glass. Counter the roll of the flask with a local fill plane. Pin the ripples at the wall and limit each bubble to the submerged part of its path.",
+    "分两次绘制液体和玻璃。让瓶内填充平面抵消瓶身的倾斜，波纹在靠近瓶壁时减弱。气泡沿浸入液体的路径上升，到达液面时消失。",
+    "The liquid meets the glass at every fill height. Release the flask and watch the extra wobble decay.",
+    "改变水位时液面边缘紧贴瓶壁。松手后额外的晃动逐渐平息。",
+    {
+      what: ["The flask tips under the pointer. The liquid lags behind, then settles as bubbles rise to the surface.", "拖动药剂瓶时，液面比瓶身慢半拍。松手后液面来回摆动，气泡升到水面消失。"],
+      use: ["Add motion to healing potions, floating pickups and liquid-filled props.", "适合药剂、悬浮收集物和装有液体的道具。"],
+      tryIt: ["Lower the fill, pull the neck sideways and release. Compare the liquid line with the marks on the glass.", "降低液面，横向拖动瓶颈后松手。对照瓶壁刻度，观察液面如何回落。"],
+    },
+  ],
+  [
     /OtherShader\/FlipBook/i,
     "A two-sided page curls over a turning axis and reveals a different image on its reverse.",
     "翻页效果把一张双面纸页沿弯曲转轴翻起，翻过中线后能看见背面的另一幅图。",

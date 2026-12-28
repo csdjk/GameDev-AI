@@ -1943,7 +1943,6 @@
       "zh": "在粒子场景中看一批彩点从中心向外散开。暂停后转动镜头，比较从侧面和正面看到的点群分布。"
     },
     "demos": [
-      "prismatic-black-hole",
       "rainbow-black-hole"
     ],
     "examples": [
@@ -2917,15 +2916,14 @@
       "zh": "单位矩阵应与关闭效果一致。把红、蓝两行互换，红蓝色块应交换，而灰阶应保持中性。",
       "en": "Compare the identity matrix with bypass. Swap the red and blue rows. Red and blue patches should exchange while the neutral ramp stays neutral."
     },
-    "demos": [
-      "channel-mixer"
-    ],
+    "demos": [],
     "topic": "rendering",
     "category": "rendering",
     "areas": [
       "visuals"
     ],
-    "level": "intermediate"
+    "level": "intermediate",
+    "definitionOnly": true
   },
   {
     "slug": "lift-gamma-gain",
@@ -6978,7 +6976,6 @@
       "zh": "在七彩黑洞中调节喷流强度。观察光柱变亮时，下方地面是否也跟着变亮。"
     },
     "demos": [
-      "prismatic-black-hole",
       "rainbow-black-hole"
     ],
     "topic": "visual-assets",

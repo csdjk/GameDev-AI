@@ -105,14 +105,14 @@ html[data-ui-motion="off"] :is(.gd-header, .page, .community, .contribution, .ad
   }
   html[data-ui-motion="on"] .card-favorite[aria-pressed="true"] > svg { animation: gd-star-confirm var(--gd-layout) var(--gd-out) both; }
   @keyframes gd-star-confirm { 0% { scale:.78; } 48% { scale:1.12; } 100% { scale:1; } }
-  html[data-ui-motion="on"] :is(.effect-card,.term-card,.library-card) {
+  html[data-ui-motion="on"] :is(.effect-card,.term-card) {
     transition: transform var(--gd-normal) var(--gd-out), border-color var(--gd-fast),
       box-shadow var(--gd-normal) var(--gd-out), background-color var(--gd-fast);
   }
-  html[data-ui-motion="on"] :is(.effect-card,.term-card,.library-card) :is(.thumb img,.term-sample) {
+  html[data-ui-motion="on"] :is(.effect-card,.term-card) :is(.thumb img,.term-sample) {
     transition: transform var(--gd-layout) var(--gd-out), opacity var(--gd-normal);
   }
-  html[data-ui-motion="on"] :is(.preview-floating-inspector,.page,.community,.admin,.contribution,.unity-main,.ink-shell) :is(input:not([type=range]),select,textarea) {
+  html[data-ui-motion="on"] :is(.preview-floating-inspector,.page,.admin,.contribution,.unity-main,.ink-shell) :is(input:not([type=range]),select,textarea) {
     transition: background-color var(--gd-fast) var(--gd-ease), color var(--gd-fast),
       border-color var(--gd-fast), box-shadow var(--gd-fast);
   }

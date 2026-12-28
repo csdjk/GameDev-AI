@@ -33,32 +33,6 @@
       ]
     }
   },
-  "channel-mixer": {
-    "zh": {
-      "what": "通道混合器可以让输入图像的一种颜色影响任意输出通道。例如，让输出红色同时取决于输入的红色和绿色。",
-      "use": "适合设计双色调、模拟滤色片，或按自定义比例转黑白。观察色卡比单看一个物体更容易看出哪些颜色互相串入。",
-      "principle": "用一个 3×3 矩阵乘以线性 RGB。矩阵的每一行决定一个输出通道，每一列对应一个输入通道。对角线为 1、其余为 0 时保留原色。",
-      "tryIt": "先看色卡里的绿色块，再把「红输出 · 绿输入」从 0 提高。原先只有绿色输入的色块会多出红色分量，往黄色偏。再看纯蓝块是否也有同样变化。",
-      "controls": [
-        {
-          "key": "rg",
-          "label": "红输出 · 绿输入"
-        }
-      ]
-    },
-    "en": {
-      "what": "A channel mixer lets any input color channel contribute to any output channel. For example, red output can include both red and green input.",
-      "use": "Use it to design a two-tone look, simulate a color filter or choose a custom grayscale mix. A color chart reveals which hues change together.",
-      "principle": "A 3×3 matrix multiplies the linear RGB vector. Each row describes one output channel and each column one input channel. An identity matrix passes the original colors through.",
-      "tryIt": "Find the green patch and raise “G into R” from zero. Its green input now contributes red as well, pushing it toward yellow. Compare the blue patch to see which input feeds the adjustment.",
-      "controls": [
-        {
-          "key": "rg",
-          "label": "G into R"
-        }
-      ]
-    }
-  },
   "color-curves": {
     "zh": {
       "what": "颜色曲线用一条可编辑的曲线规定输入值应该变成多亮。斜率大的区间被拉开，平缓的区间会挤在一起。",
@@ -581,10 +555,10 @@
   },
   "panini-projection": {
     "zh": {
-      "what": "Panini 投影适用于大视场画面。常规透视会把边缘的球拉宽，Panini 可以减轻这种横向拉伸，同时改变部分线条的弯曲程度和取景范围。",
+      "what": "拖动轨道上的星仪，观察广角画面边缘的形变。用两侧的红球和立柱对比校正前后的比例。",
       "use": "适合大视场第一人称镜头或建筑长廊。把球体和立柱放在边缘一起观察，可以在物体形状、直线和裁切之间选择折中。",
-      "principle": "本例从相机视场计算投影关系，为每个输出像素反求柱面方向，再映射回透视画面的纹理坐标。投影距离控制校正程度，裁切补偿决定最终保留的范围。",
-      "tryIt": "把「水平视场角 (°)」调宽，在画角找一个球或一根立柱。慢慢增加「投影距离 D」，看边缘球体的横向拉伸和立柱的弯曲怎样一起变化，再用「边缘裁剪」检查可保留的画面范围。",
+      "principle": "按目标像素反解柱面经度，回到透视画面采样。校正能收窄画面两侧被拉宽的球体，同时改变横梁弯曲程度和可见范围。拖动星仪时也反解当前投影，把屏幕横坐标换成轨道角度。",
+      "tryIt": "关闭移动展品，把星仪拖到轨道尽头。切换投影，再调整投影距离和边缘裁剪，对照外侧红球与横梁。",
       "controls": [
         {
           "key": "fov",
@@ -601,10 +575,10 @@
       ]
     },
     "en": {
-      "what": "Panini projection changes how a wide field of view fits the screen. It reduces the sideways stretch of objects near the edges, at the cost of some line curvature and a different frame.",
+      "what": "Slide an orrery along the track and compare the proportions of the outer red spheres and columns with and without Panini projection.",
       "use": "Use it in wide-FOV first-person cameras or architectural corridors. Put spheres and columns near the edges to judge the trade-off between shapes, straight lines and cropping.",
-      "principle": "For each output pixel the sample uses the camera field of view to recover a cylindrical direction, then maps that direction back into the perspective image. Projection distance and cropping control the result.",
-      "tryIt": "Raise “Horizontal field of view (°)” and pick a ball or column near a corner. Increase “Projection distance D” and compare edge stretching with line curvature. Use “Crop to fit” to see how much of the frame survives the correction.",
+      "principle": "Invert the cylindrical longitude per pixel and sample the perspective frame. Correction narrows stretched spheres at the edges but changes how much the beams curve and how much of the scene fits. Invert the same mapping for pointer placement on the track.",
+      "tryIt": "Turn off automatic motion and drag the orrery to one end. Toggle projection, then change the distance and crop while watching the outer spheres and beams.",
       "controls": [
         {
           "key": "fov",
@@ -691,10 +665,10 @@
   },
   "vignette": {
     "zh": {
-      "what": "暗角让画面中心保持明亮，越接近画角越暗。衰减相对于画框固定，转动镜头时仍然出现在屏幕边缘。",
+      "what": "从光心向四角逐渐压暗画面，拖动光心可以把视线引到不同的主体上。",
       "use": "可以用来引导视线、模拟镜头边缘失光，或弱化画面边缘的干扰。检查四角能判断暗角是否遮住了需要玩家看清的细节。",
-      "principle": "根据像素到画面中心的距离生成平滑遮罩，再用遮罩衰减边缘的 RGB。三个通道使用相同的倍率，因此主要改变亮度。",
-      "tryIt": "在画面中心和一个角各找一块亮色，把「强度」从 0 推高。比较两处的亮度变化，再移动视角，看暗角是否始终跟着画框。",
+      "principle": "按像素离光心的距离计算余弦四次方衰减，再用两个圆形光瞳的重叠面积估算斜射光受到的遮挡。光圈边缘保留柔和的八边形轮廓。对红绿蓝通道乘以相同透过率。",
+      "tryIt": "对比时将鼠标移到效果一侧，按下拖动分界线。关闭对比后拖动光心，拉得越远，明亮区域越小，松手后回到中央。",
       "controls": [
         {
           "key": "amount",
@@ -703,10 +677,10 @@
       ]
     },
     "en": {
-      "what": "A vignette keeps the center bright and gradually darkens the corners. The falloff stays fixed to the image frame as the camera moves.",
+      "what": "Light falls off from the optical center toward the corners. Move the center to draw attention to a different subject.",
       "use": "Use it to guide attention, suggest optical falloff or quiet a busy periphery. Check the corners for information the player still needs to see.",
-      "principle": "The effect builds a smooth mask from distance to the optical center and attenuates RGB toward the edges. All three channels share the same multiplier, so the main change is brightness.",
-      "tryIt": "Pick a bright patch near the center and another near a corner. Raise “Intensity” from zero and compare their darkening. Move the view to see whether the falloff stays attached to the frame.",
+      "principle": "Combine cosine-fourth falloff with the overlap area of two circular pupils for off-axis light. Give the aperture a soft eight-bladed outline. Multiply all three color channels by the same transmission.",
+      "tryIt": "Hover over the processed side, then drag the divider. With comparison off, drag the optical center. A longer pull narrows the bright area. Release to return to center.",
       "controls": [
         {
           "key": "amount",
@@ -793,10 +767,10 @@
   },
   "mesh-particles": {
     "zh": {
-      "what": "从动态形变表面不断释放粒子，旧粒子逐渐离开表面并衰减。",
+      "what": "粒子从运动中的模型表面剥离，绕着触点拉出青蓝与琥珀色的弧线。",
       "use": "适合角色消散、能量释放、粒子化转场与动态残影。",
-      "principle": "按出生时刻取样动态网格表面，再用粒子年龄计算扩散和拖尾。原始图使用 SkinnedMeshRenderer；网页使用程序形变样体，展示同样的出生位置与生命周期关系。",
-      "tryIt": "增大寿命和扩散，关闭源网格，观察粒子是否仍能描述运动轮廓，再比较拖尾开关。",
+      "principle": "按三角形面积选择发射点，粒子出生时记录网格当时的位置和法线。让发射带扫过网格，根据粒子年龄计算扩散与拖尾，拖动时让周围粒子绕触点偏转。",
+      "tryIt": "拖到肩膀附近，再慢慢向下拉。关闭源网格和粒子拖尾，观察粒子离开表面后留下的轮廓。",
       "controls": [
         {
           "key": "lifetime",
@@ -817,10 +791,10 @@
       ]
     },
     "en": {
-      "what": "Particles are emitted from a deforming surface and drift away as they age.",
+      "what": "Particles peel off an animated surface and curl around the pointer in cyan and amber arcs.",
       "use": "Use it for disintegration, energy release, particle transitions and animated echoes.",
-      "principle": "Sample the moving surface at each birth time, then advance particles by age. The source uses a SkinnedMeshRenderer; this browser adaptation uses procedural deformation to expose the same birth-position and lifetime relationship.",
-      "tryIt": "Increase lifetime and spread, hide the source mesh, and compare the moving particle silhouette with trails enabled and disabled.",
+      "principle": "Sample triangles in proportion to their area. Store each point and normal in the birth pose. Sweep the release band across the surface, advect particles by age and bend nearby trajectories around the pointer.",
+      "tryIt": "Drag down from the shoulder. Hide the source mesh and toggle trails to inspect the silhouette left by the particles.",
       "controls": [
         {
           "key": "lifetime",
@@ -843,10 +817,10 @@
   },
   "sdf-particle-collision": {
     "zh": {
-      "what": "粒子雨落在球体、圆角方块或圆环上，沿碰撞表面弹开。",
+      "what": "拖动碰撞体拦截粒子雨，接触点亮起橙光，落地的粒子激起一圈圈波纹。",
       "use": "用于粒子与复杂表面的接触实验，也可理解距离场碰撞在特效中的用途。",
-      "principle": "以解析有符号距离函数判断接触，并用梯度估计法线，将进入表面的粒子推回边界，再按弹性反射法向速度。网页使用固定步长模拟；原图对应体积 SDF 碰撞。",
-      "tryIt": "切换碰撞体，降低弹性，再关闭 SDF 碰撞比较自由下落。隐藏碰撞体后仍可通过粒子的运动看出形状。",
+      "principle": "每步根据有符号距离计算穿入深度和表面法线，将粒子推出碰撞体并反射向内的速度。用碰撞前后的速度差决定闪光强度，在实际接触点展开波纹。",
+      "tryIt": "左右拖动圆环，向上或向下拖动改变朝向。切换为圆角方块，关闭碰撞，对照光点穿过方块的路径。",
       "controls": [
         {
           "key": "shape",
@@ -863,10 +837,10 @@
       ]
     },
     "en": {
-      "what": "A particle shower bounces off a sphere, rounded box or torus.",
+      "what": "Drag a collider into a stream of particles. Each impact flashes amber and each landing sends a ripple across the floor.",
       "use": "Study particle-surface contact and how distance-field collision supports effects.",
-      "principle": "An analytic signed distance detects penetration; its gradient estimates the normal. Project particles out of the surface and reflect their normal velocity according to restitution. The browser uses fixed-step simulation to adapt the source volume-SDF effect.",
-      "tryIt": "Switch colliders, lower restitution, then disable collision to compare free fall. Hide the collider and infer its shape from particle motion.",
+      "principle": "Use signed distance and its gradient to push particles out and reflect inward velocity. Drive contact brightness from the velocity change and launch ripples at the measured impact positions.",
+      "tryIt": "Drag the torus sideways and drag vertically to change its yaw. Switch to the rounded box and turn collision off to see particles pass through it.",
       "controls": [
         {
           "key": "shape",
@@ -971,48 +945,6 @@
         {
           "key": "warpStrength",
           "label": "Lens strength"
-        }
-      ]
-    }
-  },
-  "prismatic-black-hole": {
-    "zh": {
-      "what": "星屑加速坠入黑核，彩带骤然收紧。下一瞬，喷流贯穿盘面，两道光环裹着碎光向外炸开。",
-      "use": "用在引力陷阱或星际传送点时，可以让光盘收紧的瞬间提醒玩家准备闪避。",
-      "principle": "用薄透镜近似重新采样标准场景画面：黑核附近的方格线会弯曲，远处保持原样。蓄力时盘面向内收，释放时碎光向外，两道冲击波错开扩散。",
-      "tryIt": "先暂停，把引力透镜强度在 0 和 1 之间切换，观察黑核下方的方格，再拖动镜头看扭曲如何跟随黑核。",
-      "controls": [
-        {
-          "key": "lens",
-          "label": "引力透镜强度"
-        },
-        {
-          "key": "burst",
-          "label": "爆发强度"
-        },
-        {
-          "key": "interval",
-          "label": "爆发间隔 (秒)"
-        }
-      ]
-    },
-    "en": {
-      "what": "Stardust races inward as the disk winds tight. Twin jets flare and two ripples of light carry bright shards outward.",
-      "use": "In a gravity trap or a warp gate, the tightening disk can cue a dodge.",
-      "principle": "A thin-lens approximation resamples the rendered studio. Grid lines near the core bend and the distant background stays fixed. The disk contracts before shards and two staggered fronts expand.",
-      "tryIt": "Pause and compare lens strengths of zero and one. Watch the grid below the core, then orbit to see the distortion follow it.",
-      "controls": [
-        {
-          "key": "lens",
-          "label": "Gravitational lens strength"
-        },
-        {
-          "key": "burst",
-          "label": "Burst intensity"
-        },
-        {
-          "key": "interval",
-          "label": "Burst interval (s)"
         }
       ]
     }
@@ -1197,6 +1129,96 @@
         {
           "key": "tint",
           "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "prism-shockwave": {
+    "zh": {
+      "what": "微光卷入球心，蓝白光束撞上方块，火星往回溅。三次冲击吹散细粒，方块沿亮纹碎开，金色余光才从缺口穿出。",
+      "use": "适合表现持续轰击护盾或障碍物的能量炮。反弹的火星告诉玩家攻击被挡住了，逐渐蔓延的裂纹提示目标快要碎了。",
+      "principle": "波峰沿光束前进，推开沿途的微粒。完整的方块挡住光束和波环。停火后，受击处和裂缝里的余烬缓缓升起，逐渐暗下去。裂谷深处的星尘比近处薄雾漂得慢，星点随视角变化，显出远近层次。",
+      "tryIt": "把播放倍率调到 0.25，轻点重播。从侧面看微粒怎样被波环推开。把飘散粒子密度调到零，再看方块上溅出的火星。停火后先固定镜头看星云流动，再暂停并压低镜头，看星点怎样相对岩沿移动。",
+      "controls": [
+        {
+          "key": "orbRadius",
+          "label": "聚能球半径"
+        },
+        {
+          "key": "beamRadius",
+          "label": "光束半径"
+        },
+        {
+          "key": "twist",
+          "label": "光丝缠绕圈数"
+        },
+        {
+          "key": "waveSize",
+          "label": "波环半径"
+        },
+        {
+          "key": "fractureScale",
+          "label": "地裂幅度"
+        },
+          {
+            "key": "moteDensity",
+            "label": "飘散粒子密度"
+          },
+        {
+          "key": "tint",
+          "label": "聚能色"
+        },
+        {
+          "key": "hotTint",
+          "label": "贯穿色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+        "what": "Motes spiral into the core. A blue-white beam hits a cube and sparks fly back. Three surges scatter the motes. The cube splits along glowing cracks, letting the last golden streak through.",
+      "use": "Show a sustained attack on a shield or barrier. Sparks bouncing back tell the player the target is holding. Spreading cracks show it is about to give way.",
+      "principle": "Each crest pushes nearby motes aside as it travels down the beam. The intact cube stops the beam and rings. After cutoff, embers rise from the impact and the rift, then fade. Deep stardust drifts more slowly than the near haze. Moving the camera reveals parallax between the layers of stars.",
+        "tryIt": "Set Playback rate to 0.25 and tap to replay. From the side, watch the rings push motes aside. Set Drifting particle density to zero and look for sparks bouncing off the cube. After cutoff, hold the view still to see the nebula flow. Then pause and lower the camera to see the stars shift relative to the rim.",
+      "controls": [
+        {
+          "key": "orbRadius",
+          "label": "Orb radius"
+        },
+        {
+          "key": "beamRadius",
+          "label": "Beam radius"
+        },
+        {
+          "key": "twist",
+          "label": "Ribbon turns"
+        },
+        {
+          "key": "waveSize",
+          "label": "Wave radius"
+        },
+        {
+          "key": "fractureScale",
+          "label": "Ground rupture"
+        },
+          {
+            "key": "moteDensity",
+            "label": "Drifting particle density"
+          },
+        {
+          "key": "tint",
+          "label": "Charge color"
+        },
+        {
+          "key": "hotTint",
+          "label": "Breakthrough color"
         },
         {
           "key": "playRate",
@@ -1413,10 +1435,10 @@
   },
   "leaf-cyclone": {
     "zh": {
-      "what": "玉绿色气流贴地卷起，枫叶沿不同半径翻转上升，掠过中空的风眼。",
+      "what": "拖动风柱，游龙会带着青色气流转向，枫叶和银杏叶从风眼旁掠过。",
       "use": "用旋转的落叶表现上升气流的速度和范围。",
-      "principle": "让阵风沿弯曲的风眼向上传播。风柱高约 2.9 单位，近地收拢，上口随阵风向外张开。用两层中空曲面表现薄雾，在圆周上采样连续噪声，淡化掠射角的硬边。三道主风带绕轴上升，末端向外挑起，用细长噪声切出断续亮边。地面沿螺旋线卷入薄尘，阵风经过时向外扫出低飞碎屑。用可弯折的网格做七裂枫叶，按每个裂片的方向刻出锯齿、主脉和侧脉。叶面从深红到琥珀金，翻转时叶缘透光。按固定种子分配叶片大小、重量和起始角，重叶贴地多滑一段，轻叶先被卷起。到风口后向外甩出并回落。用同一条轨迹回采短暂的暖色拖尾，回采时间不早于叶片生成时间。",
-      "tryIt": "将落叶数量调到零，叶片和暖色拖尾一起消失，气流和尘雾仍在。增大风眼半径，中段变宽。增加圈数，风带变密。降低旋转速度，观察枫叶贴地、升空和抛落的过程，暂停后从斜上方检查中空的风眼。",
+      "principle": "让阵风沿弯曲的风眼上升。用螺旋带表现风速，按轨迹切线摆放龙首和鳞片。枫叶与银杏叶各自沿叶脉弯折，重叶比轻叶晚一点升起。拖动时按离触点的高度差调整风柱弯曲程度，松开后逐渐回正。",
+      "tryIt": "放慢旋转，把风口拉向一侧。再将落叶数量调到零，从斜上方看风带围出的空心。",
       "controls": [
         {
           "key": "waist",
@@ -1445,10 +1467,10 @@
       ]
     },
     "en": {
-      "what": "Jade streamers skim the floor, lifting tumbling leaves around a hollow eye.",
+      "what": "Steer a jade vortex. A dragon rides its crest as maple and ginkgo leaves sweep past the eye.",
       "use": "Use leaves to show the speed and reach of an updraft.",
-      "principle": "Send gusts up a curved, hollow funnel about 2.9 units tall. Pinch the waist and flare the mouth with each gust. Sample noise around a circle on two open shells to form seamless mist. Fade the shells at grazing angles. Curl three broad strokes up the funnel, flick their tips outward and break the bright edges with streaks of noise. Pull dust inward along the floor and scatter fine sparks outward as the gust passes. Fold a subdivided mesh along the midrib of each seven-lobed maple leaf. Cut serrations and draw veins in the local coordinates of each lobe. Vary the color from crimson to amber, lighting the edges as the leaf turns. Seed the size, weight and starting angle. Heavy leaves skim the ground longer. Light leaves rise sooner. Fling them out over the rim and let them fall. Sample the same path at earlier times for short, warm trails, stopping at the birth of each leaf.",
-      "tryIt": "Set the count to zero. Leaves and warm trails should disappear together while wind and dust remain. Widen the eye to open the waist and add turns to tighten the spiral. Slow the spin to watch leaves skim, rise and fall. Pause and orbit above the funnel to check the hollow center.",
+      "principle": "Send gusts up a curved axis. Orient the dragon’s head and scales along the tangent to the leading gust. Fold maple and ginkgo leaves along their veins and let heavier leaves rise later. Bend the vortex most at the drag height and let it ease back on release.",
+      "tryIt": "Slow the spin and pull the crest to one side. Set the leaf count to zero and look down through the eye.",
       "controls": [
         {
           "key": "waist",
@@ -1767,10 +1789,10 @@
   },
   "rose-aegis": {
     "zh": {
-      "what": "金边花瓣聚成彩玻圆盾，三次撞击沿不同方向震开裂纹。",
+      "what": "黑钛甲片逐层扣合，青白电弧沿甲缝游走。点按盾面，观察冲击从落点扩散。",
       "use": "用在格挡、护盾耐久和破防反馈中。",
-      "principle": "蔷薇从盾心绽开，金边彩玻羽翼向两侧展开。光矛撞在哪一侧，那一侧就先凹下、后回弹。前两击留下的裂缝逐渐连通，第三支重矛压住盾面，裂口亮起，彩玻从受力点向外崩开。",
-      "tryIt": "调低播放倍率，从侧面看盾面如何卸力。加大冲击位移观察左右两次回弹，再调亮裂纹，跟着第三击看旧裂缝在哪里接通。",
+      "principle": "把盾面分成有厚度和倒角的甲片，沿甲缝拉出分叉电弧。用每块甲片到落点的距离延迟凹陷和回弹。第三次重击让电弧向核心汇聚，甲片过载散开，随后重新扣合。",
+      "tryIt": "先点盾尖，再点一侧外缘，看两处回弹有什么区别。放慢播放，调高碎片散射，观察第三击。",
       "controls": [
         {
           "key": "shieldSize",
@@ -1799,10 +1821,10 @@
       ]
     },
     "en": {
-      "what": "Gold-rimmed petals form a stained-glass shield. Three strikes send fractures in different directions.",
+      "what": "Titanium plates interlock as blue arcs trace their seams. Strike the shield to send a shock wave out from the point of contact.",
       "use": "Show a block, shield damage and the final guard break.",
-      "principle": "A rose opens at the center of a winged stained-glass shield. Each hit bends the glass and folds the nearest wing. Two spears rebound and leave cracks. A heavier spear pins the shield, lights up the connected fractures and breaks the glass outward from the contact.",
-      "tryIt": "Slow playback and orbit to the side. Raise recoil to compare the first two deflections. Brighten the cracks and watch where they meet during the final strike.",
+      "principle": "Build the shield from beveled plates. Run branching arcs along the seams. Delay recoil and rebound by each plate’s distance from the impact. On the third strike, draw the charge inward, scatter the plates and bring them back into place.",
+      "tryIt": "Tap the tip, then the outer edge and compare the recoil. Slow playback and increase scatter to inspect the third hit.",
       "controls": [
         {
           "key": "shieldSize",
@@ -1907,10 +1929,10 @@
   },
   "molten-cleave": {
     "zh": {
-      "what": "光刃穿过运动中的模型，两侧沿斜面错开，亮白的切缘逐渐冷却。",
+      "what": "按住模型瞄准，松手挥出光刃。黑曜石环随切口崩开，断面之间拉出熔丝。",
       "use": "检查不同姿态下的斜面裁切与断面着色。",
-      "principle": "弧光扫过时冻结模型，用切面和三角形的交线填出两块相互吻合的断面。熔丝从切缘拉长、断开，火星顺着刀势飞出。上半块倾覆落地，化为余烬后从原位重建。开放薄片只显示切边。",
-      "tryIt": "改变切角与高度时两边应严丝合缝，暂停后拖动视角可看见内部。",
+      "principle": "用同一个平面裁剪模型并切分石环。把三角形交线投到切面，按绕数填充封闭区间。断面分开时，熔丝从交线上拉长、断开，火星落地后弹起。上半块翻落，热痕沿地面扩散。",
+      "tryIt": "左右拖动改变切角，上下拖动改变落点。暂停后调整分离距离，转到侧面看熔丝从哪里断开。",
       "controls": [
         {
           "key": "cutAngle",
@@ -1939,10 +1961,10 @@
       ]
     },
     "en": {
-      "what": "A light sweep freezes a moving mesh. The halves slide apart along a glowing cut that cools from white to amber.",
+      "what": "Aim on the model and release to strike. A basalt ring splits behind the target as molten threads stretch across the gap.",
       "use": "Study plane clipping and hot interiors on animated geometry.",
-      "principle": "Freeze the pose as the arc crosses the mesh. Fill matching caps from the triangle intersections, leaving open sheets uncapped. Molten threads stretch and snap as sparks follow the blade. The upper piece tips over, lands, dissolves into embers and reforms in place.",
-      "tryIt": "Adjust angle and height together. Edges should match and orbiting while paused should reveal the interior.",
+      "principle": "Clip the model and split the basalt along a shared plane. Project triangle intersections into the cut and fill closed intervals by winding number. Stretch molten strands between the edges, snap them and bounce the sparks. Spread a heat trace as the upper piece lands.",
+      "tryIt": "Drag sideways for angle and vertically for height. Pause, adjust separation and orbit to see where the molten threads break.",
       "controls": [
         {
           "key": "cutAngle",
@@ -1973,10 +1995,10 @@
   },
   "rose-shafts": {
     "zh": {
-      "what": "月光穿过金色窗棂，彩色光柱照亮浮尘，在地上投下花瓣。",
-      "use": "给室内场景增加光线方向和空气纵深。",
-      "principle": "用十二重对称绘出花窗，将光线沿倾斜方向投到地面。沿相机射线在圆柱光体内积分彩窗透射色，让尘粒随光束位置着色。",
-      "tryIt": "转动视角后光束仍连着窗与地面，改变入射角时光斑随之移动。",
+      "what": "鲸鱼穿过水下光束，鱼群随尾鳍散开。",
+      "use": "用在潜水和海底探索场景中，让光束与悬浮颗粒表现水深和距离。",
+      "principle": "将视线穿过的水体分段，沿每段采样由水面波纹调制的阳光。光束、鲸背亮纹和海床焦散共用入射方向，让鱼群避开游动的鲸鱼。",
+      "tryIt": "对照鲸背和海床上的亮纹。把浮尘密度调到零，再单独改变光束浓度。",
       "controls": [
         {
           "key": "slope",
@@ -2005,10 +2027,10 @@
       ]
     },
     "en": {
-      "what": "Moonlight filters through gilt tracery, catching motes in colored shafts and projecting petals on the floor.",
-      "use": "Give interiors directional light and atmospheric depth.",
-      "principle": "Draw a twelvefold radial rose window. Project it obliquely onto the floor. Integrate the pane colors along each camera ray inside the oblique shaft and tint drifting motes by their beam coordinates.",
-      "tryIt": "Orbit and verify the beams stay anchored. Changing incidence should move the floor projection.",
+      "what": "A whale parts a shoal as it crosses sunbeams.",
+      "use": "Use the shafts and drifting particles to convey depth and distance in underwater exploration scenes.",
+      "principle": "Integrate sunlight along the submerged part of each view ray. Modulate it with surface waves and use the same light direction for the shafts and caustics. Let the fish steer clear of the whale.",
+      "tryIt": "Compare the light on the whale and the sand. Set dust density to zero, then adjust beam density on its own.",
       "controls": [
         {
           "key": "slope",
@@ -2025,88 +2047,6 @@
         {
           "key": "projection",
           "label": "Projection"
-        },
-        {
-          "key": "tint",
-          "label": "Glow color"
-        },
-        {
-          "key": "playRate",
-          "label": "Playback rate"
-        }
-      ]
-    }
-  },
-  "vesper-duel": {
-    "zh": {
-      "what": "地刺撞上蔷薇盾，碎片化成巨剑。弦月掠过，切面与窗光相继亮起。",
-      "use": "按时间轴拆解预兆、格挡、反击和余光。",
-      "principle": "左侧施法者抬臂召出十二瓣彩玻盾，右侧人偶俯身唤出地刺，后方设置斜投地面的彩窗光束。前四秒让右方熔岩岩柱向左推进，盾面连续三次受击。让原碎片螺旋重组为巨剑，挥下时释放带拖尾的月牙，命中停顿后沿斜面切开人偶并点亮熔融内壁。最后让彩窗光和浮尘升起。",
-      "tryIt": "慢放后检查地刺、格挡与反击的先后顺序，反复定位命中时刻应得到一致的画面。",
-      "controls": [
-        {
-          "key": "spireHeight",
-          "label": "岩柱高度"
-        },
-        {
-          "key": "impact",
-          "label": "盾面冲击"
-        },
-        {
-          "key": "whirl",
-          "label": "旋绕半径"
-        },
-        {
-          "key": "trail",
-          "label": "剑气拖尾"
-        },
-        {
-          "key": "cutAngle",
-          "label": "切角 °"
-        },
-        {
-          "key": "density",
-          "label": "光束浓度"
-        },
-        {
-          "key": "tint",
-          "label": "辉光色"
-        },
-        {
-          "key": "playRate",
-          "label": "播放倍率"
-        }
-      ]
-    },
-    "en": {
-      "what": "Basalt meets a rose shield. The panes form a sword, a crescent strikes and a rose window fills with light.",
-      "use": "Study anticipation, block, counter and afterglow on a shared clock.",
-      "principle": "Pose a caster raising a twelve-petal glass shield on the left, an attacker summoning spires on the right and projected window light behind. Advance molten spires right to left for four seconds with three shield strikes. Spiral those same panes into a sword, swing and release a trailing crescent. Hold on impact, plane-clip the mannequin with molten backfaces, then brighten the window shafts and dust.",
-      "tryIt": "Slow down to inspect the order of impact, guard and counter. Seeking repeatedly to the strike must restore the same frame.",
-      "controls": [
-        {
-          "key": "spireHeight",
-          "label": "Spire height"
-        },
-        {
-          "key": "impact",
-          "label": "Shield recoil"
-        },
-        {
-          "key": "whirl",
-          "label": "Helix radius"
-        },
-        {
-          "key": "trail",
-          "label": "Crescent trail"
-        },
-        {
-          "key": "cutAngle",
-          "label": "Cut angle °"
-        },
-        {
-          "key": "density",
-          "label": "Beam density"
         },
         {
           "key": "tint",

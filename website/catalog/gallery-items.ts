@@ -22,7 +22,7 @@ import { effectTagIds, effectTagLabels, unityCategory, urpGroup } from "./effect
 type UnityCardRow = Pick<Item, "id" | "kind" | "name" | "group" | "path"> & { shaderName?: string };
 type UnityCardIndex = { groups: Record<string, string>; items: UnityCardRow[] };
 
-export type Collection = "skills" | "unity" | "urp";
+export type Collection = "skills" | "unity" | "urp" | "community";
 export type GalleryItem = {
   id: string;
   collection: Collection;
@@ -39,11 +39,13 @@ export type GalleryItem = {
   href: string;
   image: string;
   clip?: string;
+  contribution?: { byline: string; terms: string };
   entry?: Entry;
   kernel?: string;
   terms?: string[];
 };
 export const collectionNames: Record<Collection, Text> = {
+  community: { zh: "投稿", en: "Contributions" },
   skills: { zh: "精选 Skill", en: "Packaged skills" },
   unity: {
     zh: "Three.js · Unity 内置管线案例",
@@ -407,6 +409,11 @@ export async function loadUrpCards(raw = false, ids?: ReadonlySet<string>): Prom
   return raw ? cards : cards.map(curated);
 }
 export function galleryScore(item: GalleryItem, query: string) {
+  if (item.contribution) {
+    const { terms } = item.contribution;
+    const words = query.normalize("NFKC").toLowerCase().trim().split(/\s+/);
+    return words.every(word => terms.includes(word)) ? 90 : 0;
+  }
   if (/[^/\\\s.]\.(?:unity|shader|shadergraph|compute|cginc|hlsl|cs)$/i.test(query)) {
     const file = query.trim().replace(/\\/g, "/").toLowerCase();
     const paths = [item.path, ...(item.entry?.sourcePaths ?? [])];
@@ -424,7 +431,6 @@ const showcase = [
   "c0a98ebe50e106b4b80c9f737e91af2d", // interactive water
   "be6e1db7f55e03c49970d1fff643f9c1", // brilliant cut
   "78a6f75efd6ad1946875c0a0e01c5de8", // iridescent Fresnel
-  "prismatic-black-hole",
   "color-curves",
   "vfx-portal",
   "39f7d96091b10e646a4cbcefae891adc", // fire flipbook
@@ -438,7 +444,6 @@ const spotlight = [
   /ice2?$/i,
   /cloth$/i,
   /rainripple/i,
-  /^SimpleFilmInterference$/i,
   /fur$/i,
   /water_interactionparticle$/i,
   /ssr$/i,
@@ -476,6 +481,6 @@ export function galleryOrder(items: GalleryItem[]) {
     ...scenes.filter((i) => !selected.has(i)),
     ...native.filter((i) => i.kind !== "scene" && !selected.has(i)),
   ];
-  const picks = new Set(showcase.flatMap(id => ordered.filter(item => item.id === id)));
+  const picks = new Set(showcase.flatMap(id => ordered.filter(item => item.collection !== "community" && item.id === id)));
   return [...picks, ...ordered.filter(item => !picks.has(item))];
 }

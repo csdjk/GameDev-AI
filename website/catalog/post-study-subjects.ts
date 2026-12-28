@@ -33,6 +33,7 @@ export function disposeStudyGroup(root: T.Group) {
   const textures = new Set<T.Texture>();
   root.traverse(object => {
     if (object instanceof T.Mesh) {
+      if (object instanceof T.InstancedMesh) object.dispose();
       geometries.add(object.geometry);
       for (const mat of Array.isArray(object.material) ? object.material : [object.material]) {
         materials.add(mat);
@@ -57,17 +58,24 @@ function drawing(width: number, height: number, paint: (g: CanvasRenderingContex
 }
 
 export function impeller(root: T.Group) {
-  const enamel = surface(0xc5773d, .48, .28);
+  const enamel = surface(0xa45427, .62, .235);
+  const brass = surface(0xe6ac5f,.74,.25);
+  const signal = new T.MeshBasicMaterial({color:0x92e2ea});
   const steel = surface(0xcdc9bc, .79, .31);
-  const black = surface(0x252e34, .42);
+  const black = surface(0x172633, .46,.28);
   const motor = new T.Group();
   motor.position.y = .1;
   root.add(motor);
   block(root, [1.63, .18, .86], black, 0, -1.01, -.08);
+  block(root, [1.53, .018, .816], brass, 0, -.911, -.08);
+  block(root, [1.46, .066, .776], black, 0, -.872, -.08);
   block(root, [.24, .95, .27], steel, 0, -.53, -.20);
+  block(root, [.102, .79, .046], black, 0, -.528, -.052);
   faceDisc(motor, .30, .48, black, 0, 0, -.13);
   bezel(motor, .99, .035, steel, 0, 0, -.015);
   bezel(motor, .93, .008, black, 0, 0, .06);
+  bezel(motor, .964, .012, brass, 0, 0, .034);
+  bezel(motor, 1.017, .009, black, 0, 0, .014);
   const rotor = new T.Group();
   motor.add(rotor);
   const bladeShape = new T.Shape();
@@ -81,19 +89,37 @@ export function impeller(root: T.Group) {
   const wire = new T.BoxGeometry(.73, .008, .008);
   const blades = 9;
   const stripe = new T.BoxGeometry(.012,.105,.004);
+  const vanes=new T.InstancedMesh(blade,enamel,blades);
+  const spokes=new T.InstancedMesh(wire,steel,blades);
+  const stripes=new T.InstancedMesh(stripe,black,3*blades);
+  const gauge=new T.InstancedMesh(new T.BoxGeometry(.009,.033,.013),signal,72);
+  const matrix=new T.Matrix4();
+  rotor.add(vanes,spokes,stripes);
+  motor.add(gauge);
+  for(let i=0;i<gauge.count;i++){
+    const angle=i*Math.PI*2/gauge.count;
+    matrix.makeRotationZ(angle).setPosition(-.91*Math.sin(angle),.91*Math.cos(angle),.045);
+    matrix.scale(new T.Vector3(1,i%6?.48:1,1));
+    gauge.setMatrixAt(i,matrix);
+  }
   for (let i = 0; i < blades; i++) {
     const angle = 2 * Math.PI * i / blades;
-    const vane = mesh(rotor, blade, enamel);
-    vane.rotation.z = angle;
+    const c=Math.cos(angle),s=Math.sin(angle);
+    vanes.setMatrixAt(i,matrix.makeRotationZ(angle));
     // Painted stripes reveal texture loss while spokes show geometric aliasing.
-    for (const x of [.71,.746,.778])
-      mesh(vane,stripe,black,x,.087,.055);
+    for (let j=0;j<3;j++) {
+      const x=.705+j*.037;
+      stripes.setMatrixAt(3*i+j,matrix.setPosition(x*c-.087*s,x*s+.087*c,.055));
+    }
     const spokeAngle = angle + .37;
-    const radius = .55;
-    mesh(rotor, wire, steel, radius * Math.cos(spokeAngle), radius * Math.sin(spokeAngle), .085).rotation.z = spokeAngle;
+    spokes.setMatrixAt(i,matrix.makeRotationZ(spokeAngle).setPosition(.55*Math.cos(spokeAngle),.55*Math.sin(spokeAngle),.085));
   }
   faceDisc(rotor, .215, .13, steel, 0, 0, .085);
-  faceDisc(rotor, .076, .03, black, 0, 0, .165);
+  bezel(rotor,.198,.013,brass,0,0,.154);
+  faceDisc(rotor,.139,.03,black,0,0,.165);
+  bezel(rotor,.112,.007,signal,0,0,.185);
+  faceDisc(rotor,.081,.039,brass,0,0,.185);
+  faceDisc(rotor,.042,.013,black,0,0,.208);
   rotor.rotation.z = .16;
   return rotor;
 }

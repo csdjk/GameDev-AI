@@ -66,9 +66,9 @@ GameDev-AI ist eine von der Community gepflegte Sammlung interaktiver Shader, vi
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/rose-aegis/?lang=de">
         <img src="docs/showcase/rose-aegis.webp" width="100%" alt=""><br>
-        <strong>Rosenschild aus Buntglas</strong>
+        <strong>Sturmschild</strong>
       </a><br>
-      Jeder Treffer hinterlässt neue Risse in den gläsernen Blütenblättern.
+      Bei jedem Speertreffer zucken blaue Blitze zwischen den Titanplatten.
     </td>
   </tr>
   <tr>
@@ -105,7 +105,7 @@ GameDev-AI ist eine von der Community gepflegte Sammlung interaktiver Shader, vi
   </tr>
 </table>
 
-[Galerie öffnen](https://csdjk.github.io/GameDev-AI/?lang=de) · [Interaktives Glossar](https://csdjk.github.io/GameDev-AI/terms/?lang=de) · [Community-Beispiele](https://csdjk.github.io/GameDev-AI/community/?lang=de) · [Beispiel einreichen](https://csdjk.github.io/GameDev-AI/contribute/?lang=de) · [Unity-Studien](https://csdjk.github.io/GameDev-AI/unity/?lang=de)
+[Galerie öffnen](https://csdjk.github.io/GameDev-AI/?lang=de) · [Interaktives Glossar](https://csdjk.github.io/GameDev-AI/terms/?lang=de) · [Beispiel einreichen](https://csdjk.github.io/GameDev-AI/contribute/?lang=de) · [Unity-Studien](https://csdjk.github.io/GameDev-AI/unity/?lang=de)
 
 ## Effekte ausprobieren und übernehmen
 

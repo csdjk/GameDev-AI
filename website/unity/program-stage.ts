@@ -160,7 +160,7 @@ export async function programSubject(
     mat.side = T.DoubleSide;
     Object.assign(mat.defaultAttributeValues, { foldOcclusion: [0] });
     Object.assign(mat.uniforms, {
-      weaveScale: { value: 1 }, fiberRoughness: { value: .63 }, clothSheen: { value: 1 },
+      weaveScale: { value: 1 }, fiberRoughness: { value: .63 }, clothSheen: { value: 1 }, hemWidth: { value: .038 },
     });
     mat.vertexShader = /* glsl */ `
       precision highp float;
@@ -184,6 +184,7 @@ export async function programSubject(
       precision highp float;
       uniform vec3 cameraPosition;
       uniform vec4 _Diffuse, _MainTex_ST;
+      uniform float hemWidth;
       uniform sampler2D _MainTex;
       in vec2 tc;
       in float folds;
@@ -194,8 +195,18 @@ export async function programSubject(
         vec3 normal = normalize(gl_FrontFacing ? N : -N);
         vec3 yarn = normalize(T-normal*dot(normal,T));
         vec3 dye = texture(_MainTex,tc*_MainTex_ST.xy+_MainTex_ST.zw).rgb * _Diffuse.rgb;
+        vec2 distanceToHem = .5-abs(tc-.5);
+        float d=min(distanceToHem.x,distanceToHem.y);
+        float aa=max(fwidth(d),.0001);
+        float width=hemWidth;
+        float selvedge=1.-smoothstep(width-aa,width+aa,d);
+        float along=distanceToHem.x < distanceToHem.y ? tc.y : tc.x;
+        float stitch=(1.-smoothstep(.001,.001+aa,abs(d-.68*width))) *
+          (.55+.45*smoothstep(-.35,.2,cos(along*430.)));
+        vec3 binding=mix(vec3(.14,.22,.33),vec3(1.,.86,.65),stitch);
+        dye=mix(dye,binding,selvedge*step(.001,width));
         vec3 light = fabricLight(dye*dye,tc,normal,yarn,normalize(cameraPosition-world),
-          normalize(vec3(-.58,.78,.5)),0.,.23,folds);
+          normalize(vec3(-.71,.62,.34)),0.,.31,folds);
         SV_TARGET0 = vec4(sqrt(max(light,0.)),1.);
       }`;
   }
@@ -342,7 +353,7 @@ export async function programSubject(
     subject = group;
   }
   if (program.name === "energyBallBack" || program.name === "energyBallCenter")
-    prepareOrb(mat, program.name);
+    prepareOrb(mat, program.name, program.name === "energyBallCenter");
   let passMaterial: T.ShaderMaterial | null = null;
   if (inspectorPasses) {
     passMaterial = await createUnityShaderMaterial(descriptor, maps, 1);
@@ -444,22 +455,6 @@ export async function programSubject(
     obstacle.position.set(0.42, -0.08, 0.35);
     subject.add(obstacle);
   }
-  // The Greater depth pass only becomes visible behind an opaque prop.
-  // Keep the ordinary base pass for the uncovered part of the sample.
-  let occlusion: T.Mesh | undefined;
-  if (program.name === "XRay") {
-    passMaterial = await createUnityShaderMaterial(descriptor, maps, 1);
-    if (!passMaterial) throw Error("XRay needs a textured surface pass");
-    const opaque = new T.Mesh(geometry,passMaterial);
-    subject.add(opaque);
-    obstacle = new T.Mesh(new T.BoxGeometry(1.52,.84,.12),
-      new T.MeshStandardMaterial({color:0x233248,roughness:.5}));
-    obstacle.position.set(-.38,-.12,1.04);
-    obstacle.rotation.set(0,.19,-.11);
-    subject.add(obstacle);
-    occlusion=obstacle;
-    subject.renderOrder=2;
-  }
   subject.name = program.name;
   const mountBrush =
     brushProgram ? drawingSurface(mat, subject) : undefined;
@@ -471,7 +466,6 @@ export async function programSubject(
     maps,
     generatedMaps,
     mountBrush,
-    occlusion,
     dispose() {
       subject.geometry.dispose();
       comparison?.dispose();

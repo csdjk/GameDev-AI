@@ -2,6 +2,8 @@ import * as T from "three";
 import type { Values } from "./data";
 import type { PostStudyContext } from "./post-studies";
 import { block, disposeStudyGroup, mesh, surface } from "./post-study-subjects";
+import { harborCity, harborSky } from "./flare-harbor";
+import { bindSubjectDrag } from "../rendering/subject-drag";
 import { setStudioEffectOverrides } from "./studio-panel";
 
 type Study = "color-grading-lut" | "auto-exposure" | "lens-flare";
@@ -30,6 +32,19 @@ export function colorChart(root: T.Group) {
 
 function lightMeterScene(root: T.Group) {
   const white = new T.MeshBasicMaterial();
+  // Use the neutral card as the illuminance reference. Model a soft-box
+  // falloff on the surrounding sweep without grading any of the six chips.
+  white.onBeforeCompile=program=>{
+    program.vertexShader="varying vec3 meterPoint;\n"+program.vertexShader.replace("#include <begin_vertex>",`
+      #include <begin_vertex>
+      meterPoint=(modelMatrix*vec4(position,1.)).xyz;`);
+    program.fragmentShader="varying vec3 meterPoint;\n"+program.fragmentShader.replace("#include <color_fragment>",`
+      #include <color_fragment>
+      float key=exp(-.31*dot(meterPoint.xy-vec2(-.94,.64),meterPoint.xy-vec2(-.94,.64)));
+      vec3 ambient=mix(vec3(.135,.185,.25),vec3(.9,.92,.96),key);
+      float floorLight=.52+.16*cos(meterPoint.z*1.3);
+      diffuseColor.rgb*=mix(ambient,vec3(.57,.69,.78)*floorLight,step(meterPoint.y,-.85));`);
+  };
   const neutrals = [.015,.045,.09,.18,.36,.72];
   const chips = neutrals.map(() => new T.MeshBasicMaterial());
   const frame = new T.MeshBasicMaterial();
@@ -42,6 +57,10 @@ function lightMeterScene(root: T.Group) {
     block(root,[.35,.90,.037],material,(i-2.5)*.403,-.02,-.067,.014);
   });
   const shell = surface(0x334144,.68,.24);
+  const brass=surface(0xc99351,.66,.27);
+  block(root,[2.66,1.376,.04],brass,0,-.02,-.201,.018);
+  block(root,[2.74,1.46,.085],shell,0,-.02,-.265,.039);
+  for(let i=0;i<6;i++)block(root,[.015,.058,.015],brass,(i-2.5)*.403,.51,-.076,.004);
   block(root,[1.60,.11,.72],shell,0,-.81,-.04);
   block(root,[.18,.30,.20],shell,0,-.68,-.12);
   // Bake a fixed directional light into both references. Only the incident
@@ -63,6 +82,12 @@ function lightMeterScene(root: T.Group) {
         #include <colorspace_fragment>
       }`,
   });
+  const shade=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`varying vec2 st; void main(){st=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 st; void main(){gl_FragColor=vec4(.003,.008,.018,.79*exp(-25.*dot(st,st)));}`,
+  });
+  for(const sign of [-1,0,1])mesh(root,new T.PlaneGeometry(.78,.88),shade,.59*sign,-.867,sign?.59:.46).rotation.x=-Math.PI/2;
   const grayBall = reference(), whiteBall = reference();
   const sphere = new T.SphereGeometry(.225,48,32);
   mesh(root,sphere,grayBall,-.59,-.62,.58);
@@ -80,59 +105,10 @@ function lightMeterScene(root: T.Group) {
 }
 
 function flareScene(root: T.Group) {
-  const plinth = surface(0x344852,.45,.46);
-  block(root,[3.48,.12,1.30],plinth,0,-.90,0);
-  // A single taller building crosses the emitter path on each pass.
-  const towers = new T.InstancedMesh(new T.BoxGeometry(), new T.ShaderMaterial({
-    vertexShader: `
-      varying vec3 p, face;
-      void main(){
-        p=(instanceMatrix*vec4(position,1.)).xyz;
-        face=normal;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      }`,
-    fragmentShader: `
-      varying vec3 p, face;
-      void main(){
-        vec2 cell=vec2(abs(face.z)>.5?p.x:p.z,p.y)*vec2(28.,21.);
-        vec2 dist=abs(fract(cell)-.5);
-        vec2 aa=max(fwidth(cell)*.5,vec2(.01));
-        vec2 pane=1.-smoothstep(vec2(.31,.23)-aa,vec2(.31,.23)+aa,dist);
-        float light=fract(sin(dot(floor(cell),vec2(15.47,43.11)))*2159.);
-        float window=pane.x*pane.y*(1.-abs(face.y));
-        vec3 color=vec3(.012,.023,.054)+vec3(.09,.045,.04)*max(0.,face.y-.6*face.x);
-        color+=window*mix(vec3(.035,.079,.13),vec3(1.6,.62,.17),step(.72,light));
-        color=mix(color,vec3(.43,.19,.22),.48*(1.-smoothstep(-.54,.38,p.z)));
-        gl_FragColor=vec4(color,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  }), 90);
-  const transform = new T.Matrix4();
-  let index = 0;
-  function tower(x: number, z: number, w: number, h: number, base = -.84) {
-    towers.setMatrixAt(index++,transform.makeScale(w,h,w*.92).setPosition(x,base+h*.5,z));
-  }
-  for (let row=0;row<3;row++) {
-    for (let i=0;i<15;i++) {
-      const x=(i-7)*.214+(row-1)*.043, z=(row-1)*.39;
-      const silhouette = row===1 && i===3;
-      const h=silhouette ? 1.62
-        : .22+.21*(2-row)+.19*Math.sin(i*4.1+row*7.3)+.28*Math.sin(i*1.7+row)**2;
-      tower(x,z,silhouette ? .35 : .19,h);
-      tower(x,z,.11,h*.15,h-.84);
-    }
-  }
-  root.add(towers);
-  const sky = new T.PlaneGeometry(24,12,1,64);
-  const colors = [], dusk = new T.Color(0xff9868), zenith = new T.Color(0x182049);
-  for (let i=0;i<sky.attributes.position.count;i++) {
-    const y=sky.attributes.position.getY(i);
-    const color=dusk.clone().lerp(zenith,T.MathUtils.smoothstep(y,-.6,1.45));
-    colors.push(color.r,color.g,color.b);
-  }
-  sky.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-  mesh(root,sky,new T.MeshBasicMaterial({vertexColors:true}),0,0,-1.6).userData.previewFraming=false;
+  const sun = { value: new T.Vector2() };
+  const time = { value: 0 };
+  const towers = harborCity(root, sun, time);
+  root.add(harborSky(sun, time));
   const lamp = new T.Group();
   root.add(lamp);
   lamp.position.set(-.9,.58,-.16);
@@ -142,11 +118,11 @@ function flareScene(root: T.Group) {
   const flag = new T.Group();
   root.add(flag);
   block(flag,[.62,.72,.05],surface(0x1a242c,.16),0,.74,.42,.018);
-  block(flag,[.044,1.30,.045],plinth,0,-.20,.40,.006);
-  return { lamp, emitter, flag, towers };
+  block(flag,[.044,1.30,.045],surface(0x142136,.72,.29),0,-.20,.40,.006);
+  return { lamp, emitter, flag, towers, sun, time };
 }
 
-export function createPhotographyStudy({ scene,canvas }: PostStudyContext, study: Study) {
+export function createPhotographyStudy({ scene, canvas, camera, orbit, requestDraw }: PostStudyContext, study: Study) {
   const root = new T.Group();
   root.rotation.y = .65;
   scene.add(root);
@@ -155,22 +131,54 @@ export function createPhotographyStudy({ scene,canvas }: PostStudyContext, study
   const flare = study === "lens-flare" ? flareScene(root) : undefined;
   if (flare) scene.userData.studioFlareSource = flare.emitter;
   let setting = "cycle", lastTime = 0, sunPosition = 0;
+  const held = new T.Vector2();
+  let dragging = false, released = -1;
+  const ray = new T.Raycaster(), local = new T.Matrix4(), hit = new T.Vector3();
+  const skyPlane = new T.Plane(new T.Vector3(0,0,1),.16);
+  function aim(p: T.Vector2) {
+    ray.setFromCamera(p, camera);
+    ray.ray.applyMatrix4(local.copy(root.matrixWorld).invert());
+    return ray.ray.intersectPlane(skyPlane,hit);
+  }
+  const unbind = flare && bindSubjectDrag(canvas, {
+    hit(p) { return !!aim(p) && hit.y > .18 && hit.y < 1.25 && Math.abs(hit.x) < 1.82; },
+    begin() { dragging = true; },
+    move(p) {
+      if (!aim(p)) return;
+      held.set(T.MathUtils.clamp(hit.x,-1.55,1.55),T.MathUtils.clamp(hit.y,.04,1.05));
+      moveSun();
+      requestDraw();
+    },
+    end(cancelled) {
+      dragging = false;
+      released = cancelled || scene.userData.studioPaused ? -1 : lastTime;
+      moveSun();
+      requestDraw();
+    },
+  }, orbit);
   function moveSun() {
     if (!flare) return;
     const sweep = flare.flag.visible ? 0 : .55*(1-Math.cos(lastTime*1.36));
-    flare.lamp.position.x = sunPosition*(1.55-sweep);
+    const follow = dragging ? 1 : released < 0 ? 0 : 1-T.MathUtils.smoothstep(lastTime-released,0,.68);
+    const sun = flare.sun.value.set(sunPosition*(1.55-sweep),.58).lerp(held,follow);
+    flare.lamp.position.set(sun.x,sun.y,-.16);
+    flare.time.value = lastTime;
   }
   function updateLights() {
     if (lighting) lighting(setting === "bright" || (setting === "cycle" && Math.floor((lastTime+1.6)/3)%2 === 0));
   }
   return {
     staticPreview: !lighting && !flare,
+    // Include the reflection below the promenade, keeping the orbit pivot on the quay.
+    previewBounds: flare ? () => new T.Box3(new T.Vector3(-1.43,-1.24,-.28),new T.Vector3(1.43,1.09,.28)) : undefined,
     set(values: Values) {
+      scene.userData.applyPostAdjustment?.(values);
       const enabled = values.enabled !== false;
       if (study === "color-grading-lut") {
         const look = values.look === "identity" ? 3 : values.look === "cool" ? 2 : 1;
         setStudioEffectOverrides(canvas,{lut:enabled ? look : 0,lutStrength:Number(values.amount)});
       } else if (flare) {
+        if (sunPosition !== Number(values.position) || flare.flag.visible !== values.occluder) released = -1;
         sunPosition = Number(values.position);
         flare.flag.visible = values.occluder === true;
         moveSun();
@@ -182,11 +190,13 @@ export function createPhotographyStudy({ scene,canvas }: PostStudyContext, study
       }
     },
     update(time: number) {
+      if (time < lastTime) released = -1;
       lastTime = time;
       moveSun();
       if (lighting && setting === "cycle") updateLights();
     },
     dispose() {
+      unbind?.();
       flare?.towers.dispose();
       if (flare && scene.userData.studioFlareSource === flare.emitter) delete scene.userData.studioFlareSource;
       setStudioEffectOverrides(canvas,{});

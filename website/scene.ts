@@ -21,6 +21,7 @@ import {
 } from "../skills/ink-slash/src";
 import { pipeline, createInkStudio } from "../skills/ink-slash/src/render";
 import { audio, cues } from "./sound";
+import { previewCapsule, targetMarkings } from "./catalog/preview-capsule";
 import { inkSword } from "./ink-sword";
 
 function texture(size: number, paint: (g: CanvasRenderingContext2D) => void) {
@@ -74,9 +75,15 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     base.add(body);
     base.position.x = x;
     const shell = new T.Mesh(
-      new T.CapsuleGeometry(0.35, 0.8, 16, 40),
+      previewCapsule(.35,.8),
       new T.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.37 }),
     );
+    shell.material.onBeforeCompile = shader => {
+      shader.vertexShader="varying float targetY;\n"+shader.vertexShader.replace(
+        "#include <begin_vertex>", "#include <begin_vertex>\ntargetY=.5+position.y/.8;");
+      shader.fragmentShader="varying float targetY;\n"+targetMarkings+shader.fragmentShader.replace(
+        "#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb=markTarget(diffuseColor.rgb,targetY);");
+    };
     shell.position.y = 0.75;
     shell.castShadow = true;
     body.add(shell);
@@ -152,16 +159,19 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
   world.add(glint);
   const residue = texture(128, (g) => {
     g.fillStyle = "white";
+    // Seeking or reopening a saved stroke must leave the dry-brush edges in place.
+    let grainSeed=321;
+    const sample=()=>((grainSeed=Math.imul(grainSeed,1664525)+1013904223>>>0)/4294967296);
     for (let i = 0; i < 430; i++) {
-      const x = Math.random() * 128,
-        y = Math.random() * 128;
+      const x = sample() * 128,
+        y = sample() * 128;
       g.globalAlpha = Math.sin((Math.PI * y) / 128) * 0.55;
       g.beginPath();
       g.ellipse(
         x,
         y,
-        1 + Math.random() * 7,
-        0.4 + Math.random() * 2,
+        1 + sample() * 7,
+        0.4 + sample() * 2,
         -0.38,
         0,
         Math.PI * 2,

@@ -1,5 +1,8 @@
 import type * as Three from "three";
-import { createFogGrid, indexOf, isWalkable, reveal, clearExploration, findPath, type Cell } from "./visibility";
+import { clearSegment, indexOf, isWalkable, reveal, clearExploration, findPath, packExploration, unpackExploration, type Cell } from "./visibility";
+import { cellSize, columns, createExpedition, destinationAt, enemies as enemyCells, obstacles, patrol, rows, start, travelPath } from "./expedition";
+import { expeditionScenery, landscapeTexture } from "./scenery";
+import { surveyFragment } from "./survey";
 
 type Host = {
   THREE: typeof Three;
@@ -20,8 +23,9 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
   scene.add(root);
   const oldPosition = camera.position.clone(), oldQuaternion = camera.quaternion.clone();
   const oldCursor = canvas.style.cursor, oldTouch = canvas.style.touchAction;
-  const size = 6.4, count = 96, cellSize = size / count;
-  const grid = createFogGrid(count, count);
+  const width = columns * cellSize, depth = rows * cellSize;
+  const grid = createExpedition();
+  const total = grid.blocked.reduce((free, value) => free + (value ? 0 : 1), 0);
   const geometries = new Set<Three.BufferGeometry>();
   const materials = new Set<Three.Material>();
   function makeMesh<G extends Three.BufferGeometry, M extends Three.Material>(geometry: G, material: M, parent: Three.Object3D = root) {
@@ -30,117 +34,76 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
     parent.add(mesh);
     return mesh;
   }
-  const world = (cell: Cell) => new T.Vector3((cell.x + .5) * cellSize - size / 2, 0, (cell.y + .5) * cellSize - size / 2);
-  const toCell = (x: number, z: number): Cell => ({ x: Math.floor((x + size / 2) / cellSize), y: Math.floor((z + size / 2) / cellSize) });
-  const wallRects = [
-    { x: 20, y: 12, w: 3, h: 22, height: .46 },
-    { x: 30, y: 28, w: 12, h: 3, height: .34 },
-    { x: 5, y: 8, w: 9, h: 3, height: .38 },
-  ].map(r => ({ ...r, x: r.x * 2, y: r.y * 2, w: r.w * 2, h: r.h * 2 }));
-  for (const r of wallRects)
-    for (let y = r.y; y < r.y + r.h; y++)
-      for (let x = r.x; x < r.x + r.w; x++) grid.blocked[indexOf(grid, x, y)] = 1;
-  const frame = makeMesh(new T.BoxGeometry(size + .12, .16, size + .12),
+  const world = (cell: Cell) => new T.Vector3((cell.x + .5) * cellSize - width / 2, 0, (cell.y + .5) * cellSize - depth / 2);
+  const toCell = (x: number, z: number): Cell => ({ x: Math.floor((x + width / 2) / cellSize), y: Math.floor((z + depth / 2) / cellSize) });
+  const frame = makeMesh(new T.BoxGeometry(width + .12, .16, depth + .12),
     new T.MeshStandardMaterial({ color: 0x202a36, metalness: .45, roughness: .6 }));
   frame.position.y = -.1;
-  const data = new Uint8Array(count * count * 4);
-  const texture = new T.DataTexture(data, count, count, T.RGBAFormat);
+  const data = new Uint8Array(columns * rows * 4);
+  const texture = new T.DataTexture(data, columns, rows, T.RGBAFormat);
   texture.minFilter = texture.magFilter = T.LinearFilter;
   texture.generateMipmaps = false;
+  // Shader distances use world units on both axes, including portrait canvases.
+  const landscape = landscapeTexture(T);
   const uniforms = {
-    uVisibility: { value: texture }, uTexel: { value: 2 / count },
+    uVisibility: { value: texture }, uLandscape: { value: landscape }, uTexel: { value: cellSize },
+    uSpan: { value: new T.Vector2(width,depth) },
+    uWalls: { value: obstacles.map(r => new T.Vector4(r.x, r.y, r.x+r.w, r.y+r.h).multiplyScalar(cellSize)) },
+    uOcclusion: { value: true },
+    uTime: { value: 0 }, uScout: { value: new T.Vector2() }, uRadius: { value: 2.1 },
+    uHover: { value: new T.Vector2(-1, -1) }, uGoal: { value: new T.Vector2(-1, -1) },
     uSoftness: { value: .8 }, uMemory: { value: 1 }, uDebug: { value: 0 },
   };
-  const terrain = makeMesh(new T.PlaneGeometry(size, size),
+  const terrain = makeMesh(new T.PlaneGeometry(width, depth),
     new T.ShaderMaterial({
       uniforms,
+      defines: { WALL_COUNT: obstacles.length },
       vertexShader: `
         varying vec2 vUv;
         void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }
       `,
-      fragmentShader: `
-        varying vec2 vUv;
-        uniform sampler2D uVisibility;
-        uniform float uTexel, uSoftness, uMemory, uDebug;
-        void main() {
-          vec2 p = vec2(vUv.x, 1. - vUv.y);
-          vec2 state = texture2D(uVisibility, p).rg;
-          vec2 delta = vec2(uTexel * uSoftness);
-          vec2 smoothState = state * .4;
-          smoothState += texture2D(uVisibility, p + vec2(delta.x,0.)).rg * .15;
-          smoothState += texture2D(uVisibility, p - vec2(delta.x,0.)).rg * .15;
-          smoothState += texture2D(uVisibility, p + vec2(0.,delta.y)).rg * .15;
-          smoothState += texture2D(uVisibility, p - vec2(0.,delta.y)).rg * .15;
-          vec2 fog = mix(state, smoothState, min(1.,uSoftness));
-          float current = clamp(fog.r, 0., 1.);
-          float memory = clamp(fog.g, 0., 1.) * uMemory;
-          vec2 edge=min(p,1.-p);
-          vec2 grid=abs(fract(p*16.-.5)-.5);
-          vec2 aa=max(fwidth(p)*16.,vec2(.001));
-          vec2 lines=1.-smoothstep(vec2(0.),aa,grid);
-          float tile=max(lines.x,lines.y);
-          // A neutral survey grid is safe in unexplored cells. Terrain,
-          // contours and roads are only revealed through the visibility mask.
-          vec3 unknown=vec3(.009,.018,.041)+tile*vec3(.007,.013,.022);
-          float elevation=sin(18.*p.x+2.*sin(11.*p.y))+cos(20.*p.y+sin(25.*p.x));
-          float level=2.3*elevation+.6*sin(49.*p.x+28.*p.y);
-          float isoline=1.-smoothstep(.015,.04+fwidth(level),abs(fract(level)-.5));
-          vec3 land=mix(vec3(.025,.135,.148),vec3(.18,.37,.235),.5+.25*elevation);
-          land+=vec3(.043,.092,.056)*(isoline+.32*tile);
-          float road=min(abs(edge.x-.20),abs(edge.y-.20));
-          float paint=1.-smoothstep(.001,.004,abs(road-.021));
-          land=mix(land,vec3(.08,.14,.156)+paint*vec3(.48,.33,.14),1.-smoothstep(.025,.029,road));
-          vec3 remembered=land*vec3(.24,.31,.53)+vec3(.006,.017,.04);
-          vec3 color=mix(mix(unknown,remembered,memory),land,current);
-          color+=vec3(.035,.29,.19)*4.*current*(1.-current);
-          float border=1.-smoothstep(.002,.006,abs(min(edge.x,edge.y)-.012));
-          color+=border*vec3(.045,.18,.18);
-          if(uDebug > .5) color = mix(mix(vec3(.009,.014,.027),vec3(.10,.22,.44),memory),vec3(.06,.70,.44),current);
-          gl_FragColor = vec4(color,1.);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }
-      `,
+      fragmentShader: surveyFragment,
       side: T.DoubleSide,
     }));
   terrain.rotation.x = -Math.PI / 2;
   terrain.position.y = .001;
 
-  const walls = wallRects.map(r => {
-    const material = new T.MeshStandardMaterial({ color: 0x67848b, metalness: .28, roughness: .55, transparent: true });
-    material.onBeforeCompile = shader => {
-      shader.uniforms.fogVisibility = uniforms.uVisibility;
-      shader.uniforms.fogMemory = uniforms.uMemory;
-      shader.vertexShader = "varying vec2 fogWorldXZ;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nfogWorldXZ=(modelMatrix*vec4(transformed,1.)).xz;");
-      shader.fragmentShader = "varying vec2 fogWorldXZ; uniform sampler2D fogVisibility; uniform float fogMemory;\n" + shader.fragmentShader.replace("#include <opaque_fragment>", `
-        vec2 mapUV = (fogWorldXZ + 3.2) / 6.4;
-        vec2 wallFog = texture2D(fogVisibility,mapUV).rg;
-        float offset = 2.0/48.0;
-        wallFog = max(wallFog,texture2D(fogVisibility,mapUV+vec2(offset,0.)).rg);
-        wallFog = max(wallFog,texture2D(fogVisibility,mapUV-vec2(offset,0.)).rg);
-        wallFog = max(wallFog,texture2D(fogVisibility,mapUV+vec2(0.,offset)).rg);
-        wallFog = max(wallFog,texture2D(fogVisibility,mapUV-vec2(0.,offset)).rg);
-        if(max(wallFog.r,wallFog.g*fogMemory) < .05) discard;
-        vec2 panels=abs(fract(mapUV*16.-.5)-.5);
-        float joint=1.-smoothstep(.015,.055,min(panels.x,panels.y));
-        outgoingLight *= mix(.16,1.,wallFog.r)*(1.-.48*joint);
-        #include <opaque_fragment>
-      `);
-    };
-    const body = makeMesh(new T.BoxGeometry(r.w * cellSize - .015, r.height, r.h * cellSize - .015), material);
-    body.position.set((r.x + r.w / 2) * cellSize - size / 2, r.height / 2, (r.y + r.h / 2) * cellSize - size / 2);
-    body.castShadow = false; body.receiveShadow = false;
-    return { rect: r, body, material };
+  const scenery = expeditionScenery(T,texture,uniforms.uMemory);
+  makeMesh(scenery.geometry,scenery.material);
+  const sections = obstacles.flatMap(r => {
+    // One visibility sample across each wall section keeps its roof and sides
+    // together. Adjacent free cells alone determine what can be seen.
+    const horizontal = r.w > r.h;
+    const length = Math.max(r.w, r.h), width = Math.min(r.w, r.h);
+    const cellAt = (along: number, across: number) => horizontal
+      ? indexOf(grid, r.x + along, r.y + across)
+      : indexOf(grid, r.x + across, r.y + along);
+    return Array.from({length}, (_, i) => {
+      const adjacent = [cellAt(i,-1), cellAt(i,width)];
+      if (i === 0 || i === length-1) {
+        for (let j = -1; j <= width; j++) adjacent.push(cellAt(i === 0 ? -1 : length,j));
+      }
+      return { offset: cellAt(i,0)*4 + 2, adjacent: adjacent.filter(index => index >= 0) };
+    });
   });
 
   const scout = new T.Group();
   scout.name = "Scout";
+  scout.scale.setScalar(1.15);
   root.add(scout);
-  const scoutMaterial = new T.MeshStandardMaterial({ color: 0xb5fff0, emissive: 0x21b99b, emissiveIntensity: .85, metalness: .35, roughness: .25 });
-  const body = makeMesh(new T.OctahedronGeometry(.14, 0), scoutMaterial, scout);
+  const scoutMaterial = new T.MeshStandardMaterial({ color: 0x98fff0, emissive: 0x0ad6aa, emissiveIntensity: .58,
+    metalness: .35, roughness: .25, transparent: true });
+  const body = makeMesh(new T.OctahedronGeometry(.145, 0), scoutMaterial, scout);
+  body.scale.y = 1.42;
   body.position.y = .26;
   const arrow = makeMesh(new T.ConeGeometry(.07, .22, 3), scoutMaterial, scout);
-  arrow.rotation.x = Math.PI / 2; arrow.position.set(0, .11, -.15);
+  arrow.rotation.x = -Math.PI / 2; arrow.position.set(0, .08, -.245);
+  // The dark centre needs to sit above bridge decks as well as the ground.
+  const base = makeMesh(new T.CircleGeometry(.184,48),
+    new T.MeshBasicMaterial({color:0x092431, transparent:true, opacity:.94}),scout);
+  base.rotation.x = -Math.PI/2;
+  base.position.y = .024;
+  base.renderOrder = -1;
   const scoutRing = makeMesh(new T.RingGeometry(.18, .205, 48),
     new T.MeshBasicMaterial({ color: 0x6fffd0, transparent: true, opacity: .9, side: T.DoubleSide }), scout);
   scoutRing.rotation.x = -Math.PI / 2; scoutRing.position.y = .025;
@@ -150,30 +113,39 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
   const goal = makeMesh(new T.RingGeometry(.105, .125, 32),
     new T.MeshBasicMaterial({ color: 0xa1ffde, transparent: true, opacity: .75, side: T.DoubleSide }));
   goal.rotation.x = -Math.PI / 2; goal.position.y = .022; goal.visible = false;
+  // Keep orders and the scout readable along a wall in the fixed play view.
+  scout.renderOrder = 1;
+  goal.renderOrder = 1;
+  body.renderOrder = 2;
+  arrow.renderOrder = 1;
+  function setMarkerDepth(inspecting: boolean) {
+    for (const material of [scoutMaterial, base.material, scoutRing.material, goal.material]) material.depthTest = inspecting;
+  }
+  setMarkerDepth(false);
 
-  const enemyCells: Cell[] = [{ x: 20, y: 34 }, { x: 66, y: 30 }, { x: 76, y: 72 }, { x: 52, y: 14 }];
   const enemies = enemyCells.map(cell => {
     const group = new T.Group();
     group.position.copy(world(cell));
+    group.scale.setScalar(1.1);
     root.add(group);
-    const material = new T.MeshStandardMaterial({ color: 0xff9a72, emissive: 0xd23b26, emissiveIntensity: .65, roughness: .3 });
+    const material = new T.MeshStandardMaterial({ color: 0xff4429, emissive: 0xf9230a, emissiveIntensity: .8, roughness: .3 });
     const crystal = makeMesh(new T.OctahedronGeometry(.14, 0), material, group);
     crystal.position.y = .24;
     const ring = makeMesh(new T.RingGeometry(.17, .19, 40),
-      new T.MeshBasicMaterial({ color: 0xf57759, side: T.DoubleSide }), group);
+      new T.MeshBasicMaterial({ color: 0xe84b29, side: T.DoubleSide }), group);
     ring.rotation.x = -Math.PI / 2; ring.position.y = .015;
     group.visible = false;
-    return { cell, group, crystal };
+    return { cell, group, crystal, ring };
   });
 
   const hud = document.createElement("div");
   hud.dataset.fogHud = "";
   hud.style.cssText = "position:absolute;left:12px;inset-block:var(--demo-hud-inset,12px auto);z-index:3;pointer-events:none;display:flex;flex-wrap:wrap;gap:10px;padding:7px 10px;max-width:calc(100% - 72px);box-sizing:border-box;border:1px solid #82989d30;border-radius:8px;background:#0c1626d9;color:#d3dce4;font:500 10px/1.4 system-ui";
-  const legends = ["#26344b", "#6387b8", "#70e3b1"].map(color => {
+  const legends = ["#020406", "#51718a", "#70e3b1"].map(color => {
     const item = document.createElement("span");
     item.style.cssText = "display:flex;align-items:center;gap:5px;white-space:nowrap";
     const dot = document.createElement("i");
-    dot.style.cssText = "width:6px;height:6px;border-radius:50%;background:" + color;
+    dot.style.cssText = "width:6px;height:6px;border-radius:50%;box-shadow:0 0 0 1px #ffffff40;background:" + color;
     const label = document.createElement("span"); item.append(dot, label); hud.append(item);
     return label;
   });
@@ -193,18 +165,70 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
   }
   let radius = 2.1, softness = .8, memory = true, occlusion = true, speed = 1.25;
   let autoSetting = true, automatic = true, inputEnabled = true;
-  const start = { x: 35, y: 58 };
-  const patrol: Cell[] = [
-    { x: 51, y: 52 }, { x: 76, y: 72 }, { x: 76, y: 18 }, { x: 20, y: 10 }, start,
-  ];
   let patrolIndex = 0, path: Cell[] = [], pathIndex = 0;
-  let simTime = 0, previousTime: number | undefined, accumulator = 0;
+  let simTime = 0, previousTime: number | undefined;
+  let lastCell = -1;
+  const position = new T.Vector3();
+  const trailGeometry = new T.CircleGeometry(.064,16);
+  const trailMaterial = new T.MeshBasicMaterial({color:0xffec80,transparent:true,depthTest:false,depthWrite:false});
+  trailMaterial.onBeforeCompile = shader => {
+    shader.vertexShader = "varying vec2 trailUV;\n" + shader.vertexShader
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\ntrailUV=uv-.5;");
+    shader.fragmentShader = "varying vec2 trailUV;\n" + shader.fragmentShader
+      .replace("#include <opaque_fragment>", `
+        outgoingLight = mix(outgoingLight,vec3(.023,.031,.014),smoothstep(.28,.42,length(trailUV)));
+        #include <opaque_fragment>
+      `);
+  };
+  const trail = new T.InstancedMesh(trailGeometry,trailMaterial,256);
+  trail.name = "Manual route";
+  trail.frustumCulled = false;
+  trail.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  trail.count = 0;
+  root.add(trail);
+  const dot = new T.Matrix4().makeRotationX(-Math.PI/2);
+  const routePoint = new T.Vector3(), segmentEnd = new T.Vector3();
+  function updateTrail() {
+    trail.count = 0;
+    trail.visible = goal.visible && inputEnabled;
+    if (!trail.visible) return;
+    const spacing = .205;
+    let cursor = .18+(simTime*.36)%spacing;
+    let x=scout.position.x, z=scout.position.z;
+    for (let i=pathIndex;i<path.length;i++) {
+      segmentEnd.set((path[i].x+.5)*cellSize-width/2,0,(path[i].y+.5)*cellSize-depth/2);
+      const dx=segmentEnd.x-x, dz=segmentEnd.z-z, length=Math.hypot(dx,dz);
+      while (cursor<length && trail.count<trail.instanceMatrix.count) {
+        routePoint.set(x+dx*cursor/length,.08,z+dz*cursor/length);
+        const cell=toCell(routePoint.x,routePoint.z);
+        const index=indexOf(grid,cell.x,cell.y);
+        if (grid.visible[index] || (memory && grid.explored[index]))
+          trail.setMatrixAt(trail.count++,dot.setPosition(routePoint));
+        cursor+=spacing;
+      }
+      cursor-=length;
+      x=segmentEnd.x; z=segmentEnd.z;
+    }
+    trail.instanceMatrix.needsUpdate = true;
+  }
+  function syncMap() {
+    updateTrail();
+    uniforms.uTime.value = simTime;
+    uniforms.uScout.value.set(scout.position.x + width / 2, scout.position.z + depth / 2);
+    if (goal.visible) uniforms.uGoal.value.set(goal.position.x + width / 2, goal.position.z + depth / 2);
+    else uniforms.uGoal.value.set(-1, -1);
+  }
   let visibleCount = 0, exploredCount = 0, enemyCount = 0;
+  function clearFromPosition(x:number,z:number,cell:Cell,to:Cell) {
+    return clearSegment(grid,cell,to,true,(x+width/2)/cellSize-cell.x-.5,(z+depth/2)/cellSize-cell.y-.5);
+  }
   function sendTo(destination: Cell) {
     const current = toCell(scout.position.x, scout.position.z);
     if (!isWalkable(grid, destination.x, destination.y)) return false;
-    path = findPath(grid, current, destination);
+    path = travelPath(grid, current, destination);
+    if (path.length && !clearFromPosition(scout.position.x,scout.position.z,current,path[0])) path.unshift(current);
     pathIndex = 0;
+    goal.visible = false;
     if (path.length) {
       goal.position.copy(world(destination)); goal.position.y = .022;
       goal.visible = !automatic;
@@ -213,27 +237,25 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
   }
   function refreshFog() {
     const viewer = toCell(scout.position.x, scout.position.z);
+    lastCell = indexOf(grid, viewer.x, viewer.y);
     reveal(grid, viewer, radius / cellSize, occlusion);
+    syncMap();
     visibleCount = 0; exploredCount = 0;
     for (let i = 0; i < grid.visible.length; i++) {
       visibleCount += grid.visible[i]; exploredCount += grid.explored[i];
       data[i * 4] = grid.visible[i] * 255;
       data[i * 4 + 1] = grid.explored[i] * 255;
-      data[i * 4 + 2] = 0; data[i * 4 + 3] = 255;
     }
     // Walls reveal only after adjacent free cells are seen. Remembered walls
     // remain dim; objects such as enemies use strictly CURRENT visibility.
-    for (const wall of walls) {
-      const { rect: r } = wall;
-      let current = false, known = false;
-      for (let y = r.y - 1; y <= r.y + r.h; y++)
-        for (let x = r.x - 1; x <= r.x + r.w; x++) {
-          if (x > r.x - 1 && x < r.x + r.w && y > r.y - 1 && y < r.y + r.h) continue;
-          const index = indexOf(grid, x, y);
-          if (index >= 0) { current ||= grid.visible[index] === 1; known ||= grid.explored[index] === 1; }
-        }
-      wall.body.visible = current || (memory && known);
-      // The material samples visibility per fragment, including long walls.
+    for (const { offset, adjacent } of sections) {
+      let current = 0, known = 0;
+      for (const index of adjacent) {
+        current |= grid.visible[index];
+        known |= grid.explored[index];
+      }
+      data[offset] = current * 255;
+      data[offset + 1] = known * 255;
     }
     enemyCount = 0;
     for (const enemy of enemies) {
@@ -253,47 +275,167 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
     scout.position.copy(world(start));
     scout.rotation.y = 0;
     automatic = autoSetting; patrolIndex = 0; path = []; pathIndex = 0;
-    goal.visible = false; accumulator = 0;
+    goal.visible = false; simTime = 0;
+    releasePointer();
     if (automatic) sendTo(patrol[patrolIndex++]);
     refreshFog();
   }
   reset.addEventListener("click", restart);
   const ray = new T.Raycaster(), ndc = new T.Vector2();
+  let pointer: number | undefined, targetCell = -1;
+  function releasePointer() {
+    if (pointer !== undefined && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
+    pointer = undefined;
+    targetCell = -1;
+    uniforms.uHover.value.set(-1, -1);
+    requestDraw();
+  }
   function onPointer(event: PointerEvent) {
-    if (!inputEnabled || event.button !== 0) return;
+    if (!inputEnabled || !event.isPrimary) return;
+    const down = event.type === "pointerdown";
+    if (down && event.button !== 0) return;
+    if (!down && event.buttons && pointer !== event.pointerId) return;
     const rect = canvas.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
     ndc.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
     camera.updateMatrixWorld(); terrain.updateWorldMatrix(true, false);
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObject(terrain, false)[0];
-    if (!hit) return;
-    const destination = toCell(hit.point.x, hit.point.z);
-    if (!isWalkable(grid, destination.x, destination.y)) return;
+    if (!hit) {
+      uniforms.uHover.value.set(-1, -1);
+      requestDraw();
+      return;
+    }
+    uniforms.uHover.value.set(hit.point.x + width / 2, hit.point.z + depth / 2);
+    requestDraw();
+    if (!down && event.pointerId !== pointer) return;
+    const destination = destinationAt(grid, toCell(hit.point.x, hit.point.z));
+    if (!destination) return;
+    const cell = indexOf(grid, destination.x, destination.y);
+    if (cell === targetCell) return;
+    if (down) {
+      pointer = event.pointerId;
+      canvas.setPointerCapture(pointer);
+    }
+    targetCell = cell;
     automatic = false;
     sendTo(destination);
-    refreshFog();
+    syncMap();
+    canvas.dataset.fogMode = "manual";
     event.preventDefault();
   }
-  canvas.addEventListener("pointerdown", onPointer);
+  const events = new AbortController();
+  canvas.addEventListener("pointerdown", onPointer, { signal: events.signal });
+  canvas.addEventListener("pointermove", onPointer, { signal: events.signal });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture", "pointerleave"] as const) {
+    canvas.addEventListener(type, event => {
+      if (pointer !== undefined && event.pointerId !== pointer) return;
+      if (type === "pointerup" && event.pointerId === pointer) onPointer(event);
+      releasePointer();
+    }, { signal: events.signal });
+  }
+  window.addEventListener("blur", releasePointer, { signal: events.signal });
   canvas.style.touchAction = "none"; canvas.style.cursor = "crosshair";
   localize(); restart();
   // Enter partway through a patrol. Replay actual line-of-sight checks from
   // the approach so explored cells never leak through a wall. Reset clears it.
-  const approach = findPath(grid,{x:20,y:34},start);
-  for (let i=0;i<approach.length;i+=3) reveal(grid,approach[i],radius/cellSize,occlusion);
+  const approach = [{x:17,y:38},{x:30,y:83},{x:61,y:82},start];
+  for (let j=1;j<approach.length;j++) {
+    const cells = findPath(grid,approach[j-1],approach[j]);
+    for (let i=0;i<cells.length;i+=3) reveal(grid,cells[i],radius/cellSize,occlusion);
+  }
   refreshFog();
-  const homeOffset = new T.Vector3(.24, 9.3, 5.24);
-  if (!cameraManagedByHost) { camera.position.copy(homeOffset); camera.lookAt(0, 0, 0); }
+  function interactionView(aspect: number) {
+    const halfX = (width+.12)/2, halfZ = (depth+.12)/2, fov = 20, tilt = .52;
+    const sin = Math.sin(tilt), cos = Math.cos(tilt), tan = Math.tan(T.MathUtils.degToRad(fov / 2));
+    // Fit all four corners. The front edge is closer by half * sin(tilt).
+    // On a square canvas the legend and playback controls share the map's
+    // width. A landscape canvas can use the space on either side instead.
+    const wide = T.MathUtils.smoothstep(aspect, 1.08, 1.62);
+    const fill = T.MathUtils.lerp(.725, .89, wide);
+    const distance = Math.max(halfZ * cos / (tan * fill), halfX / (tan * Math.max(.05, aspect) * .94) + halfZ * sin);
+    const lift = .14 * wide;
+    const target = new T.Vector3(0, 0, halfZ * halfZ * sin / distance + lift);
+    const eye = new T.Vector3(0, cos, sin).multiplyScalar(distance - target.z * sin).add(target);
+    return { target, eye, fov };
+  }
+  const home = interactionView(camera.aspect);
+  const oldFov = camera.fov;
+  if (!cameraManagedByHost) {
+    camera.fov = home.fov;
+    camera.updateProjectionMatrix();
+    camera.position.copy(home.eye);
+    camera.lookAt(home.target);
+  }
   function number(value: unknown, fallback: number, low: number, high: number) {
     const parsed = typeof value === "number" ? value : Number(value);
     return Number.isFinite(parsed) ? Math.min(high, Math.max(low, parsed)) : fallback;
   }
   return {
-    homeOffset,
+    homeOffset: home.eye.clone().sub(home.target),
+    interactionView,
     groundY: -.185,
+    interactionState: {
+      snapshot() {
+        return JSON.stringify([scout.position.x, scout.position.z, scout.rotation.y, simTime,
+          automatic ? patrolIndex % patrol.length : -1, 2,
+          path.slice(pathIndex).map(c=>indexOf(grid,c.x,c.y)), packExploration(grid.explored)]);
+      },
+      restore(value: string) {
+        if (value.length > 32000) return;
+        let state: unknown;
+        try { state = JSON.parse(value); } catch { return; }
+        if (!Array.isArray(state) || state.length !== 8 || !state.slice(0,6).every(Number.isFinite)) return;
+        const [px,pz,heading,elapsed,route,versionOrNext,steps,encoded] = state;
+        const legacy = Number.isInteger(steps);
+        const x = px - (legacy ? (columns-96)*cellSize/2 : 0);
+        const z = pz - (legacy ? (rows-96)*cellSize/2 : 0);
+        const current = toCell(x,z);
+        if (!isWalkable(grid,current.x,current.y) || Math.abs(heading)>Math.PI ||
+            elapsed<0 || elapsed>86400 || typeof encoded!=="string" ||
+            !Number.isInteger(route) || !Number.isInteger(versionOrNext) || route < -1 || route >= patrol.length) return;
+        const remaining: Cell[] = [];
+        const explored = unpackExploration(encoded,legacy ? 96*96 : grid.explored.length);
+        if (!explored) return;
+        if (legacy) {
+          // Old links have two scalar waypoints and a 96-column exploration bitmap.
+          const decode = (i:number) => ({x:i%96,y:Math.floor(i/96)});
+          const origin=versionOrNext;
+          if (origin!==-1 || steps!==-1) {
+            const first=decode(origin), last=decode(steps);
+            if (origin<0 || origin>=9216 || steps<0 || steps>=9216 ||
+                Math.abs(first.x-current.x)+Math.abs(first.y-current.y)>1 ||
+                !isWalkable(grid,first.x,first.y) || !isWalkable(grid,last.x,last.y)) return;
+            remaining.push(first,...findPath(grid,first,last));
+          }
+          if (explored.some((bit,i)=>bit && grid.blocked[(i%96)+Math.floor(i/96)*columns])) return;
+          grid.explored.fill(0);
+          for(let y=0;y<96;y++) grid.explored.set(explored.subarray(y*96,y*96+96),y*columns);
+        } else {
+          if (versionOrNext!==2 || !Array.isArray(steps) || steps.length>512 || explored.some((bit,i)=>bit && grid.blocked[i])) return;
+          const decode = (i:number) => ({x:i%columns,y:Math.floor(i/columns)});
+          let from=current;
+          for(const i of steps) {
+            if (!Number.isInteger(i)) return;
+            const to=decode(i);
+            if (remaining.length ? !clearSegment(grid,from,to,true) : !clearFromPosition(x,z,current,to)) return;
+            remaining.push(to);
+            from=to;
+          }
+          grid.explored.set(explored);
+        }
+        scout.position.set(x, 0, z); scout.rotation.y = heading; simTime = elapsed;
+        automatic = route >= 0; patrolIndex = Math.max(0, route);
+        path = remaining; pathIndex = 0;
+        goal.visible = !automatic && path.length > 0;
+        if (goal.visible) { goal.position.copy(world(path[path.length - 1])); goal.position.y = .022; }
+        refreshFog();
+      },
+    },
     setInputEnabled(enabled: boolean) {
       inputEnabled = enabled;
+      setMarkerDepth(!enabled);
+      if (!enabled) releasePointer();
       reset.disabled = !enabled;
       canvas.style.cursor = enabled ? "crosshair" : "";
     },
@@ -308,7 +450,9 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
         if (automatic) { goal.visible = false; sendTo(patrol[patrolIndex++ % patrol.length]); }
         else { path = []; pathIndex = 0; goal.visible = false; }
       }
+      uniforms.uRadius.value = radius;
       uniforms.uSoftness.value = softness;
+      uniforms.uOcclusion.value = occlusion;
       uniforms.uMemory.value = memory ? 1 : 0;
       uniforms.uDebug.value = params.view === "mask" ? 1 : 0;
       refreshFog();
@@ -318,8 +462,9 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
       previousTime = time; simTime += dt;
       let remaining = speed * dt;
       while (remaining > 0 && pathIndex < path.length) {
-        const target = world(path[pathIndex]);
-        const offset = target.sub(scout.position), distance = offset.length();
+        const cell = path[pathIndex];
+        const offset = position.set((cell.x + .5) * cellSize - width / 2, 0, (cell.y + .5) * cellSize - depth / 2).sub(scout.position);
+        const distance = offset.length();
         if (distance < .0001) { pathIndex++; continue; }
         const step = Math.min(distance, remaining);
         scout.position.addScaledVector(offset, step / distance);
@@ -332,19 +477,21 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
         if (automatic) sendTo(patrol[patrolIndex++ % patrol.length]);
       }
       body.position.y = .26 + Math.sin(simTime * 3) * .025;
+      body.rotation.y = simTime * 1.15;
       const phase = (simTime * .7) % 1;
       pulse.scale.setScalar(1 + phase * 1.8);
       pulse.material.opacity = (1 - phase) * .42;
       for (const enemy of enemies) {
+        enemy.ring.scale.setScalar(1.065+.105*Math.sin(simTime*3.2));
         enemy.crystal.rotation.y = simTime * .7;
         enemy.crystal.position.y = .24 + Math.sin(simTime * 2.5) * .025;
       }
-      accumulator += dt;
-      if (accumulator >= .05) { accumulator %= .05; refreshFog(); }
+      const viewer = toCell(scout.position.x, scout.position.z);
+      if (indexOf(grid, viewer.x, viewer.y) !== lastCell) refreshFog();
+      else syncMap();
       localize();
     },
     metrics() {
-      const total = grid.blocked.reduce((free, value) => free + (value ? 0 : 1), 0);
       const visible = Math.round(visibleCount / total * 100);
       const explored = Math.round(exploredCount / total * 100);
       return choose(
@@ -353,9 +500,10 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
       );
     },
     resetInteraction() {
-      const saved = { position: scout.position.clone(), rotation: scout.rotation.y, memory: grid.explored.slice(), path: path.slice(), pathIndex, patrolIndex, automatic, goalPosition: goal.position.clone(), goalVisible: goal.visible };
+      const saved = { simTime, position: scout.position.clone(), rotation: scout.rotation.y, memory: grid.explored.slice(), path: path.slice(), pathIndex, patrolIndex, automatic, goalPosition: goal.position.clone(), goalVisible: goal.visible };
       restart();
       return () => {
+        simTime = saved.simTime;
         scout.position.copy(saved.position); scout.rotation.y = saved.rotation;
         grid.explored.set(saved.memory); path = saved.path; pathIndex = saved.pathIndex;
         patrolIndex = saved.patrolIndex; automatic = saved.automatic;
@@ -365,15 +513,20 @@ export function createDemo({ THREE: T, scene, camera, canvas, container, cameraM
     },
     dispose() {
       reset.removeEventListener("click", restart);
-      canvas.removeEventListener("pointerdown", onPointer);
+      events.abort();
+      releasePointer();
       hud.remove(); reset.remove();
       canvas.style.cursor = oldCursor; canvas.style.touchAction = oldTouch;
       for (const name of ["fogVisible", "fogExplored", "fogEnemies", "fogMode", "fogScout"]) delete canvas.dataset[name];
       scene.remove(root);
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
-      texture.dispose();
-      if (!cameraManagedByHost) { camera.position.copy(oldPosition); camera.quaternion.copy(oldQuaternion); }
+      trail.dispose(); trailGeometry.dispose(); trailMaterial.dispose();
+      texture.dispose(); landscape.dispose();
+      if (!cameraManagedByHost) {
+        camera.position.copy(oldPosition); camera.quaternion.copy(oldQuaternion);
+        camera.fov = oldFov; camera.updateProjectionMatrix();
+      }
     },
   };
 }

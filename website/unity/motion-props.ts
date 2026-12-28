@@ -24,14 +24,14 @@ export function motionProp(scene:T.Scene, material:T.ShaderMaterial, liquid:bool
   ball.userData.previewOccluder=true;
   const brass=new T.MeshStandardMaterial({color:0xe4ac58,roughness:.25,metalness:.78});
   const dark=new T.MeshStandardMaterial({color:0x1a3042,roughness:.38,metalness:.36});
-  const ghosts:T.Mesh<T.SphereGeometry,T.MeshBasicMaterial>[]=[];
+  const ghosts:T.Mesh<T.SphereGeometry,T.ShaderMaterial>[]=[];
   let travel=1.6, lag=.071, surge=.085, rate=1, clock=0, pulse=-10;
   const controls=liquid ? [
-    slider("Slosh amplitude","晃动幅度",surge,0,.2,.005,v=>{surge=v;}),
-    slider("Slosh frequency","晃动频率",rate,.25,2,.05,v=>{rate=v;}),
+    slider("Slosh amplitude","晃动幅度",surge,0,.2,.005,v=>{surge=v;update(clock);}),
+    slider("Slosh frequency","晃动频率",rate,.25,2,.05,v=>{rate=v;update(clock);}),
   ] : [
-    slider("Travel distance","横移距离",travel,.4,1.8,.05,v=>{travel=v;}),
-    slider("Echo interval","残影间隔",lag,.025,.115,.005,v=>{lag=v;}),
+    slider("Travel distance","横移距离",travel,.4,1.8,.05,v=>{travel=v;update(clock);}),
+    slider("Echo interval","残影间隔",lag,.025,.115,.005,v=>{lag=v;update(clock);}),
   ];
   if (liquid) {
     scene.userData.showcaseDirection=new T.Vector3(.23,.24,1);
@@ -39,6 +39,24 @@ export function motionProp(scene:T.Scene, material:T.ShaderMaterial, liquid:bool
     u._Color.value.set(detail?[.69,.15,.025,.93]:[.035,.54,.53,.93]);
     u._TopColor.value.set(detail?[1,.68,.24,1]:[.45,1,.81,1]);
     u._FoamColor.value.set([.91,1,.88,1]);
+    // The glass is transparent, so the camera depth only includes the
+    // distant stage. Include the distance to the vessel wall in the
+    // original foam fade, in the liquid's coordinates before it tips.
+    material.vertexShader=material.vertexShader
+      .replace("void main()", "out highp vec3 liquidPosition;\nvoid main()")
+      .replace("u_xlat16_4.x / u_xlat1.x","max(0.,u_xlat16_4.x) / max(1.e-9,u_xlat1.x)")
+      .replace("u_xlat5.x = dot", "liquidPosition = u_xlat5.ywz;\n    u_xlat5.x = dot");
+    material.fragmentShader=material.fragmentShader
+      .replace("void main()", "in highp vec3 liquidPosition;\nvoid main()")
+      .replace("u_xlat5.x / _DepthMaxDistance;", `
+        min(max(0.,u_xlat5.x), max(0.,.5-length(liquidPosition))) / max(.0001,_DepthMaxDistance);`)
+      .replace("SV_Target0 = u_xlat0;", `
+        float wall = max(0.,.5 - length(liquidPosition));
+        float rim = exp(-110.*abs(wall-.012));
+        float depth = max(0.,.12-liquidPosition.y);
+        u_xlat0.rgb *= mix(vec3(1.),vec3(.61,.39,.56),smoothstep(.09,.61,depth));
+        u_xlat0.rgb += u_xlat16_4 * vec3(.20,.21,.17) * rim;
+        SV_Target0 = u_xlat0;`);
     // A turned brass foot, a glass shoulder ring, a rim and cork.
     part(body,new T.CylinderGeometry(.29,.313,.049,64),dark,-.446);
     part(body,new T.CylinderGeometry(.31,.31,.019,64),brass,-.473);
@@ -74,9 +92,29 @@ export function motionProp(scene:T.Scene, material:T.ShaderMaterial, liquid:bool
     const rail = part(mount,new T.BoxGeometry(4.9,.07,.46),dark,-.70);
     rail.userData.previewOccluder=true;
     part(mount,new T.BoxGeometry(4.78,.016,.052),brass,-.658);
+    // Each echo is a shell on the same trajectory. Keep its center clear
+    // enough to read overlapping positions when the ball changes direction.
     for(let i=0;i<7;i++) {
-      const echo=new T.Mesh(new T.SphereGeometry(.485-i*.024,40,24),
-        new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+      const shell = new T.ShaderMaterial({
+        transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+        uniforms:{tint:u._GhostColor, strength:u._Power, density:{value:0}, age:{value:i/6}},
+        vertexShader:`varying float facing;
+          void main(){
+            vec4 p = modelViewMatrix * vec4(position,1.);
+            facing = max(0.,dot(normalize(normalMatrix*normal),normalize(-p.xyz)));
+            gl_Position = projectionMatrix*p;
+          }`,
+        fragmentShader:`varying float facing;
+          uniform vec4 tint;
+          uniform float density, age, strength;
+          void main(){
+            float rim = exp(-44.*pow(abs(facing-.28),2.));
+            vec3 rgb = tint.rgb * vec3(1.,1.-.57*age,1.) + vec3(.18,.19,.25)*rim;
+            float profile = (.21 + .31*facing + .78*rim)*smoothstep(.0,.18,facing);
+            gl_FragColor = vec4(rgb,tint.a*density*profile*clamp(3.7*strength,0.,1.));
+          }`,
+      });
+      const echo=new T.Mesh(new T.SphereGeometry(.485-i*.024,48,32),shell);
       echo.renderOrder=10-i;
       owned.push(echo.geometry,echo.material);
       ghosts.push(echo);
@@ -102,14 +140,12 @@ export function motionProp(scene:T.Scene, material:T.ShaderMaterial, liquid:bool
     }
     body.position.x=at(t);
     const velocity=(body.position.x-at(t-.04))/.04;
-    const tint=u._GhostColor.value;
     u._Direction.value[0]=-Math.tanh(velocity);
     for(let i=0;i<ghosts.length;i++) {
       const echo=ghosts[i], age=(i+1)*lag;
       echo.position.x=at(t-age);
       const delta=Math.abs(echo.position.x-body.position.x);
-      echo.material.color.setRGB(tint[0],tint[1]*(1-.09*i),tint[2]);
-      echo.material.opacity=Math.min(1,delta*2)*(.49-i*.062)*Math.min(1,u._Power.value*3.7);
+      echo.material.uniforms.density.value=Math.min(1,delta*2)*(.56-i*.072);
     }
   }
   function gestures(host:HTMLElement,camera:T.Camera) {

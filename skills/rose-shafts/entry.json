@@ -2,15 +2,18 @@
   "slug": "rose-shafts",
   "category": "lighting",
   "title": {
-    "zh": "彩窗体积光",
-    "en": "Rose Window Rays"
+    "zh": "深海体积光",
+    "en": "Deep-Sea Light Shafts"
   },
   "summary": {
-    "zh": "月光穿过金色窗棂，彩色光柱照亮浮尘，在地上投下花瓣。",
-    "en": "Moonlight filters through gilt tracery, catching motes in colored shafts and projecting petals on the floor."
+    "zh": "鲸鱼穿过水下光束，鱼群随尾鳍散开。",
+    "en": "A whale parts a shoal as it crosses sunbeams."
   },
   "aliases": {
     "zh": [
+      "彩窗体积光",
+      "鲸鱼",
+      "水下焦散",
       "彩窗之战",
       "体积光",
       "丁达尔",
@@ -18,6 +21,8 @@
       "彩绘玻璃"
     ],
     "en": [
+      "Rose Window Rays",
+      "underwater caustics",
       "Vesper Duel",
       "god rays",
       "volumetric",
@@ -100,9 +105,6 @@
   ],
   "elemental": {
     "peak": 2.1,
-    "model": false,
-    "parts": [
-      "rose-aegis"
-    ]
+    "model": false
   }
 }

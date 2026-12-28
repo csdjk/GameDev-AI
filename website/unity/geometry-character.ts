@@ -1,12 +1,13 @@
 import * as T from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { pickDissolveOrigin } from "./dissolve-surface";
+import { createCover } from "./occlusion-screen";
 import type { Item } from "./index-types";
 import { createPreviewModel } from "../catalog/preview-model";
 import { prepareMaterialStudy, toonPalette } from "./material-studies";
 import type { PreviewModelId } from "../catalog/preview-model-options";
 import { defaultUnityPreviewModel } from "../catalog/preview-model-policy";
 import { createSurfacePresets, materialDescriptorKey, type SurfacePresetOption } from "../catalog/surface-presets";
-import compositions from "../content/gallery-compositions.json";
+import { compositionChildren } from "../catalog/visibility";
 import { dissolveOutline, dissolveSparks, styleGeometryPrimitive } from "./geometry-presentation";
 import { createGeometrySurfacePoints } from "./geometry-surface-points";
 import { cloudPointCount } from "./cloud-emission";
@@ -14,28 +15,6 @@ import { usesAnimatedGeometryCharacter, usesMaterialPreview } from "./material-p
 export { usesAnimatedGeometryCharacter } from "./material-preview-policy";
 
 const primitiveKinds = ["GeometryShader1", "GeometryShader2", "GeometryShader3"];
-
-// Both shield passes use ZTest Greater. An isolated swatch has no previous
-// occluder depth and would only draw the ordinary textured pass.
-function createCover(scene: T.Scene) {
-  const geometry = new RoundedBoxGeometry(1,.56,.075,3,.018);
-  const material = new T.MeshStandardMaterial({ color: 0x243449, roughness: .58, metalness: .18 });
-  const wall = new T.Mesh(geometry, material);
-  wall.name = "Occlusion reference";
-  wall.userData.previewOccluder = true;
-  wall.receiveShadow = true;
-  scene.add(wall);
-  return {
-    fit(bounds: T.Box3) {
-      const size = bounds.getSize(new T.Vector3());
-      const height = Math.max(.1, size.y);
-      wall.scale.set(Math.max(size.x*.82,height*.49),height,height);
-      wall.rotation.set(0,.2,-.11);
-      wall.position.set(-.17*height,.28*height,size.z*.5+.11*height);
-    },
-    dispose() { wall.removeFromParent(); geometry.dispose(); material.dispose(); },
-  };
-}
 
 /** Keep the material objects and their uniform bindings while changing the input surface. */
 export async function createMaterialPreview(scene: T.Scene, item: Item, materials: Iterable<T.Material>) {
@@ -64,7 +43,7 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
     primitiveKinds.indexOf(a.userData.unityShader.adapter) - primitiveKinds.indexOf(b.userData.unityShader.adapter));
   const pointDissolve = item.name === "DissolveEdgeColorBlendFromPoint";
   const model = await createPreviewModel({ model: defaultUnityPreviewModel(item), tintByBone:toonPalette(item) });
-  const needsCover = item.group === "OutLine" && /_Shield$/i.test(item.name);
+  const needsCover = item.group === "OutLine" && /(_Shield|XRay)$/i.test(item.name);
   const visibility = scene.children.map(object => [object, object.visible] as const);
   for (const [object] of visibility) if (!(object instanceof T.Light)) object.visible = false;
   const root = new T.Group();
@@ -72,7 +51,7 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
   root.userData.gallerySurfaceLayout = { sourceCount: new Set(selected).size };
   scene.add(root);
   const study = prepareMaterialStudy(scene, item, unique, root);
-  const cover = needsCover ? createCover(scene) : undefined;
+  const cover = needsCover ? createCover(scene, item.name === "XRay") : undefined;
   scene.userData.previewModel = model.state;
   if (primitiveStudy) scene.userData.geometryAnimation = model.state;
   const pointGeometry = new T.BufferGeometry();
@@ -123,7 +102,7 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
     cells.push(cell);
   }
   let framingVersion = 0, modelVersion = -1, previousPosition = model.geometry.getAttribute("position"), lastPadding = -1;
-  const comparison = Object.hasOwn(compositions, "unity:" + item.id);
+  const comparison = compositionChildren("unity:" + item.id).length > 1;
   let activeIndex = 0;
   function padding(material: T.ShaderMaterial) {
     const kind = material.userData.unityShader?.adapter ?? "";
@@ -133,7 +112,7 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
   }
   function layout() {
     const bounds = model.bounds;
-    study.frame?.show(model.model==="plane");
+    study.frame?.show(model.model==="plane", unique[activeIndex]);
     if (cloud) {
       cloud.emission.reset();
       const size = bounds.getSize(new T.Vector3());
@@ -177,6 +156,9 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
   let disposed = false;
   return {
     model,
+    cover,
+    pickOrigin: pointDissolve ? (canvas:HTMLCanvasElement, camera:T.Camera, apply:(point:T.Vector3)=>void) =>
+      pickDissolveOrigin(canvas,camera,root,unique[0],apply) : undefined,
     rotationTarget: study.reference || comparison && cells.length > 1 ? undefined : root,
     cloud,
     presets,
@@ -202,6 +184,7 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
       synchronize();
       if (model.update(time, standaloneCloud || sparks ? "surface" : "full")) sampled?.update();
       outline?.update();
+      cover?.update(time);
       if (cloud) {
         cloud.time.value = time;
         const q = root.quaternion;

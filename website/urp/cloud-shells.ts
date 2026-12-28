@@ -30,7 +30,7 @@ function layered(geometry: T.BufferGeometry, u: Controls, noise: T.Data3DTexture
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader: `in float layer;in vec3 norm,world;
-      uniform highp sampler3D noiseField;uniform float clock,amount,scatterGain;out vec4 result;
+      uniform highp sampler3D noiseField;uniform float clock,amount,scatterGain,silverLining;out vec4 result;
       const float bayer[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
       void main(){
         vec3 n=normalize(norm),v=normalize(cameraPosition-world),l=normalize(vec3(-.81,.59,.12));
@@ -41,9 +41,12 @@ function layered(geometry: T.BufferGeometry, u: Controls, noise: T.Data3DTexture
         if(STYLIZED==1){
           float ndl=smoothstep(0.,1.,nl);
           alpha=step(mix(.103,1.,ao),grain)*nv*mix(1.,dither,pow(1.-nv,2.));
-          vec3 rim=vec3(.269,.695,1.)*.39*pow(1.-nv,2.-ao);
-          illumination=mix(vec3(.14,.215,.39),vec3(1.09,.99,.87),pow(ndl,2.-ao)) + rim
-            + vec3(.18,.24,.26)*layer*.39;
+          float halo=pow(1.-nv,2.-ao);
+          vec3 rim=mix(vec3(.16,.46,.95),vec3(1.85,1.07,.36),smoothstep(-.14,.76,nl));
+          float bounce=smoothstep(-.72,.84,n.y+grain*.36);
+          vec3 shade=mix(vec3(.105,.146,.324),vec3(.28,.41,.66),bounce);
+          illumination=mix(shade,vec3(1.35,1.07,.79),pow(ndl,2.-ao))
+            + rim*halo*silverLining + vec3(.17,.23,.27)*layer*.49;
         }else{
           // Its serialized 3D-noise GUID is absent from the pinned tree. The
           // native regular shell shows the smooth alpha-base fallback.

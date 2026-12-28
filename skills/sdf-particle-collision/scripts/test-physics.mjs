@@ -42,4 +42,18 @@ assert.deepEqual(a.particles, b.particles, "Seed and fixed steps reproduce the s
 const snapshot = structuredClone(a.particles);
 for (const bad of [0, -1, NaN, Infinity]) a.step(bad, settings);
 assert.deepEqual(a.particles, snapshot, "Invalid or paused timesteps do not advance");
+const contact = { ...settings, colliderX: -.34, shape: "torus", angle: .72, bounce: .86 };
+const live = new ParticleWorld(180, 180), replay = new ParticleWorld(180, 180);
+for (const end of [211, 326, 2233, 17006]) {
+  while (live.tick < end) live.step(1 / 120, contact);
+  live.copyPositions();
+  replay.replay(end, contact);
+  assert.deepEqual(replay.positions, live.positions, "Late seek restores the displayed positions");
+  assert.deepEqual(replay.motion, live.motion, "Late seek restores velocity and heat");
+  const pose = structuredClone(live.particles);
+  live.copyPositions({ ...contact, colliderX: .43 });
+  assert.deepEqual(live.particles, pose, "Dragging a paused surface cannot apply impulses");
+  live.copyPositions();
+  assert.deepEqual(live.positions, replay.positions, "Cancel restores the exact frame");
+}
 console.log("SDF properties passed: 15,000 random collision states, " + projected + " projections, six 900-step extreme simulations, determinism and pause.");

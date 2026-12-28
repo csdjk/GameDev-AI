@@ -59,7 +59,7 @@ function start() {
   const light = new THREE.DirectionalLight(0xfff4e2, 2.4);
   light.position.set(-2, 4, 3);
   scene.add(light);
-  const demo = createDemo({ THREE, scene, camera, renderer, lang });
+  const demo = createDemo({ THREE, scene, camera, renderer, canvas: renderer.domElement, orbit, lang });
   camera.position.copy(demo.homeOffset);
   orbit.update();
   orbit.saveState();

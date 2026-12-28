@@ -1,5 +1,7 @@
 import * as T from "three";
+import { emberPalette } from "./dissolve-surface";
 import { styleSurfaceCloud } from "./surface-cloud";
+import { slider } from "./behaviors/types";
 import type { Edit } from "./material-inputs";
 
 // UV seams and hard edges can split one vertex into several. Cache those
@@ -89,7 +91,7 @@ export function dissolveOutline(geometry:T.BufferGeometry, surface:T.ShaderMater
     label:"_OutlineColor."+channel, linearColor:true, value:color[channel], min:0, max:1, step:.001,
     set(v) { this.value = color[channel] = v; },
   }))];
-  surface.userData.studyFields = fields;
+  surface.userData.studyFields.push(...fields);
   return {
     hull,
     bind(quinn:boolean) {
@@ -111,6 +113,8 @@ export function dissolveSparks(geometry: T.BufferGeometry, surface: T.ShaderMate
     uniforms: { ...surface.uniforms, height },
     transparent: true, blending: T.AdditiveBlending, depthWrite: false,
     vertexShader: /* glsl */ `
+      ${emberPalette}
+      uniform float emberTravel, emberAmount;
       uniform vec4 _StartPoint, _NoiseTex_ST;
       uniform sampler2D _NoiseTex, _RampTex;
       uniform float _DistanceEffect, _MaxDistance, _Threshold, _EdgeLength, height;
@@ -121,24 +125,26 @@ export function dissolveSparks(geometry: T.BufferGeometry, surface: T.ShaderMate
         float noise = texture2D(_NoiseTex, uv * _NoiseTex_ST.xy + _NoiseTex_ST.zw).r;
         float cut = mix(noise, min(d / max(_MaxDistance,.0001),1.), _DistanceEffect);
         vec3 seed = fract(float(gl_VertexID) * vec3(.618034,.754878,.56984));
-        float age = (_Threshold - cut) / (.06 + .12 * seed.x);
-        if (age <= 0. || age >= 1. || _Threshold >= 1.) {
+        float age = (_Threshold - cut) / (.11 + .14 * seed.x);
+        if (age <= 0. || age >= 1. || _Threshold >= 1. || seed.z >= emberAmount) {
           gl_Position = vec4(2.,2.,2.,1.);
           gl_PointSize = 1.;
           return;
         }
-        float angle = 6.283185 * seed.y + age * 1.6;
-        vec3 drift = vec3(cos(angle), .8 * seed.x - .55, sin(angle));
-        vec3 p = position + age * (.16 * normal + (.12 + .52 * age) * drift);
+        float angle = 6.283185 * seed.y + age * 3.8;
+        vec3 curl = vec3(cos(angle),.42*sin(angle+seed.x),sin(angle));
+        vec3 wind = vec3(-.84 - .42*seed.y,.16 + .66*seed.x,.27*seed.z);
+        vec3 p = position + emberTravel * age * (.21*normal + (.25+.26*age)*curl + age*wind);
         vec4 view = modelViewMatrix * vec4(p,1.);
         gl_Position = projectionMatrix * view;
-        ember = texture2D(_RampTex, vec2(.065 + .49 * age)).rgb;
+        ember = burnColor(texture2D(_RampTex, vec2(.12 + .74 * age)).rgb);
+        ember *= ember;
         fade = (1. - age) * smoothstep(0.,.09,age) * smoothstep(0.,.025,_EdgeLength)
           * (1. - smoothstep(.9,1.,_Threshold)) * smoothstep(0.,.08,p.y);
         #ifdef WIREFRAME_VIEW
           gl_PointSize = 1.;
         #else
-          float size = .009 + .023 * seed.z * seed.z;
+          float size = .016 + .034 * seed.x * seed.x;
           gl_PointSize = clamp(size * .5 * height * projectionMatrix[1][1] / -view.z, 1., 24.);
         #endif
       }`,
@@ -148,9 +154,9 @@ export function dissolveSparks(geometry: T.BufferGeometry, surface: T.ShaderMate
       void main() {
         vec2 q = 2. * gl_PointCoord - 1.;
         float r = dot(q,q);
-        float core = exp(-9. * r);
-        vec3 fire = ember * (2.2 + core);
-        gl_FragColor = vec4(fire, fade * (core + .15 * max(0.,1.-r)));
+        float core = exp(-10. * r);
+        vec3 fire = ember * (1.98 + 1.8*core);
+        gl_FragColor = vec4(fire, fade * (core + .17 * max(0.,1.-r)));
       }`,
   });
   // Diagnostic views must use the same active vertices and trajectories.
@@ -167,14 +173,14 @@ export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string,
   const points = kind === "GeometryShader1";
   const edges = kind === "GeometryShader2";
   const faces = kind === "GeometryShader3";
-  const tint = points ? [.30, .88, .96, 1] : edges ? [.67, .58, 1, 1] : [1, .68, .34, 1];
+  const tint = points ? [.30, .88, .96, 1] : edges ? [.41, .8, 1, 1] : [1, .69, .32, 1];
   const color = material.uniforms._Color;
   if (color) {
     if (color.value?.fromArray) color.value.fromArray(tint);
     else if (color.value?.set) color.value.set(tint);
     else color.value = tint;
   }
-  if (faces && material.uniforms._Power) material.uniforms._Power.value = .084;
+  if (faces && material.uniforms._Power) material.uniforms._Power.value = .135;
   const viewport = { value: new T.Vector2(1, 1) };
   material.uniforms.geometryViewport = viewport;
   const beforeRender = material.onBeforeRender;
@@ -189,6 +195,11 @@ export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string,
   material.blending = T.NormalBlending;
   material.needsUpdate = true;
   if (points && standaloneCloud) return styleSurfaceCloud(material);
+  const accent = material.uniforms.geometryAccent = {value: edges ? .46 : .49};
+  material.uniforms._Time = {value:new Float32Array(4)};
+  material.userData.studyFields = [edges
+    ? slider("Scan intensity","扫描亮度",accent.value,0,1.5,.01,v=>accent.value=v)
+    : slider("Fragment pulse","碎片起伏",accent.value,0,1,.01,v=>accent.value=v)];
   // Keep SV_Target0 so the existing Unity Gamma-to-linear output wrapper remains active.
   material.vertexShader = /* glsl */ `
     precision highp float;
@@ -196,6 +207,9 @@ export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string,
     uniform mat4 modelViewMatrix, projectionMatrix;
     uniform mat3 normalMatrix;
     uniform vec2 geometryViewport;
+    uniform float geometryAccent;
+    uniform vec4 _Time;
+    out float geometrySweep;
     in vec3 position;
     ${faces ? "in vec3 atlasFace; in float atlasRandom; uniform float _Power;" : "in vec3 normal;"}
     out vec3 geometryNormal;
@@ -203,7 +217,11 @@ export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string,
     ${faces ? "out vec3 geometryBarycentric; out float geometryFaceVariation;" : ""}
     void main() {
       vec3 p = position;
-      ${faces ? "p += atlasFace * _Power * atlasRandom * (.12 + 1.4 * smoothstep(.65, 1.55, p.y));" : ""}
+      float h = p.y + p.x*.16;
+      geometrySweep = .5+.5*cos(3.9*h - _Time.y*2.8 + 1.12);
+      ${faces ? `
+        float spread = 1. - geometryAccent*(.5+.5*cos(2.7*h - _Time.y*1.84 + atlasRandom));
+        p += atlasFace * _Power * atlasRandom * spread * (.17 + 1.15 * smoothstep(.64, 1.55, h));` : ""}
       vec4 viewPosition = modelViewMatrix * vec4(p, 1.);
       geometryNormal = normalize(normalMatrix * ${faces ? "atlasFace" : "normal"});
       geometryView = -viewPosition.xyz;
@@ -223,6 +241,8 @@ export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string,
     precision highp float;
     precision highp int;
     uniform vec4 _Color;
+    uniform float geometryAccent;
+    in float geometrySweep;
     in vec3 geometryNormal;
     in vec3 geometryView;
     ${faces ? "in vec3 geometryBarycentric; in float geometryFaceVariation;" : ""}
@@ -240,21 +260,25 @@ export function styleGeometryPrimitive(material: T.ShaderMaterial, kind: string,
         color = _Color.rgb * (.56 + .44 * pow(facing, .45));
       ` : edges ? `
         // Keep dense front and rear triangle edges legible without an opaque silhouette.
-        alpha *= .035 + .52 * pow(facing, .65);
+        float beam = geometryAccent*pow(geometrySweep, 24.);
         float rim = pow(1. - facing, 2.);
-        color = _Color.rgb * (.66 + .24 * facing) + vec3(.12, .14, .20) * rim;
+        alpha *= .07 + .48 * pow(facing, .65) + .18*beam;
+        vec3 edge = mix(vec3(.84,.38,.88), vec3(.48,1.,1.), .5+.5*n.y);
+        color = _Color.rgb * (edge + .66*rim + 1.75*beam);
       ` : `
         vec3 key = normalize(vec3(-.55, .8, .9));
         vec3 fill = normalize(vec3(.8, .25, -.45));
         float diffuse = .24 + .60 * max(dot(n, key), 0.) + .12 * max(dot(n, fill), 0.);
         float specular = pow(max(dot(n, normalize(key + v)), 0.), 38.);
         float rim = pow(1. - facing, 3.);
-        color = _Color.rgb * diffuse * (.94 + .12 * geometryFaceVariation);
-        color += vec3(.34, .35, .38) * specular + _Color.rgb * rim * .12;
+        vec3 alloy = mix(vec3(.59,.86,1.15), vec3(1.32,.94,.52), geometryFaceVariation);
+        color = _Color.rgb * alloy * (diffuse + .11*geometrySweep);
+        color += vec3(.66, .72, .81) * specular + vec3(.33,.55,.76)*rim;
+        color += _Color.rgb * smoothstep(.83,.99,geometryFaceVariation)*.62;
         vec3 width = max(fwidth(geometryBarycentric), vec3(.0001));
         vec3 smoothEdge = smoothstep(vec3(0.), width * .95, geometryBarycentric);
         float edge = 1. - min(smoothEdge.x, min(smoothEdge.y, smoothEdge.z));
-        color *= 1. - edge * .32;
+        color *= 1. - edge * .155;
       `}
       SV_Target0 = vec4(color, alpha);
     }

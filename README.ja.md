@@ -66,9 +66,9 @@ GameDev-AI は、ゲーム開発者が共同で運営するシェーダー、エ
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/rose-aegis/?lang=ja">
         <img src="docs/showcase/rose-aegis.webp" width="100%" alt=""><br>
-        <strong>ステンドグラスの薔薇の盾</strong>
+        <strong>磁気嵐の盾</strong>
       </a><br>
-      攻撃を受けるたびにガラスの花びらにひびが入ります。
+      槍が当たるたびに、チタン装甲の継ぎ目を青白い電光が走ります。
     </td>
   </tr>
   <tr>
@@ -105,7 +105,7 @@ GameDev-AI は、ゲーム開発者が共同で運営するシェーダー、エ
   </tr>
 </table>
 
-[ギャラリー](https://csdjk.github.io/GameDev-AI/?lang=ja) · [図解用語集](https://csdjk.github.io/GameDev-AI/terms/?lang=ja) · [コミュニティの作品](https://csdjk.github.io/GameDev-AI/community/?lang=ja) · [作品を投稿](https://csdjk.github.io/GameDev-AI/contribute/?lang=ja) · [Unity の作例](https://csdjk.github.io/GameDev-AI/unity/?lang=ja)
+[ギャラリー](https://csdjk.github.io/GameDev-AI/?lang=ja) · [図解用語集](https://csdjk.github.io/GameDev-AI/terms/?lang=ja) · [作品を投稿](https://csdjk.github.io/GameDev-AI/contribute/?lang=ja) · [Unity の作例](https://csdjk.github.io/GameDev-AI/unity/?lang=ja)
 
 ## エフェクトを試して使う
 

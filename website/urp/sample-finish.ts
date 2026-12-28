@@ -26,7 +26,13 @@ export function sampleFinish(material:T.MeshStandardMaterial, kind:"pbr"|"cubebl
         vec2 bars=1.-smoothstep(vec2(.065-blur),vec2(.065+blur),abs(pane));
         float mullion=max(bars.x,bars.y)*(.12/(.12+blur));
         float window=frame.x*frame.y*(1.-mullion)*smoothstep(.05,.45,ray.z);
-        outgoingLight+=window*mix(vec3(1.),diffuseColor.rgb,metalnessFactor)*1.88/(1.+blur*3.);
+        // A narrow strip opposite the broad window resolves the soft edge
+        // of a reflection even on a concave model.
+        vec2 strip=abs(ray.zy/max(.1,-ray.x)-vec2(.07,.15));
+        vec2 soft=1.-smoothstep(vec2(.082,.76)-blur,vec2(.082,.76)+blur,strip);
+        float side=soft.x*soft.y*smoothstep(.15,.48,-ray.x)/ (1.+5.*blur);
+        vec3 lights=vec3(1.88,1.77,1.58)*window/(1.+blur*3.)+vec3(.41,1.13,2.52)*side;
+        outgoingLight+=lights*mix(vec3(1.),diffuseColor.rgb,metalnessFactor);
         #include <opaque_fragment>`);
     }
   };

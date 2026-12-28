@@ -396,6 +396,9 @@
   font-size: .7rem;
 }
 body:has(.preview-workbench) > .foot { width: min(var(--preview-content-width), calc(100% - 2 * var(--preview-page-gutter))); }
+#expanded-preview { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #111112; color: #f3f3f4; overflow: hidden; }
+#expanded-preview::backdrop { background: #111112; }
+body:has(#expanded-preview[open]) { overflow: hidden; }
 #expanded-preview .preview-workspace,
 .viewer:fullscreen #live-frame.preview-workspace { height: 100%; min-height: 0; }
 .viewer:fullscreen .frames:has(.preview-workspace) { display: block; flex: 1; min-height: 0; }

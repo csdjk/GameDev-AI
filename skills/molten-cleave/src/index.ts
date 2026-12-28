@@ -1,4 +1,5 @@
 import * as T from "three";
+import { fieldInput, interactiveSequence } from "../../../website/rendering/field-input";
 import { sequence, type Host } from "../../../website/rendering/elemental";
 export function createDemo(host: Host, duel = false) {
   const model = host.previewModel;
@@ -269,6 +270,7 @@ function section(
 }
 
 const bladePlane = /* glsl */ `
+ uniform vec4 contactPoint;
  uniform vec3 travel;
  uniform float reach;
  uniform float motion;
@@ -296,6 +298,7 @@ const bladePlane = /* glsl */ `
 const surface =
   bladePlane +
   /* glsl */ `
+ varying vec3 woundNormal;
  varying vec3 source;
  varying float side;
  uniform float tilt;
@@ -318,7 +321,7 @@ const surface =
 function createCut(host: Host, model: NonNullable<Host["previewModel"]>) {
   const fx = sequence(host, {
     duration: 4.6,
-    frame: [2.2, 2.6, 2.2],
+    frame: [2.81, 2.6, 2.2],
     view: [0.31, 0.29, 1],
     extent: 4,
     fields: ["cutAngle", "cutLevel", "split", "cooling"],
@@ -334,7 +337,7 @@ function createCut(host: Host, model: NonNullable<Host["previewModel"]>) {
       `
       source=position;side=${sign}.;
       pos=movePiece(source,side);
-      if(side>0.) faceN=normalMatrix*vec3(spin(tilt)*normal.xy,normal.z);
+      woundNormal=normalMatrix*(side>0.?vec3(spin(tilt)*normal.xy,normal.z):normal);
     `,
       `
       vec2 local=(source.xy-vec2(0.,cutY()))/bodyH;
@@ -343,9 +346,10 @@ function createCut(host: Host, model: NonNullable<Host["previewModel"]>) {
       float remaining=side>0.&&p>3.12?rebuild(source):1.;
       if(remaining<0.)discard;
       float s=dot(local,tangent());
-      vec3 n=normalize(faceN);
+      vec3 n=normalize(woundNormal);
       float light=sat(dot(n,normalize(vec3(-.51,.84,.47))));
-      float rim=pow(1.-sat(abs(n.z)),3.);
+      vec3 toEye=normalize(cameraPosition-point3);
+      float rim=pow(1.-sat(abs(dot(n,toEye))),3.);
       vec3 metal=mix(vec3(.019,.033,.071),vec3(.52,.65,.83),light)*(.78+.22*light);
       metal+=vec3(.18,.34,.64)*rim+.28*pow(sat(dot(n,normalize(vec3(-.52,.58,.68)))),26.);
       float h=hot(s)*(1.-smoothstep(3.76,4.28,p));
@@ -367,6 +371,16 @@ function createCut(host: Host, model: NonNullable<Host["previewModel"]>) {
         float ember=bell(terrain-.48,.061)*scales;
         col*=1.-.83*slag;
         col+=h*(melt(cut)*cut*.77+slag*tint*(.17+1.76*ember)+tint*bell(d,.063)*.27);
+        float oxide=bell(border-.03,.016)*smoothstep(.15,.55,terrain);
+        col+=mix(vec3(.08,.12,.48),vec3(.67,.123,.034),scales)*oxide*h*(1.-.64*cut);
+      }
+      // Fissures travel out from the fresh edge, then dim back into the shell.
+      if(h>.0&&abs(d)<.24){
+        vec2 slab=vec2(s*25.+source.z*12.,d*29.);
+        float fault=fbm(slab+.86*fbm(slab*1.67));
+        float crack=bell(fault-.458,.014+.27*fwidth(fault));
+        float falloff=bell(d,.089+.058*h);
+        col+=melt(.56)*falloff*crack*h*smoothstep(1.12,1.62,p)*.92;
       }
       col+=tint*bell(remaining,.064)*pulse(3.12,3.24,4.24,4.32)*2.;
     `,
@@ -398,7 +412,10 @@ function createCut(host: Host, model: NonNullable<Host["previewModel"]>) {
     float line=bell(strata-.54,.056);
     float core=smoothstep(.17,.85,.54*swirl+.54*strata+.21*line+.49*h-.29);
     float crust=smoothstep(.18,.65,strata)*(.36+.64*swirl);
+    float dross=bell(strata-.32,.071)*smoothstep(.16,.39,swirl);
+    float meniscus=bell(strata-.588,.016+.24*fwidth(strata));
     col=vec3(.087,.057,.068)*crust+melt(core*sqrt(h))*(.08+1.33*h);
+    col=col*(1.-.51*dross)+vec3(1.81,.84,.27)*meniscus*h*line;
   `,
     "solid",
     2,
@@ -466,8 +483,17 @@ function createCut(host: Host, model: NonNullable<Host["previewModel"]>) {
   );
   fx.attach(ash);
   addBlade(fx);
-  const demo = fx.finish(
-    (t) => Math.min(t % 4.6, 1.18) + Math.max(0, (t % 4.6) - 4.32),
+  addShock(fx);
+  addBasalt(fx);
+  const input = fieldInput(host, (point, local) => {
+    const height = Math.max(.001, model.bounds.max.y - model.bounds.min.y);
+    local.set(point.x / height, (point.y - model.bounds.min.y) / height);
+    return Math.abs(local.x) < .69 && local.y > .12 && local.y < .89;
+  }, 0, 4.6, 4.6);
+  const uniforms = cap.material.uniforms;
+  const demo = interactiveSequence(
+    fx.finish((t) => Math.min(t % 4.6, 1.18) + Math.max(0, (t % 4.6) - 4.32)),
+    uniforms, input,
   );
   const ease = T.MathUtils.smoothstep;
   const eye = new T.Vector3(),
@@ -479,21 +505,43 @@ function createCut(host: Host, model: NonNullable<Host["previewModel"]>) {
     gap = 0,
     revision = -1,
     version = -1,
-    phase = 0;
+    phase = 0,
+    restAngle = 0,
+    restLevel = 0;
   return {
     ...demo,
+    timeline: {
+      ...demo.timeline,
+      advance(time: number, delta: number) {
+        // Press to wind up, release to strike. A paused study keeps its
+        // current phase so both sides of the actual cut can be inspected.
+        if (input.pressed && delta > 0 && !reduced?.matches) return .936;
+        return demo.timeline.advance(time, delta);
+      },
+    },
     set(v: Parameters<typeof demo.set>[0]) {
       demo.set(v);
-      const a = T.MathUtils.degToRad(Number(v.cutAngle)),
-        y = Number(v.cutLevel);
-      if (a !== angle || y !== level) revision = -1;
-      angle = a;
-      level = y;
+      restAngle = Number(v.cutAngle);
+      restLevel = Number(v.cutLevel);
       gap = Number(v.split);
     },
     update(t: number) {
       demo.update(t);
       const p = t % 4.6;
+      const field = input.field;
+      if (p < phase && field.z > .09) field.set(0, 0, 0, 0);
+      // Keep the cut latched after release. Rebuild the cross section only
+      // when its plane or the sampled model pose has actually changed.
+      const degrees = field.w
+        ? T.MathUtils.clamp(restAngle + 78 * field.x, -48, 48)
+        : restAngle;
+      const radians = T.MathUtils.degToRad(degrees);
+      const y = field.w ? T.MathUtils.clamp(field.y - field.x * Math.tan(radians), .25, .78) : restLevel;
+      if (angle !== radians || level !== y) revision = -1;
+      angle = radians;
+      level = y;
+      uniforms.cutAngle.value = degrees;
+      uniforms.cutLevel.value = level;
       phase = p;
       ash.visible = p >= 3.13 && p < 4.32;
       cap.visible = p >= 1.245 && p < 4.26;
@@ -844,6 +892,100 @@ function addBlade(fx: ReturnType<typeof sequence>) {
   );
 }
 
+// A short ring of superheated air travels in the cutting plane. It starts
+// at the point of contact, leaving the cooling edge open in the centre.
+function addShock(fx: ReturnType<typeof sequence>) {
+  fx.strip(
+    5, 124,
+    `
+      float age=sat((p-1.087-.075*seed.y)/(1.13+.21*seed.z));
+      float x=uv.x;
+      float v=uv.y-.5;
+      float a=x*tau+seed.x*tau+age*1.12;
+      float r=(.1+.89*(1.-sq(1.-age)))*(.89+.14*seed.z)+v*.051;
+      float u=bladeX(cos(a)*r);
+      float bend=age*(.046*sin(3.*a+4.*p)+.022*sin(7.*a-1.9*p));
+      pos=alongCut(u, (.04+.19*age)*(seed.x-.5)+bend+v*.024, .49*sin(a)*r);
+      life=age;
+    `,
+    `
+      float y=st.y-.5;
+      float a=st.x*tau;
+      float broken=grain2(polar(a)*5.+id+life*2.);
+      float power=pulse(1.08,1.21,1.65,2.5)*sin(life*3.14159);
+      col=mix(tint*vec3(1.2,.44,.23),melt(.91),bell(y,.103));
+      opacity=(bell(y,.068)*.9+bell(y,.32)*.24)*smoothstep(.36,.81,broken)*power;
+    `,
+    "glow", 1, bladePlane+"varying float life;",
+  );
+  // A fine leading edge shows the selected strike before the arc opens.
+  fx.strip(
+    2, 84,
+    `
+      float x=uv.x-.5;
+      float a=bladeX(1.81*x);
+      float w=(uv.y-.5)*(.038+.029*id);
+      float width=sin(uv.x*3.14159);
+      pos=mix(arcPoint(0.,0.,0.),alongCut(a,w*width,.164-.43*x*x),smoothstep(0.,.27,uv.x));
+      pos.y+=bodyH*.012*id*width;
+    `,
+    `
+      float x=st.x-.5,y=st.y-.5;
+      float aim=contactPoint.w*(1.-smoothstep(.12,.41,contactPoint.z));
+      float bright=max(aim,pulse(.21,.925,.96,1.155));
+      float initial=bell(x-(p-.69)*1.29,.111);
+      col=mix(tint,melt(.92),.44*initial+.43*aim);
+      opacity=sin(st.x*3.14159)*bright*(.82*bell(y,.047)+.28*bell(y,.23))*(1.-.58*id);
+    `,
+    "glow", 1, sweep,
+  );
+  // Sparks shed from the plane hit the ground, bounce once, then cool
+  // into orange pinpricks. Sample the head and tail on the same parabola.
+  fx.strip(
+    230, 4,
+    `
+      float age=max(.0,p-1.124-.82*sq(seed.y));
+      float x=uv.x;
+      float a=max(.0,age-(1.-x)*(.023+.061*seed.z));
+      float side=step(.49,seed.x)*2.-1.;
+      float angle=2.4*id+sin(id*1.21)*.6;
+      vec3 origin=alongCut((seed.z-.5)*.43,.008,.13*sin(id));
+      float h=(origin.y-baseY)/bodyH;
+      float speed=.12+.96*seed.x;
+      float fall=(speed+sqrt(speed*speed+3.92*max(0.,h)))/1.96;
+      float after=max(0.,a-fall);
+      float up=after>0.?after*(.36+.31*seed.y-1.62*after):h+a*(speed-.98*a);
+      float halfWidth=.0017+.007*sq(seed.z);
+      vec2 dir=polar(angle)*(.25+.64*seed.z)+vec2(.29*side,0.);
+      pos=origin;
+      pos.xz+=bodyH*dir*(1.-exp(-a*1.07));
+      pos.y=baseY+bodyH*(.005+max(0.,up));
+      pos.xy+=bodyH*(uv.y-.5)*vec2(-cos(id),sin(id))*halfWidth;
+      life=smoothstep(0.,.063,age)*(1.-smoothstep(.19,.49,max(0.,age-fall)));
+    `,
+    `
+      col=mix(tint,melt(.93),st.x*seed.x);
+      opacity=life*bell(st.y-.5,.227)*st.x;
+    `,
+    "glow", 1, bladePlane+"varying float life;",
+  );
+  fx.disk(
+    `
+      float a=sat((p-2.704)/.63);
+      pos.xz*=bodyH*(.014+.68*(1.-sq(1.-a)));
+      pos+=vec3(travel.z,baseY+.011,.0);
+    `,
+    `
+      float strength=pulse(2.705,2.76,2.815,3.325);
+      float n=grain2(polar(angle)*11.3+2.*p);
+      float rim=bell(r-.91+.085*n,.009+.012*n)+.32*bell(r-.81,.06);
+      col=melt(.69);
+      opacity=(rim*n+.096*bell(r,.57))*strength;
+    `,
+    1,"glow",bladePlane,
+  );
+}
+
 function addImpact(fx: ReturnType<typeof sequence>) {
   // Two fans break away from the edge on contact. Stagger their launch
   // and keep their tails short enough to leave the cut itself visible.
@@ -945,4 +1087,99 @@ function addImpact(fx: ReturnType<typeof sequence>) {
     "glow",
     sweep,
   );
+}
+
+// A broken basalt halo behind the subject makes the selected cut visible
+// outside its silhouette. Each segment stays on its own side of that plane.
+function addBasalt(fx:ReturnType<typeof sequence>){
+  const shard=bladePlane+/* glsl */`
+    varying vec3 mineral;
+    varying float charge;
+    float opening(){return smoothstep(1.093,1.79,p)*(1.-smoothstep(3.15,4.26,p));}
+    float heatAt(float s){
+      float fuse=bell(p-1.06-.12*s,.31);
+      return .16+.76*fuse+1.46*hot(s)*(1.-smoothstep(3.35,4.31,p));
+    }
+  `;
+  fx.layer(
+    new T.BoxGeometry(1,1,1,6,2,1),
+    `
+      float d=opening();
+      float row=floor(id/30.);
+      float k=mod(id,30.);
+      float arm=(k+.5)*tau/30.;
+      float angle=arm+radians(cutAngle)+row*.059;
+      float r=.382+.082*row+.012*seed.x;
+      float center=.529;
+      float y=center+r*sin(angle);
+      float signedHeight=(center-cutLevel)*cos(radians(cutAngle))+r*sin(arm+row*.059);
+      float face=sign(signedHeight);
+      float along=dot(vec2(r*cos(angle),y-cutLevel),tangent());
+      float f=sat((p-1.11-.183*along-.16*seed.y)/1.59);
+      float air=sin(3.14159*f);
+      float fan=air*(.024+.145*seed.z*seed.z);
+      float bite=.021*(1.-abs(position.x*2.))*(seed.y-.5);
+      float radius=position.y*(.084-.017*row);
+      float oblique=position.y*(seed.x-.5)*.044;
+      vec3 block=vec3(position.x*(r+radius)*.192+oblique,radius+bite,position.z*.048);
+      block.y+=position.z*seed.x*.027;
+      block.yz=spin(fan*(5.+row*11.))*block.yz;
+      block.xy=spin(-fan*(2.+5.*seed.y))*block.xy;
+      vec2 a=polar(angle),b=vec2(-a.y,a.x);
+      vec2 start=vec2(0.,center)+a*r;
+      vec2 offset=d*face*perpendicular()*(.021+.048*split*seed.x);
+      offset+=fan*(.9*a+.37*face*perpendicular()+.39*b);
+      offset-=vec2(0.,.089*f*f*d);
+      float z=-.327-.054*row+air*(seed.y-.4)*.49;
+      block.xy*=1.-.31*air*row;
+      vec2 q=start+offset+a*block.y+b*block.x;
+      pos=vec3(q.x,max(.005,q.y),z+block.z)*bodyH+vec3(0.,baseY,0.);
+      mineral=position;
+      charge=heatAt(along)*(.19+.52*seed.z)+.45*d*bell(signedHeight,.26);
+    `,
+    `
+      vec3 n=normalize(cross(dFdx(point3),dFdy(point3)));
+      float lit=sat(dot(n,normalize(vec3(-.66,.73,.33))));
+      float q=fbm(mineral.xy*4.+id);
+      float row=step(29.5,id);
+      float border=bell(mineral.y+.42,.062)*(.81+.19*q)+bell(mineral.x-.447,.046)*.41;
+      float bevel=bell(mineral.y-.388,.034);
+      float crust=bell(q-.458,.031+.13*fwidth(q));
+      float lines=bell(fract(mineral.x*3.)-.47,.136)*smoothstep(.12,.28,mineral.y);
+      vec3 iron=mix(vec3(.006,.009,.024),vec3(.168,.189,.29),lit*lit)*(.39+.71*q);
+      col=iron+tint*(.34*crust+.41*bevel+.24*lines+.057+.26*pow(1.-abs(n.z),4.))*charge;
+      col+=melt(.58)*border*charge*(1.-.48*row);
+    `,"solid",60,shard,
+  );
+
+  // Molten streaks drawn out of the rim leave a fracture on impact.
+  fx.strip(38,36,`
+      float a=(id+.23)*tau/38.+radians(cutAngle);
+      float b=uv.x;
+      float f=sat((p-1.162-.13*seed.y)/1.55);
+      float turn=(.29+.26*seed.x)*b*sin(3.14159*f);
+      float r=.403+.081*seed.z+b*(.12+.267*seed.y)*sin(3.14159*f);
+      vec2 axis=polar(a+turn);
+      float w=(uv.y-.5)*(.008+.009*seed.z)*sin(3.14159*b);
+      float fracture=grain2(vec2(b*13.,id));
+      vec2 point=vec2(0.,.52)+axis*r+vec2(-axis.y,axis.x)*(w+.021*(fracture-.5));
+      pos=bodyH*vec3(point,-.32+.12*b)+vec3(.0,baseY,.0);
+      charge=heatAt(point.x)*sin(3.14159*f)*(1.-b);
+    `,`
+      if(point3.y<baseY)discard;
+      col=melt(.68);
+      opacity=charge*(.09+.41*bell(st.y-.5,.175));
+    `,"glow",1,shard);
+  fx.disk(`
+      pos.xz*=bodyH*.768;
+      pos+=vec3(travel.z,baseY+.004,.0);
+    `,`
+      float elapsed=max(.0,p-2.693);
+      float ring=1.-exp(-5.*elapsed);
+      float fissure=fbm(q*12.+.67*grain2(q*19.));
+      float heat=bell(fissure-.463,.018+fwidth(fissure)*.31);
+      float fade=smoothstep(.0,.17,elapsed)*(1.-smoothstep(.38,1.47,elapsed));
+      col=melt(.36+.57*heat);
+      opacity=fade*(.17*heat+.56*heat*heat+.09)*bell(r,.48)*(1.-smoothstep(ring-.19,ring,r));
+    `,1,"glow",shard);
 }

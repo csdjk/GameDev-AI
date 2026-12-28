@@ -1,4 +1,5 @@
 import type * as Three from "three";
+import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Values } from "../catalog/data";
 import type { PreviewModelController } from "../catalog/preview-model";
 import type { StudioPostEffect } from "../catalog/studio-post";
@@ -9,6 +10,7 @@ export type WebGLContext = {
   THREE: typeof Three;
   scene: Three.Scene;
   camera: Three.PerspectiveCamera;
+  orbit?: OrbitControls;
   renderer: Three.WebGLRenderer;
   canvas: HTMLCanvasElement;
   container: HTMLDivElement;
@@ -35,11 +37,15 @@ export type PreviewEffect = EffectLifecycle & {
   orbitAnchor?: Three.Object3D;
   rotationTarget?: Three.Object3D;
   homeOffset?: Three.Vector3;
+  /** Fit a fixed play field on resize and when leaving orbit inspection. */
+  interactionView?(aspect: number): { target: Three.Vector3; eye: Three.Vector3; fov: number };
   /** Apply a temporary shot over the user's orbit for one render only. */
   renderShot?(camera: Three.PerspectiveCamera, target: Three.Vector3, render: () => void): void;
   groundY?: number;
   studioBounds?: Three.Box3;
   resetInteraction?: () => () => void;
+  /** Paused simulations whose state depends on the user's path, not just time. */
+  interactionState?: { snapshot(): string; restore(value: string): void };
   previewModel?: PreviewModelController;
   previewBounds?: () => Three.Box3;
   surfacePresets?: SurfacePresetController;

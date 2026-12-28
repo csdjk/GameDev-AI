@@ -1,4 +1,4 @@
-import { animateArrival } from "./motion";
+import { animateArrival } from "./motion.ts";
 
 export function showInspectorTab(tabs: readonly HTMLButtonElement[], active: HTMLButtonElement | undefined, focus = false) {
   const previous = tabs.find(tab => tab.getAttribute("aria-selected") === "true");

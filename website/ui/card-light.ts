@@ -41,7 +41,7 @@ export function bindCardLight(container: HTMLElement) {
   }
   container.addEventListener("pointermove", event => {
     if (event.pointerType !== "mouse" || !fine.matches || !(event.target instanceof Element)) return;
-    const next = event.target.closest<HTMLElement>(".effect-card, .term-card, .library-card");
+    const next = event.target.closest<HTMLElement>(".effect-card, .term-card");
     if (card !== next) { release(); card = next; }
     if (!card || document.documentElement.dataset.uiMotion !== "on") return;
     x = event.clientX;

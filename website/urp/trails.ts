@@ -33,6 +33,49 @@ const vertex = `
   }
 `;
 
+function trailEmbers(u:Controls) {
+  // Sample the original ribbon vertices, keeping the sparks attached even
+  // when the camera orbits. Each spark has a distinct, repeatable lifetime.
+  const count=152, seeds=new Float32Array(count*3);
+  const surface=tailMesh.groups[0];
+  for(let i=0;i<count;i++) {
+    const j=3*(surface.start+(i*251)%surface.count);
+    seeds.set(tailMesh.position.slice(j,j+3),i*3);
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute("position",new T.BufferAttribute(seeds,3));
+  const material=new T.ShaderMaterial({
+    uniforms:u,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`uniform float clock,amount,emberDensity;
+      varying float opacity,age;
+      void main(){
+        float seed=fract(float(gl_VertexID)*.61803399);
+        float phase=fract(float(gl_VertexID)*.4327);
+        age=fract(clock*(.54+.44*phase)+seed);
+        vec3 p=position;
+        p.y+=age*(.18+.43*phase);
+        p.xz+=age*vec2(.18*sin(phase*94.+age*4.),.24*cos(phase*21.));
+        opacity=step(seed+.0001,emberDensity)*amount*4.*age*(1.-age);
+        vec4 mv=modelViewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*mv;
+        gl_PointSize=clamp((9.+29.*phase)/max(.3,-mv.z),1.,13.);
+      }`,
+    fragmentShader:`uniform float rainbowRamp,flameGain;
+      varying float opacity,age;
+      void main(){
+        vec2 p=gl_PointCoord-.5;
+        float d=dot(p,p);
+        float grain=exp(-83.*d)+.17*exp(-16.*d);
+        vec3 fire=mix(vec3(4.,2.16,.24),vec3(2.3,.08,.004),age);
+        vec3 spectrum=1.24+.98*cos(age*5.+vec3(1.,3.,5.));
+        gl_FragColor=vec4(mix(fire,spectrum,rainbowRamp)*flameGain,grain*opacity);
+      }`,
+  });
+  const sparks=new T.Points(geometry,material);
+  sparks.renderOrder=1;
+  return sparks;
+}
+
 export async function fireTrail(u: Controls) {
   const textures = await maps(["tail-core", "tail-mist", "tail-distortion", "tail-alpha", "tail-ramp"]);
   const [core, mist, distortion, alphaNoise, ramp] = textures;
@@ -88,6 +131,7 @@ export async function fireTrail(u: Controls) {
   // FBX-to-Unity axis conversion and the authored -82.275 degree prefab heading.
   object.rotation.y = studioYaw + Math.PI + T.MathUtils.degToRad(82.275);
   object.scale.setScalar(.81);
+  object.add(trailEmbers(u));
   return {object, dispose: () => textures.forEach(t => t.dispose())};
 }
 
@@ -250,7 +294,7 @@ export async function starfieldCrack(u: Controls) {
       studioToSource: {value: new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationY(-studioYaw))}},
     fragmentShader: `
       varying vec2 tc; varying vec3 viewWS;
-      uniform float clock, amount, edgeWidth, starGain, parallaxDepth;
+      uniform float clock, amount, edgeWidth, starGain, parallaxDepth, ringScale;
       uniform mat4 modelMatrix;
       uniform mat3 studioToSource;
       uniform sampler2D stars, noiseMap;
@@ -301,9 +345,9 @@ export async function starfieldCrack(u: Controls) {
         float impact = smoothstep(.46,.62,clock)*(1.-smoothstep(.62,1.02,clock));
         vec2 q = uv - vec2(-.01,-.074) - offset*.19;
         float r = length(q);
-        float radius = .071 + .012*impact;
+        float radius = ringScale*(.071 + .012*impact);
         float radial = r-radius;
-        vec2 bend = q*(.0046/max(.003,dot(q,q)));
+        vec2 bend = q*(.92*radius*radius/max(.58*radius*radius,dot(q,q)));
         vec2 travel = vec2(.019*clock, .016*sin(clock*.72));
         vec2 field = uv-.40*offset + travel-bend*.74;
         vec2 drift = field+vec2(.003,-.002)*clock;
@@ -401,7 +445,12 @@ export async function starfieldCrack(u: Controls) {
         float stream = exp(-abs(bandDist)*93.)*(.67+.33*sin(877.*bandDist+detail*6.+clock*2.));
         vec3 gold = vec3(1.,.31,.092);
         sky *= shadow*(1.-corona*.63);
-        sky += gold*light*(.52+.84*detail);
+        float orb=atan(q.y,q.x+.000001);
+        float knots=.5+.5*cos(orb*5.-clock*2.8+detail*5.);
+        float innerRing=exp(-abs(radial+.0028)*1270.);
+        sky += gold*light*(.48+.71*detail+.36*knots);
+        sky += vec3(1.24,.67,.36)*innerRing*knots;
+        sky += vec3(.55,.28,1.1)*corona*knots*knots*.41;
         sky += gold*falloff*(exp(-abs(bandDist)*580.)*3.2+stream*1.7+exp(-abs(disk)*52.)*.28)
              *(.37+1.3*clouds)*(.24+.76*shadow);
         // A recessed secondary lip catches light inside the nearer edge.

@@ -66,9 +66,9 @@ GameDev-AI es una colección de shaders interactivos, efectos visuales, herramie
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/rose-aegis/?lang=es">
         <img src="docs/showcase/rose-aegis.webp" width="100%" alt=""><br>
-        <strong>Escudo de rosas de vitral</strong>
+        <strong>Escudo de tormenta</strong>
       </a><br>
-      Cada impacto abre nuevas grietas en los pétalos de vidrio.
+      Cada impacto de lanza desata arcos eléctricos azules entre las placas de titanio.
     </td>
   </tr>
   <tr>
@@ -105,7 +105,7 @@ GameDev-AI es una colección de shaders interactivos, efectos visuales, herramie
   </tr>
 </table>
 
-[Abrir la galería](https://csdjk.github.io/GameDev-AI/?lang=es) · [Glosario interactivo](https://csdjk.github.io/GameDev-AI/terms/?lang=es) · [Ejemplos de la comunidad](https://csdjk.github.io/GameDev-AI/community/?lang=es) · [Enviar un ejemplo](https://csdjk.github.io/GameDev-AI/contribute/?lang=es) · [Estudios de Unity](https://csdjk.github.io/GameDev-AI/unity/?lang=es)
+[Abrir la galería](https://csdjk.github.io/GameDev-AI/?lang=es) · [Glosario interactivo](https://csdjk.github.io/GameDev-AI/terms/?lang=es) · [Enviar un ejemplo](https://csdjk.github.io/GameDev-AI/contribute/?lang=es) · [Estudios de Unity](https://csdjk.github.io/GameDev-AI/unity/?lang=es)
 
 ## Probar y reutilizar efectos
 

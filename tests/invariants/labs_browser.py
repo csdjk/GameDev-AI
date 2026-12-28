@@ -83,6 +83,8 @@ def packaged_prompt(page):
         prompt=archive.read("ink-slash/prompts/en.md").decode("utf8")
     page.goto(urljoin(BASE,"ink-slash/?lang=en"))
     page.locator("#ink-label-radius").wait_for(state="attached",timeout=60000)
+    if not page.locator("#ink-guide-tab").is_visible():
+        page.locator(".preview-panel-toggle").click()
     page.locator("#ink-guide-tab").click()
     page.locator("#ink-guide summary").click()
     live=page.locator("#ink-prompt").inner_text()
@@ -90,7 +92,8 @@ def packaged_prompt(page):
         return next(l for l in text.splitlines() if "scene units" in l)
     print("B3: current published archive's default parameter line:",line(prompt))
     print("B3: default live parameter line:",line(live))
-    print("B3 equality:",line(prompt)==line(live))
+    assert line(prompt) == line(live), "Ink Slash zip defaults differ from the live preview"
+    print("B3: archive and live ink parameters match")
 
 if __name__=="__main__":
     with sync_playwright() as pw, pw.chromium.launch(args=["--enable-unsafe-swiftshader"]) as browser:

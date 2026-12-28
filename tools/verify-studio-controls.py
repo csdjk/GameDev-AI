@@ -283,7 +283,6 @@ async def verify_hbao(page, site):
 async def verify_color_studies(page, site):
     neutral = {
         "white-balance": {"temperature": 0, "tint": 0},
-        "channel-mixer": {row + col: int(row == col) for row in "rgb" for col in "rgb"},
         "lift-gamma-gain": {zone + col: int(zone != "lift") for zone in ("lift", "gamma", "gain") for col in "RGB"},
         "color-curves": {"shadows": .25, "midtones": .5, "highlights": .75},
     }

@@ -1,17 +1,19 @@
 ## Effect goal
-Implement Panini projection for a wide-angle Three.js camera. Place equal-size spheres and vertical columns along both sides of a concourse and move an exhibit across the view.
+Panini Projection — Slide an orrery along the track and compare the proportions of the outer red spheres and columns with and without Panini projection.
 
 ## Preview setup
-Use a level orbit camera at a 120° horizontal field of view. Arrange five equal red spheres across the frame and add ceiling beams.
+Look straight down an orbital observatory at a horizontal field of view of 120°. Place five equal red spheres on an arc and use the pillars and ceiling beams as straight references.
 
 ## Implementation
-Read both half-angle tangents from the perspective projection matrix. Invert the cylindrical mapping per output pixel and sample the original image. Derive a uniform crop from the projected source extent.
+Invert the cylindrical longitude per pixel and sample the perspective frame. Correction narrows stretched spheres at the edges but changes how much the beams curve and how much of the scene fits. Invert the same mapping for pointer placement on the track.
+
+Turn off automatic motion and drag the orrery to one end. Toggle projection, then change the distance and crop while watching the outer spheres and beams.
 
 ## Current settings
 Projection enabled {{enabled}}, horizontal field of view {{fov}}°, projection distance D {{distance}}, crop to fit {{crop}}, move exhibit {{motion}}.
 
 ## Acceptance checks
-At D = 0, reproduce every source pixel. Full crop fills the frame. Zero crop reveals the original image bounds. Resize the viewport and check that vertical columns remain straight.
+At D = 0 the original perspective returns. Full crop fills the frame and vertical pillars stay straight across field-of-view changes.
 
 ## Deliverables
 Provide the runnable Three.js scene, inverse-projection shader and parameter controls.

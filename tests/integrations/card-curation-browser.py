@@ -122,7 +122,8 @@ def wait_cards(page):
     page.wait_for_function("""() => {
         const cards = [...document.querySelectorAll('#results > .effect-card')];
         return cards.length > 0 && cards.every(c =>
-            c.querySelectorAll(':scope > .card-curation-controls > .card-curation-toggle').length === 1);
+            c.querySelectorAll(':scope > .card-curation-controls > .card-curation-toggle').length ===
+                (c.dataset.collection === 'community' ? 0 : 1));
     }""", timeout=30000)
 
 

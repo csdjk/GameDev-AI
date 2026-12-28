@@ -1,3 +1,4 @@
+import { localized, type Locale } from "../language";
 import curation from "./curation-state";
 import { categories, effectTagLabels } from "./effect-tags";
 import { validCardImage } from "./card-image";
@@ -15,6 +16,14 @@ export type CardOverrides = Record<string, CardOverride>;
 
 export function savedCard(key: string): CardOverride | undefined {
   return (curation as { cards?: CardOverrides }).cards?.[key];
+}
+
+/** Decorate the localized heading only. Search names and editable titles stay unchanged. */
+export function effectHeading(title: string, tags: readonly string[], lang: Locale) {
+  if (!tags.includes("post-process")) return title;
+  const label = localized(categories["post-process"], lang);
+  const suffix = lang === "zh" || lang === "ja" ? "（" + label + "）" : " (" + label + ")";
+  return title.endsWith(suffix) ? title : title + suffix;
 }
 
 export function cardCoverURL(image: string): string {
@@ -35,7 +44,7 @@ export function applyCardOverride(item: GalleryItem, card: CardOverride | undefi
   const aliases = { ...item.aliases };
   for (const lang of ["en", "zh"] as const) {
     const removed = new Set(item.tags.filter(id => !tags.includes(id)).map(id => effectTagLabels[id]?.[lang]));
-    aliases[lang] = [...new Set([...item.aliases[lang].filter(label => !removed.has(label)),
+    aliases[lang] = [...new Set([...item.aliases[lang].filter(label => !removed.has(label)), item.title[lang],
       ...tags.map(id => effectTagLabels[id]?.[lang] ?? id)])];
   }
   return { ...item, tags, aliases, category: tags[0], title: card.title ?? item.title,

@@ -38,8 +38,10 @@ async def main():
                     await picker.locator(f'[data-image-id="game-{i:02d}"]').evaluate("e=>e.click()")
                     await expect(canvas).to_have_attribute("data-preview-image-id",f"game-{i:02d}",timeout=15000)
                     await expect(picker.locator(f'[data-image-id="game-{i:02d}"]')).to_have_attribute("aria-pressed","true")
-                after=await pixels(page)
-                assert ImageChops.difference(before,after).getbbox() is not None,(source,key,"built-in pixels unchanged")
+                    after=await pixels(page)
+                    if i>1 or published!="game-01":
+                        assert ImageChops.difference(before,after).getbbox() is not None,(source,key,i,"built-in pixels unchanged")
+                    before=after
                 await picker.locator('input[type=file]').set_input_files({"name":"red.png","mimeType":"image/png","buffer":png((220,15,40))})
                 await expect(canvas).to_have_attribute("data-preview-image-id","local")
                 local=await pixels(page)

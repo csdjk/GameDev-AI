@@ -9351,6 +9351,7 @@
   "Miner headlamps need to indicate the direction of illumination in the air.": "鉱山のフロントライトは、空気中の照明の方向を示す必要があります。",
   "Miners continuously strike the rock walls, and the adjacent pits gradually merge to form channels.": "鉱夫は絶え間なく岩壁を打ち、隣接する井戸は徐々に結合して運河を形成する。",
   "Miners have dug tunnels horizontally, allowing for walking on the top of the mountain. The entrance to the tunnel is connected to the interior.": "鉱夫たちは地平にトンネルを掘り起こし、山頂を歩くことを可能にしました。",
+  "Mini games": "ミニゲーム",
   "Minimal interfaces can reduce distraction but force menu visits or memorization. Dense expert interfaces may be appropriate when information relationships are stable. Offer scaling and optional modules without making core warnings disappear accidentally.": "インターフェイスを最小限にすると、気が散ることは少なくなりますが、メニューにアクセスしたり暗記したりする必要があります。情報関係が安定している場合には、高密度の専門家インターフェイスが適切である可能性があります。コア警告が誤って消えることなく、スケーリングおよびオプションのモジュールを提供します。",
   "Minor differences can reflect the traces of usage. Excessive contrast can make it seem like there are two different coatings.": "小さな違いは、使用の痕跡を反映することができます. 過剰な対比は、2つの異なるコーティングがあるように見えるようにすることができます。",
   "Mip levels require additional storage and can soften small details. Data textures, alpha-tested foliage and atlases need suitable generation rules, padding or coverage preservation rather than blindly averaging every channel.": "Mip レベルには追加のストレージが必要であり、細部が柔らかくなる可能性があります。データ テクスチャ、アルファ テスト済みのフォリッジ、アトラスには、すべてのチャネルを盲目的に平均するのではなく、適切な生成ルール、パディング、またはカバレッジの保存が必要です。",

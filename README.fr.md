@@ -66,9 +66,9 @@ GameDev-AI rassemble des shaders interactifs, des effets visuels, des outils et 
     <td width="50%" align="center" valign="top">
       <a href="https://csdjk.github.io/GameDev-AI/rose-aegis/?lang=fr">
         <img src="docs/showcase/rose-aegis.webp" width="100%" alt=""><br>
-        <strong>Bouclier de roses en vitrail</strong>
+        <strong>Bouclier de tempête</strong>
       </a><br>
-      Chaque coup dessine de nouvelles fissures sur les pétales de verre.
+      À chaque coup de lance, des arcs électriques bleus jaillissent entre les plaques de titane.
     </td>
   </tr>
   <tr>
@@ -105,7 +105,7 @@ GameDev-AI rassemble des shaders interactifs, des effets visuels, des outils et 
   </tr>
 </table>
 
-[Ouvrir la galerie](https://csdjk.github.io/GameDev-AI/?lang=fr) · [Glossaire interactif](https://csdjk.github.io/GameDev-AI/terms/?lang=fr) · [Créations de la communauté](https://csdjk.github.io/GameDev-AI/community/?lang=fr) · [Proposer un exemple](https://csdjk.github.io/GameDev-AI/contribute/?lang=fr) · [Études Unity](https://csdjk.github.io/GameDev-AI/unity/?lang=fr)
+[Ouvrir la galerie](https://csdjk.github.io/GameDev-AI/?lang=fr) · [Glossaire interactif](https://csdjk.github.io/GameDev-AI/terms/?lang=fr) · [Proposer un exemple](https://csdjk.github.io/GameDev-AI/contribute/?lang=fr) · [Études Unity](https://csdjk.github.io/GameDev-AI/unity/?lang=fr)
 
 ## Essayer et réutiliser un effet
 

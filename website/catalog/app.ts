@@ -13,7 +13,7 @@ import { listed, redirectUnlisted, visibleKey } from "./visibility";
 import type { GalleryItem } from "./gallery-items";
 import { bindCardPreviews } from "./card-preview";
 import { localGalleryEditor, siteHeader } from "../ui/navigation";
-import { cardCoverURL, savedCard } from "./card-overrides";
+import { cardCoverURL, effectHeading, savedCard } from "./card-overrides";
 import { setIconAction } from "../ui/action-icons";
 import glossaryCategories from "../content/glossary-categories.json";
 import { glossaryLevels, termCategory } from "./glossary-model";
@@ -433,7 +433,7 @@ function updateTermLinks(strip: HTMLElement, examples: TermExample[], badge: (ke
       card.dataset.kind = item.kind;
       card.innerHTML = `<a class="effect-open" href="${esc(item.href)}" title="${esc(localized(item.summary, lang))}"${item.clip ? ` data-clip="${esc(item.clip)}"` : ""}>
         <div class="thumb">${badge(key)}<img src="${esc(cardThumbnailURL(key,item.image))}" alt="" loading="lazy" decoding="async" width="320" height="180"></div>
-        <div class="case-caption"><h3>${esc(localized(item.title, lang))}</h3>${note ? `<p>${esc(note)}</p>` : ""}</div></a>`;
+        <div class="case-caption"><h3>${esc(effectHeading(localized(item.title, lang), item.tags, lang))}</h3>${note ? `<p>${esc(note)}</p>` : ""}</div></a>`;
     }
     old.delete(key);
     if (strip.children[i] !== card) strip.insertBefore(card, strip.children[i] ?? null);

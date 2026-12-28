@@ -2,10 +2,11 @@ import * as T from "three";
 import { createUnityShaderMaterial, lookupUnityShader } from "./shaders";
 import type { StudioPostEffect } from "../catalog/studio-post";
 import type { Program } from "./index-types";
-import type { UnityBehavior } from "./behaviors/types";
+import { slider, type UnityBehavior } from "./behaviors/types";
 import type { Edit } from "./material-inputs";
 import { parameterSweep, visibleScanRange } from "./post-playback";
 import { bindScreenFocus, type ScreenFocus } from "./screen-focus";
+import { opticsBench } from "./optics-bench";
 import { imageSequence } from "./program-image-sequence";
 import { nightLayer, sampleNight } from "./post-layer";
 import type { UnityMaterial } from "../unity-assets/types";
@@ -13,27 +14,7 @@ import { defaultBloomIntensity } from "../catalog/bloom";
 
 export function addImageSubjects(scene: T.Scene, name: string) {
   if (/^(Bloom|BloomMobile|ACES|MobileACES)$/.test(name)) return () => {};
-  if (name === "GlassWithoutGrab") {
-    const strips = new T.Group();
-    const colors = [0x1e4056,0x67b4bf,0xfde0a3,0xd25938,0x325870];
-    const materials = colors.map(color=>new T.MeshStandardMaterial({color,roughness:.42}));
-    const band = new T.BoxGeometry(.157,1.52,.055);
-    const tick = new T.BoxGeometry(.018,.09,.04);
-    for (let i=0;i<15;i++) {
-      const stripe=new T.Mesh(band,materials[i%5]);
-      stripe.position.set((i-7)*.166,.83,-.1);
-      strips.add(stripe);
-    }
-    for(let i=0;i<31;i++){
-      const mark=new T.Mesh(tick,materials[2]);
-      mark.position.set((i-15)*.078,.83,0);
-      mark.scale.y=i%5 ? 1 : 2.5;
-      strips.add(mark);
-    }
-    scene.userData.showcaseDirection=new T.Vector3(.12,.06,1);
-    scene.add(strips);
-    return ()=>{band.dispose();tick.dispose();materials.forEach(m=>m.dispose());};
-  }
+  if (/^(GlassWithoutGrab|SeparableBlur|004_MotionBlur)$/.test(name)) return opticsBench(scene,name);
   const shapes = [
     new T.Mesh(
       new T.TorusKnotGeometry(0.47, 0.15, 106, 24),
@@ -61,15 +42,6 @@ export function addImageSubjects(scene: T.Scene, name: string) {
   shapes[1].name = "Image motion subject";
   shapes[1].position.set(0.74, 0.38, 0.19);
   shapes[2].position.set(0.38, 0.44, -0.82);
-  if(name==="004_MotionBlur") {
-    shapes[0].visible=false;
-    shapes[1].position.set(0,.56,0);
-    shapes[1].scale.setScalar(.69);
-    shapes[2].position.set(0,.06,0);
-    shapes[2].scale.set(4.8,.14,1.65);
-    shapes[2].material.color.setHex(0x243448);
-    scene.userData.showcaseDirection=new T.Vector3(.02,.09,1);
-  }
   for (const shape of shapes) {
     shape.castShadow = shape.receiveShadow = true;
     scene.add(shape);
@@ -230,7 +202,38 @@ export async function imageProgram(
   }
   const u = primary.uniforms;
   const layered = program.name === "MaskEffect2";
-  const night = layered || program.name === "MaskEffect1" ? await nightLayer() : null;
+  const singleMask = program.name === "MaskEffect";
+  const softMask = program.name === "MaskEffect1";
+  if (singleMask || softMask) {
+    // Keep the original radius and feather. An elliptical aperture can
+    // isolate a wider subject without stretching the photograph.
+    const distance = "u_xlat0.x = _ScreenParams.x / _ScreenParams.y;";
+    if (!primary.fragmentShader.includes(distance)) throw new Error("Mask aspect pass changed");
+    u.maskStretch={value:singleMask ? 1.23 : 1.16};
+    primary.fragmentShader=primary.fragmentShader
+      .replace("void main()", "uniform float maskStretch; void main()")
+      .replace(distance, distance+" u_xlat0.x/=maskStretch;");
+    if (singleMask) {
+      u.outerLight={value:.12};
+      primary.fragmentShader=primary.fragmentShader
+        .replace("void main()", "uniform float outerLight; void main()")
+        .replace("SV_Target0.xyz = u_xlat0.xxx * u_xlat1.xyz;", `
+          float light=dot(u_xlat1.rgb,vec3(.2126,.7152,.0722));
+          vec3 shade=outerLight*(.32*u_xlat1.rgb+.68*light*vec3(.52,.72,1.));
+          SV_Target0.xyz=mix(shade,u_xlat1.rgb,u_xlat0.x);`);
+    }
+  }
+  const lineArt = program.name === "002_EdgeDetectionAdd";
+  if(lineArt) {
+    u.inkWeight={value:1.48};
+    u._EdgeColor.value.set([.036,.085,.162,1]);
+    primary.fragmentShader=primary.fragmentShader
+      .replace("void main()", "uniform float inkWeight; void main()")
+      .replace("u_xlat16_0 = (-u_xlat16_0) + 1.0;", `
+        float line=smoothstep(.16,.86,u_xlat16_0*inkWeight)*_EdgeColor.a;
+        u_xlat16_0=1.-line;`);
+  }
+  const night = layered || softMask ? await nightLayer() : null;
   if (night) {
     u._BaseTex.value=night;
     u._Size.value=.29;
@@ -241,11 +244,19 @@ export async function imageProgram(
       .replace("void main()", "uniform float plateAspect;\n"+sampleNight+"\nvoid main()")
       .replace("texture(_BaseTex, vs_TEXCOORD0.xy)", "vec4(nightColor(_BaseTex,vs_TEXCOORD0.xy,plateAspect),1.)")
       .replace("(-vs_TEXCOORD0.xy) + _Pos.xy;", "(_Pos.xy-vs_TEXCOORD0.xy)*vec2(plateAspect,1.);");
-    if (layered) primary.fragmentShader=primary.fragmentShader
+    if (layered) {
+      u.innerMask={value:.43};
+      primary.fragmentShader=primary.fragmentShader.replace("void main()", "uniform float innerMask; void main()")
       .replace("texture(_MaskTex, vs_TEXCOORD0.xy)",`mix(
         texture(_MaskTex,vs_TEXCOORD0.xy),
         vec4(nightColor(_BaseTex,vs_TEXCOORD0.xy,plateAspect),1.),
-        .65*(1.-smoothstep(.46*_Size,.61*_Size,length((vs_TEXCOORD0.xy-_Pos.xy)*vec2(plateAspect,1.)))))`);
+        innerMask*(1.-smoothstep(.42*_Size,.68*_Size,length((vs_TEXCOORD0.xy-_Pos.xy)*vec2(plateAspect,1.)))))`)
+        .replace("SV_Target0 = u_xlat16_2 * vec4(u_xlat8) + u_xlat16_1;", `
+          float d=length((vs_TEXCOORD0.xy-_Pos.xy)*vec2(plateAspect,1.));
+          float rim=exp(-218.*abs(d-_Size-.42*_EdgeBlurLength));
+          vec4 layer=u_xlat16_2*vec4(u_xlat8)+u_xlat16_1;
+          SV_Target0=vec4(layer.rgb+vec3(.37,.61,.73)*rim*innerMask,layer.a);`);
+    }
   }
   const glitch = program.name === "GlitchArt";
   if (glitch) {
@@ -276,6 +287,10 @@ export async function imageProgram(
   // Camera scripts supply uniforms not present in ShaderLab Properties.
   // Bind every live pass, excluding source-driven or already editable values.
   const controls: Edit[] = scanField ? [scanField] : [];
+  if(singleMask || softMask) controls.push(slider("Aperture aspect","窗口宽高比",u.maskStretch.value,.35,2.2,.01,v=>u.maskStretch.value=v));
+  if(singleMask) controls.push(slider("Outside light","遮罩外亮度",u.outerLight.value,0,.65,.01,v=>u.outerLight.value=v));
+  if(layered) controls.push(slider("Inner mask","内层遮罩",u.innerMask.value,0,1,.01,v=>u.innerMask.value=v));
+  if(lineArt) controls.push(slider("Ink weight","墨线粗细",u.inkWeight.value,.2,3,.01,v=>u.inkWeight.value=v));
   let scanWidth = .075;
   if (scan) {
     u._ScanLightStrength.value = 6;

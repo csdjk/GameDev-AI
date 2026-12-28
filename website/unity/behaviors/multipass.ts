@@ -2,6 +2,7 @@ import { slider } from "./types";
 import * as THREE from "three";
 import { installScreen } from "./screen";
 import { CameraPasses } from "./renderer";
+import { frostedGlass } from "./frosted-glass";
 import {
   numberValue,
   vectorValue,
@@ -90,16 +91,19 @@ function glass(
   const blur = passes.pass(`vec2 d=direction/viewport;
     return .40*sampleInput(uv)+.15*(sampleInput(uv+d)+sampleInput(uv-d))+
     .10*(sampleInput(uv+d*2.)+sampleInput(uv-d*2.))+.05*(sampleInput(uv+d*3.)+sampleInput(uv-d*3.));`);
-  const oldHook=ctx.scene.onBeforeRender, saved=materials.map(m=>m.uniforms._GrabBlurTexture.value);
+  const study = ctx.galleryPreview ? frostedGlass(ctx,pane,materials,passes.original.texture) : undefined;
+  const oldHook=ctx.scene.onBeforeRender;
+  const saved=materials.map(m=>({texture:m.uniforms._GrabBlurTexture.value, texel:m.uniforms._GrabBlurTexture_TexelSize.value}));
+  const texel = [1,1,1,1];
+  const visible: boolean[] = [];
   let capturing=false;
   ctx.scene.onBeforeRender=function(...args){
     oldHook.apply(this,args);
     if(capturing||args[2]!==ctx.camera)return;
     const destination=ctx.renderer.getRenderTarget();
-    const visible=materials.map(m=>m.visible);
     capturing=true;
     try{
-      for(const m of materials)m.visible=false;
+      materials.forEach((m,i)=>{ visible[i]=m.visible; m.visible=false; });
       passes.capture();
       passes.draw(copy, passes.original, a);
       for(const step of [2,4]){
@@ -108,9 +112,10 @@ function glass(
         passes.uniforms.direction.value.set(0,step);
         passes.draw(blur,b,a);
       }
+      texel[0]=1/a.width; texel[1]=1/a.height; texel[2]=a.width; texel[3]=a.height;
       for(const m of materials){
         m.uniforms._GrabBlurTexture.value=a.texture;
-        m.uniforms._GrabBlurTexture_TexelSize.value=[1/a.width,1/a.height,a.width,a.height];
+        m.uniforms._GrabBlurTexture_TexelSize.value=texel;
       }
     }finally{
       materials.forEach((m,i)=>m.visible=visible[i]);
@@ -119,10 +124,16 @@ function glass(
   };
   return {
     implemented:[entry.script,glassPath],
+    reset: study?.reset,
+    update: study?.update,
     resize(){passes.resize();},
     dispose(){
       ctx.scene.onBeforeRender=oldHook;
-      materials.forEach((m,i)=>m.uniforms._GrabBlurTexture.value=saved[i]);
+      study?.dispose();
+      materials.forEach((m,i)=>{
+        m.uniforms._GrabBlurTexture.value=saved[i].texture;
+        m.uniforms._GrabBlurTexture_TexelSize.value=saved[i].texel;
+      });
       passes.dispose();
     },
   };
@@ -180,15 +191,22 @@ function outline(
   );
   const c = vectorValue(entry, "outlineColor"),
     power = numberValue(entry, "outlinePower", 1);
+  const outlineTint = new THREE.Vector3(c.r,c.g,c.b);
+  if (ctx.galleryPreview) {
+    if (shield) outlineTint.set(.29,.87,1);
+    else if (command) outlineTint.set(1,.48,.16);
+    else outlineTint.set(.055,.83,1);
+  }
   const composite = p.pass(
     `float src=texture2D(unblurred,uv).r;` +
       (shield ? "src=1.-step(1.,src);" : "") +
       `float edge=max(0.,sampleInput(uv).r-src);vec3 back=texture2D(tOriginal,uv).rgb;` +
       (shield ? "back*=clamp(1.-edge,0.,1.);" : "") +
-      "return back+clamp(outlineColor*outlinePower*edge,0.,1.);",
+      `float intensity=outlinePower*edge;
+       return back+outlineColor*min(intensity,1.) + vec3(.42)*max(intensity-.48,0.);`,
     {
       unblurred: { value: maskRT.texture },
-      outlineColor: { value: new THREE.Vector3(c.r, c.g, c.b) },
+      outlineColor: { value: outlineTint },
       outlinePower: { value: power },
     },
     true,
@@ -199,6 +217,11 @@ function outline(
     implemented: [entry.script],
     timeDependent: false,
     controls: [
+      ...["r","g","b"].map((channel,axis) => ({
+        label:"outlineColor."+channel, min:0, max:1, step:.001,
+        value:outlineTint.getComponent(axis),
+        set(v:number) { outlineTint.setComponent(axis,v); this.value=v; },
+      })),
       slider("Outline spread","描边扩散",1,.1,3,.05,v=>{width=v;}),
       slider("Outline strength","描边强度",power,0,Math.max(power*2,4),.05,v=>{composite.uniforms.outlinePower.value=v;}),
     ],

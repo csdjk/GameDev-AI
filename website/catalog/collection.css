@@ -108,6 +108,12 @@
 :root #catalog .card-quick-actions .card-favorite[aria-pressed=true] { background:#eda6381a; color:#f7bb51; }
 :root #catalog .effect-card:is(:hover,:focus-within) { box-shadow:0 0 0 1px #accfff38,0 12px 44px -22px #6586e365; }
 :root #catalog .effect-card .effect-english { margin-top:4px; color:var(--gd-muted); opacity:.9; }
+.effect-card .case-byline { display:block; margin-top:6px; color:var(--gd-muted); font-size:12px; line-height:1.5; }
+.effect-card .case-symbol { display:grid; place-items:center; height:100%; color:var(--gd-accent); background:var(--gd-surface); }
+.effect-card .case-symbol svg { width:24%; height:auto; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linejoin:round; }
+@container (min-width:246px) {
+  #catalog .effect-card[data-collection=community] .card-copy { padding-inline-end:calc(var(--card-inset) + var(--card-action-size) + 6px); }
+}
 .card-live {
   display:flex; align-items:center; justify-content:center; gap:2px; position:absolute;
   bottom:12px; right:12px; z-index:2; opacity:0; pointer-events:none; color:#baebff;

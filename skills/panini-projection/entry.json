@@ -6,19 +6,22 @@
     "en": "Panini Projection"
   },
   "summary": {
-    "zh": "在广角长廊中切换投影，对比边缘球体的拉伸与直柱的轮廓。",
-    "en": "Compare edge stretching and vertical columns in a wide-angle concourse."
+    "zh": "拖动轨道上的星仪，观察广角画面边缘的形变。用两侧的红球和立柱对比校正前后的比例。",
+    "en": "Slide an orrery along the track and compare the proportions of the outer red spheres and columns with and without Panini projection."
   },
   "aliases": {
     "zh": [
       "广角校正",
       "帕尼尼广角投影",
-      "柱面透视"
+      "柱面透视",
+      "观测廊",
+      "星仪"
     ],
     "en": [
       "Pannini",
       "wide-angle projection",
-      "perspective correction"
+      "perspective correction",
+      "orrery"
     ]
   },
   "terms": [

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { createPoolCharacter } from "../unity/pool-character";
+import { createPreviewPrimitive } from "../catalog/preview-model";
 
 export const ssprFloorY = -.65;
 export const ssprFloorBounds = [-2.65,2.65,-2.25,2.85] as const;
@@ -32,9 +33,11 @@ export async function createSsprCourtyard(root:T.Group,technique:"sspr"|"ssr"="s
   for(let y=0;y<512;y++)for(let x=0;x<512;x++){
     const i=(y*512+x)*4;
     const joint=x%128<2||y%128<2;
-    const variation=Math.sin(x*.045+y*.032)*3+Math.sin(y*.078-x*.017)*2;
-    const v=joint?48:83+variation+(rand()-.5)*9;
-    image.data[i]=v;image.data[i+1]=v+3;image.data[i+2]=v+6;image.data[i+3]=255;
+    const grain=Math.sin(x*.045+y*.032)*3+Math.sin(y*.078-x*.017)*2;
+    const vein=y+x*.39+12*grain+6*Math.sin(x*.083+y*.051);
+    const variation=grain+14*Math.pow(.5+.5*Math.cos(vein*.071),13);
+    const v=joint?48:77+variation+(rand()-.5)*9;
+    image.data[i]=v;image.data[i+1]=v+4;image.data[i+2]=v+11;image.data[i+3]=255;
   }
   context.putImageData(image,0,0);
   const map=new T.CanvasTexture(canvas);map.name="Courtyard tile color";map.colorSpace=T.SRGBColorSpace;
@@ -58,6 +61,9 @@ export async function createSsprCourtyard(root:T.Group,technique:"sspr"|"ssr"="s
   }
   box("Architectural lintel",4.60,.26,.52,0,floorY+2.62,-1.83,stone);
   box("Lintel shadow trim",4.52,.065,.55,0,floorY+2.44,-1.83,dark);
+  box("Lintel gold edge",4.56,.032,.047,0,floorY+2.635,-1.557,bronze);
+  for(const x of [-1.95,-.70,1.95])
+    box("Column shoe",.415,.093,.42,x,floorY+.364,-1.83,bronze);
   // A deep teal wall and light frame give the reflection clear color separation.
   box("Recessed teal wall",2.12,1.82,.16,.60,floorY+1.25,-2.10,teal);
   for(const x of [-.43,1.63])box("Door edge",.055,1.82,.03,x,floorY+1.25,-2.005,blue);
@@ -65,8 +71,17 @@ export async function createSsprCourtyard(root:T.Group,technique:"sspr"|"ssr"="s
   for(let i=0;i<9;i++)box("Bronze screen slat",.055,1.70,.075,.12+i*.13,floorY+1.23,-1.98,bronze);
   for(let i=0;i<3;i++)box("Side step",.84,.10*(i+1),.32,-1.65,floorY+.05*(i+1),-.97-i*.31,stone);
   box("Sculptural pedestal",.58,.39,.58,1.83,floorY+.195,-.46,dark);
-  box("Bronze sculpture",.27,.72,.27,1.83,floorY+.75,-.46,bronze).rotation.y=.40;
-  box("Sculpture light",.30,.065,.30,1.83,floorY+1.10,-.46,amber);
+  box("Bronze riser",.36,.17,.36,1.83,floorY+.475,-.46,bronze);
+  box("Sculpture light",.41,.035,.41,1.83,floorY+.58,-.46,amber);
+  const sculpture = new T.Mesh(createPreviewPrimitive("knot"),bronze);
+  sculpture.position.set(1.83,floorY+.598,-.46);
+  sculpture.scale.setScalar(.244);
+  sculpture.rotation.y=-.42;
+  sculpture.castShadow=sculpture.receiveShadow=true;
+  root.add(sculpture);
+  const portal = new T.Mesh(new T.TorusGeometry(.616,.024,12,96),rayTrace?amber:blue);
+  portal.position.set(-1.317,floorY+1.347,-1.988);
+  root.add(portal);
   // These rails expose discontinuities at the edge of the single receiver.
   if (!rayTrace) {
     for (let i=0; i<9; i++) box("Baluster",.047,.71,.047,2.27,floorY+.355,-1.21+i*.36,bronze);
@@ -74,7 +89,7 @@ export async function createSsprCourtyard(root:T.Group,technique:"sspr"|"ssr"="s
     box("Handrail light",.019,.029,3.01,2.22,floorY+.74,.23,blue);
   }
   // Both algorithms receive the same moving object in the source pass.
-  const beacon = new T.Mesh(new T.SphereGeometry(.255,40,24),
+  const beacon = new T.Mesh(createPreviewPrimitive("sphere").center().scale(.2125,.2125,.2125),
     new T.MeshStandardMaterial({color:0xff542d,emissive:0xe52a0b,emissiveIntensity:.62,roughness:.21}));
   beacon.position.set(.73,floorY+.31,.56);
   root.add(beacon);
@@ -90,7 +105,8 @@ export async function createSsprCourtyard(root:T.Group,technique:"sspr"|"ssr"="s
     floor,
     previewBounds:()=>new T.Box3(new T.Vector3(-2.12,-1.24,-1.92),new T.Vector3(2.12,1.67,1.97)),
     update(time:number){
-      beacon.position.x=2.32*Math.sin(time*.71+.39);
+      beacon.position.x=2.21*Math.sin(time*.71+.39);
+      beacon.position.y=floorY+.345+.058*Math.sin(time*1.42);
       character?.update(time);
     },
     dispose(){character?.dispose();map.dispose();},

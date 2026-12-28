@@ -6,8 +6,8 @@
     "en": "SDF Particle Collision"
   },
   "summary": {
-    "zh": "让粒子落在球体、圆角方块或圆环上，改变弹性与碰撞体位置，对比开启和关闭距离场碰撞。",
-    "en": "Rain particles over a sphere, rounded box or torus and compare distance-field collisions with free fall."
+    "zh": "拖动碰撞体拦截粒子雨，接触点亮起橙光，落地的粒子激起一圈圈波纹。",
+    "en": "Drag a collider into a stream of particles. Each impact flashes amber and each landing sends a ripple across the floor."
   },
   "aliases": {
     "zh": [
@@ -156,12 +156,12 @@
     "Assets/Scenes/SDF/VolumeSDF.cs"
   ],
   "method": {
-    "zh": "通过有符号距离判断穿入深度，由距离梯度求法线，沿法线推出粒子并反射向内速度。保留发射区、可移动碰撞体与地面。将速度投影到屏幕，沿运动方向拉长光点，碰撞时根据速度变化短暂泛出暖色。",
-    "en": "Use signed distance for penetration depth and its gradient for the surface normal, then project particles outward and reflect inward velocity. Keep the emitter, movable collider and floor. Stretch sprites along projected velocity and briefly tint them amber in proportion to the change in velocity on impact."
+    "zh": "每步根据有符号距离计算穿入深度和表面法线，将粒子推出碰撞体并反射向内的速度。用碰撞前后的速度差决定闪光强度，在实际接触点展开波纹。 使用每秒 120 步的固定时间步长。拖动时沿水平方向平移，垂直方向调整偏航角。将物体上的撞点存到局部空间，让波纹随物体运动。用粒子速度在屏幕上的投影决定光迹方向。",
+    "en": "Use signed distance and its gradient to push particles out and reflect inward velocity. Drive contact brightness from the velocity change and launch ripples at the measured impact positions. Step at 120 Hz. Map horizontal dragging to position and vertical dragging to yaw. Store contact points in local coordinates so their waves stay on the moving object. Orient each streak along the projected velocity."
   },
   "checks": {
-    "zh": "碰撞开启时粒子不滞留于碰撞体内部；关闭后穿过模型；弹性为零不会向内继续运动；页面暂停时模拟停止。",
-    "en": "With collisions on, particles do not remain inside the collider. Disabling collisions lets them pass through. Zero restitution removes inward normal velocity. Pausing the page pauses simulation."
+    "zh": "三种碰撞体都能弹开粒子。关闭碰撞后粒子自由穿过，暂停时能检查接触点。",
+    "en": "All three shapes deflect particles. Disable collisions for free passage or pause to inspect contact points."
   },
   "sourceNote": {
     "zh": "网页使用解析 SDF 演示碰撞；原工程的体积 SDF 图和组件见参考文件。",

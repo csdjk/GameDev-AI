@@ -489,8 +489,10 @@ export function createNodeStudio(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
   slug: string,
+  rotateEnvironment: boolean,
 ) {
   const settings = nodeSettings();
+  const originalRotation = scene.environmentRotation.clone();
   const binding = (node: typeof settings.key, scale = 1) => ({
     initial: node.value / scale,
     apply(value: number) {
@@ -501,6 +503,13 @@ export function createNodeStudio(
     grid: binding(settings.grid, 0.01),
     stageBrightness: binding(settings.brightness),
     environmentIntensity: binding(settings.environment),
+    // Rotate the sampled radiance, not the camera or the shared PMREM.
+    environmentRotation: rotateEnvironment ? {
+      initial: 0,
+      apply(degrees) {
+        scene.environmentRotation.set(0, T.MathUtils.degToRad(degrees), 0);
+      },
+    } : undefined,
     key: binding(settings.key),
     fill: binding(settings.fill),
     bloom: binding(settings.bloom),
@@ -594,6 +603,7 @@ export function createNodeStudio(
     },
     dispose() {
       invalidate();
+      if (rotateEnvironment) scene.environmentRotation.copy(originalRotation);
       clearStudioCanvas(renderer.domElement);
     },
   };

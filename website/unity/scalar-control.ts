@@ -1,4 +1,5 @@
 import type { Edit } from "./material-inputs";
+import { isLayerSwitch } from "./pool-layers";
 import { translate, type Locale } from "../language";
 import { parameterLocalizer } from "../ui/parameter-language";
 import { bindNumberEntry } from "../ui/number-entry";
@@ -18,6 +19,11 @@ export function scalarControl(field: Edit, labelText: string, spokenLabel: strin
   const isMode = choices && field.min === 0 && field.step === 1 && field.max === choices.length - 1;
   let render: () => void;
   function apply(next: number) {
+    if (field.input) {
+      field.input(next);
+      render();
+      return;
+    }
     const previous = field.value;
     field.set(next);
     render();
@@ -25,7 +31,7 @@ export function scalarControl(field: Edit, labelText: string, spokenLabel: strin
   }
   if (isMode) {
     row.classList.add("parameter-choice");
-    const toggle = key === "_SWITCH" || key === "_ZWriteMode" || key === "Planar reflection";
+    const toggle = key === "_SWITCH" || key === "_ZWriteMode" || key === "Planar reflection" || isLayerSwitch(key);
     const choice = toggle ? document.createElement("input") : document.createElement("select");
     if (choice instanceof HTMLInputElement) {
       choice.type = "checkbox";

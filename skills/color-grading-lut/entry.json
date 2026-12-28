@@ -79,6 +79,7 @@
       "min": 0,
       "max": 1,
       "step": 0.01
-    }
+    },
+    {"key": "highlightProtection", "type": "range", "label": {"en": "Protect highlights", "zh": "高光保护"}, "default": 0.63, "min": 0, "max": 1, "step": 0.01}
   ]
 }

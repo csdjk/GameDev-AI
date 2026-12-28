@@ -3,6 +3,7 @@ import * as T from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { brilliantCut } from "./brilliant-cut";
+import { previewCapsule } from "./preview-capsule";
 import { lotusBowl } from "./lotus-bowl";
 import clothDrape from "./assets/cloth-drape.bin?url&inline";
 import { defaultPreviewAnimation, previewAnimationNames, previewModelQueryKey, type PreviewModelId, type BuiltinPreviewModelId } from "./preview-model-options";
@@ -94,18 +95,20 @@ export function createClothGeometry() {
   return finishGeometry(g);
 }
 
+export function previewKnot(segments=112, sides=20) {
+  const knot = new T.TorusKnotGeometry(.61,.21,segments,sides).center();
+  const scale = 2.4 / knot.boundingBox!.getSize(new T.Vector3()).y;
+  return finishGeometry(knot.scale(scale,scale,scale).translate(0,1.2,0));
+}
+
 export function createPreviewPrimitive(model: Exclude<BuiltinPreviewModelId, "quinn">) {
   if (model === "cloth") return createClothGeometry();
   if (model === "gem") return finishGeometry(brilliantCut());
   if (model === "vessel") return finishGeometry(lotusBowl());
-  if (model === "knot") {
-    const knot = new T.TorusKnotGeometry(.61,.21,112,20).center();
-    const scale = 2.4 / knot.boundingBox!.getSize(new T.Vector3()).y;
-    return finishGeometry(knot.scale(scale,scale,scale).translate(0,1.2,0));
-  }
+  if (model === "knot") return previewKnot();
   const geometry = model === "sphere" ? new T.SphereGeometry(1.2, 64, 40)
     : model === "cube" ? new RoundedBoxGeometry(2.4, 2.4, 2.4, 5, .084)
-    : model === "capsule" ? new T.CapsuleGeometry(.65, 1.1, 20, 48)
+    : model === "capsule" ? previewCapsule()
     : model === "cylinder" ? new T.CylinderGeometry(.86, .86, 2.4, 64, 32)
     : new T.PlaneGeometry(2.4, 2.4, 48, 48);
   geometry.translate(0, 1.2, 0);

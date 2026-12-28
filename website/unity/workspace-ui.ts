@@ -3,6 +3,7 @@ import { bindInspectorTabs, showInspectorTab } from "../ui/inspector-tabs";
 import { icon, isActionIcon, setIconAction, type ActionIcon } from "../ui/action-icons";
 export { icon } from "../ui/action-icons";
 import { scalarControl } from "./scalar-control";
+import { layerGroups } from "./pool-layers";
 import type { Edit } from "./viewer";
 import { colorControl, colorControls } from "./color-control";
 import { parameterLanguage, parameterLocalizer, parameterText } from "../ui/parameter-language";
@@ -107,7 +108,9 @@ function appendFields(
 }
 
 // A pool's surface, depth and wave controls span several shader passes.
-function waterGroup(key: string, surface: boolean, ring: boolean) {
+function waterGroup(key: string, surface: boolean, ring: boolean, pool: boolean) {
+  if (layerGroups.has(key)) return layerGroups.get(key);
+  if (pool && /^(基础细波强度|Surface ripple strength|_Wave[XY]Speed)$/.test(key)) return "waterNoise";
   if (key === "基础细波强度" || key === "Surface ripple strength") return "waterSurface";
   if (key === "水色吸收" || key === "Water absorption") return "waterDepth";
   if (key === "Planar reflection" || /^Reflection /.test(key)) return "waterReflection";
@@ -126,6 +129,7 @@ export function renderMaterialFields(
   refresh: Map<Edit, () => void>,
 ) {
   // Assemble channels locally. Different materials can use identical color/vector keys.
+  const pool = materials.some(([, fields]) => fields.some(field => field.label === "Ripple size"));
   for (const [raw, fields] of materials) {
     const fragment = document.createDocumentFragment();
     appendFields(fragment, fields, update, refresh);
@@ -140,7 +144,7 @@ export function renderMaterialFields(
         : raw === "DissolveEdgeColorBlendFromPoint" && (key === "_OutlineWidth" || key === "_OutlineColor") ? "characterOutline"
         : raw === "Meadow" || raw === "草海"
           ? fireGroup(key) ?? (/Wind|Gust|flutter|Contact|Recovery|Bend on|风|颤动|拨草|压草|回弹/.test(key) ? "wind" : "field")
-          : waterGroup(key, surface, ring);
+          : waterGroup(key, surface, ring, pool);
       if (group) row.dataset.parameterGroup = group;
     }
     host.append(fragment);

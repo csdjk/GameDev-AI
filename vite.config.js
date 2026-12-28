@@ -8,7 +8,7 @@ import { galleryCuration, knownGalleryKeys, readCuration, readRemovals } from ".
 import { galleryHeat } from "./tools/effect-heat.mjs";
 import { retiredPage, retiredURL } from "./tools/gallery-retirement.mjs";
 import { renderPromptTemplate } from "./website/catalog/effect-brief.ts";
-import { presets as inkPresets } from "./skills/ink-slash/src/presets.ts";
+import { preset as inkPreset } from "./skills/ink-slash/src/presets.ts";
 import { meadowAssets } from "./tools/meadow-assets.mjs";
 import { localUnityAssets } from "./tools/unity-local.js";
 import { reproductionSource } from "./tools/reproduction-source.mjs";
@@ -71,7 +71,7 @@ export function archive(name, skillsDirectory = folder) {
   const pkg = join(skillsDirectory, name);
   const files = {};
   const entry = name === "ink-slash" ? undefined : json(join(pkg, "entry.json"));
-  const defaults = entry ? Object.fromEntries(entry.controls.map(c => [c.key, c.default])) : inkPresets.ink;
+  const defaults = entry ? Object.fromEntries(entry.controls.map(c => [c.key, c.default])) : inkPreset("ink");
   // Bundle only public skill inputs. Build products and development dependencies never belong to a skill.
   const keepFiles = [
     "LICENSE",
@@ -161,7 +161,10 @@ export function archive(name, skillsDirectory = folder) {
       write("src/" + slug + ".ts", localModule(readFileSync(join(part, "src/index.ts"), "utf8")));
       write("src/" + slug + ".json", readFileSync(join(part, "entry.json"), "utf8"));
     }
-    write("src/index.ts", localModule(files[name + "/src/index.ts"].toString()));
+    for (const path of Object.keys(files)) {
+      if (path.startsWith(name + "/src/") && path.endsWith(".ts"))
+        write(path.slice(name.length + 1), localModule(files[path].toString()));
+    }
     write("src/elemental.ts", readFileSync("website/rendering/elemental.ts","utf8"));
     // A choreographed caster uses the cached rig without a selectable target.
     if (entry.elemental.model || entry.elemental.caster) {
@@ -176,6 +179,15 @@ export function archive(name, skillsDirectory = folder) {
       for (const file of ["Quinn.glb","Quinn-SOURCE.md"])
         files[name + "/examples/public/models/" + file] = readFileSync("website/public/models/" + file);
     }
+  }
+  // A standalone interaction must not reach back into the site checkout.
+  for (const [path, contents] of Object.entries(files)) {
+    if (!path.startsWith(name + "/src/") || !path.endsWith(".ts")) continue;
+    const source = contents.toString("utf8");
+    if (!source.includes("../../../website/rendering/field-input")) continue;
+    files[path] = Buffer.from(source.replaceAll("../../../website/rendering/field-input", "./field-input"));
+    for (const unit of ["field-input", "subject-drag"])
+      files[name + "/src/" + unit + ".ts"] = Buffer.from(readFileSync("website/rendering/" + unit + ".ts","utf8").replace(/\r\n/g, "\n"));
   }
   for (const shared of ["standalone-parameters.ts", "parameter-history-core.ts", "action-icons.ts", "action-icons.css"]) {
     const source = readFileSync(resolve("website/ui", shared), "utf8").replace(/\r\n/g, "\n");
@@ -519,6 +531,7 @@ export default defineConfig({
       input: {
         home: resolve("website/index.html"),
         palettes: resolve("website/palettes/index.html"),
+        games: resolve("website/games/index.html"),
         renderLab: resolve("website/render-lab/index.html"),
         admin: resolve("website/admin/index.html"),
         community: resolve("website/community/index.html"),

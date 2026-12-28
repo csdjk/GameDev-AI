@@ -1,4 +1,7 @@
+import { layerLabels } from "./pool-layers.ts";
+
 export const waterAppearanceLabels: Record<string, string> = {
+  ...layerLabels,
   "Surface ripple strength": "基础细波强度",
   "Water absorption": "水色吸收",
   "Planar reflection": "实时平面反射",

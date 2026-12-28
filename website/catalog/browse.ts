@@ -3,6 +3,8 @@ import { uiMotionEnabled } from "../ui/preferences";
 import "./gallery.css";
 import "./collection.css";
 import { effectTagLabels, isDisplayTag } from "./effect-tags";
+import { communityCards, communityLabels } from "./community-cards";
+import { effectHeading } from "./card-overrides";
 import { cardThumbnailURL } from "./card-media";
 import { effectSkillPackages } from "./effect-delivery";
 import { watchSearch } from "../search-input";
@@ -50,6 +52,7 @@ const tagSymbols: Record<string,string> = {
   "game-feel":"M6 6h12q3 0 4 10t-6-1H8q-7 11-6 1T6 6ZM6 11h4m-2-2v4m7-1h.2m2-2h.2",
   performance:"M4 19a10 10 0 1 1 16 0M7 19h10M12 15l5-6M5 13h1m12 0h1M12 6v1",
   tool:"m14 4 1-1 4-1-3 5 2 2 4-2-1 4q-2 4-7 3l-7 7a3 3 0 0 1-4-4l7-7q-1-4 4-6Z",
+  workflow:"M3 3h7v7H3zM14 14h7v7h-7zM10 6.5h5a3 3 0 0 1 3 3V14",
 };
 function categoryIcon(id: string) {
   return tagSymbols[id] ? `<svg class="category-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${tagSymbols[id]}"/></svg>` : "";
@@ -60,14 +63,18 @@ const tagCollator = new Intl.Collator(lang);
 const legacyKindTags = new Map([["shader", "shader"], ["graph", "shader-graph"], ["compute", "compute-shader"]]);
 const option = (value: string, label: string) =>
   `<option value="${esc(value)}">${esc(label)}</option>`;
-const tagLabel = (id: string) => effectTagLabels[id] ? localized(effectTagLabels[id], lang) : id;
+const tagLabel = (id: string) => Object.hasOwn(effectTagLabels, id) ? localized(effectTagLabels[id], lang) : communityLabels.get(id) ?? id;
 function englishSubtitle(item: GalleryItem) {
   return lang !== "en" && item.title.en.trim() !== localized(item.title, lang).trim()
     ? `<span class="effect-english" lang="en">${esc(item.title.en)}</span>`
     : "";
 }
 function cardMarkup(item: GalleryItem, index: number, selected?: ReadonlySet<string>) {
-  const title = localized(item.title, lang);
+  const title = effectHeading(localized(item.title, lang), item.tags, lang);
+  const byline = item.contribution?.byline;
+  const poster = item.image
+    ? `<img src="${esc(cardThumbnailURL(effectKey(item), item.image))}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async" width="512" height="288">`
+    : `<span class="case-symbol">${categoryIcon(item.category) || categoryIcon("")}</span>`;
   const tags = item.tags.filter(isDisplayTag).slice(0, 3).map(id => {
     const label = esc(tagLabel(id));
     return selected
@@ -76,10 +83,10 @@ function cardMarkup(item: GalleryItem, index: number, selected?: ReadonlySet<str
   }).join("");
   return `<article class="effect-card has-quick-actions" data-case-id="${esc(item.id)}" data-collection="${item.collection}" data-kind="${esc(item.kind)}">
     <a class="effect-open" href="${esc(item.href)}" title="${esc(localized(item.summary, lang))}" ${item.clip ? `data-clip="${esc(item.clip)}"` : ""}>
-      <div class="thumb"><span class="card-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${cardHeatBadge(item.collection + ":" + item.id)}<img src="${esc(cardThumbnailURL(item.collection+":"+item.id,item.image))}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async" width="512" height="288"></div>
-      <div class="card-copy"><h3>${esc(title)}</h3>${englishSubtitle(item)}</div>
+      <div class="thumb">${item.contribution ? "" : `<span class="card-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${cardHeatBadge(effectKey(item))}`}${poster}</div>
+      <div class="card-copy"><h3>${esc(title)}</h3>${englishSubtitle(item)}${byline ? `<small class="case-byline">${esc(byline)}</small>` : ""}</div>
     </a>
-    ${selected ? likeButton : ""}${cardActions(item)}<div class="card-tags">${tags}</div></article>`;
+    ${selected && !item.contribution ? likeButton : ""}${cardActions(item)}<div class="card-tags">${tags}</div></article>`;
 }
 export function effectCard(item: GalleryItem, index: number) {
   return cardMarkup(item, index);
@@ -195,7 +202,7 @@ export async function showGallery(
     if (collection === "urp") tags.push("urp");
     if (kindTag) tags.push(kindTag);
     for (const id of tags) {
-      if (id !== "threejs" && Object.hasOwn(effectTagLabels, id)) selected.add(id);
+      if (id !== "threejs" && (Object.hasOwn(effectTagLabels, id) || communityLabels.has(id))) selected.add(id);
     }
     limit = Math.max(batch, Math.min(3000, Math.ceil((Number(query.get("shown")) || batch) / batch) * batch));
   }
@@ -238,7 +245,7 @@ export async function showGallery(
     else if (hadRetryFocus && (document.activeElement === retry || document.activeElement === document.body)) $("catalog-title").focus({ preventScroll: true });
   }
   function refreshInventory() {
-    const inventory = [...skills, ...loaders.flatMap((_, index) => loaded.get(index) ?? [])];
+    const inventory = [...skills, ...communityCards, ...loaders.flatMap((_, index) => loaded.get(index) ?? [])];
     all = galleryOrder(inventory.filter(item => listed(item.collection, item.id)));
     supported = new Set(all.flatMap(item => item.tags));
     searches.clear();
@@ -255,7 +262,8 @@ export async function showGallery(
     draw();
   }
   const filters = $("filters");
-  filters.innerHTML = ["", ...Object.keys(categories)]
+  const extraCategories = ["workflow", "plugin", "other"].filter(id => communityLabels.has(id));
+  filters.innerHTML = ["", ...Object.keys(categories), ...extraCategories]
     .map(id => `<button type="button" data-tag="${esc(id)}">${categoryIcon(id)}${id ? esc(tagLabel(id)) : t("All", "全部")} <span class="filter-count"></span></button>`)
     .join("");
   retry.onclick = () => { void loadCollections(); };
@@ -274,7 +282,8 @@ export async function showGallery(
     // is also a broad tag. Keep plain keywords in the normal multilingual ranking.
     const id = needle.toLowerCase();
     const direct = /[-:]|^[\da-f]{32}$/.test(id)
-      ? pool.find(item => item.id === id || effectKey(item) === id)
+      ? pool.find(item => item.id === id || effectKey(item) === id ||
+          merged.get(effectKey(item))?.some(alias => alias.id === id || effectKey(alias) === id))
       : undefined;
     const items = direct ? [direct] : needle ? ranked(pool, item => {
       let weight = galleryScore(item, needle);
@@ -299,9 +308,25 @@ export async function showGallery(
     }
     // Sorting is independent of the search, selected facets, counts, and related terms.
     if (sort.value === "" && !favoritesOnly) {
-      // Keep the catalog or search ranking within each group, without mutating cached results.
-      matching = filtered.slice().sort((a, b) =>
-        Number(favorites.has(effectKey(b))) - Number(favorites.has(effectKey(a))));
+      // A title match (including an older name) comes before a loose tag hit.
+      // Keep favorites pinned within each tier and preserve the ranking on ties.
+      const term = needle.toLowerCase();
+      const titleRank = (item: GalleryItem) => {
+        const zh = item.title.zh.toLowerCase(), en = item.title.en.toLowerCase();
+        if (zh === term || en === term) return 2;
+        return Number(zh.includes(term) || en.includes(term));
+      };
+      const priority = new Map<GalleryItem, number>();
+      for (const item of filtered) {
+        const key = effectKey(item);
+        let rank = 0;
+        if (term) {
+          rank = titleRank(item);
+          for (const variant of merged.get(key) ?? []) rank = Math.max(rank, titleRank(variant));
+        }
+        priority.set(item, rank * 2 + Number(favorites.has(key)));
+      }
+      matching = filtered.slice().sort((a, b) => priority.get(b)! - priority.get(a)!);
     } else if (social && rankedByLikes(sort.value)) {
       const order = sort.value;
       matching = filtered.slice().sort((a, b) =>
@@ -390,9 +415,9 @@ export async function showGallery(
       const card = previous.get(shown[i]);
       if (card) {
         if (card !== next) results.insertBefore(card, next);
-        const poster = card.querySelector("img")!;
+        const poster = card.querySelector("img");
         const loading = i < 4 ? "eager" : "lazy";
-        if (poster.loading !== loading) poster.loading = loading;
+        if (poster && poster.loading !== loading) poster.loading = loading;
         next = card.nextElementSibling;
         i++;
       } else {
@@ -421,7 +446,7 @@ export async function showGallery(
     const finishMotion = changed && !appending ? captureLayout(results, ".effect-card") : undefined;
     if (!shown.length) {
       stopPreview(results);
-      results.innerHTML = pending ? "" : favoritesOnly ? `<p class="empty">${t("No matching favorites. Star an effect to save it, or clear the filters.", "没有符合条件的收藏。点击效果卡片上的星标即可收藏，也可以清除筛选。")}</p>` : `<p class="empty">${t("No matching effects. Try a different word or clear the filters.", "没有匹配的效果。可以换个关键词，或清除筛选。")} <a href="${base}community/?${esc(new URLSearchParams({ lang, q: needle }).toString())}">${t("Search community cases", "到社区案例库继续搜索")} →</a></p>`;
+      results.innerHTML = pending ? "" : favoritesOnly ? `<p class="empty">${t("No matching favorites. Star an effect to save it, or clear the filters.", "没有符合条件的收藏。点击效果卡片上的星标即可收藏，也可以清除筛选。")}</p>` : `<p class="empty">${t("No matching effects. Try a different word or clear the filters.", "没有匹配的效果。可以换个关键词，或清除筛选。")}</p>`;
     } else if (retained) {
       if (shown.length > rendered.length) {
         results.insertAdjacentHTML("beforeend", shown.slice(rendered.length).map((item, i) => cardMarkup(item, i + rendered.length, selected)).join(""));
@@ -448,7 +473,7 @@ export async function showGallery(
     for (let i = firstToSync; i < shown.length; i++) {
       const button = results.children[i].querySelector<HTMLButtonElement>(".card-favorite");
       const selected = favorites.has(effectKey(shown[i]));
-      if (social) {
+      if (social && !shown[i].contribution) {
         if (button) button.disabled = social.busy();
         social.paint(results.children[i].querySelector<HTMLButtonElement>(".card-like")!, effectKey(shown[i]), sort.value, i);
       }
@@ -566,7 +591,7 @@ export async function showGallery(
       const key = card?.dataset.collection + ":" + card?.dataset.caseId;
       const item = rendered.find(item => effectKey(item) === key);
       if (!item) return;
-      if (social && (action.classList.contains("card-like") || (action.classList.contains("card-favorite") && social.cloud()))) {
+      if (social && (action.classList.contains("card-like") || (action.classList.contains("card-favorite") && social.cloud(key)))) {
         const request = action.classList.contains("card-like") ? social.like(key) : social.favorite(key);
         void request.then(() => {
           if (document.activeElement === document.body) (action.isConnected ? action : favoritesFilter).focus({ preventScroll: true });

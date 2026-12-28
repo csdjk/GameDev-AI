@@ -16,8 +16,10 @@ export interface UnityBehaviorContext {
   galleryPreview?: boolean;
   onCameraCapture?(color: THREE.Texture, depth: THREE.DepthTexture | null, displayEncoded: boolean): void;
   invalidateHistory?(): void;
+  requestDraw?(): void;
   scene: THREE.Scene;
   camera: THREE.Camera;
+  orbit?: OrbitControls;
   renderer: THREE.WebGLRenderer;
   manifest?: UnitySceneManifest;
   textures?: Map<string, THREE.Texture>;

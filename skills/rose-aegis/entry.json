@@ -2,21 +2,26 @@
   "slug": "rose-aegis",
   "category": "vfx",
   "title": {
-    "zh": "彩玻蔷薇盾",
-    "en": "Rose Aegis"
+    "zh": "磁暴护盾",
+    "en": "Storm Aegis"
   },
   "summary": {
-    "zh": "金边花瓣聚成彩玻圆盾，三次撞击沿不同方向震开裂纹。",
-    "en": "Gold-rimmed petals form a stained-glass shield. Three strikes send fractures in different directions."
+    "zh": "黑钛甲片逐层扣合，青白电弧沿甲缝游走。点按盾面，观察冲击从落点扩散。",
+    "en": "Titanium plates interlock as blue arcs trace their seams. Strike the shield to send a shock wave out from the point of contact."
   },
   "aliases": {
     "zh": [
+      "彩玻蔷薇盾",
+      "能量盾",
+      "磁暴",
       "彩窗之战",
       "玻璃护盾",
       "受击",
       "碎裂"
     ],
     "en": [
+      "Rose Aegis",
+      "energy shield",
       "Vesper Duel",
       "shield",
       "stained glass",

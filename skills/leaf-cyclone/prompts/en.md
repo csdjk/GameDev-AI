@@ -1,15 +1,13 @@
 ## Effect goal
-Leaf Cyclone — Jade streamers skim the floor, lifting tumbling leaves around a hollow eye.
+Leaf Cyclone — Steer a jade vortex. A dragon rides its crest as maple and ginkgo leaves sweep past the eye.
 
 ## Preview setup
-Use a charcoal studio with a perspective camera, a soft key and fill, contact shadows and a subtle filled checker floor. Frame the entire subject. Support drag to orbit, wheel or pinch to zoom, and camera reset. For image-space work, render the studio first and apply the effect to that color/depth buffer. Keep UI overlays and data displays legible.
+Frame the full vortex from slightly above. Leave room for leaves to skim a dark, reflective floor.
 
 ## Implementation
-Send gusts up a curved, hollow funnel about 2.9 units tall. Pinch the waist and flare the mouth with each gust. Sample noise around a circle on two open shells to form seamless mist. Fade the shells at grazing angles. Curl three broad strokes up the funnel, flick their tips outward and break the bright edges with streaks of noise. Pull dust inward along the floor and scatter fine sparks outward as the gust passes.
+Send gusts up a curved axis. Orient the dragon’s head and scales along the tangent to the leading gust. Fold maple and ginkgo leaves along their veins and let heavier leaves rise later. Bend the vortex most at the drag height and let it ease back on release.
 
-Fold a subdivided mesh along the midrib of each seven-lobed maple leaf. Cut serrations and draw veins in the local coordinates of each lobe. Vary the color from crimson to amber, lighting the edges as the leaf turns. Seed the size, weight and starting angle. Heavy leaves skim the ground longer. Light leaves rise sooner. Fling them out over the rim and let them fall. Sample the same path at earlier times for short, warm trails, stopping at the birth of each leaf.
-
-Use continuous time starting at 0.8 seconds. Tap to restart and drag to orbit. Support pause and playback rate. Seed particles for repeatable frames.
+Sample noise continuously around two mist shells. Loft the muzzle, antlers and mane. Let the scales fade into the spiral at the tail. Cut seven lobes in each maple leaf and a split fan in each ginkgo. Seed the mass and launch angle. Sample only the current flight for the amber wake. Begin at 0.8 seconds and allow orbit drags on empty space.
 
 ## Current settings
 - Eye radius (waist) = {{waist}} [0.08, 0.55]
@@ -20,7 +18,7 @@ Use continuous time starting at 0.8 seconds. Tap to restart and drag to orbit. S
 - Playback rate (playRate) = {{playRate}} [0.1, 1.5]
 
 ## Acceptance checks
-Set the count to zero. Leaves and warm trails should disappear together while wind and dust remain. Widen the eye to open the waist and add turns to tighten the spiral. Slow the spin to watch leaves skim, rise and fall. Pause and orbit above the funnel to check the hollow center.
+The column, leaves and their trails bend together. With zero leaves, the wind ribbons and mist remain.
 
 ## Deliverables
 Deliver a runnable TypeScript, Three.js and Vite example including source files, dependencies and launch commands. Generate the sample assets locally or include redistributable assets. Expose the effect as a reusable function, support resize, and release its listeners and GPU resources on teardown.

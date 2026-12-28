@@ -14,7 +14,7 @@ capture = runpy.run_path(str(Path(__file__).with_name("capture-effect-covers.py"
 CASES = [
     ("skills", "vignette"), ("skills", "msaa"), ("skills", "color-curves"),
     ("skills", "panini-projection"), ("skills", "lens-flare"),
-    ("skills", "white-balance"), ("skills", "lift-gamma-gain"), ("skills", "channel-mixer"),
+    ("skills", "white-balance"), ("skills", "lift-gamma-gain"),
     ("skills", "lens-distortion"), ("skills", "fxaa"), ("skills", "smaa"),
     ("skills", "auto-exposure"), ("skills", "image-sharpening"),
     ("skills", "film-grain"), ("skills", "color-grading-lut"),

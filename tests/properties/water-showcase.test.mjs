@@ -10,7 +10,8 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true, include: [], entries: [] },
 });
 const { createWaterShowcase } = await vite.ssrLoadModule('/unity/pool-showcase.ts');
-const { createPoolWaves } = await vite.ssrLoadModule('/unity/pool-waves.ts');
+const { createPoolWaves, poolWaveField } = await vite.ssrLoadModule('/unity/pool-waves.ts');
+const { installPoolStudy } = await vite.ssrLoadModule('/unity/pool-interaction.ts');
 const { loadUnityScene } = await vite.ssrLoadModule('/unity-assets/loader.ts');
 const { studyFrame } = await vite.ssrLoadModule('/unity/study-stage.ts');
 after(() => vite.close());
@@ -104,6 +105,122 @@ function meshNamed(scene, name) {
   assert.ok(found, 'real archive should contain ' + name);
   return found;
 }
+
+test('interactive study keeps UV hits, restores the basin and releases the light target even after a failed pass', async () => {
+  const data = await loadPool(pools[0][1]);
+  const surface = meshNamed(data.scene, 'water');
+  const showcase = createWaterShowcase(data);
+  const floor = meshNamed(data.scene, 'Pool tiled floor').material;
+  const original = surface.geometry, before = floor.onBeforeCompile;
+  const previous = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({ matches:false });
+  const material = new T.RawShaderMaterial();
+  const hit = () => new T.Raycaster(new T.Vector3(3,2,-2), new T.Vector3(0,-1,0))
+    .intersectObject(surface,false)[0].uv;
+  const uv = hit();
+  let study;
+  try {
+    for (let i=0; i<2; i++) {
+      study = installPoolStudy(data.scene, surface, material, poolWaveField);
+      assert.ok(hit().distanceTo(uv) < 1e-6);
+      const enclosing = {}, oldColor = new T.Color(.2,.3,.4);
+      let bound = enclosing, color = oldColor.clone(), alpha = .75, released = 0, sheetsReleased = 0;
+      const renderer = { autoClear:true, xr:{enabled:true},
+        getRenderTarget:()=>bound, getActiveCubeFace:()=>0, getActiveMipmapLevel:()=>0,
+        getClearColor:c=>c.copy(color), getClearAlpha:()=>alpha,
+        setClearColor(c,a){color.set(c);alpha=a;}, clear(){},
+        setRenderTarget(t){bound=t;},
+        render(sheet){
+          assert.notEqual(bound,enclosing);
+          assert.notEqual(sheet.geometry,surface.geometry);
+          sheet.geometry.addEventListener('dispose',()=>sheetsReleased++);
+          bound.addEventListener('dispose',()=>released++);
+          throw Error('test projection failure');
+        },
+      };
+      assert.throws(()=>study.prepare(renderer,1),/test projection failure/);
+      assert.equal(bound,enclosing);
+      assert.ok(renderer.autoClear && renderer.xr.enabled && color.equals(oldColor) && alpha===.75);
+      study.dispose(); study = undefined;
+      assert.equal(surface.geometry,original);
+      assert.equal(floor.onBeforeCompile,before);
+      assert.equal(released,1);
+      assert.equal(sheetsReleased,1);
+      assert.equal(data.scene.getObjectByName('Pool bubbles'),undefined);
+      assert.equal(data.scene.getObjectByName('Pool splash'),undefined);
+      assert.equal(data.scene.getObjectByName('Submerged pool props'),undefined);
+      assert.equal(data.scene.getObjectByName('Pool suspended particles'),undefined);
+      assert.deepEqual(Object.keys(material.uniforms),[]);
+    }
+  } finally {
+    study?.dispose(); showcase.dispose(); material.dispose(); data.dispose();
+    if (previous === undefined) delete globalThis.matchMedia;
+    else globalThis.matchMedia = previous;
+  }
+});
+
+test('pool props stay submerged, keep their size while hidden and invalidate only the affected shadow passes', async () => {
+  const data = await loadPool(pools[0][1]);
+  const showcase = createWaterShowcase(data);
+  const previous = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({ matches:false });
+  const water = new T.RawShaderMaterial();
+  const targets = new Set(), disposed = new Set();
+  let active, study, draws = 0;
+  const renderer = {
+    autoClear:true, xr:{enabled:false}, getClearColor:c=>c, getClearAlpha:()=>1,
+    setClearColor(){},clear(){},getRenderTarget:()=>active,getActiveCubeFace:()=>0,getActiveMipmapLevel:()=>0,
+    setRenderTarget(t){active=t;},
+    render(object){
+      if (!targets.has(active)) {
+        targets.add(active);
+        active.addEventListener('dispose',event=>disposed.add(event.target));
+      }
+      if (object.isScene) {
+        assert.ok(object.overrideMaterial);
+        draws++;
+      }
+    },
+  };
+  try {
+    study = installPoolStudy(data.scene,meshNamed(data.scene,'water'),water,poolWaveField);
+    const edit = label => study.controls.find(control=>control.label===label);
+    const ring = meshNamed(data.scene,'Coral ring'), toy = meshNamed(data.scene,'Diving submarine');
+    const {waterY,depth} = data.scene.userData.waterShowcase;
+    study.prepare(renderer,0);
+    study.prepare(renderer,.5);
+    assert.equal(draws,2);
+    edit('Coral ring size').set(1.32);
+    edit('Toy submarine').set(0);
+    study.prepare(renderer,.5);
+    assert.equal(draws,4);
+    assert.equal(toy.visible,false);
+    assert.equal(ring.scale.x,1.32);
+    edit('Coral diving ring').set(0);
+    edit('Toy submarine').set(1);
+    edit('Submarine size').set(edit('Submarine size').max);
+    study.prepare(renderer,.5);
+    assert.equal(ring.visible,false);
+    assert.equal(toy.visible,true);
+    toy.updateWorldMatrix(true,false);
+    const bounds = new T.Box3().setFromObject(toy);
+    assert.ok(bounds.max.y < waterY && Math.abs(bounds.min.y-(waterY-depth)) < 1e-5);
+    edit('Coral diving ring').set(1);
+    study.prepare(renderer,1);
+    assert.equal(ring.scale.x,1.32);
+    assert.equal(draws,8);
+    edit('Sun azimuth').set(-30);
+    study.prepare(renderer,2);
+    assert.equal(draws,9);
+    assert.equal(toy.parent.overrideMaterial,null);
+  } finally {
+    study?.dispose(); showcase.dispose(); water.dispose(); data.dispose();
+    if (previous === undefined) delete globalThis.matchMedia;
+    else globalThis.matchMedia = previous;
+  }
+  assert.equal(targets.size,3);
+  assert.equal(disposed.size,targets.size);
+});
 
 function sourceGround(data) {
   const index = data.manifest.nodes.findIndex(node => node.name === 'ground' && !node.mesh && node.parent < 0);

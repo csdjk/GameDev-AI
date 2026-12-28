@@ -178,14 +178,6 @@ export function texturedAnimation(item: UrpEntry, u: Controls) {
   };
 }
 
-function material(u: Controls, vs: string, fs: string) {
-  return new T.ShaderMaterial({
-    side: T.DoubleSide,
-    uniforms: u,
-    vertexShader: `uniform float amount,clock; varying vec2 tc; varying vec3 p,n; void main(){tc=uv;p=position;n=normal;${vs}}`,
-    fragmentShader: `uniform float amount,clock,scatterGain; varying vec2 tc; varying vec3 p,n;${shaderLibrary}void main(){${fs}}`,
-  });
-}
 export function fur(item: UrpEntry, u: Controls) {
   const mesh = new T.SphereGeometry(0.69, 48, 36),
     group = new T.Group(),
@@ -382,14 +374,35 @@ export function cloud(item: UrpEntry, u: Controls) {
       side: T.FrontSide,
       transparent: true,
       depthWrite: false,
-      vertexShader: `varying vec3 local;void main(){local=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `uniform sampler2D dataMap;uniform float clock,amount,scatterGain;varying vec3 local;
+      vertexShader: `varying vec3 local,eye;
+        void main(){
+          eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
+          local=position;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader: `uniform sampler2D dataMap;uniform float clock,amount,scatterGain,cloudCurl;varying vec3 local,eye;
  ${shaderLibrary}
  vec2 sliceAt(vec2 xy,float z){vec2 tile=vec2(mod(z,8.),floor(z/8.));return texture2D(dataMap,(tile*32.+xy*31.+.5)/vec2(256.,128.)).rg;}
  vec2 sampleVolume(vec3 q){vec3 uvw=clamp(q/vec3(2.2,1.44,1.65)+.5,0.,1.);float z=uvw.z*31.;return mix(sliceAt(uvw.xy,floor(z)),sliceAt(uvw.xy,min(31.,floor(z)+1.)),fract(z));}
- float density(vec3 q){${baked ? "return sampleVolume(q).g;" : "return max(0.,.98*(1.-length(q/vec3(1.05,.68,.78)))+fb(q*3.5+vec3(clock*.12,0.,0.))-.56);"}}
+ float density(vec3 q){
+   ${baked ? "return sampleVolume(q).g;" : `
+   // Intersect three rounded lobes before eroding the edge. Fade the
+   // density out inside the volume so no ray ever exposes the box wall.
+   vec3 p=q/vec3(1.10,.72,.825);
+   float bound=max(abs(p.x),max(abs(p.y),abs(p.z)));
+   if(bound>=1.)return 0.;
+   float body=length((p-vec3(.034,.18,.0))*vec3(1.81,1.38,1.37));
+   float left=length((p+vec3(.435,.13,.03))*vec3(1.98,2.15,1.58));
+   float right=length((p-vec3(.45,-.236,.11))*vec3(2.18,2.23,1.93));
+   float lobe=min(body,min(left,right));
+   if(lobe>1.41)return 0.;
+   vec3 flow=vec3(.09*clock,-.037*clock,.018*clock);
+   float detail=fb(q*(2.39+1.72*cloudCurl)+flow);
+   float eroded=.89-lobe*.77+(detail-.54)*(.62+.53*cloudCurl);
+   return max(eroded,0.)*(1.-smoothstep(.82,1.,bound));`}
+ }
  void main(){
-   vec3 ray=normalize(local-cameraPosition),ro=local+ray*.003;float trans=1.,distance=0.,integral=0.;vec3 accum=vec3(0.);
+   vec3 ray=normalize(local-eye),ro=local+ray*.003;float trans=1.,distance=0.,integral=0.;vec3 accum=vec3(0.);
    for(int i=0;i<52;i++){
      vec3 q=ro+ray*distance;
      if(any(greaterThan(abs(q),vec3(1.102,.722,.827))))break;
@@ -399,7 +412,11 @@ export function cloud(item: UrpEntry, u: Controls) {
      if(d>.001){
        float obscurity=0.;vec3 lightDirection=normalize(vec3(-.67,.63,-.46));
        for(int k=1;k<=3;k++)obscurity+=density(q+lightDirection*.12*float(k));
-       vec3 light=mix(vec3(.12,.20,.37),vec3(1.17,1.05,.90),exp(-obscurity*2.25));
+       float transmit=exp(-obscurity*2.12);
+       vec3 ambient=mix(vec3(.092,.143,.298),vec3(.275,.39,.61),smoothstep(-.64,.57,q.y));
+       vec3 light=mix(ambient,vec3(1.56,1.19,.85),transmit);
+       float softRim=transmit*(1.-smoothstep(.13,1.06,d));
+       light+=vec3(.71,.45,.25)*softRim;
        accum+=trans*extinction*light;
      }
      integral+=d*stepSize;trans*=1.-extinction;distance+=stepSize;if(trans<.015)break;
@@ -411,28 +428,57 @@ export function cloud(item: UrpEntry, u: Controls) {
     });
     return new T.Mesh(geometry, mat);
   }
-  const group = new T.Group(),
-    random = seededRandom(485),
-    g = new T.IcosahedronGeometry(1, 3);
-  const m = material(
-    u,
-    `vec3 point=p+n*.075*amount*sin(9.*p.y+4.*p.z+clock*.13)*cos(p.x*7.);gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);`,
-    `float d=max(0.,dot(normalize(n),normalize(vec3(-.78,.62,.12))));d+=.13*(fb(p*5.+clock*.06)-.5);d=${item.variant === 0 ? "smoothstep(.02,.8,d)" : item.variant === 1 ? "floor(clamp(d,0.,.99)*4.)/3." : "smoothstep(.17,.24,d)*.70+smoothstep(.63,.69,d)*.30"};gl_FragColor=vec4(scatterGain*mix(vec3(.16,.25,.48),vec3(1.1,.95,.77),d),1.);`,
-  );
-  for (let i = 0; i < 22; i++) {
-    const o = new T.Mesh(g, m);
-    o.position.set(
-      (random() - 0.5) * 1.52,
-      (random() - 0.5) * 0.44,
-      (random() - 0.5) * 0.68,
-    );
-    o.scale.setScalar(0.21 + random() * 0.32);
-    group.add(o);
+  // Vary the lobe sizes and heights to build a single cumulus silhouette.
+  // The normal drives the cel bands, including when the outline is in motion.
+  const group = new T.Group(), shape = new T.SphereGeometry(1,40,26);
+  const puff = new T.ShaderMaterial({
+    uniforms:u,
+    vertexShader: /* glsl */ `
+      uniform float amount,clock;
+      varying vec3 world,normalWS;
+      void main(){
+        vec3 p=(modelMatrix*vec4(position,1.)).xyz;
+        float ripple=.046*sin(7.*p.x+3.*p.z+.29*clock)*cos(8.*p.y-.21*clock)
+                     +.018*cos(15.*p.z-7.*p.x+.42*clock);
+        normalWS=normalize(mat3(modelMatrix)*normal);
+        world=p+normalWS*amount*ripple;
+        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float scatterGain,clock,silverLining;
+      varying vec3 world,normalWS;
+      ${shaderLibrary}
+      void main(){
+        vec3 N=normalize(normalWS), V=normalize(cameraPosition-world);
+        vec3 L=normalize(vec3(-.79,.69,.26));
+        float h=smoothstep(-.25,.57,world.y);
+        float d=dot(N,L)+.16*(fb(world*5.+vec3(-clock*.1,0.,0.))-.5)+.23*h;
+        float aa=clamp(fwidth(d),.022,.075);
+        vec3 shade=mix(vec3(.17,.25,.54),vec3(.46,.57,.88),h);
+        vec3 haze=mix(shade,vec3(.70,.78,.95),smoothstep(.16-aa,.16+aa,d));
+        vec3 cloud=mix(haze,vec3(1.17,1.01,.82),smoothstep(.52-aa,.52+aa,d));
+        float fresnel=pow(1.-clamp(dot(N,V),0.,1.),3.);
+        vec3 rim=mix(vec3(.18,.28,.5),vec3(1.2,.94,.61),smoothstep(.1,.8,d));
+        gl_FragColor=vec4(scatterGain*(cloud+silverLining*rim*fresnel),1.);
+      }`,
+  });
+  const lobes = [
+    [-.83,-.08,.03,.245],[-.52,.025,.025,.37],[-.14,.17,-.08,.49],
+    [.32,.09,.015,.41],[.68,-.04,.03,.30],[.95,-.13,.02,.17],
+    [-.66,-.15,.235,.19],[-.34,-.09,.26,.29],[.03,-.14,.28,.22],
+    [.32,-.16,.235,.21],[.58,-.135,.22,.19],[.08,.14,-.31,.36],
+    [-.46,-.14,-.3,.26],[.46,-.095,-.28,.28],
+  ];
+  for(const [x,y,z,r] of lobes) {
+    const ball = new T.Mesh(shape,puff);
+    ball.position.set(x,y,z);
+    ball.scale.setScalar(r);
+    group.add(ball);
   }
   return group;
 }
 export function lightning(item: UrpEntry, u: Controls, end: T.Vector3, mainCamera: T.Camera) {
-  const parts = 64, forks = 5, twigs = 11;
+  const parts = 64, maxForks = 8, twigs = 14;
   // One camera-facing strip per segment. The same distance field shades the
   // hot core, round joints and corona, without a full-screen blur pass.
   const mat = new T.ShaderMaterial({
@@ -462,12 +508,13 @@ export function lightning(item: UrpEntry, u: Controls, end: T.Vector3, mainCamer
         float d2 = offset.x*offset.x+tip*tip;
         float glow = exp2(-d2*.27)*.83 + exp2(-d2*.055)*.13;
         float core = exp2(-d2*2.4);
-        gl_FragColor = vec4((tint*glow+vec3(1.8,2.15,2.85)*core)*passGain,1.);
+        vec3 corona=mix(tint,vec3(.66,.13,1.5),smoothstep(1.,4.,d2));
+        gl_FragColor = vec4((corona*glow+vec3(1.86,2.13,2.83)*core)*passGain,1.);
       }`,
   });
   mat.uniforms.passGain = {value:1};
   mat.onBeforeRender = (_renderer,_scene,camera) => { mat.uniforms.passGain.value = camera === mainCamera ? 1 : .15; };
-  const rods = new T.InstancedMesh(new T.PlaneGeometry(2,1),mat,parts+forks*twigs);
+  const rods = new T.InstancedMesh(new T.PlaneGeometry(2,1),mat,parts+maxForks*twigs);
   rods.instanceMatrix.setUsage(T.DynamicDrawUsage);
   rods.frustumCulled = false;
   const obj = new T.Object3D(), up = new T.Vector3(0,1,0);
@@ -482,10 +529,14 @@ export function lightning(item: UrpEntry, u: Controls, end: T.Vector3, mainCamer
     obj.updateMatrix();
     rods.setMatrixAt(i,obj.matrix);
   }
-  let lastFrame = -1, lastWidth = -1, lastAmount = -1;
+  let lastFrame = -1, lastWidth = -1, lastAmount = -1, lastForks = -1;
   const tick = () => {
     const frame = Math.floor(u.clock.value * u.boltRate.value);
-    if (lastWidth === u.boltWidth.value && frame === lastFrame && lastAmount === u.amount.value && points[parts].equals(end)) return;
+    const forks=T.MathUtils.clamp(Math.round(u.boltForks!.value),0,maxForks);
+    if (lastWidth === u.boltWidth.value && frame === lastFrame && lastAmount === u.amount.value &&
+        forks===lastForks && points[parts].equals(end)) return;
+    rods.count=parts+forks*twigs;
+    lastForks=forks;
     lastFrame = frame;
     lastAmount = u.amount.value;
     points[parts].copy(end);
@@ -503,11 +554,12 @@ export function lightning(item: UrpEntry, u: Controls, end: T.Vector3, mainCamer
     const radius = (.008 + lastAmount*.009)*lastWidth;
     for (let i=0; i<parts; i++) segment(points[i],points[i+1],i,radius*(.76+.24*rand()));
     for (let j=0; j<forks; j++) {
-      tip.copy(points[9+j*11]);
-      const sign = j%2 ? 1 : -1;
+      tip.copy(points[Math.floor(parts*(j+.73)/(forks+.66))]);
+      const angle=Math.atan2(end.y-points[0].y,end.x-points[0].x)+(j%2?1:-1)*(.65+.53*rand());
       for (let k=0; k<twigs; k++) {
-        next.set(.014+rand()*.044, sign*(rand()-.21)*.064, (rand()-.5)*.046).add(tip);
-        segment(tip,next,parts+j*twigs+k,radius*(.39-.028*k));
+        const a=angle+(rand()-.5)*1.85, length=.021+.023*rand();
+        next.set(Math.cos(a)*length,Math.sin(a)*length,(rand()-.5)*.046).add(tip);
+        segment(tip,next,parts+j*twigs+k,radius*(.41-.32*k/twigs));
         tip.copy(next);
       }
     }
@@ -528,6 +580,16 @@ export function rain(u: Controls, contact: T.Vector2) {
     new T.MeshStandardMaterial({ color:0x10243a, metalness:.67, roughness:.28, envMapIntensity:.31 }),
   );
   basin.position.y = -.83;
+  basin.material.onBeforeCompile=shader=>{
+    shader.uniforms.shelter={ value:contact };
+    shader.fragmentShader="uniform vec2 shelter;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",`
+      vec3 world=(vec4(-vViewPosition,1.)*viewMatrix).xyz+cameraPosition;
+      vec2 delta=world.xz-shelter;
+      float trace=exp(-4.5*abs(delta.x+.06)-2.6*abs(delta.y-.42));
+      float ripple=.5+.5*cos(192.*world.z+2.1*sin(81.*world.x+27.*world.z));
+      outgoingLight+=vec3(1.12,.39,.05)*trace*(.24+.66*ripple);
+      #include <opaque_fragment>`);
+  };
   roof.position.set(contact.x,.05,contact.y);
   group.add(basin,roof);
   const timber = new T.MeshStandardMaterial({color:0x854b32,roughness:.66});
@@ -544,6 +606,14 @@ export function rain(u: Controls, contact: T.Vector2) {
   const glow = new T.MeshBasicMaterial({color: new T.Color(2.1,.94,.27)});
   for (let i=-1; i<=1; i++) plank(.14,.28,.02,i*.17,-.36,-.205,glow);
   plank(.58,.018,.06,0,-.36,-.20);
+  const fascia=new T.MeshStandardMaterial({color:0xb68c49,roughness:.35,metalness:.74});
+  plank(.91,.021,.022,0,-.026,.361,fascia);
+  plank(.69,.035,.068,0,-.58,.181);
+  for(const x of [-.27,.27]){
+    plank(.058,.027,.062,x,-.178,.224,fascia);
+    plank(.043,.106,.046,x,-.246,.224,glow);
+    plank(.058,.024,.062,x,-.309,.224,fascia);
+  }
   // A drop and its impact share one seed. The same roof test clips streaks
   // at the actual roof height and routes each ripple to the right surface.
   const random = seededRandom(90), count = 900;
@@ -602,10 +672,12 @@ export function rain(u: Controls, contact: T.Vector2) {
     defines:{IMPACT:1},vertexShader:"uniform float pixelHeight;\n"+rainVertex,
     fragmentShader: /* glsl */ `
       varying float alpha;
+      uniform float splashGain;
       void main(){
-        float d=length((gl_PointCoord-.5)*vec2(2.,4.));
+        float d=length((gl_PointCoord-.5)*vec2(2.,3.9));
         float line=1.-smoothstep(.025,.08+fwidth(d),abs(d-.68));
-        gl_FragColor=vec4(.18,.65,1.,alpha*line);
+        float flash=exp(-21.*d*d);
+        gl_FragColor=vec4(.24,.72,1.14,splashGain*alpha*(line+flash));
       }`,
   }));
   const viewport = new T.Vector4();

@@ -18,7 +18,7 @@ export function usesUrpPreviewModel(item: Pick<UrpEntry, "kernel">) {
 
 const nativeImageStudies = new Set([
   "vignette", "film-grain", "lens-distortion", "image-sharpening",
-  "white-balance", "channel-mixer", "lift-gamma-gain", "color-curves", "color-grading-lut",
+  "white-balance", "lift-gamma-gain", "color-curves", "color-grading-lut",
 ]);
 
 /** Only image-space studies use the LDR reference; HDR/depth/temporal studies keep their scenes. */

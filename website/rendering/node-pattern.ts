@@ -12,7 +12,7 @@ type Scalar = Node<"float">;
 const light = normalize(vec3(-.58, .78, .5));
 const halfDir = normalize(light.add(normalize(cameraPosition.sub(positionWorld))));
 
-function hex(amount: Scalar, scale: Scalar) {
+function hex(amount: Scalar, scale: Scalar, glow: Scalar) {
   const a = uv().sub(.5).mul(7).div(scale);
   const tile = vec2(1, 1.7320508);
   const half = tile.mul(.5);
@@ -37,23 +37,32 @@ function hex(amount: Scalar, scale: Scalar) {
   const diffuse = max(dot(facet,light),0);
   const base = mix(vec3(.012,.027,.058),vec3(.045,.13,.17),id).mul(diffuse.mul(.82).add(.27));
   const highlight = vec3(.44,.71,.88).mul(spec.add(bevel.mul(.21).mul(diffuse)));
-  const metal = base.add(highlight).mul(groove.mul(.61).oneMinus());
-  const cyan = vec3(.018,.75,1.15).mul(id.mul(.74).add(.42));
+  const glint = smoothstep(.003,aa.add(.004),abs(edge.sub(gap).sub(.034))).oneMinus();
+  const metal = base.add(highlight).mul(groove.mul(.61).oneMinus())
+    .add(vec3(.14,.29,.33).mul(glint).mul(diffuse));
+  const cyan = mix(vec3(.014,.32,1.28),vec3(.036,.91,.83),uv().y.mul(.75).add(.25))
+    .mul(glow).mul(id.mul(.74).add(.42));
   return mix(cyan,metal,plate).add(cyan.mul(.18).mul(exp(abs(edge.sub(gap)).mul(-22))));
 }
 
-function bands(amount: Scalar) {
+function bands(amount: Scalar, rim: Scalar) {
   const levels = floor(amount.mul(7)).add(2);
   const nl = dot(normalWorldGeometry,light);
   const band = floor(clamp(nl.mul(.5).add(.5),0,.999).mul(levels)).div(levels.sub(1));
   const spec = smoothstep(.59,.66,pow(max(dot(normalWorldGeometry,halfDir),0),18));
-  const diffuse = mix(vec3(.18,.16,.27),vec3(.73,.51,.35),
-    clamp(band.mul(.4).add(step(.2,nl).mul(.60)),0,1));
+  const pixel = max(.002,fwidth(nl).mul(.65));
+  const shadow = smoothstep(float(.2).sub(pixel),pixel.add(.2),nl);
+  const view = normalize(cameraPosition.sub(positionWorld));
+  const contour = smoothstep(.63,.79,abs(dot(normalWorldGeometry,view)).oneMinus())
+    .mul(max(normalWorldGeometry.x,0).mul(.72).add(.28));
+  const diffuse = mix(vec3(.046,.035,.137),vec3(.85,.406,.19),
+    clamp(band.mul(.53).add(shadow.mul(.47)),0,1))
+    .add(vec3(.26,.67,1.18).mul(rim).mul(contour));
   const line = smoothstep(.015,.053,abs(sin(uv().y.mul(16).add(sin(uv().x.mul(15)).mul(.4)))));
   return mix(diffuse.mul(mix(.93,1,line)),vec3(1.15,.95,.73),spec);
 }
 
-function dither(amount: Scalar, cellSize: Scalar) {
+function dither(amount: Scalar, cellSize: Scalar, levels: Scalar) {
   const bayer = uniformArray<"float">([1,9,3,11,13,5,15,7,4,12,2,10,16,8,14,6],"float");
   const row = floor(uv().y.mul(3));
   const scale = select(row.lessThan(1),float(5),float(1));
@@ -64,16 +73,17 @@ function dither(amount: Scalar, cellSize: Scalar) {
     bayer.element(int(cell.y.mul(4).add(cell.x))).sub(.5).div(16));
   const gradient = pow(max(uv().x,.000001),amount.mul(5));
   const gap = abs(abs(uv().y.sub(.5)).sub(1/6));
-  return vec3(floor(gradient.mul(7).add(threshold)).div(7))
+  const intervals = levels.sub(1);
+  return vec3(floor(gradient.mul(intervals).add(threshold)).div(intervals))
     .mul(smoothstep(.0005,fwidth(uv().y).add(.0005),gap));
 }
 
 export function nodePattern(item: UrpEntry, controls: PatternInputs) {
   const input = (key: keyof PatternInputs) => reference("value","float",controls[key]);
   const amount = input("amount");
-  const color = item.kernel === "hex" ? hex(amount,input("patternScale"))
-    : item.kernel === "bands" && item.variant === 2 ? bands(amount)
-    : item.kernel === "dither" ? dither(amount,input("ditherStep")) : undefined;
+  const color = item.kernel === "hex" ? hex(amount,input("patternScale"),input("hexGlow"))
+    : item.kernel === "bands" && item.variant === 2 ? bands(amount,input("bandRim"))
+    : item.kernel === "dither" ? dither(amount,input("ditherStep"),input("grayLevels")) : undefined;
   if (!color) throw Error("Unsupported node pattern " + item.id);
   const material = new MeshBasicNodeMaterial({side: DoubleSide});
   material.fragmentNode = vec4(max(color.mul(input("surfaceLight")),0),1);

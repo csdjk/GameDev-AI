@@ -36,7 +36,22 @@ WIDTH, HEIGHT, FPS, CLIP_SECONDS = 640, 360, 18, 3
 POSTER_SIZES = {"standard": (1920, 1080), "wide": (2560, 1080), "mobile": (720, 1280)}
 HBAO_SCENE = "63196961dad9e694f855ee7003ae6361"
 STARFIELD_RIFT = "e4f2160a60338774299b65736d5bba57"
-UNITY_ANIMATED_SCENES = {
+CLIP_DURATIONS = {
+    # Finish one shield overload, dive, cut or orbit before returning to the poster.
+    "rose-aegis": 5.8,
+    "rose-shafts": 8,
+    "molten-cleave": 4.6,
+    "prism-shockwave": 10.4,
+    "leaf-cyclone": math.tau / 1.56,
+    "mesh-particles": math.tau / 1.65,
+    "panini-projection": math.tau / .72,
+    # Keep the sun at its opening position when the slider sweep ends.
+    "lens-flare": math.tau / 1.36,
+    # Complete one flight of the drone and one glass cycle.
+    "089f22048a59319468060344aa53150b": math.tau / 2.63,
+    "b84b1ee368ffe4a80aa810cfab286a4c": math.tau / 1.88,
+    # Five leaves in each direction, including the pause on each spread.
+    "96cfca822e4577745a1ceebb865c22d5": 2 * 5 * (1.9 + .95),
     # Full depth scan cycle, starting partway through the sweep.
     "d0d8a7a7a7f3f2349a187574cd2e8d1a": 3.5,
     "c0e4799647bee2e488326115bac8634e": 3.5,
@@ -51,7 +66,7 @@ POOL_TAPS = {
     "bff6d3012e734504aaed5ab8fa0ab0e3": {1: (409, 127), 10: (310, 171), 19: (303, 76), 30: (212, 132), 39: (385, 179)},
 }
 POOL_TAPS["0ecf53bc3ace8d843a1be8af31c67dc4"] = POOL_TAPS["c0a98ebe50e106b4b80c9f737e91af2d"]
-UNITY_ANIMATED_SCENES.update(dict.fromkeys(POOL_TAPS, 4.0))
+CLIP_DURATIONS.update(dict.fromkeys(POOL_TAPS, 4.0))
 # Slow or static single-image examples benefit from a real inspector sweep.
 CONTROLS = {
     "lens-flare": ("control-position", .76),
@@ -63,7 +78,14 @@ CONTROLS = {
     "b824e35efbcc45449ae6b1ca3ac6aa63": ("parameter-slider-2", .45),  # SDF
     "a022afed91848f347bc4bf4d780893cb": ("parameter-slider-6", .11),  # ring width
 }
-MOTION_BLUR = "089f22048a59319468060344aa53150b"
+# Normalized start/end positions for live canvas gestures.
+SUBJECT_DRAGS = {
+    "sdf-particle-collision": (.42, .55, .588, .395),
+    "vignette": (.27, .53, .73, .51),
+    "b84b1ee368ffe4a80aa810cfab286a4c": (.365, .52, .635, .61),
+    "04fafc34a6ef2864ca8074304488a2e8": (.43, .62, .584, .49),
+    "ca8d7daa819355446b5616bca36cf6fe": (.442, .54, .59, .47),
+}
 # Two passes on the paint tools show placement and erasing. The snow
 # simulation needs individual contacts along a stroke to keep displacing.
 SURFACE_TOOLS = {
@@ -208,7 +230,8 @@ async def gallery_cards(context, base):
     try:
         await page.goto(base + "?shown=3000&lang=en", wait_until="domcontentloaded")
         await page.locator('#results[aria-busy="false"]').wait_for(state="attached")
-        cards = await page.locator(".effect-card[data-case-id]").evaluate_all("""cards =>
+        # Submissions supply their own optional covers and have no capture stage.
+        cards = await page.locator('.effect-card[data-case-id]:not([data-collection="community"])').evaluate_all("""cards =>
           cards.map(card => ({collection:card.dataset.collection, id:card.dataset.caseId,
             href:card.querySelector(".effect-open").href, image:card.querySelector("img").src}))""")
         return {(card["collection"], card["id"]): card for card in cards}
@@ -279,14 +302,17 @@ async def open_preview(page, base, source, key, href=None):
     return stage
 
 
-async def frame(page, cdp, selector, layered, dt=0, size=(WIDTH, HEIGHT)):
+async def frame(page, cdp, selector, layered, dt=0, size=(WIDTH, HEIGHT), *, native=False):
     data = await page.evaluate(
-        """([selector,layered,dt]) => {
+        """([selector,layered,dt,native,width,height]) => {
        galleryStep(dt);
+       const stages = document.querySelectorAll(selector+' canvas');
+       if(native && !Array.from(stages).some(c=>c.width===width && c.height===height))
+         throw Error("Expected a native "+width+"×"+height+" render canvas");
        if(layered) return null;
-       return document.querySelector(selector+' canvas').toDataURL(dt ? 'image/jpeg' : 'image/png', .96).split(',')[1];
+       return stages[0].toDataURL(dt ? 'image/jpeg' : 'image/png', native ? 1 : .96).split(',')[1];
     }""",
-        [selector, layered, dt],
+        [selector, layered, dt, native, *size],
     )
     if layered:
         await page.evaluate("galleryComposited()")
@@ -308,8 +334,8 @@ async def frame(page, cdp, selector, layered, dt=0, size=(WIDTH, HEIGHT)):
         )["data"]
     image = Image.open(io.BytesIO(base64.b64decode(data))).convert("RGB")
     if image.size != size:
-        if size != (WIDTH, HEIGHT):
-            raise RuntimeError(f"Expected native {size} poster, got {image.size}")
+        if native or size != (WIDTH, HEIGHT):
+            raise RuntimeError(f"Expected native {size} capture, got {image.size}")
         image = image.resize(size, Image.Resampling.LANCZOS)
     return image
 
@@ -393,8 +419,11 @@ async def surface_stroke(page, tool, coords, index, count):
 
 
 async def clip(page, cdp, selector, layered, first, path, compare_occlusion=False, duration=CLIP_SECONDS,
-               *, demonstration="auto"):
+               *, demonstration="auto", video_args=None):
     temp = path.with_suffix(".partial.mp4")
+    if video_args is None:
+        video_args = ["-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "23",
+                      "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
     encoder = await asyncio.create_subprocess_exec(
         "ffmpeg",
         "-nostdin",
@@ -412,18 +441,7 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
         "-i",
         "pipe:0",
         "-an",
-        "-c:v",
-        "libx264",
-        "-threads",
-        "2",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "23",
-        "-pix_fmt",
-        "yuv420p",
-        "-movflags",
-        "+faststart",
+        *video_args,
         str(temp),
         stdin=asyncio.subprocess.PIPE,
     )
@@ -439,11 +457,14 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
             first = await frame(page, cdp, selector, layered, 1 / FPS)
         tool = SURFACE_TOOLS.get(path.stem)
         taps = POOL_TAPS.get(path.stem, {})
+        stroke = SUBJECT_DRAGS.get(path.stem) if demonstration in ("auto", "interaction") and frame_count > probe + 1 else None
         motion = tool[0] if tool else "water" if taps else "play"
+        if stroke:
+            motion = "subject"
         if await page.locator(".meadow-roam").count():
             motion = "walk-run"
         control = CONTROLS.get(path.stem)
-        if demonstration == "interaction" and not (tool or taps or motion == "walk-run"):
+        if demonstration == "interaction" and not (tool or taps or stroke or motion == "walk-run"):
             raise ValueError("未找到该场景的交互控件，请检查预览。")
         if demonstration in ("orbit", "parameter"):
             tool, taps, motion = None, {}, "play"
@@ -481,7 +502,20 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
             if compare_occlusion and index in (FPS, 2 * FPS):
                 view = "occlusion" if index == FPS else "composite"
                 await page.locator("#control-view").select_option(view, force=True)
-            if motion == "walk-run":
+            if stroke:
+                # Keep the normal opening still. Release in time for the
+                # pane to settle or the energy pulse to finish spreading.
+                end = max(probe + 1, frame_count - FPS)
+                if probe <= index <= end:
+                    t = (index - probe) / (end - probe)
+                    k = .5 - .5 * math.cos(math.pi * t)
+                    x, y, u, v = stroke
+                    await page.mouse.move(*coords(x + (u - x) * k, y + (v - y) * k - .075 * math.sin(math.pi * t)))
+                    if index == probe:
+                        await page.mouse.down()
+                    elif index == end:
+                        await page.mouse.up()
+            elif motion == "walk-run":
                 # Drive the same controls as the live scene. Keep the first
                 # frame untouched, then leave time for the wake to settle.
                 if index == probe:
@@ -494,7 +528,7 @@ async def clip(page, cdp, selector, layered, first, path, compare_occlusion=Fals
             elif index == probe and not (compare_occlusion or taps or tool):
                 if control:
                     motion = "inspector"
-                elif demonstration == "orbit" or rift or path.stem in ("parallax-foil", MOTION_BLUR, "79d5895c217959d43afbd2f5731fa137"):
+                elif demonstration == "orbit" or rift or path.stem in ("parallax-foil", "79d5895c217959d43afbd2f5731fa137"):
                     motion = "drag"
                 elif peak < .45:
                     if await page.locator("#compare-original").count():
@@ -810,8 +844,7 @@ async def run(args):
                                     image,
                                     path.with_suffix(".mp4"),
                                     compare_occlusion=source == "urp" and key == HBAO_SCENE,
-                                    duration=UNITY_ANIMATED_SCENES.get(key, CLIP_SECONDS)
-                                    if source == "unity" else CLIP_SECONDS,
+                                    duration=CLIP_DURATIONS.get(key, CLIP_SECONDS),
                                 )
                                 output_file(path, image)
                             break

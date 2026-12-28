@@ -14,8 +14,10 @@ SEED = int(os.environ.get("PROPERTY_SEED", "20261209"))
 COMPARE = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tools/verify-image-comparison.py"))
 CAPTURE = COMPARE["capture"]
 ROUTES = [
-    ("skills", "vignette"), ("urp", "5739713acbdee3d4ab4aeee474b6b388"),
+    ("skills", "vignette"),
+    ("urp", "63196961dad9e694f855ee7003ae6361"),  # HBAO
     ("unity", "57109401e33af2442986aa3ab1571d12"),
+    ("skills", "vignette"),  # Odd samples exercise the divider on a narrow touch screen.
 ]
 
 
@@ -37,14 +39,27 @@ async def texture_bindings(browser, c):
         await expect(page.locator("#material-select, #scene-material-select")).to_have_count(0)
         controls = page.locator("#material-controls")
         modules = controls.locator(".parameter-module")
-        expected_rows = {"waterSurface": 3, "waterDepth": 4, "waterRipples": 5,
-                         "waterMotion": 2, "waterReflection": 7, "waterFoam": 15,
+        expected_rows = {"waterLayers": 22, "waterLight": 5, "waterSpecular": 3, "waterContact": 5,
+                         "waterNoise": 4, "waterCaustics": 8, "waterBed": 18, "waterParticles": 5,
+                         "waterSurface": 2, "waterDepth": 7, "waterRipples": 5,
+                         "waterMotion": 4, "waterReflection": 7, "waterFoam": 15,
                          "animation": 2, "tone": 3}
         await expect(modules).to_have_count(len(expected_rows))
         await expect(controls.locator(".parameter-module:not([open])")).to_have_count(0)
         for group, count in expected_rows.items():
             module = controls.locator(f'[data-parameter-module$="-{group}"]')
             await expect(module.locator(".parameter-module-body > [data-material]")).to_have_count(count)
+        layers = controls.locator('[data-parameter-module$="-waterLayers"]')
+        await expect(layers.get_by_role("switch")).to_have_count(21)
+        gain = controls.locator('[data-parameter="Caustic contrast"]')
+        previous_gain = await gain.input_value()
+        focus = layers.locator('[data-parameter="Dynamic caustics"]')
+        await focus.click()
+        await expect(focus).not_to_be_checked()
+        await expect(gain).to_have_value(previous_gain)
+        await focus.click()
+        await expect(focus).to_be_checked()
+        await expect(gain).to_have_value(previous_gain)
         foam = controls.locator('[data-parameter-module$="-waterFoam"]')
         for key in ["Contact foam width", "Contact foam strength", "Foam edge hardness", "Foam flow speed", "Foam wave influence", "Foam recovery time"]:
             await expect(foam.locator(f'[data-parameter="{key}"]')).to_be_visible()
@@ -162,7 +177,7 @@ async def compare(browser, c):
 async def main():
     async with async_playwright() as pw:
         async with await pw.chromium.launch(args=["--enable-unsafe-swiftshader"]) as browser:
-            for fn, runs in ((texture_bindings, 3), (compare, 3)):
+            for fn, runs in ((texture_bindings, 3), (compare, len(ROUTES))):
                 for i in range(runs):
                     c = sample(random.Random(f"{SEED}/{fn.__name__}/{i}"), i)
                     try:

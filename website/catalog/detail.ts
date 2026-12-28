@@ -27,17 +27,17 @@ import {
 import { makeEffectPrompt, previewSources, skillSourcePaths, surfacePrompt } from "./effect-prompt";
 import { mountLearningReader } from "../ui/learning-note";
 import { relatedTermStrip } from "./related-terms";
-import { showFilmNavigation } from "./film-navigation";
-import { showDetailTags } from "./detail-tags";
+import { showMethodNavigation } from "./film-navigation";
+import { detailTags, showDetailTags } from "./detail-tags";
 import { categories, urpGroup } from "./effect-tags";
-import { detailRoute } from "../rendering/detail-route";
+import { detailRoute, supportsNodeSetting } from "../rendering/detail-route";
 import { acquireNodeRuntime, acquirePreviewRuntime, releaseIdlePreviewRuntime } from "../ui/preview-runtime";
 import { hasEffectPrompt } from "./effect-delivery";
 import { recordEffectCopy } from "./heat";
 import { showEffectActions } from "../ui/effect-actions";
 import { galleryManagerURL, localGalleryEditor } from "../ui/navigation";
-import { savedCard } from "./card-overrides";
-import { preparePreviewDefaults, savedPreviewQuery, mountPreviewDefaultsAdmin } from "./preview-defaults";
+import { effectHeading, savedCard } from "./card-overrides";
+import { completePreviewSnapshot, preparePreviewDefaults, savedPreviewQuery, mountPreviewDefaultsAdmin } from "./preview-defaults";
 import { showCopyFeedback } from "../ui/feedback";
 import type { Entry, Values, Control } from "./data";
 import type * as Three from "three";
@@ -86,7 +86,11 @@ export async function renderDetail(
   const printView = foil?.readPrintLink(entry.controls);
   let tonalRanges: import("three").Vector3 | undefined;
   const defaultsKey = urp ? "urp:" + urp.id : "skills:" + entry.slug;
-  await preparePreviewDefaults(defaultsKey);
+  // Resolve explicit share settings first. A WebGL-only option in the link
+  // takes priority. A gallery default must not cancel an opt-in B/C request.
+  const route = detailRoute(defaultsKey, new URLSearchParams(location.search), matchMedia("(pointer:coarse)").matches, !!navigator.gpu);
+  const nodeSetting = (name: string) => supportsNodeSetting(defaultsKey, name);
+  await preparePreviewDefaults(defaultsKey, route === "A" ? undefined : nodeSetting);
   const savedQuery = savedPreviewQuery();
   const imageReference = urp ? usesPostReferenceImage(urp.kernel) : usesNativePostReferenceImage(entry.slug);
   if (imageReference) preloadPostImage();
@@ -114,7 +118,14 @@ export async function renderDetail(
   const effectId = urp?.id ?? entry.slug;
   const card = savedCard(collection + ":" + effectId);
   if (card) entry = { ...entry, title: card.title ?? entry.title, summary: card.summary ?? entry.summary };
-  document.title = localized(entry.title, lang) + " · GameDev-AI";
+  const tags = detailTags({
+    collection: urp ? "urp" : "skills",
+    kind: urp?.kind === "shadergraph" ? "graph" : urp?.kind ?? "skill",
+    group: urp ? urpGroup(urp.sourcePath) : "", path: urp?.sourcePath ?? "",
+    slug: entry.slug, category: entry.category in categories ? entry.category : "rendering", kernel: urp?.kernel,
+  }, card);
+  const heading = effectHeading(localized(entry.title, lang), tags, lang);
+  document.title = heading + " · GameDev-AI";
   const defaults = readValues(entry, savedQuery);
   let values = readValues(entry);
   const interactive = !urp && (Boolean(entry.interaction) || entry.category === "game-feel" || entry.category === "tool");
@@ -155,7 +166,7 @@ export async function renderDetail(
   const resourceTab = hasFiles ? t("Resources", "资料") : t("Prompt", "提示词");
   render(`<header class="detail-head effect-heading effect-heading-compact">
       <a class="back effect-back" href="${esc(galleryReturnURL())}" title="${t("Effect library", "效果馆")}">← ${t("Effect library", "效果馆")}</a>
-      <div class="effect-heading-main"><div class="effect-heading-names"><h1>${esc(localized(entry.title, lang))}</h1>
+      <div class="effect-heading-main"><div class="effect-heading-names"><h1>${esc(heading)}</h1>
         ${lang !== "en" && entry.title.en !== localized(entry.title, lang) ? `<span class="effect-english-name" lang="en">${esc(entry.title.en)}</span>` : ""}</div>
         <nav id="detail-tags" class="detail-tags"></nav></div>
       <div id="detail-methods" class="effect-heading-methods"></div>
@@ -202,13 +213,8 @@ export async function renderDetail(
       : (await import("./native-explanation")).nativeExplanation(entry.slug, lang),
   });
   showEffectActions($(".effect-actions"), collection, effectId, lang);
-  if (!urp) showFilmNavigation($("#detail-methods"), "skills", entry.slug, lang);
-  showDetailTags($("#detail-tags"), {
-    collection: urp ? "urp" : "skills",
-    kind: urp?.kind === "shadergraph" ? "graph" : urp?.kind ?? "skill",
-    group: urp ? urpGroup(urp.sourcePath) : "", path: urp?.sourcePath ?? "",
-    slug: entry.slug, category: entry.category in categories ? entry.category : "rendering", kernel: urp?.kernel,
-  }, lang, card);
+  showMethodNavigation($("#detail-methods"), collection, effectId, lang);
+  showDetailTags($("#detail-tags"), tags, lang);
   function localizeParameters(language = parameterLanguage(lang)) {
     for (const c of entry.controls) {
       const input = document.getElementById(pid(c.key)) as HTMLInputElement | HTMLSelectElement;
@@ -349,7 +355,8 @@ export async function renderDetail(
   );
   const dissolve = entry.slug === "noise-dissolve";
   if (entry.elemental && !initialURL.searchParams.has("time")) time = entry.elemental.peak;
-  const stillFrame = (entry.slug === "rainbow-black-hole" || tapReplay) && !capture &&
+  const movingStudy = ["fog-of-war", "lens-flare", "mesh-particles", "sdf-particle-collision", "panini-projection"].includes(entry.slug);
+  const stillFrame = (entry.slug === "rainbow-black-hole" || movingStudy || tapReplay) && !capture &&
     !initialURL.searchParams.has("paused") && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (stillFrame && entry.slug === "rainbow-black-hole" && !initialURL.searchParams.has("time")) time = 3.5;
   const stillPrint = !!foil && !capture && !initialURL.searchParams.has("paused") && foil.prefersStill();
@@ -369,6 +376,7 @@ export async function renderDetail(
     : ["fresnel-rim","matcap-lookdev","triplanar-mapping"].includes(entry.slug));
   let roam: Awaited<ReturnType<typeof import("../../skills/instanced-grass/src/roam").mountRoam>> | undefined;
   let instance: Demo | undefined, camera: Three.PerspectiveCamera | undefined;
+  let comparison: ReturnType<typeof mountImageComparison> | undefined;
   let focus: Three.Vector3 | undefined, trackedCenter: Three.Vector3 | undefined;
   let inspecting =
     !interactive || initialURL.searchParams.get("mode") === "orbit";
@@ -380,9 +388,14 @@ export async function renderDetail(
   const reset = $<HTMLButtonElement>("#reset");
   setIconAction(reset, "reset", t("Reset preview", "重置预览"));
   let promptDirty = true;
-  function delivery() {
+  function replayURL() {
     const url = new URL(sync(true, false));
+    if (route !== "A") completePreviewSnapshot(defaultsKey, url.searchParams);
     writePreviewAnimationSnapshot(url.searchParams, instance?.previewModel);
+    return url;
+  }
+  function delivery() {
+    const url = replayURL();
     const sources = previewSources(entry.slug, urp);
     let body = makeEffectPrompt(entry, values, lang) + studioPromptSuffix(lang) + animationPromptSuffix(lang, instance?.previewModel);
     if (urp && instance?.previewModel && urp.kernel !== "probe") {
@@ -391,7 +404,10 @@ export async function renderDetail(
     }
     const parameters = urp ? { ...values, kernel: urp.kernel, variant: urp.variant } : { ...values };
     if (instance?.previewModel) sources.push("website/catalog/preview-model.ts", "website/catalog/preview-model-policy.ts", "website/catalog/local-preview-model.ts");
-    return { body, sources, state: { key: collection + ":" + effectId, url, maps, parameters, keys: entry.controls.map(c => c.key), model: instance?.previewModel, verticalFov: camera?.fov } };
+    const keys = entry.controls.map(c => c.key);
+    if (instance?.interactionState) keys.push("preview.interaction");
+    if (comparison?.write) keys.push("compare", "compareAt");
+    return { body, sources, state: { key: collection + ":" + effectId, url, maps, parameters, keys, model: instance?.previewModel, verticalFov: camera?.fov } };
   }
   const kit = mountReproduction($("#panel-resources"), $("#copy-prompt"), lang, delivery);
   kit.refresh();
@@ -431,14 +447,20 @@ export async function renderDetail(
         url.searchParams.delete(control.key);
       else url.searchParams.set(control.key, String(values[control.key]));
     }
+    const precisePose = !!instance?.interactionState || entry.slug === "rose-shafts";
     if (paused) {
       url.searchParams.set("paused", "1");
-      url.searchParams.set("time", time.toFixed(3));
+      url.searchParams.set("time", time.toFixed(precisePose ? 6 : 3));
     } else {
       if (pushCamera && dissolve && url.searchParams.has("threshold"))
         url.searchParams.set("paused", "0");
       else url.searchParams.delete("paused");
       url.searchParams.delete("time");
+    }
+    if (precisePose) {
+      const contact = paused && instance?.interactionState?.snapshot();
+      if (contact) url.searchParams.set("preview.interaction", contact);
+      else url.searchParams.delete("preview.interaction");
     }
     if (interactive) {
       if (inspecting) url.searchParams.set("mode", "orbit");
@@ -447,13 +469,16 @@ export async function renderDetail(
     }
     if (pushCamera) {
       url.searchParams.set("lang", lang);
+      comparison?.write?.(url.searchParams);
       if (modelRotation) {
         const yaw = modelRotation.snapshot();
         if (yaw) url.searchParams.set("angle", yaw);
         else url.searchParams.delete("angle");
       }
       if (camera && focus) {
-        const encode = (v: Three.Vector3) => v.toArray().map(n => n.toFixed(3)).join(",");
+        // Keep fine windows and thin visibility contours on the same pixels in paused links.
+        const precision = paused && (movingStudy || precisePose) ? 7 : 3;
+        const encode = (v: Three.Vector3) => v.toArray().map(n => n.toFixed(precision)).join(",");
         url.searchParams.set("orbit", encode(camera.position));
         url.searchParams.set("focus", encode(focus));
         // A moving subject can be elsewhere when a live replay is opened.
@@ -601,7 +626,7 @@ export async function renderDetail(
       history.replaceState(history.state, "", url);
     };
     values = { ...defaults };
-    paused = !!foil && foil.prefersStill();
+    paused = movingStudy && stillFrame || !!foil && foil.prefersStill();
     time = 0;
     userOrbit = false;
     if (dissolve) resumeSweep();
@@ -674,13 +699,11 @@ export async function renderDetail(
       button.disabled = true;
     markPreviewReady();
   }
-  const route = detailRoute(defaultsKey, initialURL.searchParams, matchMedia("(pointer:coarse)").matches, !!navigator.gpu);
   let usingNodes = false;
   function recoverBaseline() {
     if (pageDisposed || !usingNodes) return;
     usingNodes = false;
-    const url = new URL(sync(true, false));
-    writePreviewAnimationSnapshot(url.searchParams, instance?.previewModel);
+    const url = replayURL();
     url.searchParams.delete("pipeline");
     console.warn("Restoring baseline after node renderer failure");
     location.replace(url);
@@ -724,8 +747,11 @@ export async function renderDetail(
     if (urp?.kernel === "grass" || urp?.kernel === "tree" || entry.slug === "instanced-grass")
       scene.userData.meadowLight = new THREE.Vector2(1, 1);
     const baseline = renderer instanceof THREE.WebGLRenderer
-      ? createStudio(renderer, scene, cam, occlusionStudy ? "hbao" : entry.slug) : undefined;
-    const selectedStudio = baseline ?? (modern && nodes && nodes.createNodeStudio(modern.renderer, scene, cam, entry.slug));
+      ? createStudio(renderer, scene, cam, occlusionStudy ? "hbao" : entry.slug,
+          true, entry.slug === "thin-film", undefined, urp?.kernel) : undefined;
+    const selectedStudio = baseline ?? (modern && nodes && nodes.createNodeStudio(
+      modern.renderer, scene, cam, entry.slug, nodeSetting("studio.environmentRotation"),
+    ));
     if (!selectedStudio) throw Error("Missing preview studio");
     const studio = selectedStudio;
     const historyEvents = new AbortController();
@@ -770,13 +796,14 @@ export async function renderDetail(
     orbit.addEventListener("change", requestDraw);
     orbit.autoRotateSpeed = .85;
     let mousePan = false;
-    const flight = mountOrbitFly(canvas, orbit, () => !roam && !imageReference, () => {
+    const fixedView = () => !inspecting && !!instance?.interactionView;
+    const flight = mountOrbitFly(canvas, orbit, () => !roam && !imageReference && !fixedView(), () => {
       userOrbit = true;
     }, requestDraw);
     historyEvents.signal.addEventListener("abort", flight.dispose);
     // Play and paint modes own the primary pointer. Keep middle-button pan.
     canvas.addEventListener("pointerdown", event => {
-      mousePan = event.pointerType === "mouse" && event.button === 1;
+      mousePan = !fixedView() && event.pointerType === "mouse" && event.button === 1;
       if (!inspecting) orbit.enabled = mousePan;
     }, { capture: true, signal: historyEvents.signal });
     // Some platforms dispatch the context menu after the secondary button is
@@ -935,19 +962,29 @@ export async function renderDetail(
       const damping = orbit.enableDamping;
       orbit.enableDamping = false;
       orbit.update();
-      const bearing = initial ? homeOffset.clone() : cam.position.clone().sub(orbit.target);
-      const zoom = initial ? 1 : bearing.length() / Math.max(.0001,
-        perspectiveSubjectDistance(subjectBounds, bearing, subjectAspect, cam.fov, subjectPoints, subjectPadding));
-      const pan = initial ? new THREE.Vector3() : orbit.target.clone().sub(homeTarget);
-      homeTarget.copy(next.getCenter(new THREE.Vector3()));
-      orbit.target.copy(homeTarget).add(pan);
-      const distance = perspectiveSubjectDistance(next, bearing, cam.aspect, cam.fov, subjectPoints, subjectPadding);
-      cam.position.copy(orbit.target).addScaledVector(bearing.normalize(), distance * zoom);
+      const view = initial || !inspecting ? instance.interactionView?.(cam.aspect) : undefined;
+      let distance: number;
+      if (view) {
+        homeTarget.copy(view.target);
+        orbit.target.copy(homeTarget);
+        cam.position.copy(view.eye);
+        cam.fov = view.fov;
+        distance = view.eye.distanceTo(view.target);
+      } else {
+        const bearing = initial ? homeOffset.clone() : cam.position.clone().sub(orbit.target);
+        const zoom = initial ? 1 : bearing.length() / Math.max(.0001,
+          perspectiveSubjectDistance(subjectBounds, bearing, subjectAspect, cam.fov, subjectPoints, subjectPadding));
+        const pan = initial ? new THREE.Vector3() : orbit.target.clone().sub(homeTarget);
+        homeTarget.copy(next.getCenter(new THREE.Vector3()));
+        orbit.target.copy(homeTarget).add(pan);
+        distance = perspectiveSubjectDistance(next, bearing, cam.aspect, cam.fov, subjectPoints, subjectPadding);
+        cam.position.copy(orbit.target).addScaledVector(bearing.normalize(), distance * zoom);
+      }
       orbit.minDistance = Math.max(.01, distance * .08);
       orbit.maxDistance = distance * 12;
-      // The courtyard is a metre-scale scene. A needlessly tiny near plane
-      // loses precision when SSPR reconstructs its horizontal receiver.
-      const near = (urp?.kernel === "sspr" || urp?.kernel === "ssr") ? .065 : .001;
+      // Preserve depth precision on metre-scale surfaces, including a board
+      // seen from far away when the full map must fit a portrait screen.
+      const near = (instance.interactionView || urp?.kernel === "sspr" || urp?.kernel === "ssr") ? .065 : .001;
       fitClipping(distance, Math.max(near, next.getSize(new THREE.Vector3()).length() * .001));
       orbit.update();
       orbit.enableDamping = damping;
@@ -978,7 +1015,9 @@ export async function renderDetail(
       studio.resize(w, h, pixelRatio);
       if (instance?.previewModel) { frameModels(); return; }
       if (frameSubjects()) return;
-      const referenceAspect = entry.category === "game-feel" ? 1.52 : 0.95;
+      // Panini keeps its horizontal FOV on portrait screens. Pulling its
+      // camera back would move the reference spheres away from the edges.
+      const referenceAspect = entry.slug === "panini-projection" ? 0 : entry.category === "game-feel" ? 1.52 : 0.95;
       const nextFit = Math.max(1, referenceAspect / cam.aspect);
       if (fit !== nextFit && cam.position.distanceToSquared(orbit.target) > 0) {
         cam.position
@@ -1046,7 +1085,7 @@ export async function renderDetail(
       $("#mode-interact").setAttribute("aria-pressed", String(!inspecting));
       $("#stage-hint").textContent = inspecting
         ? modelRotation ? modelHint : orbitHint
-        : entry.interaction ? localized(entry.interaction, lang) + panHint
+        : entry.interaction ? localized(entry.interaction, lang) + (fixedView() ? "" : panHint)
         : entry.category === "tool"
           ? t("Drag to paint", "拖动绘制") + panHint
           : t("Tap or press Space to jump", "轻触或按空格跳跃") + panHint;
@@ -1122,6 +1161,7 @@ export async function renderDetail(
         renderer,
         scene,
         camera: cam,
+        orbit,
         canvas,
         container: overlay,
         lang: sourceLanguage(lang),
@@ -1148,7 +1188,7 @@ export async function renderDetail(
         import("../../skills/mesh-particles/src/index"), import("../rendering/node-particles"),
       ]);
       pageEvents.signal.throwIfAborted();
-      instance = { ...createDemo({ THREE, scene, camera: cam, lang: sourceLanguage(lang), previewModel: pendingModel }, nodeParticles),
+      instance = { ...createDemo({ THREE, scene, camera: cam, canvas, orbit, requestDraw, lang: sourceLanguage(lang), previewModel: pendingModel }, nodeParticles),
         previewModel: pendingModel };
       pendingModel = undefined;
     } else throw Error("Unsupported node preview");
@@ -1159,6 +1199,8 @@ export async function renderDetail(
     if (instance.homeOffset && !instance.previewModel) setHome();
     tonalRanges = studio.tonalRanges;
     applySettings();
+    const interaction = initialURL.searchParams.get("preview.interaction");
+    if (paused && interaction) instance.interactionState?.restore(interaction);
     instance.update(time, 0);
     subjectRoots.push(...scene.children.filter(object => !studioObjects.has(object)));
     if (!instance.previewModel) setHome();
@@ -1234,7 +1276,7 @@ export async function renderDetail(
       replay.type = "button";
       setIconAction(replay, "replay", t("Replay", "重播"));
       const restart = () => {
-        if (rift) instance?.resetInteraction?.();
+        if (rift || entry.elemental) instance?.resetInteraction?.();
         if (rift && values.speed === 0) {
           setValue("speed", 1);
           setForm();
@@ -1249,7 +1291,7 @@ export async function renderDetail(
       replay.onclick = restart;
       if (tapReplay) {
         let start: PointerEvent | undefined;
-        canvas.addEventListener("pointerdown", e => { start = e.isPrimary && e.button === 0 ? e : undefined; }, eventOptions);
+        canvas.addEventListener("pointerdown", e => { start = !e.defaultPrevented && e.isPrimary && e.button === 0 ? e : undefined; }, eventOptions);
         canvas.addEventListener("pointermove", e => {
           if (start?.pointerId === e.pointerId && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) >= 5)
             start = undefined;
@@ -1264,11 +1306,11 @@ export async function renderDetail(
     }
     // A subject's internal lens pass is part of the subject, not a screen filter lesson.
     if ((baseline?.hasPostEffect() && entry.slug !== "rainbow-black-hole") || (!urp && (entry.category === "post-process" || entry.slug === "msaa"))) {
-      const removeComparison = mountImageComparison(stage, $(".player-actions"), split => {
+      comparison = mountImageComparison(stage, $(".player-actions"), split => {
         baseline?.setComparison(split);
         requestDraw();
-      }, { imageReference });
-      historyEvents.signal.addEventListener("abort", removeComparison, { once: true });
+      }, { imageReference, shareSplit: entry.slug === "lens-flare" || entry.slug === "vignette" });
+      historyEvents.signal.addEventListener("abort", comparison.dispose, { once: true });
     }
     if (instance.staticPreview || (urp && instance.previewModel)) {
       $("#scene-settings").addEventListener("studiosettingschange", refreshPlayback, eventOptions);
@@ -1308,6 +1350,7 @@ export async function renderDetail(
       return xyz.every(Number.isFinite) ? new THREE.Vector3().fromArray(xyz) : undefined;
     }
     function restoreOrbit(query: URLSearchParams) {
+    if (fixedView()) return;
     const rawOrbit = savedVector(query, "orbit"), rawFocus = savedVector(query, "focus");
     if (rawOrbit) {
       shift.subVectors(rawOrbit, rawFocus ?? orbit.target);
@@ -1357,6 +1400,7 @@ export async function renderDetail(
       });
       $("#mode-interact").addEventListener("click", () => {
         setMode(false);
+        if (fixedView()) setHome();
         sync();
       });
     }

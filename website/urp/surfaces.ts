@@ -9,10 +9,12 @@ import { bindStudioEnvironment, studioEnvironmentGLSL } from "../catalog/environ
 
 export type Controls = {
   fillLight?: {value:number};
+  strokeFade?: {value:number};
   patchSize?: {value:number}; patchRoughness?: {value:number};
   roughnessBias?: {value:number}; metalBias?: {value:number};
   mirrorSize?: {value:number}; mirrorElevation?: {value:number};
   surfaceLight: {value:number};
+  boltForks?: {value:number};
   boltWidth: {value:number};
   boltRate: {value:number};
   lampHeight: {value:number};
@@ -62,9 +64,15 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     float rib=cos(uv.x*603.1858)*(1.-smoothstep(.22,.56,fwidth(uv.x)*96.));
     float density=amount*cover*(.94+(.41+.33*stretch)*knit+1.7*welt+.25*welt*rib-.21*stretch);
     float transmission=exp(-density/(.12+.86*nv));
-    float sheen=pow(max(dot(n,h),0.),15.)*(.12+.04*knit);
+    vec3 warp=normalize(vec3(-n.z,.0001,n.x));
+    float spec=pow(max(0.,1.-pow(abs(dot(warp,h)),2.)),44.);
+    float sheen=pow(max(dot(n,h),0.),13.)*(.06+.04*knit);
+    sheen+=spec*(.12+.061*knit)*smoothstep(.18,.92,nv);
+    float seam=1.-smoothstep(.004,.009+aa,abs(below-.225));
+    float trim=welt*(.5+.5*rib)*(.5+.5*cos(below*127.));
     vec3 yarn=vec3(.021,.012,.024)*(.42+.9*wrap)
-      +vec3(.64,.69,.86)*(sheen+.043*piping+.019*pow(1.-nv,3.));
+      +vec3(.59,.69,.93)*silkLuster*(sheen+.064*piping+.046*pow(1.-nv,3.))
+      +vec3(.065,.036,.034)*(trim+.72*seam);
     col=mix(yarn,skin,transmission);`,
   diamond: diamondSurface,
   glint: `if (VARIANT == 0) {
@@ -111,9 +119,14 @@ const bodies: Partial<Record<UrpKernel, string>> = {
   // The flakes sit under a clear coat. Give the unlit side a discernible
   // silhouette even at zero sparkle, without changing the two hue modes.
   float rim=pow(1.-clamp(abs(dot(n,v)),0.,1.),3.);
-  vec3 lacquer = mix(vec3(.009,.008,.027),vec3(.043,.024,.079),lit);
-  col += lacquer * lit + sky(reflect(-v,n)) * vec3(.038,.055,.10) * (.24+.76*rim)
-       + vec3(.042,.084,.16)*rim;`,
+  vec3 lacquer=mix(vec3(.005,.006,.024),vec3(.034,.017,.082),lit);
+  vec3 refl=reflect(-v,n);
+  float arc=dot(refl,normalize(vec3(.77,.43,.26)));
+  float wrap=exp(-24.*abs(arc-.45))+.54*exp(-39.*abs(arc-.33));
+  float flash=pow(max(dot(n,h),.0),82.);
+  col*=1.+glintSpread*(.33+1.8*wrap);
+  col+=lacquer*lit+sky(refl)*vec3(.038,.055,.10)*(.24+.76*rim)
+       +vec3(.042,.084,.16)*rim+glintSpread*amount*(vec3(.13,.17,.36)*wrap+vec3(.75,.86,.96)*flash);`,
   hex: `
     vec2 a=(uv-.5)*7./patternScale;
     vec2 tile=vec2(1.,1.7320508);
@@ -136,7 +149,9 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     metal*=.27+.82*max(0.,dot(facet,l));
     metal+=vec3(.44,.71,.88)*(spec+.21*bevel*max(0.,dot(facet,l)));
     metal*=1.-.61*groove;
-    vec3 cyan=vec3(.018,.75,1.15)*(.42+.74*id);
+    float bevelGlint=1.-smoothstep(.003,.004+aa,abs(edge-gap-.034));
+    metal+=vec3(.14,.29,.33)*bevelGlint*max(0.,dot(facet,l));
+    vec3 cyan=hexGlow*mix(vec3(.014,.32,1.28),vec3(.036,.91,.83),.25+.75*uv.y)*(.42+.74*id);
     col=mix(cyan,metal,plate)+cyan*.18*exp(-22.*abs(edge-gap));`,
   ice: `float fres=pow(clamp(1.-abs(dot(n,v)),0.,1.),fresnelPower);
  vec3 tangent=normalize(dFdx(w)+vec3(.00001)),bitangent=normalize(cross(n,tangent)+vec3(.00001));
@@ -163,8 +178,11 @@ const bodies: Partial<Record<UrpKernel, string>> = {
    float path = 1./max(.35,abs(dot(nn,v)));
    vec3 absorption = exp(-vec3(2.3,.83,.38)*path);
    vec3 refracted = sky(refract(-v,nn,refractionRatio))*absorption;
-   vec3 body = vec3(.006,.07,.125)*(1.-absorption) + refracted;
-   float veins = (inner*.87+outer*.28)*crackIntensity;
+   vec3 body = vec3(.004,.047,.116)*(1.-absorption) + refracted;
+   float middle=texture2D(dataMap,uv*1.94*detailScale+dir*.24*amount+vec2(.14,.24)).r;
+   float strata=sin(14.*p.y+3.2*nf.x+2.71*nf.y);
+   body+=vec3(.014,.054,.061)*(.54+.46*strata)*smoothstep(-.1,.58,p.y);
+   float veins = (inner*.77+middle*.29+outer*.23)*crackIntensity;
    vec3 fractures = mix(vec3(.14,.65,1.5),vec3(1.6,3.7,4.6),smoothstep(.08,.38,veins));
    vec3 reflected = sky(reflect(-v,nn));
    col = body + veins*fractures*(.38+.62*max(dot(nn,l),0.))
@@ -177,9 +195,13 @@ const bodies: Partial<Record<UrpKernel, string>> = {
   bands: `float levels=2.+floor(amount*7.),diffuse=clamp(dot(n,l)*.5+.5,0.,.999);
  float band=floor(diffuse*levels)/max(levels-1.,1.);
  if(VARIANT==2){
-   float shadow=step(.20,dot(n,l));
+   float nl=dot(n,l);
+   float pixel=max(.002,fwidth(nl)*.65);
+   float shadow=smoothstep(.20-pixel,.20+pixel,nl);
    float spec=smoothstep(.59,.66,pow(max(dot(n,h),0.),18.));
-   vec3 diffuseColor=mix(vec3(.18,.16,.27),vec3(.73,.51,.35),clamp(band*.4+shadow*.60,0.,1.));
+   vec3 diffuseColor=mix(vec3(.046,.035,.137),vec3(.85,.406,.19),clamp(band*.53+shadow*.47,0.,1.));
+   float contour=smoothstep(.63,.79,1.-abs(dot(n,v)))*(.28+.72*max(n.x,0.));
+   diffuseColor+=bandRim*vec3(.26,.67,1.18)*contour;
    float innerLine=smoothstep(.015,.053,abs(sin(uv.y*16.+.4*sin(uv.x*15.))));
    col=mix(diffuseColor*mix(.93,1.,innerLine),vec3(1.15,.95,.73),spec);
  }else{col=mix(vec3(.06,.07,.19),VARIANT==1?vec3(1.,.74,.36):vec3(.68,.55,.88),clamp(band,0.,1.));}`,
@@ -189,13 +211,20 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     float warp=noise(sheet*5.+vec2(0,-clock*.22));
     float f=noise(sheet*vec2(10,2)+vec2(warp*2.,-clock*.8));
     float ash=noise(sheet*48.+vec2(0,-clock*.57));
-    float burn=f-.24+.105*(ash-.5);
+    float heatLine=f+.105*(ash-.5);
+    #if VARIANT == 1
+      float burn=(heatLine-burnCutoff)/burnWidth;
+    #else
+      float burn=heatLine-.24;
+    #endif
     // Evaluate derivatives before the cutout. The cloth grain remains in mesh
     // UVs while the flame front moves independently across it.
     vec2 yarn=uv*vec2(118.,102.);
     vec2 thread=cos(yarn*6.2831853)*(1.-smoothstep(.19,.57,fwidth(yarn)));
     float weave=1.+.16*(thread.x+thread.y);
     float aa=min(.045,.45*fwidth(burn));
+    float hem=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+    float edgeAA=max(.0001,fwidth(hem));
     if(VARIANT==1 && burn<0.)discard;
     vec3 normalSide=gl_FrontFacing?n:-n;
     float light=.21+.86*max(0.,dot(normalSide,l));
@@ -206,7 +235,14 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     float ember=1.-smoothstep(.006,.034+aa,burn);
     float heat=1.-smoothstep(.015,.115+aa,burn);
     col=mix(fabric,vec3(.006,.002,.003)*weave,charred*smoothstep(0.,.44,amount));
-    col+=amount*(.46+ash)*(vec3(3.6,.21,.012)*heat*heat+vec3(5.,2.8,.38)*ember);`,
+    float cinder=smoothstep(.54,.92,ash)*exp(-max(0.,burn)*12.);
+    float flecks=pow(.5+.5*thread.x,4.)*cinder;
+    col+=amount*((.46+ash)*(vec3(3.6,.21,.012)*heat*heat+vec3(5.,2.8,.38)*ember)
+      +vec3(4.8,1.16,.09)*flecks);
+    // Alternating gold and black stitches remain attached to the hem as it burns.
+    float border=1.-smoothstep(.002,.002+edgeAA,abs(hem-.027));
+    float running=.55+.45*cos(6.283*dot(yarn,vec2(1.)));
+    col=mix(col,vec3(.83,.28,.045)*light*running,border*(1.-charred));`,
   face: `float azimuth = (amount - .31) * 3.769911 + clock * .36;
   float lightForward = cos(azimuth);
   float flip = sin(azimuth) < 0. ? -1. : 1.;
@@ -227,12 +263,15 @@ const bodies: Partial<Record<UrpKernel, string>> = {
   #if VARIANT == 1
     vec3 across = cross(vec3(0,1,0),n);
     vec3 tangent=dot(across,across)>.00001 ? normalize(across) : vec3(1,0,0);
-    vec3 bitangent=cross(n,tangent);
-    float weave = sin(uv.y*930.*weaveScale)*(1.-smoothstep(.001,.005,fwidth(uv.y)));
+    float angle=radians(brushTilt);
+    vec3 bitangent=cross(n,tangent)*cos(angle)+tangent*sin(angle);
+    float coordinate=uv.y*cos(angle)+uv.x*sin(angle);
+    float phase=coordinate*930.*weaveScale;
+    float weave=sin(phase)*(1.-smoothstep(.91,3.14159,fwidth(phase)));
     float rim=pow(1.-clamp(abs(dot(n,v)),0.,1.),3.);
     // Shift along the normal, not by scaling it before normalization
     // (which would remove all variation from the grain).
-    float grain = (noise(vec2(dot(n.xz,vec2(1.65,1.12)),uv.y*148.))-.5)*.071 + .014*weave;
+    float grain = (noise(vec2(dot(n.xz,vec2(1.65,1.12)),coordinate*148.))-.5)*.071 + .014*weave;
     vec3 shifted=normalize(bitangent + n*(-.52+grain));
     float th=dot(shifted,h);
     float band=pow(max(0.,1.-th*th),410.);
@@ -240,11 +279,23 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     float wrap=smoothstep(-.14,.74,dot(n,l));
     col=vec3(.125,.039,.027)*lit*(1.+weave*.12)+vec3(.38,.115,.047)*rim
       + wrap*amount*(vec3(1.9,1.11,.65)*band+vec3(.43,.16,.074)*lobe);
+    float kicker=pow(max(.0,1.-pow(abs(dot(shifted,normalize(v+vec3(.77,.46,-.17)))),2.)),95.);
+    col+=vec3(.32,.39,.48)*kicker*amount*(.7+.3*weave);
+    float edge=1.-smoothstep(.007,.009+fwidth(uv.y),abs(abs(uv.y-.5)-.463));
+    col*=1.-.79*edge;
   #else
     n = gl_FrontFacing ? n : -n;
     vec3 yarn = normalize(iT.xyz - n*dot(n,iT.xyz));
     float flow = radians(fiberAngle) + .46*sin(uv.y*14.+sin(uv.x*7.));
-    col = fabricLight(vec3(.038,.068,.29),uv,n,yarn,v,l,flow*iT.w,amount,folds);
+    float trim=abs(abs(uv.x-.5)-.458);
+    float gold=1.-smoothstep(.003,.004+fwidth(uv.x),abs(trim-.008));
+    float selvedge=1.-smoothstep(.018,.019+fwidth(uv.x),trim);
+    float strand=.5+.5*sin(73.*uv.y+.8*sin(199.*uv.y));
+    vec3 dye=mix(vec3(.062,.022,.17),vec3(.022,.104,.29),smoothstep(.0,.67,uv.x+.19*n.y));
+    dye=mix(dye,vec3(.28,.148,.037),silkHem*gold);
+    col=fabricLight(dye,uv,n,yarn,v,l,flow*iT.w,amount,folds);
+    col+=silkHem*(1.-folds)*vec3(.48,.296,.126)*(gold*.38+selvedge*.21*strand);
+    col+=vec3(.021,.09,.125)*pow(max(.0,1.-abs(dot(n,v))),2.)*clothSheen;
   #endif
   `,
   ripple: `vec2 a=VARIANT==0?uv-tileCenter:fract(uv*5.)-.5;
@@ -269,10 +320,15 @@ const bodies: Partial<Record<UrpKernel, string>> = {
     vec3 surfaceN=normalize(n+vec3(slope.x,slope.y*n.z,-slope.y*n.y)*amount);
     float fres=pow(max(0.,1.-abs(dot(surfaceN,v))),4.);
     vec3 body=mix(vec3(.005,.026,.072),vec3(.014,.23,.32),.23+.61*uv.y);
-    vec2 pool=(uv+.053*slope*amount)*vec2(15.,11.);
+    vec2 under=uv+poolDepth*(.091*slope*amount-.036*v.xz);
+    vec2 pool=under*vec2(15.,11.);
     vec2 edge=abs(fract(pool)-.5);
     float grout=smoothstep(.45,.48,max(edge.x,edge.y));
-    body*=mix(.87,1.31,hash(floor(pool)))*(1.-.68*grout);
+    body*=mix(.87,1.31,hash(floor(pool)))*(1.-.64*grout);
+    vec2 sun=under*23.+.86*sin(under.yx*37.+clock*.52);
+    float lace=exp(-5.7*abs(cos(sun.x)+sin(sun.y)+.71*sin(sun.x+sun.y*.83-clock*.61)));
+    body+=poolDepth*vec3(.075,.32,.23)*lace*(1.-grout);
+    body*=exp(-poolDepth*vec3(.54,.22,.12));
     vec3 ray=reflect(-v,surfaceN);
     float window=1.-smoothstep(.023,.066,abs(ray.x-.22*ray.z+.182));
     float crest=contact.z*amount;
@@ -285,12 +341,16 @@ const bodies: Partial<Record<UrpKernel, string>> = {
  }else{
    // Periodic longitude keeps the mineral grain continuous across the sphere seam.
    vec2 sampleUV=vec2(cos(uv.x*6.2831853),sin(uv.x*6.2831853))*sin(uv.y*3.1415927);
-   vec2 stone=sampleUV*3.2+uv.y*vec2(2.,7.);
+   vec2 stone=(sampleUV*3.2+uv.y*vec2(2.,7.))/patternScale;
    float vein=noise(stone)+.3*noise(stone*3.9)+.085*noise(stone*17.);
    float seam=abs(vein-.69);
    float aa=max(.002,fwidth(vein));
    vec3 grain=mix(vec3(.003,.023,.062),vec3(.008,.46,.46),smoothstep(.24,.87,vein));
    grain+=vec3(.37,.84,.64)*(1.-smoothstep(.009,.009+aa,seam));
+   float inlay=1.-smoothstep(.002,.006+aa,abs(seam-.04));
+   grain+=veinGold*vec3(1.09,.52,.107)*inlay*(.47+lit);
+   float fleck=pow(noise(stone*18.),7.);
+   grain+=veinGold*vec3(.82,.51,.123)*fleck;
    float phase=uv.y*104.+4.*sin(uv.y*23.+sampleUV.x*3.)+sampleUV.y*7.;
    float stripe=.5+.5*cos(phase)*(1.-smoothstep(1.,3.14,fwidth(phase)));
    vec3 copper=mix(vec3(.18,.033,.012),vec3(1.32,.64,.18),smoothstep(.63,.94,stripe));
@@ -301,13 +361,14 @@ const bodies: Partial<Record<UrpKernel, string>> = {
        +glaze*(.038+.095*grazing*grazing)+vec3(.24)*pow(max(dot(n,h),0.),52.);
  }`,
   dither: `const float bayer[16] = float[16](1.,9.,3.,11., 13.,5.,15.,7., 4.,12.,2.,10., 16.,8.,14.,6.);
-  // The same eight levels, unmodified, dithered, then with enlarged cells.
+  // Use the same level count in the plain, dithered and magnified strips.
   float row = floor(uv.y*3.);
   float scale = row < 1. ? 5. : 1.;
   ivec2 cell = ivec2(gl_FragCoord.xy/(ditherStep*scale)) % 4;
   float gradient = pow(max(uv.x, .000001), amount * 5.);
   float threshold = row >= 2. ? .5 : (bayer[cell.y*4+cell.x]-.5)/16.;
-  float level = floor(gradient*7.+threshold)/7.;
+  float intervals = grayLevels-1.;
+  float level = floor(gradient*intervals+threshold)/intervals;
   float gap = abs(abs(uv.y-.5)-1./6.);
   col = vec3(level)*smoothstep(.0005,.0005+fwidth(uv.y),gap);`,
   dispatch: `vec2 cell=floor(uv*16.),group=floor(cell/2.);vec2 loc=mod(cell,2.);col=mix(vec3(group/8.,.36),vec3(loc*.68,.32),amount*.75);col*=smoothstep(0.,.07,min(fract(uv.x*16.),fract(uv.y*16.)));`,
@@ -347,6 +408,8 @@ export function surfaceMaterial(item: UrpEntry, controls: Controls) {
     fragmentShader: `${silk ? textileGLSL + "uniform float fiberAngle;" : "uniform float weaveScale;"}
     ${draped ? "varying float folds;" : ""}
     ${tangent ? "varying vec4 iT;" : ""}
+    uniform float grayLevels,hexGlow,bandRim,burnCutoff,burnWidth;
+    uniform float silkLuster,brushTilt,reliefShadow,silkHem,veinGold,glintSpread,poolDepth;
     uniform float amount,clock,patternScale,surfaceLight,gemIOR,faceSoftness,sdfSoftness,ditherStep,waveSpread;uniform vec3 iceTint;uniform float reflectionStrength,fresnelPower,crackIntensity,detailScale,normalStrength,refractionRatio;uniform vec2 polarCenter;uniform sampler2D dataMap,detailNormal;varying vec2 iUV;varying vec3 iW,iN,iP;${library}${contact}${item.kernel === 'diamond' ? diamondOptics : ''}
  void main(){vec2 uv=iUV;vec3 p=iP,w=iW,n=normalize(iN),v=normalize(cameraPosition-w),l=normalize(vec3(-.58,.78,.5)),h=normalize(l+v);float lit=.32+.78*max(0.,dot(n,l));float opacity=1.;vec3 col=vec3(0.);${body}gl_FragColor=vec4(max(col*surfaceLight,0.),opacity);}`,
   });

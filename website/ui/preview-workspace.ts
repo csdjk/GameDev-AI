@@ -180,7 +180,7 @@ export function mountPreviewWorkspace(surface: HTMLElement, options: WorkspaceOp
     const rect = surface.getBoundingClientRect();
     const right = rect.right - event.clientX;
     const atEdge = right >= 0 && right <= 32 && event.clientY >= rect.top + 56 &&
-      event.clientY <= rect.bottom - 56 && !target.closest(".preview-topbar,.preview-hud-layer,.learning-reader,.preview-performance,.preview-debug-menu");
+      event.clientY <= rect.bottom - 56 && !target.closest("button,.preview-topbar,.preview-hud-layer,.learning-reader,.preview-performance,.preview-debug-menu");
     if (!atEdge) {
       cancelReveal();
       blocked = false;

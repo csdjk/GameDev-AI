@@ -142,6 +142,20 @@ html:lang(en) .effect-english-name { display: none; }
   :root[data-preview-embedded="effect"] .effect-heading-compact .effect-heading-names { grid-column: 1; }
   :root .effect-heading-compact .effect-heading-names h1 { font-size: 21px; }
   :root .effect-heading-compact .effect-heading-names .effect-english-name { font-size: 11px; }
+  /* Keep the full first row for the title. A long translation and its
+     implementation selector otherwise compete for the same narrow column. */
+  :root .effect-heading-compact:has([data-preview-methods]) .effect-heading-names {
+    grid-column-end: -1;
+    text-wrap: balance;
+  }
+  :root .effect-heading-compact:has([data-preview-methods]) .effect-heading-methods {
+    grid-column: -2 / -1;
+    grid-row: 2;
+    align-self: center;
+  }
+  :root .effect-heading-compact:has([data-preview-methods]) .detail-tags {
+    grid-column-end: -2;
+  }
   /* Keep the viewport on screen even with longer translated tag names. */
   :root .effect-heading-compact .detail-tags {
     grid-column: 1 / -1; grid-row: 2;

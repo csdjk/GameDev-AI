@@ -4,9 +4,14 @@ type Owner = { dismiss(): void };
 const active = new WeakMap<HTMLElement, Owner>();
 
 export function onPreviewHover(trigger: HTMLButtonElement, show: () => void, signal?: AbortSignal) {
-  trigger.addEventListener("pointerenter", event => {
-    if (event.pointerType === "mouse" && !event.buttons && !trigger.disabled &&
-        trigger.getAttribute("aria-expanded") !== "true") show();
+  // Closing an overlapping reader with Escape can fire pointerenter under a
+  // stationary cursor. Only a real mouse move should reopen a preview.
+  let entered = false;
+  trigger.addEventListener("pointerleave", () => { entered = false; }, { signal });
+  trigger.addEventListener("pointermove", event => {
+    if (entered || event.pointerType !== "mouse") return;
+    entered = true;
+    if (!event.buttons && !trigger.disabled && trigger.getAttribute("aria-expanded") !== "true") show();
   }, { signal });
 }
 

@@ -1,12 +1,38 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { journalPaper, journalPrint, journalSpreads } from "./journal-print";
+import { foldJournal, receivePageShadow } from "./journal-fold";
 
 // The archived two-sided vertex program pivots around x = -5. The printed
 // leaf has 96 subdivisions across the binding so the wave can bend smoothly.
-export function fieldJournal(scene: T.Scene, leaf: T.ShaderMaterial) {
+export function fieldJournal(scene: T.Scene, leaf: T.ShaderMaterial, illustrated = false) {
   const objects = new T.Group();
   const owned: {dispose():void}[] = [];
+  // Reuse four GPU texture bindings, including the two original shader
+  // slots. Custom material maps keep ownership of their own uniforms.
+  const pages = new Map<number, HTMLCanvasElement>();
+  let grain:CanvasPattern | undefined;
+  function printed(n: number) {
+    let canvas=pages.get(n);
+    if (!canvas) {
+      canvas=journalPrint(n,grain??=journalPaper());
+      pages.set(n,canvas);
+    }
+    return canvas;
+  }
   function paper(n: number, reverse: boolean) {
+    if (illustrated) {
+      const map=new T.CanvasTexture(printed(n));
+      map.wrapS=map.wrapT=T.RepeatWrapping;
+      map.flipY=n===1||n===4;
+      if (map.flipY) {
+        map.repeat.x=-1;
+        map.offset.x=1;
+      }
+      map.anisotropy=4;
+      owned.push(map);
+      return map;
+    }
     const canvas = document.createElement("canvas");
     canvas.width = 768;
     canvas.height = 1024;
@@ -66,17 +92,44 @@ export function fieldJournal(scene: T.Scene, leaf: T.ShaderMaterial) {
   const leather = new T.MeshStandardMaterial({ color: 0x193b42, roughness:.54 });
   const stock = new T.MeshStandardMaterial({color:0xe6d5af,roughness:.92});
   put(new RoundedBoxGeometry(20.8,.4,14.55,3,.16),leather,0,.21,0).userData.previewOccluder=true;
-  for(const side of [-1,1]) {
-    const x = side*5.04;
-    put(new RoundedBoxGeometry(9.98,.58,13.96,3,.13),stock.clone(),x,.67,0);
+  if (illustrated) {
+    const stripes=new Uint8Array(64*4);
+    for (let i=0;i<64;i++) {
+      const v=i%4===0 ? 142 : 236;
+      stripes.set([v,v,v,255],i*4);
+    }
+    const deckle=new T.DataTexture(stripes,1,64);
+    deckle.magFilter=T.LinearFilter;
+    deckle.generateMipmaps=true;
+    deckle.minFilter=T.LinearMipmapLinearFilter;
+    deckle.needsUpdate=true;
+    owned.push(deckle);
+    stock.map=deckle;
+    const cloth=new T.MeshStandardMaterial({color:0xac382a,roughness:.72,side:T.DoubleSide});
+    const ribbon=new T.Shape();
+    ribbon.moveTo(-.42,0); ribbon.lineTo(.42,0); ribbon.lineTo(.42,2.3);
+    ribbon.lineTo(0,1.86); ribbon.lineTo(-.42,2.3);
+    const marker=new T.ShapeGeometry(ribbon).rotateX(Math.PI/2);
+    const pos=marker.getAttribute("position");
+    for(let i=0;i<pos.count;i++) pos.setY(i,-.3*Math.max(0,pos.getZ(i)-.82));
+    marker.computeVertexNormals();
+    put(marker,cloth,7.24,.74,6.21);
+  }
+  const stacks=[-1,1].map(side=>{
+    const x = side*(illustrated?5:5.04);
+    const block=put(new RoundedBoxGeometry(9.98,.58,13.96,3,.13),stock.clone(),x,.67,0);
     const map=paper(side<0?1:4,false);
     map.colorSpace=T.SRGBColorSpace;
-    put(new T.PlaneGeometry(9.94,13.92),new T.MeshBasicMaterial({map}),x,.97,0).rotation.x=-Math.PI/2;
-  }
+    const page=new T.MeshBasicMaterial({map});
+    if (illustrated) receivePageShadow(page,side,leaf);
+    const surface=put(new T.PlaneGeometry(illustrated?10:9.94,illustrated?14:13.92),page,x,.97,0);
+    surface.rotation.x=-Math.PI/2;
+    return {side,block,surface,map};
+  });
   stock.dispose();
   const foil = new T.MeshStandardMaterial({color:0xe8ae54,metalness:.68,roughness:.34});
   put(new T.CylinderGeometry(.16,.16,14.3,16),foil,0,.83,0).rotation.x=Math.PI/2;
-  const geometry = new T.PlaneGeometry(10,14,96,4).rotateX(-Math.PI/2);
+  const geometry = new T.PlaneGeometry(10,14,96,illustrated ? 24 : 4).rotateX(-Math.PI/2);
   // The unbent vertex positions do not include the height of a turning page.
   geometry.boundingBox = new T.Box3(new T.Vector3(-5,0,-7), new T.Vector3(5,9.2,7));
   const sheet = put(geometry,leaf,5,1.02,0);
@@ -84,10 +137,49 @@ export function fieldJournal(scene: T.Scene, leaf: T.ShaderMaterial) {
   const u=leaf.uniforms;
   u._Angle.value=52;
   u._WaveLength.value=.46;
-  u._MainTex.value=paper(2,true);
+  const front=paper(2,true), back=paper(3,false);
+  u._MainTex.value=front;
   // _SecTex belongs to the reverse pass and is linked by installUnityPasses.
-  u._SecTex={value:paper(3,false)};
-  scene.userData.showcaseDirection = new T.Vector3(.28,1,.73);
+  u._SecTex={value:back};
+  const slots=[stacks[0].map,front,back,stacks[1].map];
+  let current=-1;
+  function pose(index:number, angle:number) {
+    // Leaf i has pages 2i+2 and 2i+3. Its underside becomes the next
+    // left page at exactly the same height, even when turning backwards.
+    const thickness=.052;
+    if (current!==index) {
+      current=index;
+      slots.forEach((map,i)=>{
+        const image=printed(index*2+i+1);
+        if (map.image!==image) { map.image=image; map.needsUpdate=true; }
+      });
+      for(const {side,block,surface} of stacks) {
+        const height=.58+side*thickness*((journalSpreads-2)*.5-index);
+        block.scale.y=height/.58;
+        block.position.y=.38+height*.5;
+        surface.position.y=.39+height;
+      }
+    }
+    sheet.position.y=thickness+T.MathUtils.lerp(stacks[1].surface.position.y,stacks[0].surface.position.y,angle/180);
+  }
+  scene.userData.showcaseDirection = illustrated ? new T.Vector3(.2,1,.66) : new T.Vector3(.28,1,.73);
+  if (illustrated) {
+    pose(0,u._Angle.value);
+    owned.push({dispose:foldJournal(leaf)});
+    scene.userData.showcaseBounds = new T.Box3(new T.Vector3(-10.4,0,-7.3),new T.Vector3(10.4,10.9,8.6));
+    const points=[new T.Vector3(7.66,.3,8.51)];
+    for (const z of [-7.3,7.3]) {
+      for (const x of [-10.4,10.4]) points.push(new T.Vector3(x,0,z),new T.Vector3(x,1,z));
+      for (let i=0;i<=24;i++) {
+        const a=i*Math.PI/24;
+        points.push(new T.Vector3(10.2*Math.cos(a),1.02+10.2*Math.sin(a),z));
+      }
+    }
+    scene.userData.showcasePoints=points;
+  }
   scene.add(objects);
-  return () => { objects.removeFromParent(); owned.forEach(asset=>asset.dispose()); };
+  return {
+    journalPose: illustrated ? pose : undefined,
+    dispose() { objects.removeFromParent(); pages.clear(); owned.forEach(asset=>asset.dispose()); },
+  };
 }

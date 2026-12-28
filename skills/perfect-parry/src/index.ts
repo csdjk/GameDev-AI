@@ -1,3 +1,4 @@
+import { previewCapsule, targetMarkings } from "../../../website/catalog/preview-capsule";
 import { loadQuinn } from "../../../website/catalog/preview-model";
 import { createStriker } from "./striker";
 import * as T from "three";
@@ -222,7 +223,7 @@ export async function createDemo(host: Host) {
  }
  `;
   fx.layer(
-    new T.CapsuleGeometry(0.315, 1.21, 12, 48).translate(0, 0.605, 0),
+    previewCapsule(.315,1.21).translate(0, 0.605, 0),
     `
    float a=max(0.,age());
    seed=normal;
@@ -241,14 +242,23 @@ export async function createDemo(host: Host) {
    col=vec3(.54,.023,.049)*(.21+.9*key+.29*n.y)+vec3(.25,.17,.26)*rim;
    col+=vec3(.43,.35,.36)*bell(env.x+.34*env.z,.16)*smoothstep(-.3,1.,env.y);
    col+=vec3(.048,.1,.23)*bell(env.x-.89,.08);
+   col=markTarget(col,st.y/1.21);
    float cut=st.y+.45*st.x-(impact.y-floorY-.315-.45*.315);
    float heat=step(0.,age())*(1.-smoothstep(.035,.43,age()));
    col+=(tint*(.133+1.1*bell(cut,.098))+white*bell(cut,.024))*heat;
-   col+=tint*.18*bell(length(point3-impact),.69)*bell(age(),.093);
+   float trace=step(0.,age())*(1.-smoothstep(.2,.76,age()));
+   float fissure=abs(cut+.006*sin(st.y*93.));
+   col*=1.-.42*trace*bell(fissure,.016);
+   col+=tint*(.18*bell(length(point3-impact),.69)*bell(age(),.093)
+     +.63*trace*bell(fissure-.016,.009)*exp(-age()*3.));
  `,
     "solid",
     1,
-    target,
+    target + `
+    #ifndef IS_VERTEX
+    ${targetMarkings}
+    #endif
+    `,
   );
   // Sweep a curved, broken sheet of light from hilt to tip. The outer edge
   // lingers after the hand has slowed and breaks into thin filaments.

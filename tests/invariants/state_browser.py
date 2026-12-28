@@ -19,9 +19,13 @@ def ink(browser, width, webgl):
         page.goto(url, wait_until="domcontentloaded")
         if webgl:
             expect(page.locator("#ink-label-radius")).to_be_attached(timeout=60000)
-            page.locator("#ink-guide-tab").click()
         else:
             expect(page.locator("#error")).to_be_visible(timeout=60000)
+        toggle = page.locator(".preview-panel-toggle")
+        if toggle.is_visible() and toggle.get_attribute("aria-expanded") != "true":
+            toggle.click()
+        if not page.locator("#ink-guide summary").is_visible():
+            page.locator("#ink-guide-tab").click()
         page.locator("#ink-guide summary").click()
         text = page.locator("#ink-prompt").inner_text()
         brush = next(line for line in text.splitlines() if "droplets on impact" in line)
@@ -43,16 +47,24 @@ def other_shares(browser):
             data = {"case":"ae1931b79fcd5a64e993e7bf217d8bc2","collection":"unity","lang":"en",
                     "edit":json.dumps(["ShaderGUI_Built-in","_CullMode",value])}
             page.goto(BASE+"effects/?"+urlencode(data),wait_until="domcontentloaded")
-            expect(page.locator("#stage")).to_have_attribute("data-ready","true",timeout=60000)
-            select=page.locator('[data-parameter="_CullMode"]')
-            expect(select).to_be_attached(timeout=30000)
-            state=select.evaluate("s=>({options:[...s.options].map(o=>o.value),index:s.selectedIndex})")
-            serialized=[json.loads(entry) for entry in copied(page).get("edit",[])]
-            assert state["options"] == ["0","1","2"]
-            if value==1:
-                assert state["index"]==1 and ["ShaderGUI_Built-in","_CullMode",1] in serialized
-            status = "COUNTEREXAMPLE" if state["index"]==-1 else "valid selection"
-            print(f"D1 discrete culling mode, input {value}, {status}: {state}, share edits={serialized}",flush=True)
+            # The shader GUI used by the original witness has been retired.
+            # Even an edit payload must not resurrect its viewer.
+            page.wait_for_function("new URLSearchParams(location.search).get('unlisted') === '1'")
+            expect(page.locator("#stage")).to_have_count(0)
+            page.close()
+        # Exercise numeric select serialization on a live three-choice inspector.
+        for value in [4, 4.5]:
+            page=context.new_page()
+            page.goto(BASE+"msaa/?lang=en&samples="+str(value),wait_until="domcontentloaded")
+            expect(page.locator("#preview-stage")).to_have_attribute("data-ready","true",timeout=60000)
+            select=page.locator("#control-samples")
+            state=select.evaluate("s=>({options:[...s.options].map(o=>o.value),index:s.selectedIndex,value:s.value})")
+            assert state["options"] == ["2","4","8"]
+            serialized=copied(page).get("samples",["8"])[0]
+            assert state["value"]==serialized and state["index"]>=0, (value,state,serialized)
+            if value==4:
+                assert state["index"]==1
+            print(f"D1 discrete sample count, input {value}: {state}, share={serialized}",flush=True)
             page.close()
         page=context.new_page()
         page.goto(BASE+"film-grain/?lang=en&paused=1&time=1.23456&orbit=3.00123,2.00542,4.00678",wait_until="domcontentloaded")
