@@ -28,7 +28,8 @@ function sourceArchive() {
   const application = file => /\.(?:js|mjs|ts|css|html|json|md|unityshader|glsl|png|webp|svg|bin|jpg|glb|woff2?|wav|txt|webm)$/i.test(file)
     || /^website\/urp\/assets\/wet-floor\/water-(normal|ripple)\.tga$/.test(file)
     || file.endsWith("/LICENSE") || file === "website/sources/effect-references.zip";
-  for (const dir of ["website", "skills", "community"]) walk(dir, application);
+  for (const dir of ["website", "skills"]) walk(dir, application);
+  if (existsSync("community")) walk("community", application);
 
   const pub = "website/public/";
   const geometry = "unity-assets/meshes/", maps = "unity-assets/textures/";
