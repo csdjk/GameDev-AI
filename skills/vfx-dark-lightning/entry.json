@@ -1,0 +1,145 @@
+{
+  "slug": "vfx-dark-lightning",
+  "category": "vfx",
+  "title": {
+    "zh": "暗雷风暴",
+    "en": "Dark Lightning"
+  },
+  "summary": {
+    "zh": "高空的黑紫雷云向两侧铺开，尘雾卷向落点。云底骤暗，赤雷劈下，外围追雷过后，最后一击在中心掀起碎岩。",
+    "en": "Violet-black clouds spread overhead as dust spirals inward. The clouds dim, a crimson bolt strikes and smaller bolts sweep the perimeter. A final blast hurls rocks from the center."
+  },
+  "aliases": {
+    "zh": [
+      "暗雷風暴",
+      "範圍",
+      "元素特效",
+      "闪电",
+      "赤雷",
+      "追雷"
+    ],
+    "en": [
+      "dark-lightning",
+      "Dark Lightning",
+      "area",
+      "Elemental VFX"
+    ]
+  },
+  "terms": [
+    "procedural-noise",
+    "procedural-geometry",
+    "emission",
+    "particle-system"
+  ],
+  "controls": [
+    {
+      "key": "boltWidth",
+      "type": "range",
+      "label": {
+        "zh": "主雷宽度",
+        "en": "Bolt width"
+      },
+      "default": 1.44,
+      "min": 0.52,
+      "max": 1.84,
+      "step": 0.01
+    },
+    {
+      "key": "bend",
+      "type": "range",
+      "label": {
+        "zh": "雷道曲折度",
+        "en": "Bolt zigzag"
+      },
+      "default": 1,
+      "min": 0.42,
+      "max": 1.45,
+      "step": 0.01
+    },
+    {
+      "key": "forks",
+      "type": "range",
+      "label": {
+        "zh": "分叉数量",
+        "en": "Branch count"
+      },
+      "default": 14,
+      "min": 4,
+      "max": 24,
+      "step": 1
+    },
+    {
+      "key": "echoes",
+      "type": "range",
+      "label": {
+        "zh": "追雷数量",
+        "en": "Follow-up strikes"
+      },
+      "default": 7,
+      "min": 0,
+      "max": 9,
+      "step": 1
+    },
+    {
+      "key": "cloudHeight",
+      "type": "range",
+      "label": {
+        "zh": "云底高度",
+        "en": "Cloud height"
+      },
+      "default": 16.8,
+      "min": 8.5,
+      "max": 19.5,
+      "step": 0.01
+    },
+    {
+      "key": "cloudRadius",
+      "type": "range",
+      "label": {
+        "zh": "雷云半径",
+        "en": "Cloud radius"
+      },
+      "default": 17.6,
+      "min": 5.3,
+      "max": 22,
+      "step": 0.01
+    },
+    {
+      "key": "blastRadius",
+      "type": "range",
+      "label": {
+        "zh": "冲击半径",
+        "en": "Blast radius"
+      },
+      "default": 7.2,
+      "min": 3.55,
+      "max": 7.7,
+      "step": 0.01
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "主色",
+        "en": "Main color"
+      },
+      "default": "#ff0326"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 1.7,
+    "model": false
+  }
+}

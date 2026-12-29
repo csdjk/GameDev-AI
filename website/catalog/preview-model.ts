@@ -1,3 +1,6 @@
+import { attachQuinnOutline, bindQuinnMaterial, markQuinnSlots, quinnMaterial, type QuinnLight, type QuinnMaps } from "../../skills/instanced-grass/src/quinn-npr";
+import { loadQuinnMaps } from "../../skills/instanced-grass/src/quinn-maps";
+import { meadowModelSources } from "./meadow-models";
 import { normalizeQuinnWalk } from "../../skills/instanced-grass/src/quinn";
 import * as T from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
@@ -15,28 +18,67 @@ export type PreviewAnimationControl = {
 };
 export type PreviewModelController = ReturnType<typeof createPreviewModelFromAsset>;
 
-let assetPromise: Promise<{ scene: T.Group; animations: T.AnimationClip[] }> | undefined;
-export function loadQuinn() {
+let assetPromise: Promise<{ scene: T.Group; animations: T.AnimationClip[]; maps?: QuinnMaps }> | undefined;
+function loadQuinnSource() {
   assetPromise ??= import("three/addons/loaders/GLTFLoader.js")
     .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(import.meta.env.BASE_URL + "models/Quinn.glb"))
-    .then(asset => {
+    .then(async asset => {
       normalizeQuinnWalk(asset.scene, asset.animations);
-      return asset;
+      const { quinn } = await meadowModelSources();
+      if (!quinn) return asset;
+      asset.scene.traverse(node => {
+        if (node instanceof T.SkinnedMesh) markQuinnSlots(node.geometry);
+      });
+      const { maps } = await loadQuinnMaps(quinn);
+      return { ...asset, maps };
     })
     .catch(error => { assetPromise = undefined; throw error; });
   return assetPromise;
 }
+/** The source owns the shared geometry and texture pair. Each actor owns
+ * its pose, NPR material, silhouette and skill-light uniforms. */
+export async function loadQuinn() {
+  const source = await loadQuinnSource();
+  return {
+    animations: source.animations,
+    instantiate(light?: QuinnLight) {
+      const actor = clone(source.scene);
+      const surface = quinnMaterial(light);
+      bindQuinnMaterial(surface, source.maps);
+      const skins: T.SkinnedMesh[] = [];
+      actor.traverse(node => {
+        if (node instanceof T.SkinnedMesh) {
+          node.material = surface;
+          node.frustumCulled = false;
+          node.castShadow = node.receiveShadow = true;
+          skins.push(node);
+        }
+      });
+      const hulls = skins.map(attachQuinnOutline);
+      return {
+        actor,
+        dispose() {
+          actor.removeFromParent();
+          for (const hull of hulls) hull.material.dispose();
+          for (const skeleton of new Set(skins.map(s => s.skeleton))) skeleton.dispose();
+          surface.dispose();
+        },
+      };
+    },
+  };
+}
+
 type PreviewOptions = { animation?: number; model?: BuiltinPreviewModelId; tintByBone?:(name:string)=>readonly number[] };
 export async function createPreviewModel(options: PreviewOptions = {}) {
   const requested = typeof location === "undefined" ? null : new URLSearchParams(location.search).get(previewModelQueryKey);
   const initial = options.model ?? "quinn";
   if (initial === "quinn" || requested === "quinn") {
-    const asset = await loadQuinn();
-    return createPreviewModelFromAsset(asset.scene, asset.animations, options);
+    const asset = await loadQuinnSource();
+    return createPreviewModelFromAsset(asset.scene, asset.animations, options, asset.maps);
   }
   return createPreviewModelController(undefined, options, async () => {
-    const asset = await loadQuinn();
-    return createQuinnSampler(asset.scene, asset.animations, options.tintByBone);
+    const asset = await loadQuinnSource();
+    return createQuinnSampler(asset.scene, asset.animations, options.tintByBone, asset.maps);
   });
 }
 
@@ -121,7 +163,7 @@ export function createPreviewPrimitive(model: Exclude<BuiltinPreviewModelId, "qu
  * The cached GLTF owns its source buffers; each controller owns its cloned rig
  * and render buffers, and never disposes cached source geometry/materials.
  */
-function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[], tintByBone?:PreviewOptions["tintByBone"]) {
+function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[], tintByBone?:PreviewOptions["tintByBone"], maps?: QuinnMaps) {
   const rig = clone(source);
   const mixer = new T.AnimationMixer(rig);
   const clips = previewAnimationNames.map(name => {
@@ -191,6 +233,7 @@ function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[], t
   geometry.setAttribute("uv", uv);
   geometry.setAttribute("color", color);
   geometry.setIndex(indices);
+  if (maps) markQuinnSlots(geometry);
   const position = new T.Vector3(), direction = new T.Vector3();
   const skin = new T.Matrix3(), translation = new T.Vector3();
   const worldPosition = new T.Matrix4();
@@ -288,7 +331,7 @@ function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[], t
     envelope.expandByScalar(.045);
   }
   return {
-    geometry, clips, envelopes, samplePose, play,
+    geometry, clips, envelopes, samplePose, play, maps,
     dispose() {
       mixer.stopAllAction(); mixer.uncacheRoot(rig); geometry.dispose();
       for(const skeleton of skeletons) skeleton.dispose();
@@ -297,8 +340,8 @@ function createQuinnSampler(source: T.Object3D, animations: T.AnimationClip[], t
 }
 
 export function createPreviewModelFromAsset(source: T.Object3D, animations: T.AnimationClip[],
-    options: PreviewOptions = {}) {
-  return createPreviewModelController(createQuinnSampler(source,animations,options.tintByBone), options);
+    options: PreviewOptions = {}, maps?: QuinnMaps) {
+  return createPreviewModelController(createQuinnSampler(source,animations,options.tintByBone,maps), options);
 }
 
 /** Primitive previews never need a rig, skinning buffers or animation envelopes.
@@ -380,6 +423,7 @@ function createPreviewModelController(sampler: ReturnType<typeof createQuinnSamp
       installLocal(replacement,bytes);return true;
     },
     get model(){return model;},
+    get quinnMaps(){return model === "quinn" ? sampler?.maps : undefined;},
     get version(){return version;},
     get animated(){return model==="quinn";},
     setModel:replaceModel,

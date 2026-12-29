@@ -1,0 +1,106 @@
+{
+  "slug": "tide-cut",
+  "category": "vfx",
+  "title": {
+    "zh": "水面斩",
+    "en": "Water Surface Slash"
+  },
+  "summary": {
+    "zh": "刀锋横扫，转腕回斩。浪头沿刃翻卷，收势时散成飞沫。",
+    "en": "Sweep the blade sideways and roll the wrist into a return cut. Water curls along the edge and breaks into spray as the blade slows."
+  },
+  "aliases": {
+    "zh": [
+      "水斩",
+      "水之呼吸",
+      "水面斩击",
+      "水流斩",
+      "刀光",
+      "水刃",
+      "水浪",
+      "刀刃拖尾",
+      "挥刀",
+      "浪花",
+      "日轮刀",
+      "连斩",
+      "飞沫"
+    ],
+    "en": [
+      "water slash",
+      "water breathing",
+      "katana",
+      "blade trail",
+      "sword slash",
+      "double cut",
+      "sea spray",
+      "crest"
+    ]
+  },
+  "terms": [
+    "weapon-trail",
+    "particle-system",
+    "bloom"
+  ],
+  "controls": [
+    {
+      "key": "width",
+      "type": "range",
+      "label": {
+        "zh": "水浪宽度",
+        "en": "Wave width"
+      },
+      "default": 1,
+      "min": 0.6,
+      "max": 1.31,
+      "step": 0.01
+    },
+    {
+      "key": "foam",
+      "type": "range",
+      "label": {
+        "zh": "浪头高度",
+        "en": "Crest height"
+      },
+      "default": 1,
+      "min": 0.48,
+      "max": 1.25,
+      "step": 0.01
+    },
+    {
+      "key": "spray",
+      "type": "range",
+      "label": {
+        "zh": "飞沫速度",
+        "en": "Spray speed"
+      },
+      "default": 1,
+      "min": 0.38,
+      "max": 1.32,
+      "step": 0.01
+    },
+    {
+      "key": "linger",
+      "type": "range",
+      "label": {
+        "zh": "拖尾时长",
+        "en": "Trail duration"
+      },
+      "default": 1,
+      "min": 0.73,
+      "max": 1.18,
+      "step": 0.01
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { clone } from "three/addons/utils/SkeletonUtils.js";
+import { palmLight, type QuinnCast } from "../../instanced-grass/src/quinn-npr";
 
 const ease = T.MathUtils.smoothstep;
 const up = new T.Vector3(0, 1, 0),
@@ -65,12 +65,10 @@ function joint(root: T.Object3D, name: string) {
   return bone;
 }
 
-export function createCaster(asset: {
-  scene: T.Group;
-  animations: T.AnimationClip[];
-}) {
-  const actor = clone(asset.scene),
-    pivot = new T.Group();
+export function createCaster(asset: QuinnCast) {
+  const palm = new T.Vector3(), light = { value: 0 }, tint = new T.Color();
+  const { actor, dispose: disposeActor } = asset.instantiate(palmLight(palm, tint, light));
+  const pivot = new T.Group();
   const idle = T.AnimationClip.findByName(asset.animations, "Idle");
   if (!idle) throw new Error("Missing Quinn idle pose");
   const mixer = new T.AnimationMixer(actor);
@@ -84,42 +82,6 @@ export function createCaster(asset: {
   pivot.position.set(-2.13, -1 - box.min.y * scale, 0);
   pivot.add(actor);
   pivot.updateMatrixWorld(true);
-  const palm = new T.Vector3();
-  const light = { value: 0 },
-    tint = new T.Color();
-  const suit = new T.MeshStandardMaterial({
-    color: 0x8295ab,
-    metalness: 0,
-    roughness: 0.48,
-  });
-  // Keep the reflected water light local to the character, including in the
-  // independent viewer, where no gallery light rig is available.
-  suit.onBeforeCompile = (shader) => {
-    shader.uniforms.palm = { value: palm };
-    shader.uniforms.pressure = light;
-    shader.uniforms.waterTint = { value: tint };
-    shader.fragmentShader =
-      "uniform vec3 palm,waterTint; uniform float pressure;\n" +
-      shader.fragmentShader.replace(
-        "#include <emissivemap_fragment>",
-        `
-      vec3 delta=(viewMatrix*vec4(palm,1.)).xyz+vViewPosition;
-      float key=max(0.,dot(normal,normalize(vec3(-.46,.82,.31))));
-      float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-      float lit=max(0.,dot(normal,normalize(delta)));
-      totalEmissiveRadiance+=vec3(.12,.15,.22)*key+vec3(.14,.34,.56)*rim
-        +waterTint*(lit+.08)*pressure/(1.+6.*dot(delta,delta))+.013;
-      `,
-      );
-  };
-  const rigs = new Set<T.Skeleton>();
-  actor.traverse((node) => {
-    if (node instanceof T.Mesh) {
-      node.material = suit;
-      node.frustumCulled = false;
-    }
-    if (node instanceof T.SkinnedMesh) rigs.add(node.skeleton);
-  });
   const hip = joint(actor, "pelvis"),
     spine = joint(actor, "spine_02"),
     neck = joint(actor, "neck_01");
@@ -220,8 +182,7 @@ export function createCaster(asset: {
       pivot.removeFromParent();
       mixer.stopAllAction();
       mixer.uncacheRoot(actor);
-      for (const rig of rigs) rig.dispose();
-      suit.dispose();
+      disposeActor();
     },
   };
 }

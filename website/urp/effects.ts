@@ -391,7 +391,7 @@ async function buildUrpEffect(ctx: Context, item: UrpEntry, root: T.Group,
       root.add(obj);
     }
   }
-  const preview = await installUrpPreviewModel(root, item);
+  const preview = await installUrpPreviewModel(root, item, uniforms.fillLight);
   if (preview) cleanups.unshift(() => {
     delete ctx.scene.userData.previewModel;
     preview.dispose();

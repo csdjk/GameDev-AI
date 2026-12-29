@@ -219,6 +219,9 @@ export function createStudioPipeline(
   const authoredGeometry = reference ? undefined : scene.userData.studioGeometryTarget as T.WebGLRenderTarget | undefined;
   const geometryTarget = authoredOutput ? authoredGeometry : beauty;
   const aa = createAntialias(renderer, type, geometryTarget);
+  // The sword sequence has already resolved its own 4x MSAA and tinted bloom.
+  const finishedShot = authoredOutput && study === "crimson-cross";
+  if (finishedShot) aa.binding.apply(AA.off);
   const depthEffects = createDepthEffects(type);
   const optics = createStudioOptics(type);
   const material = (
@@ -254,7 +257,7 @@ export function createStudioPipeline(
       tanHalfFov: { value: new T.Vector2() },
       aoRadius: { value: 0.28 },
       aoStrength: { value: benchmark || authoredOutput || imageReference || study === "hbao" ? 0 : .78 },
-      bloomStrength: { value: defaultBloomIntensity },
+      bloomStrength: { value: finishedShot ? 0 : defaultBloomIntensity },
     },
     true,
   );
@@ -362,7 +365,7 @@ export function createStudioPipeline(
       ...whiteBalance.controls,
       ...bloom.controls,
       bloom: { initial: grading.bloomStrength.value as number, apply(value: number) { grading.bloomStrength.value = value; } },
-      aa: aa.binding,
+      aa: finishedShot ? { ...aa.binding, initial: AA.off } : aa.binding,
       ...(!authoredOutput&&!benchmark?{quality:{initial:0,apply(value:number){quality=value;governor.reset();resizeBeauty();}}}:{}),
       toneMapping: { initial: defaultTone, apply(v: number) { toneMode = v; } },
       exposure: { initial: 0, apply(v: number) { exposureEV = v; } },

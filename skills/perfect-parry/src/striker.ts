@@ -1,5 +1,5 @@
 import * as T from "three";
-import { clone } from "three/addons/utils/SkeletonUtils.js";
+import { palmLight, type QuinnCast } from "../../instanced-grass/src/quinn-npr";
 
 const rad = Math.PI / 180;
 const ease = T.MathUtils.smoothstep;
@@ -71,14 +71,12 @@ function joint(root: T.Object3D, name: string) {
 }
 
 export function createStriker(
-  asset: {
-    scene: T.Group;
-    animations: T.AnimationClip[];
-  },
+  asset: QuinnCast,
   motion = parryMotion,
 ) {
-  const actor = clone(asset.scene),
-    pivot = new T.Group();
+  const palm = new T.Vector3(), light = { value: 0 }, tint = new T.Color();
+  const { actor, dispose: disposeActor } = asset.instantiate(palmLight(palm, tint, light));
+  const pivot = new T.Group();
   const idle = T.AnimationClip.findByName(asset.animations, "Idle");
   if (!idle) throw new Error("Missing Quinn idle pose");
   const mixer = new T.AnimationMixer(actor);
@@ -92,42 +90,6 @@ export function createStriker(
   pivot.position.set(-1.48, -1.08 - box.min.y * scale, 0);
   pivot.add(actor);
   pivot.updateMatrixWorld(true);
-  const palm = new T.Vector3();
-  const light = { value: 0 },
-    tint = new T.Color();
-  const suit = new T.MeshStandardMaterial({
-    color: 0x526488,
-    metalness: 0,
-    roughness: 0.48,
-  });
-  // Keep the blade light local to the character, including in the
-  // independent viewer, where no gallery light rig is available.
-  suit.onBeforeCompile = (shader) => {
-    shader.uniforms.palm = { value: palm };
-    shader.uniforms.flash = light;
-    shader.uniforms.bladeTint = { value: tint };
-    shader.fragmentShader =
-      "uniform vec3 palm,bladeTint; uniform float flash;\n" +
-      shader.fragmentShader.replace(
-        "#include <emissivemap_fragment>",
-        `
-      vec3 delta=(viewMatrix*vec4(palm,1.)).xyz+vViewPosition;
-      float key=max(0.,dot(normal,normalize(vec3(-.46,.82,.31))));
-      float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-      float lit=max(0.,dot(normal,normalize(delta)));
-      totalEmissiveRadiance+=vec3(.12,.15,.22)*key+vec3(.14,.34,.56)*rim
-        +bladeTint*(lit+.08)*flash/(1.+6.*dot(delta,delta))+.013;
-      `,
-      );
-  };
-  const rigs = new Set<T.Skeleton>();
-  actor.traverse((node) => {
-    if (node instanceof T.Mesh) {
-      node.material = suit;
-      node.frustumCulled = false;
-    }
-    if (node instanceof T.SkinnedMesh) rigs.add(node.skeleton);
-  });
   const hip = joint(actor, "pelvis"),
     spine = ["spine_01", "spine_02", "spine_03", "spine_04", "spine_05"].map(
       (n) => joint(actor, n),
@@ -364,8 +326,7 @@ export function createStriker(
       pivot.removeFromParent();
       mixer.stopAllAction();
       mixer.uncacheRoot(actor);
-      for (const rig of rigs) rig.dispose();
-      suit.dispose();
+      disposeActor();
     },
   };
 }

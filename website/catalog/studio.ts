@@ -377,7 +377,7 @@ export function createStudio(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
   slug: string,
-  sharedOutput = true,
+  sharedOutput = slug !== "crimson-cross",
   filmStudio = slug === "thin-film",
   shadow?: { type: T.ShadowMapType; position: T.Vector3 },
   subject = slug,
@@ -392,7 +392,8 @@ export function createStudio(
   };
   const hdr = renderer.extensions.has("EXT_color_buffer_float");
   const imageReference = scene.userData.studioReferenceImage === true;
-  const selfLit = imageReference || !!scene.userData.scanCity;
+  const sword = slug === "crimson-cross";
+  const selfLit = sword || imageReference || !!scene.userData.scanCity;
   const meadow: T.Vector2 | undefined = scene.userData.meadowLight;
   const geometryStudio = !!scene.userData.geometryAnimation;
   const poolStudio = !!scene.userData.waterShowcase;
@@ -429,8 +430,8 @@ export function createStudio(
   };
   renderer.toneMapping = imageReference ? T.NoToneMapping : filmStudio ? T.NeutralToneMapping : T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = imageReference ? 1 : filmStudio ? 1.16 : 1.02;
-  renderer.shadowMap.enabled = !selfLit && !orbitalField && (!benchmark || !!meadow);
-  renderer.shadowMap.type = shadow?.type ?? (hdr && !meadow ? T.VSMShadowMap : T.PCFShadowMap);
+  renderer.shadowMap.enabled = sword || (!selfLit && !orbitalField && (!benchmark || !!meadow));
+  renderer.shadowMap.type = shadow?.type ?? (hdr && !meadow && !sword ? T.VSMShadowMap : T.PCFShadowMap);
   const { key, fill, rim } = createStageLights(options);
   if (shadow) key.position.copy(shadow.position);
   const coarse =
@@ -550,7 +551,7 @@ export function createStudio(
     for (const object of items)
       object.traverse((node) => {
         const mesh = node as T.Mesh;
-        if (!mesh.isMesh || originalShadows.has(mesh) || benchmark) return;
+        if (!mesh.isMesh || mesh.userData.quinnOutline || originalShadows.has(mesh) || benchmark) return;
         const mat = Array.isArray(mesh.material)
           ? mesh.material[0]
           : mesh.material;

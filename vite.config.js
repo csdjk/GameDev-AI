@@ -6,6 +6,7 @@ import { pageStart, pageStartHead } from "./tools/page-start.js";
 import { communityCovers } from "./website/community/cover-plugin.mjs";
 import { galleryCuration, knownGalleryKeys, readCuration, readRemovals } from "./tools/gallery-curation.mjs";
 import { galleryHeat } from "./tools/effect-heat.mjs";
+import { galleryDatePlugin } from "./tools/gallery-dates.mjs";
 import { retiredPage, retiredURL } from "./tools/gallery-retirement.mjs";
 import { renderPromptTemplate } from "./website/catalog/effect-brief.ts";
 import { preset as inkPreset } from "./skills/ink-slash/src/presets.ts";
@@ -136,6 +137,38 @@ export function archive(name, skillsDirectory = folder) {
     "scripts",
   ])
     add(dir);
+  if (name === "tide-cut") {
+    for (const script of ["build.mjs", "model.mjs", "swing.mjs", "timing-model.mjs"]) storeFile(script);
+  }
+  const portableModels = [
+    "export async function meadowModelSources() {",
+    '  return { quinnModel: import.meta.env.BASE_URL + "models/Quinn.glb", quinn: undefined };',
+    "}", "",
+  ].join("\n");
+  if (name === "crimson-cross") {
+    // Only the public rig is available to the portable example. Keep the original
+    // skeletal animation sources together and resolve imports inside the ZIP.
+    const write = (path, body) => { files[name + "/" + path] = Buffer.from(body.replace(/\r\n/g, "\n")); };
+    const local = source => source
+      .replaceAll("../../instanced-grass/src/", "./shared/")
+      .replaceAll("../../perfect-parry/src/", "./shared/")
+      .replace("../../../website/catalog/meadow-models", "./shared/models");
+    for (const source of ["sequence", "choreography", "score"]) {
+      const path = "src/" + source + ".ts";
+      write(path, local(files[name + "/" + path].toString()));
+    }
+    for (const module of ["quinn-rig", "quinn-npr", "quinn-maps", "quinn-style", "armor", "quinn", "sword-rig", "wardrobe"])
+      write("src/shared/" + module + ".ts", readFileSync(join(skillsDirectory, "instanced-grass/src", module + ".ts"), "utf8"));
+    write("src/shared/striker.ts", readFileSync(join(skillsDirectory, "perfect-parry/src/striker.ts"), "utf8")
+      .replace("../../instanced-grass/src/quinn-npr", "./quinn-npr"));
+    write("src/shared/models.ts", portableModels);
+    for (const file of ["Quinn.glb", "Quinn-SOURCE.md"])
+      files[name + "/examples/public/models/" + file] = readFileSync("website/public/models/" + file);
+    write("export.mjs", readFileSync(join(pkg, "export.mjs"), "utf8")
+      .replace("../instanced-grass/src/quinn-rig.ts", "./src/shared/quinn-rig.ts")
+      .replace("../../website/public/models/", "./examples/public/models/")
+      .replace("node skills/crimson-cross/export.mjs", "node export.mjs"));
+  }
   if (entry?.elemental) {
     const write = (file, body) => { files[name + "/" + file] = Buffer.from(body.replace(/\r\n/g, "\n")); };
     write("examples/host.ts", readFileSync("skills/elemental/examples/host.ts","utf8")
@@ -151,6 +184,7 @@ export function archive(name, skillsDirectory = folder) {
     const localModule = source => source
       .replace("../../../website/rendering/elemental", "./elemental")
       .replace("../../../website/catalog/preview-model", "../website/catalog/preview-model")
+      .replace("../../../website/catalog/preview-capsule", "../website/catalog/preview-capsule")
       .replace(/\.\.\/\.\.\/([a-z0-9-]+)\/(src\/index|entry\.json)"/g, (_, slug, file) => {
         if (!parts.includes(slug)) throw Error(name + " is missing dependency " + slug);
         return "./" + slug + (file === "entry.json" ? ".json" : "") + '"';
@@ -158,22 +192,29 @@ export function archive(name, skillsDirectory = folder) {
     for (const slug of parts) {
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw Error("Invalid skill dependency");
       const part = join(skillsDirectory, slug);
-      write("src/" + slug + ".ts", localModule(readFileSync(join(part, "src/index.ts"), "utf8")));
+      write("src/" + slug + ".ts", readFileSync(join(part, "src/index.ts"), "utf8"));
       write("src/" + slug + ".json", readFileSync(join(part, "entry.json"), "utf8"));
     }
-    for (const path of Object.keys(files)) {
-      if (path.startsWith(name + "/src/") && path.endsWith(".ts"))
-        write(path.slice(name.length + 1), localModule(files[path].toString()));
+    for (const file of Object.keys(files).filter(key => key.startsWith(name + "/src/") && key.endsWith(".ts")))
+      write(file.slice(name.length + 1), localModule(files[file].toString())
+        .replace("../../instanced-grass/src/quinn-npr", "../skills/instanced-grass/src/quinn-npr"));
+    write("src/elemental.ts", readFileSync("website/rendering/elemental.ts","utf8")
+      .replaceAll("../../skills/instanced-grass/src/", "../skills/instanced-grass/src/"));
+    for (const unit of ["quinn-npr", "quinn-style"]) {
+      const path = "skills/instanced-grass/src/" + unit + ".ts";
+      write(path, readFileSync(path, "utf8"));
     }
-    write("src/elemental.ts", readFileSync("website/rendering/elemental.ts","utf8"));
     // A choreographed caster uses the cached rig without a selectable target.
     if (entry.elemental.model || entry.elemental.caster) {
-      for (const unit of ["preview-model","local-preview-model","preview-model-options","brilliant-cut","lotus-bowl"]) {
+      write("website/catalog/meadow-models.ts", portableModels);
+      for (const unit of ["preview-model","local-preview-model","preview-model-options","preview-capsule","brilliant-cut","lotus-bowl"]) {
         const path = "website/catalog/" + unit + ".ts";
         write(path, readFileSync(path,"utf8"));
       }
       const quinn = "skills/instanced-grass/src/quinn.ts";
       write(quinn,readFileSync(quinn,"utf8"));
+      const maps = "skills/instanced-grass/src/quinn-maps.ts";
+      write(maps,readFileSync(maps,"utf8"));
       const cloth = "website/catalog/assets/cloth-drape.bin";
       files[name + "/" + cloth] = readFileSync(cloth);
       for (const file of ["Quinn.glb","Quinn-SOURCE.md"])
@@ -194,6 +235,9 @@ export function archive(name, skillsDirectory = folder) {
     files[name + "/examples/" + shared] = Buffer.from(source);
   }
   if (name === "instanced-grass") {
+    const example = name + "/examples/main.js";
+    files[example] = Buffer.from(files[example].toString().replace("../../../website/catalog/meadow-models", "./models"));
+    files[name + "/examples/models.ts"] = Buffer.from(portableModels);
     for (const file of ["Quinn.glb", "Quinn-SOURCE.md", "RobotExpressive.glb", "RobotExpressive-LICENSE.md"]) {
       const bytes = readFileSync(resolve("website/public/models", file));
       files[name + "/assets/" + file] = file.endsWith(".md")
@@ -514,7 +558,7 @@ export default defineConfig({
     __PREVIEW_ASSETS__: JSON.stringify(previewAssets),
   },
   base,
-  plugins: [{
+  plugins: [galleryDatePlugin(resolve(".")), {
     name: "gallery-supabase-config",
     configResolved({ env }) {
       const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = env;

@@ -1,4 +1,5 @@
 import { textileGLSL } from "../catalog/textile";
+import { bindQuinnUniforms, quinnMapGLSL, type QuinnMaps } from "../../skills/instanced-grass/src/quinn-npr";
 import { brickFunctions, brickSurface } from "./brick-relief";
 import { brilliantPlanes } from "../catalog/brilliant-cut";
 import { diamondOptics, diamondSurface } from "./diamond";
@@ -192,19 +193,29 @@ const bodies: Partial<Record<UrpKernel, string>> = {
  col*=iceTint;`,
 
   polar: `vec2 a=uv-polarCenter;vec2 polar=vec2(atan(a.y,a.x)/6.283185+.5,length(a)*2./patternScale);float band=.5+.5*cos(6.283*(polar.x*(3.+floor(amount*12.))+polar.y*(VARIANT==0?2.:5.)));col=mix(vec3(.035,.06,.14),vec3(.20,.80,.76),smoothstep(.3,.72,band))* (.66+.34*cos(12.*polar.y));`,
-  bands: `float levels=2.+floor(amount*7.),diffuse=clamp(dot(n,l)*.5+.5,0.,.999);
+  bands: `vec3 armor=vec3(1.);
+ float gloss=18.,ao=1.;
+ #ifdef QUINN_MAPS
+ {
+   vec3 normalTS;
+   quinnInputs(uv,armorSlot,armor,normalTS,gloss,ao);
+   vec3 t=normalize(iT.xyz-n*dot(n,iT.xyz));
+   n=normalize(mat3(t,cross(n,t)*iT.w,n)*normalTS);
+ }
+ #endif
+ float levels=2.+floor(amount*7.),diffuse=clamp(dot(n,l)*.5+.5,0.,.999);
  float band=floor(diffuse*levels)/max(levels-1.,1.);
  if(VARIANT==2){
    float nl=dot(n,l);
    float pixel=max(.002,fwidth(nl)*.65);
    float shadow=smoothstep(.20-pixel,.20+pixel,nl);
-   float spec=smoothstep(.59,.66,pow(max(dot(n,h),0.),18.));
-   vec3 diffuseColor=mix(vec3(.046,.035,.137),vec3(.85,.406,.19),clamp(band*.53+shadow*.47,0.,1.));
+   float spec=smoothstep(.59,.66,pow(max(dot(n,h),0.),gloss));
+   vec3 diffuseColor=armor*mix(vec3(.046,.035,.137),vec3(.85,.406,.19),clamp(band*.53+shadow*.47,0.,1.));
    float contour=smoothstep(.63,.79,1.-abs(dot(n,v)))*(.28+.72*max(n.x,0.));
    diffuseColor+=bandRim*vec3(.26,.67,1.18)*contour;
    float innerLine=smoothstep(.015,.053,abs(sin(uv.y*16.+.4*sin(uv.x*15.))));
-   col=mix(diffuseColor*mix(.93,1.,innerLine),vec3(1.15,.95,.73),spec);
- }else{col=mix(vec3(.06,.07,.19),VARIANT==1?vec3(1.,.74,.36):vec3(.68,.55,.88),clamp(band,0.,1.));}`,
+   col=ao*mix(diffuseColor*mix(.93,1.,innerLine),vec3(1.15,.95,.73),spec);
+ }else{col=ao*armor*mix(vec3(.06,.07,.19),VARIANT==1?vec3(1.,.74,.36):vec3(.68,.55,.88),clamp(band,0.,1.));}`,
   parallax: brickSurface,
   flow: `
     vec2 sheet=uv/patternScale;
@@ -374,7 +385,7 @@ const bodies: Partial<Record<UrpKernel, string>> = {
   dispatch: `vec2 cell=floor(uv*16.),group=floor(cell/2.);vec2 loc=mod(cell,2.);col=mix(vec3(group/8.,.36),vec3(loc*.68,.32),amount*.75);col*=smoothstep(0.,.07,min(fract(uv.x*16.),fract(uv.y*16.)));`,
   gradient: `col=mix(vec3(.026,.034,.05),vec3(.35,.48,.64),smoothstep(0.,1.,uv.y)*amount);`,
 };
-export function surfaceMaterial(item: UrpEntry, controls: Controls) {
+export function surfaceMaterial(item: UrpEntry, controls: Controls, maps?: QuinnMaps) {
   const body = bodies[item.kernel];
   const contact = item.kernel === "ripple"
     ? waterContactField + "\nuniform vec2 tileCenter; uniform float lastDrop;" : "";
@@ -393,19 +404,23 @@ export function surfaceMaterial(item: UrpEntry, controls: Controls) {
     : item.kernel === "parallax" ? shaderLibrary + brickFunctions : shaderLibrary;
   const silk = item.kernel === "aniso" && item.variant === 0;
   const draped = silk || item.kernel === "flow";
-  const tangent = silk || item.kernel === "hex";
+  const bands = item.kernel === "bands" && !!maps;
+  const tangent = silk || item.kernel === "hex" || bands;
   const material = new T.ShaderMaterial({
     // Ripple inputs are attached after the raycastable surface exists.
-    uniforms: controls,
+    uniforms: bands ? { ...controls } : controls,
     defines: { VARIANT: item.variant },
     side: T.DoubleSide,
     vertexShader: `${tangent ? "attribute vec4 tangent; varying vec4 iT;" : ""}
+    ${bands ? "attribute float quinnSlot; varying float armorSlot;" : ""}
     ${draped ? "attribute float foldOcclusion; varying float folds;" : ""}
     varying vec2 iUV; varying vec3 iW,iN,iP; void main(){
+    ${bands ? "armorSlot=quinnSlot;" : ""}
     ${draped ? "folds=foldOcclusion;" : ""}
     ${tangent ? "iT=vec4(mat3(modelMatrix)*tangent.xyz,tangent.w);" : ""}
     iUV=uv;iP=position;iW=(modelMatrix*vec4(position,1.)).xyz;iN=transpose(inverse(mat3(modelMatrix)))*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: `${silk ? textileGLSL + "uniform float fiberAngle;" : "uniform float weaveScale;"}
+    ${bands ? quinnMapGLSL + "varying float armorSlot;" : ""}
     ${draped ? "varying float folds;" : ""}
     ${tangent ? "varying vec4 iT;" : ""}
     uniform float grayLevels,hexGlow,bandRim,burnCutoff,burnWidth;
@@ -414,6 +429,10 @@ export function surfaceMaterial(item: UrpEntry, controls: Controls) {
  void main(){vec2 uv=iUV;vec3 p=iP,w=iW,n=normalize(iN),v=normalize(cameraPosition-w),l=normalize(vec3(-.58,.78,.5)),h=normalize(l+v);float lit=.32+.78*max(0.,dot(n,l));float opacity=1.;vec3 col=vec3(0.);${body}gl_FragColor=vec4(max(col*surfaceLight,0.),opacity);}`,
   });
   if (draped) Object.assign(material.defaultAttributeValues, { foldOcclusion: [0] });
+  if (bands) {
+    material.defines.QUINN_MAPS = 1;
+    bindQuinnUniforms(material.uniforms, maps);
+  }
   if (item.kernel === "diamond") {
     material.uniforms.cutPlanes = { value: brilliantPlanes };
     material.uniforms.brilliant = { value: false };

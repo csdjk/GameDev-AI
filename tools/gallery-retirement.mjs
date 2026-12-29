@@ -2,7 +2,7 @@
 export function retiredURL(target, source) {
   const current = new URL(source);
   const url = new URL(target, current);
-  for (const key of ["lang", "q", "category", "skill", "kind", "group", "shown", "sort"]) {
+  for (const key of ["lang", "q", "category", "skill", "kind", "group", "shown", "sort", "dir"]) {
     const value = current.searchParams.get(key);
     if (value) url.searchParams.set(key, value);
   }

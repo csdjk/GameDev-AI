@@ -20,7 +20,7 @@ for (const dir of ["website", "skills"])
     const file = dir + "/" + relative.replaceAll("\\", "/");
     if (
       !/\.(ts|m?js)$/.test(file) ||
-      /node_modules|\/Temp\/|\/public\/|\/tests\/|\/dist\/|\.d\.ts$|^website\/render-lab\//.test(
+      /node_modules|\/Temp\/|\/Verification\/|\/public\/|\/tests\/|\/dist\/|\.d\.ts$|^website\/render-lab\//.test(
         file,
       )
     )

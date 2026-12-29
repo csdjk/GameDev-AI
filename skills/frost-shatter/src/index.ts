@@ -733,14 +733,14 @@ export function createDemo(host: Host) {
  pos.y-=.022*recoil*(position.y-baseY);
  `,
     `
- vec3 n=normalize(faceN);
+ vec3 n=surfaceNormal;
  float light=sat(dot(n,normalize(vec3(-.44,.69,.59))));
  float edge=pow(1.-abs(n.z),3.);
  vec3 alloy=mix(vec3(.019,.024,.046),vec3(.69,.68,.67),sq(light));
  float bounce=sq(sat(dot(n,normalize(vec3(.82,-.54,.12)))));
  alloy+=vec3(.39,.14,.034)*bounce;
  float gloss=pow(sat(dot(n,normalize(vec3(-.31,.46,1.)))),24.);
- col=alloy+vec3(.69,.55,.38)*gloss+edge*vec3(.27,.37,.54);
+ if(!isQuinn) col=alloy+vec3(.69,.55,.38)*gloss+edge*vec3(.27,.37,.54);
  col+=tint*pulse(2.017,2.058,2.09,2.28)*(.16+1.18*edge)*freeze;
  `,
     "solid",

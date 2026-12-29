@@ -42,6 +42,7 @@ CLIP_DURATIONS = {
     "rose-shafts": 8,
     "molten-cleave": 4.6,
     "prism-shockwave": 10.4,
+    "vfx-dark-lightning": 4.85,
     "leaf-cyclone": math.tau / 1.56,
     "mesh-particles": math.tau / 1.65,
     "panini-projection": math.tau / .72,

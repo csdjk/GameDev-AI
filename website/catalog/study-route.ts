@@ -1,5 +1,5 @@
 const base = import.meta.env.BASE_URL;
-const filters = ["lang", "q", "category", "skill", "favorites", "kind", "group", "shown", "sort"] as const;
+const filters = ["lang", "q", "category", "skill", "favorites", "kind", "group", "shown", "sort", "dir"] as const;
 
 export function clearLegacyUnityView(query: URLSearchParams) {
   if (!query.has("ref") && !query.has("scene")) return false;

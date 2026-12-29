@@ -1,5 +1,8 @@
+import { attachQuinnOutline, bindQuinnMaterial, quinnMaterial } from "../../skills/instanced-grass/src/quinn-npr";
 import * as T from "three";
 import { createPreviewModel } from "../catalog/preview-model";
+import { quinnStudySurface } from "./quinn-surface";
+import { usesMaterialPreview } from "./material-preview-policy";
 import type { UnityNode } from "../unity-assets/types";
 import type { SceneResources } from "./viewer";
 import type { Item } from "./index-types";
@@ -121,6 +124,11 @@ export async function installSceneCharacters(data: SceneResources, item: Item) {
           mapped.add(material);
         }
       }
+      // Bind after establishing the default texture so that restoring the
+      // inspector's original input also restores the Quinn surface.
+      if (item.name === "Dissolve" && !usesMaterialPreview(item) && controller.quinnMaps &&
+          material instanceof T.ShaderMaterial && !material.uniforms.quinnTextured)
+        quinnStudySurface([material], controller.quinnMaps);
       const surface = geometry.clone();
       surface.clearGroups();
       let selectedMaterials: T.Material | T.Material[] = material;
@@ -131,11 +139,12 @@ export async function installSceneCharacters(data: SceneResources, item: Item) {
         else if (toonBody) selectedMaterials = toonBody;
       } else if (material instanceof T.MeshStandardMaterial && !(material instanceof T.ShaderMaterial)) {
         // Do not apply an unrelated character's texture atlas to Quinn UVs.
-        const neutral = new T.MeshStandardMaterial({ color: new T.Color(.65,.65,.68), roughness: .7, metalness: 0 });
-        neutral.name = material.name;
-        neutral.userData = {...material.userData};
-        neutral.side = material.side;
-        selectedMaterials = neutral; owned.add(neutral);
+        const armor = quinnMaterial();
+        bindQuinnMaterial(armor, controller.quinnMaps);
+        armor.name = material.name;
+        armor.userData = {...material.userData};
+        armor.side = material.side;
+        selectedMaterials = armor; owned.add(armor);
       }
       surface.applyMatrix4(actorTransform(data,body,surface));
       surface.computeBoundingBox(); surface.computeBoundingSphere();
@@ -146,6 +155,8 @@ export async function installSceneCharacters(data: SceneResources, item: Item) {
       mesh.layers.set(node.layer);
       mesh.castShadow = ids.some(i=>data.manifest.nodes[i].castShadow);
       mesh.receiveShadow = ids.some(i=>data.manifest.nodes[i].receiveShadow);
+      if (selectedMaterials instanceof T.MeshStandardMaterial && owned.has(selectedMaterials))
+        owned.add(attachQuinnOutline(mesh).material);
       group.add(mesh); created.push(mesh);
     }
   } catch (error) {

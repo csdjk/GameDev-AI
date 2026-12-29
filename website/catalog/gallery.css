@@ -202,10 +202,9 @@
   #catalog .finder input { font-size: 14px; text-overflow:ellipsis; }
   #catalog .filters button { padding: 7px 10px; min-height:40px; }
   #catalog .library-facets { display:flex; flex-wrap: wrap; gap:6px; }
-  #catalog .library-facets :is(.skill-filter,.favorites-filter,#gallery-sort) {
+  #catalog .library-facets :is(.skill-filter,.favorites-filter) {
     flex:1 1 auto; width:auto; padding-inline:8px; justify-content:center; font-size:12px;
   }
-  #catalog .library-facets #gallery-sort { min-width:80px; width:90px; }
   #catalog .category-bar { gap:8px; margin-top:6px; }
   #catalog #tag-filter { width: 95px; min-height:40px; padding-inline:6px; }
   #catalog .effect-card .card-tag { min-height: 32px; }

@@ -556,7 +556,6 @@ html[data-ui-motion="off"] .page :is(.effect-card:hover img, .effect-card:hover,
 @media (hover: hover) {
   .library-facets select:enabled:hover { background-color: var(--gd-panel); }
 }
-.library-facets #gallery-sort { flex: 0 0 auto; width: auto; max-width: 100%; margin-inline-start: auto; }
 .library-facets .skill-filter { flex: none; min-height: 40px; cursor: pointer; color: var(--fg); }
 :is(.skill-filter, .sn-overlay, .cl-checkbox) > input[type="checkbox"] { margin: 0; accent-color: var(--gd-accent); cursor: pointer; }
 @media (forced-colors: none) {
@@ -604,5 +603,4 @@ html[data-ui-motion="off"] .page :is(.effect-card:hover img, .effect-card:hover,
 }
 @media (max-width: 370px) {
   #catalog .library-facets { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  #catalog .library-facets #gallery-sort { grid-column: 1 / -1; width: 100%; }
 }

@@ -12,7 +12,7 @@ property("Retired preview redirects preserve shared state without reviving old e
 }), ({ lang, q, tags, contrast, fallback }) => {
   const source = new URL("https://example.test/GameDev-AI/noise-dissolve/");
   const common = { lang, q, category: "material", skill: "1", kind: "shader",
-    group: "Examples/Water", shown: "72", sort: "hot", "studio.contrast": contrast };
+    group: "Examples/Water", shown: "72", sort: "updated", dir: "asc", "studio.contrast": contrast };
   for (const [key, value] of Object.entries(common)) source.searchParams.set(key, value);
   for (const tag of tags) source.searchParams.append("tag", tag);
   for (const key of ["lesson", "paused", "time", "strength", "case", "collection"]) {

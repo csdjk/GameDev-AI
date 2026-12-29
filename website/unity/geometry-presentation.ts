@@ -4,91 +4,53 @@ import { styleSurfaceCloud } from "./surface-cloud";
 import { slider } from "./behaviors/types";
 import type { Edit } from "./material-inputs";
 
-// UV seams and hard edges can split one vertex into several. Cache those
-// groups per rig and average only the hull normals, after skinning.
-function outlineNormals(geometry:T.BufferGeometry) {
-  const position = geometry.getAttribute("position");
-  const normal = geometry.getAttribute("normal") as T.BufferAttribute;
-  const groups = new Map<string, number[]>();
-  for (let i=0; i<position.count; i++) {
-    const key = position.getX(i) + "," + position.getY(i) + "," + position.getZ(i);
-    const group = groups.get(key);
-    if (group) group.push(i);
-    else groups.set(key, [i]);
-  }
-  const seams = [...groups.values()].filter(group => group.length > 1);
-  const smooth = normal.clone().setUsage(T.DynamicDrawUsage);
-  geometry.setAttribute("outlineNormal", smooth);
-  const sum = new T.Vector3(), n = new T.Vector3();
-  let version = -1;
-  return () => {
-    if (version === normal.version) return;
-    version = normal.version;
-    smooth.array.set(normal.array);
-    for (const seam of seams) {
-      sum.set(0,0,0);
-      for (const i of seam) sum.add(n.fromBufferAttribute(normal,i));
-      if (sum.lengthSq() < 1e-8) continue;
-      sum.normalize();
-      for (const i of seam) smooth.setXYZ(i,sum.x,sum.y,sum.z);
-    }
-    smooth.needsUpdate = true;
-  };
-}
+import { outlineNormals, quinnOutlineMaterial } from "../../skills/instanced-grass/src/quinn-npr";
+import { plainOutline, quinnPreset } from "../../skills/instanced-grass/src/quinn-style";
 
 export function dissolveOutline(geometry:T.BufferGeometry, surface:T.ShaderMaterial) {
-  const width = {value:1.6}, color = new T.Color(0x282832);
-  const size = new T.Vector2();
-  const material = new T.ShaderMaterial({
-    side:T.BackSide, toneMapped:false,
-    uniforms:{ ...surface.uniforms, outlineWidth:width, outlineColor:{value:color}, viewportSize:{value:size} },
-    vertexShader: /* glsl */ `
-      attribute vec3 outlineNormal;
-      uniform vec2 viewportSize;
-      uniform float outlineWidth;
+  // Evaluate the original cut on the unexpanded surface. Only this study
+  // supplies a mask to the shared silhouette.
+  const material = quinnOutlineMaterial({
+    uniforms: surface.uniforms,
+    vertex: `
       uniform vec4 _NoiseTex_ST;
       varying vec3 localPosition;
       varying vec2 noiseUV;
-      void main() {
-        // Evaluate the cut on the unexpanded surface, just like the Unity pass.
+      void maskVertex() {
         localPosition = position * vec3(1.,1.,-1.);
         noiseUV = uv * _NoiseTex_ST.xy + _NoiseTex_ST.zw;
-        vec4 view = modelViewMatrix * vec4(position,1.);
-        vec3 n = normalize(normalMatrix * outlineNormal);
-        // Convert pixels to view-space units at this depth. Keep the projected
-        // normal short on face-on surfaces so fine creases don't turn inside out.
-        float w = (projectionMatrix * view).w;
-        float expansion = 2. * outlineWidth * w / (projectionMatrix[1][1] * viewportSize.y);
-        // Push folded front-facing facets behind the base mesh.
-        view.xyz += vec3(n.xy,-abs(n.z)) * expansion;
-        gl_Position = projectionMatrix * view;
       }`,
-    fragmentShader: /* glsl */ `
-      uniform vec3 outlineColor;
+    fragment: `
       uniform vec4 _StartPoint;
       uniform float _DistanceEffect, _MaxDistance, _Threshold;
       uniform sampler2D _NoiseTex;
       varying vec3 localPosition;
       varying vec2 noiseUV;
-      void main() {
+      void maskFragment() {
         float d = distance(localPosition, _StartPoint.xyz) / max(_MaxDistance,.0001);
         float noise = texture2D(_NoiseTex, noiseUV).r;
         if (mix(noise, min(d,1.), _DistanceEffect) < _Threshold) discard;
-        gl_FragColor = vec4(outlineColor,1.);
-        #include <colorspace_fragment>
       }`,
   });
+  const width = material.uniforms.outlineWidth;
+  const color: T.Color = material.uniforms.outlineColor.value;
+  const preset = () => surface.uniforms.quinnTextured?.value ? quinnPreset : plainOutline;
+  let style = preset();
+  width.value = style.outlineWidth;
+  color.set(style.outlineColor);
+  const defaultColor = color.clone();
   const hull = new T.Mesh(geometry, material);
-  hull.name = "Quinn silhouette";
+  hull.name = material.name;
   hull.frustumCulled = false;
   hull.renderOrder = 2;
-  material.onBeforeRender = renderer => { renderer.getSize(size); };
   let updateNormals: (()=>void) | undefined;
   const fields:Edit[] = [{
     label:"_OutlineWidth", value:width.value, min:0, max:6, step:.1,
+    read: () => width.value,
     set(v) { this.value = width.value = v; hull.visible = v > 0 && !!updateNormals; },
   }, ...(["r","g","b"] as const).map((channel):Edit => ({
     label:"_OutlineColor."+channel, linearColor:true, value:color[channel], min:0, max:1, step:.001,
+    read: () => color[channel],
     set(v) { this.value = color[channel] = v; },
   }))];
   surface.userData.studyFields.push(...fields);
@@ -99,7 +61,18 @@ export function dissolveOutline(geometry:T.BufferGeometry, surface:T.ShaderMater
       hull.visible = quinn && width.value > 0;
       updateNormals = quinn ? outlineNormals(geometry) : undefined;
     },
-    update() { if (hull.visible) updateNormals?.(); },
+    update() {
+      // Follow the selected armor only for untouched lesson defaults. The
+      // viewer reads the uniforms back into its live controls after drawing.
+      const next = preset();
+      if (style !== next && updateNormals) {
+        if (width.value === style.outlineWidth) width.value = next.outlineWidth;
+        if (color.equals(defaultColor)) color.set(next.outlineColor);
+        defaultColor.set(next.outlineColor);
+        style = next;
+      }
+      if (hull.visible) updateNormals?.();
+    },
     dispose() { material.dispose(); },
   };
 }

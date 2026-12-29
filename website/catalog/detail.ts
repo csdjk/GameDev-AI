@@ -10,6 +10,7 @@ import { localized, translate, sourceLanguage, type Locale } from "../language";
 import { bindInspectorTabs, showInspectorTab } from "../ui/inspector-tabs";
 import { offerManualCopy, selectForCopy } from "../clipboard";
 import { mountPreviewShell } from "../ui/preview-shell";
+import { observeQuinnStyle } from "../../skills/instanced-grass/src/quinn-style";
 import { setIconAction } from "../ui/action-icons";
 import { markPreviewReady } from "../ui/preview-ready";
 import { mountImageComparison } from "../ui/image-comparison";
@@ -82,6 +83,9 @@ export async function renderDetail(
 ) {
   const urp = "sourcePath" in entry && "kernel" in entry ? entry as UrpEntry : undefined;
   entry = { ...entry, controls: [...entry.controls, ...toneControls] };
+  const crimson = !urp && entry.slug === "crimson-cross";
+  const tide = !urp && entry.slug === "tide-cut";
+  const bladeShot = crimson || tide;
   const foil = entry.slug === "parallax-foil" ? await import("../parallax-foil/main") : undefined;
   const printView = foil?.readPrintLink(entry.controls);
   let tonalRanges: import("three").Vector3 | undefined;
@@ -95,7 +99,7 @@ export async function renderDetail(
   const imageReference = urp ? usesPostReferenceImage(urp.kernel) : usesNativePostReferenceImage(entry.slug);
   if (imageReference) preloadPostImage();
   const nativeSubject = !urp && (entry.slug === "mesh-particles" || entry.elemental?.model);
-  if (urp ? usesUrpPreviewModel(urp) && (defaultUrpPreviewModel(urp)==="quinn" || new URLSearchParams(location.search).get("studio.model")==="quinn") : nativeSubject) {
+  if (urp ? usesUrpPreviewModel(urp) && (defaultUrpPreviewModel(urp)==="quinn" || new URLSearchParams(location.search).get("studio.model")==="quinn") : nativeSubject || crimson) {
     resourceHint(base + "models/Quinn.glb", "fetch", "preload");
     void import("three/addons/loaders/GLTFLoader.js").catch(() => {});
   }
@@ -249,6 +253,20 @@ export async function renderDetail(
     const depthRow = document.getElementById(pid("strength"))?.closest<HTMLElement>(".control-row");
     if (depthRow) depthRow.dataset.parameterGroup = "appearance";
   }
+  if (bladeShot) {
+    const keys = tide ? ["width", "foam", "spray", "linger", "playRate"]
+      : ["trailWidth", "waveReach", "shardHeight", "radiance", "playRate", "shot"];
+    for (const key of keys) {
+      const row = document.getElementById(pid(key))?.closest<HTMLElement>(".control-row");
+      if (row) row.dataset.parameterGroup = key === "playRate" || key === "shot" ? "animation" : "core";
+    }
+  }
+  if (entry.slug === "vfx-dimensional-rend") {
+    for (const key of ["bladeReach", "bladeWidth"]) {
+      const row = document.getElementById(pid(key))?.closest<HTMLElement>(".control-row");
+      if (row) row.dataset.parameterGroup = "core";
+    }
+  }
   if (entry.slug === "rainbow-black-hole") {
     const byGroup = {
       core: ["backend", "quality", "size", "tiltDeg", "coreScale"],
@@ -356,9 +374,10 @@ export async function renderDetail(
   const dissolve = entry.slug === "noise-dissolve";
   if (entry.elemental && !initialURL.searchParams.has("time")) time = entry.elemental.peak;
   const movingStudy = ["fog-of-war", "lens-flare", "mesh-particles", "sdf-particle-collision", "panini-projection"].includes(entry.slug);
-  const stillFrame = (entry.slug === "rainbow-black-hole" || movingStudy || tapReplay) && !capture &&
+  const stillFrame = (entry.slug === "rainbow-black-hole" || movingStudy || tapReplay || bladeShot) && !capture &&
     !initialURL.searchParams.has("paused") && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (stillFrame && entry.slug === "rainbow-black-hole" && !initialURL.searchParams.has("time")) time = 3.5;
+  if (stillFrame && bladeShot && !initialURL.searchParams.has("time")) time = tide ? 1.53 : 1.283;
   const stillPrint = !!foil && !capture && !initialURL.searchParams.has("paused") && foil.prefersStill();
   let paused = stillFrame || stillPrint || initialURL.searchParams.get("paused") === "1" ||
     (dissolve && initialURL.searchParams.has("threshold") && !initialURL.searchParams.has("paused"));
@@ -405,6 +424,7 @@ export async function renderDetail(
     const parameters = urp ? { ...values, kernel: urp.kernel, variant: urp.variant } : { ...values };
     if (instance?.previewModel) sources.push("website/catalog/preview-model.ts", "website/catalog/preview-model-policy.ts", "website/catalog/local-preview-model.ts");
     const keys = entry.controls.map(c => c.key);
+    if (tide) keys.push("preview.stage");
     if (instance?.interactionState) keys.push("preview.interaction");
     if (comparison?.write) keys.push("compare", "compareAt");
     return { body, sources, state: { key: collection + ":" + effectId, url, maps, parameters, keys, model: instance?.previewModel, verticalFov: camera?.fov } };
@@ -481,6 +501,7 @@ export async function renderDetail(
         const encode = (v: Three.Vector3) => v.toArray().map(n => n.toFixed(precision)).join(",");
         url.searchParams.set("orbit", encode(camera.position));
         url.searchParams.set("focus", encode(focus));
+        if (tide) url.searchParams.set("preview.stage", "studio");
         // A moving subject can be elsewhere when a live replay is opened.
         // Save the pan relative to that subject as well as the absolute camera.
         if (interactive && trackedCenter && focus.distanceToSquared(trackedCenter) > 1e-8) {
@@ -596,6 +617,7 @@ export async function renderDetail(
   });
   function resetPreview() {
     const viewKeys = ["orbit", "focus", "pan", "preview.phase"];
+    if (tide) viewKeys.push("preview.stage");
     if (modelRotation) viewKeys.push("angle");
     const previous = { values: { ...values }, time, paused, userOrbit, sweepStart, sweepPhase,
       previewPhase: instance?.previewModel?.state.phase };
@@ -626,7 +648,7 @@ export async function renderDetail(
       history.replaceState(history.state, "", url);
     };
     values = { ...defaults };
-    paused = movingStudy && stillFrame || !!foil && foil.prefersStill();
+    paused = (movingStudy && stillFrame) || (!!foil && foil.prefersStill()) || (bladeShot && matchMedia("(prefers-reduced-motion: reduce)").matches);
     time = 0;
     userOrbit = false;
     if (dissolve) resumeSweep();
@@ -765,6 +787,10 @@ export async function renderDetail(
       requestDraw();
     };
     const requestDraw = () => { redraw = true; };
+    const stopStyle = observeQuinnStyle((_textured, available) => {
+      if (available) { studio.resetHistory(); requestDraw(); }
+    });
+    historyEvents.signal.addEventListener("abort", stopStyle, { once: true });
     canvas.addEventListener("webglcontextrestored", () => {
       studio.resetHistory();
       requestDraw();
@@ -791,7 +817,7 @@ export async function renderDetail(
     };
     const orbit = new orbitModule.OrbitControls(cam, canvas);
     baseline?.setLightOrbit(orbit);
-    configureStudioOrbit(orbit, entry.category === "game-feel" ? .8 : 1.4, 18);
+    configureStudioOrbit(orbit, crimson ? 0.84 : entry.category === "game-feel" ? .8 : 1.4, 18);
     orbit.enableDamping = !capture;
     orbit.addEventListener("change", requestDraw);
     orbit.autoRotateSpeed = .85;
@@ -838,7 +864,7 @@ export async function renderDetail(
     let subjectAspect = 1;
     // These scenes demonstrate a moving play area or an authored lens/proxy.
     // Their deliberate viewing envelope is independent of visible geometry.
-    const spatialFraming = !imageReference && entry.category !== "game-feel" &&
+    const spatialFraming = !crimson && !imageReference && entry.category !== "game-feel" &&
       !["panini-projection", "vfx-portal", "sdf-particle-collision"].includes(entry.slug);
     let modelVersion = -1, modelAspect = 1;
     const modelBounds = new THREE.Box3();
@@ -1017,7 +1043,7 @@ export async function renderDetail(
       if (frameSubjects()) return;
       // Panini keeps its horizontal FOV on portrait screens. Pulling its
       // camera back would move the reference spheres away from the edges.
-      const referenceAspect = entry.slug === "panini-projection" ? 0 : entry.category === "game-feel" ? 1.52 : 0.95;
+      const referenceAspect = crimson || entry.slug === "panini-projection" ? 0 : entry.category === "game-feel" ? 1.52 : 0.95;
       const nextFit = Math.max(1, referenceAspect / cam.aspect);
       if (fit !== nextFit && cam.position.distanceToSquared(orbit.target) > 0) {
         cam.position
@@ -1253,7 +1279,7 @@ export async function renderDetail(
     const subjects = scene.children.filter(object => !studioObjects.has(object));
     // Weather and the black hole's shared brush noise are simulation inputs.
     // Character maps are owned and released by the selected companion.
-    textures = imageReference || roam || foil || entry.slug === "rainbow-black-hole" ? undefined : mountMaterialTextures($("#effect-parameters"), subjects, urp?.kernel ?? entry.slug, maps);
+    textures = bladeShot || imageReference || roam || foil || entry.slug === "rainbow-black-hole" ? undefined : mountMaterialTextures($("#effect-parameters"), subjects, urp?.kernel ?? entry.slug, maps);
     if (instance.surfacePresets) surfacePreset = mountSurfacePresets($("#effect-parameters"), instance.surfacePresets, parameterEdits, () => {
       instance!.update(time, 0); frameModels(); requestDraw(); updatePrompt(); kit.refresh();
     });
@@ -1270,6 +1296,43 @@ export async function renderDetail(
         stage.addEventListener("click", textures.refresh, eventOptions);
         stage.addEventListener("pointercancel", textures.refresh, eventOptions);
       }
+    }
+    if (bladeShot) {
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      reduced.addEventListener("change", () => {
+        if (reduced.matches) {
+          paused = true;
+          updatePause();
+          sync();
+          requestDraw();
+        }
+      }, eventOptions);
+      window.addEventListener("keydown", e => {
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey ||
+            (e.target instanceof Element && e.target.closest("input,textarea,select,button,a,summary,[contenteditable]"))) return;
+        const duration = instance?.timeline?.duration;
+        if (!duration) return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (!e.repeat) pause.click();
+          return;
+        }
+        if (crimson && e.code === "KeyV" && !e.repeat) {
+          setValue("shot", values.shot === "wide" ? "follow" : "wide");
+          setForm();
+        } else if (e.code === "Home") {
+          time = 0;
+          setHome();
+        } else if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+          paused = true;
+          const length = Math.round(duration * 60);
+          time = (Math.round(time * 60) + length + (e.code === "ArrowLeft" ? -1 : 1)) % length / 60;
+        } else return;
+        e.preventDefault();
+        updatePause();
+        sync(e.code === "Home");
+        requestDraw();
+      }, eventOptions);
     }
     if (instance.timeline || rift) {
       const replay = document.createElement("button");
@@ -1289,7 +1352,7 @@ export async function renderDetail(
         requestDraw();
       };
       replay.onclick = restart;
-      if (tapReplay) {
+      if (tapReplay || bladeShot) {
         let start: PointerEvent | undefined;
         canvas.addEventListener("pointerdown", e => { start = !e.defaultPrevented && e.isPrimary && e.button === 0 ? e : undefined; }, eventOptions);
         canvas.addEventListener("pointermove", e => {
@@ -1298,7 +1361,10 @@ export async function renderDetail(
         }, eventOptions);
         canvas.addEventListener("pointercancel", () => { start = undefined; }, eventOptions);
         canvas.addEventListener("pointerup", e => {
-          if (start?.pointerId === e.pointerId && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 5) restart();
+          if (start?.pointerId === e.pointerId && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 5) {
+            if (bladeShot) pause.click();
+            else restart();
+          }
           start = undefined;
         }, eventOptions);
       }
@@ -1325,7 +1391,9 @@ export async function renderDetail(
       const placement = layout && resolveLayout(layout);
       baseline?.useStandardStage(kind !== "fullscreen" && (placement?.standard ?? true));
       if (placement && !placement.standard) return;
-      studio.attachSubject(undefined, placement ? placement.studioBounds : studioBounds, placement ? placement.groundY : ground);
+      // A fixed contact plane can still have an explicit stage footprint when
+      // the visible geometry is generated entirely in the vertex shader.
+      studio.attachSubject(undefined, placement?.studioBounds ?? studioBounds, placement ? placement.groundY : ground);
     }
     attachLayout();
     // These native demos put the subject first. The MatCap swatch is an
@@ -1359,6 +1427,14 @@ export async function renderDetail(
           if (interactive && trackedCenter) {
             const pan = savedVector(query, "pan");
             if (pan) orbit.target.copy(trackedCenter).add(pan);
+          } else if (tide && query.get("preview.stage") !== "studio") {
+            // Lake links stored orbit as a zoom around the origin, with a
+            // reference radius of six. Rebase that view on the framed cut.
+            const bearing = cam.position.clone().sub(homeTarget);
+            shift.multiplyScalar(bearing.length() / 6);
+            const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), bearing.normalize());
+            shift.applyQuaternion(turn);
+            orbit.target.copy(homeTarget).add(rawFocus.applyQuaternion(turn));
           } else orbit.target.copy(rawFocus);
         }
         // The spread hem spans 81% of the saved 16:9 shot. Keep a margin
@@ -1408,7 +1484,10 @@ export async function renderDetail(
       resize();
       updatePrompt();
     });
-    const renderStudio = () => studio.render();
+    const renderStudio = (draw?: () => void) => {
+      if (draw && baseline) baseline.render(draw);
+      else studio.render();
+    };
     let lastMetrics = 0;
     const monitor = runtime.performance({ scene, camera: cam, focus: orbit.target, invalidate: requestDraw,
       geometry: !imageReference && entry.category !== "game-feel" && entry.category !== "tool", buffers: baseline?.diagnosticBuffers });

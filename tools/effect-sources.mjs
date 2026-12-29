@@ -50,6 +50,23 @@ export function sourceFiles(base) {
     if (removed.has("skills:" + slug) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) continue;
     const key = "skills/" + slug + "/src/index.ts";
     if (existsSync(key)) files.set(key + ".txt", read(key));
+    if (slug === "tide-cut") {
+      for (const dir of ["src", "examples"]) {
+        const folder = "skills/tide-cut/" + dir + "/";
+        for (const unit of readdirSync(folder)) {
+          if (!/^[a-z][a-z-]*\.ts$/.test(unit) || unit === "main.ts") continue;
+          files.set(folder + unit + ".txt", read(folder + unit));
+        }
+      }
+    }
+    if (slug === "crimson-cross") {
+      for (const unit of ["sequence", "score", "choreography", "weapon", "sweeps", "embers", "rift", "particles", "dust", "floor", "art", "clip"]) {
+        const path = "skills/crimson-cross/src/" + unit + ".ts";
+        files.set(path + ".txt", read(path));
+      }
+      const shot = "skills/crimson-cross/examples/shot.ts";
+      files.set(shot + ".txt", read(shot));
+    }
     if (slug === "parallax-foil") {
       for (const file of ["card.ts", "print.vert.glsl", "foil.frag.glsl", "surface.frag.glsl", "reverse.ts", "reverse.frag.glsl"]) {
         const path = "skills/parallax-foil/src/" + file;

@@ -132,7 +132,8 @@ export function stagePlacement(
       ? new T.Vector3(1, 0.8 * falloff, 2.6 * falloff)
       : new T.Vector3(round ? 1 : 0, 10, 85);
   const shadowExtent = framed ? unit * 2.2 : coverage;
-  const shadowRadius = hdr
+  // The blade is only a few shadow texels wide across the two full sweeps.
+  const shadowRadius = slug === "tide-cut" ? 2.35 : hdr
     ? T.MathUtils.clamp((22 * scale) / coverage, 13, 29)
     : 4;
   return {

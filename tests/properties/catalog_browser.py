@@ -129,6 +129,34 @@ def gallery(browser):
         page.locator("#fewer-cases").click()
         assert card_keys(page) == sorted_keys[:24]
 
+        # Flipping direction must preserve tie order and the user's last choice.
+        page.locator("#gallery-direction").click()
+        by_heat = sorted(full, key=lambda key: (heat.get(key, {}).get("week", 0),
+                                                heat.get(key, {}).get("total", 0)))
+        assert card_keys(page) == by_heat[:24]
+        order = page.locator("#gallery-sort")
+        for field in ("imported", "updated"):
+            order.select_option(field)
+            stamps = page.locator("#results time.card-date").evaluate_all("rows => rows.map(row => row.dateTime)")
+            assert stamps and stamps == sorted(stamps, reverse=True)
+            page.locator("#gallery-direction").click()
+            oldest = card_keys(page)
+            stamps = page.locator("#results time.card-date").evaluate_all("rows => rows.map(row => row.dateTime)")
+            assert stamps and stamps == sorted(stamps)
+            assert show({"lang": language}) == oldest
+            expect(order).to_have_value(field)
+            expect(page.locator("#gallery-direction")).to_have_attribute("data-direction", "asc")
+        order.select_option("name")
+        expect(page.locator("#results time.card-date")).to_have_count(0)
+        names = page.locator("#results h3")
+        assert names.evaluate_all("""(nodes, lang) => {
+            const collator = new Intl.Collator(lang, {numeric:true, sensitivity:'base'});
+            return nodes.every((n,i) => !i || collator.compare(nodes[i-1].textContent,n.textContent) <= 0);
+        }""", language)
+        order.select_option("")
+        assert card_keys(page) == full[:24]
+        expect(page.locator("#gallery-direction")).to_be_hidden()
+
         # Change queries repeatedly on the same mounted page. A warm cache and a new
         # page must agree, including when a query yields no cards.
         queries = ["HBAO", "屏幕空间反射", "三维 LUT", "not-a-matching-technique-87651", "水体"]

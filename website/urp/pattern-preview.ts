@@ -1,5 +1,7 @@
 import * as T from "three";
 import type { PreviewEffect } from "../rendering/effect";
+import type { QuinnMaps } from "../../skills/instanced-grass/src/quinn-npr";
+import { isQuinnTextured, observeQuinnStyle, quinnPreset, trackQuinnMaterial } from "../../skills/instanced-grass/src/quinn-style";
 import type { UrpEntry } from "./catalog";
 import type { Controls } from "./surfaces";
 import { installUrpPreviewModel } from "./preview-model";
@@ -17,7 +19,7 @@ export type PatternInputs = Pick<Controls, "amount" | "surfaceLight" | "patternS
 export async function createPatternPreview(
   scene: T.Scene,
   item: UrpEntry,
-  material: (item: UrpEntry, controls: Controls & PatternInputs) => T.Material,
+  material: (item: UrpEntry, controls: Controls & PatternInputs, maps?: QuinnMaps) => T.Material,
 ): Promise<PreviewEffect> {
   const root = new T.Group();
   root.name = item.title.en;
@@ -32,8 +34,10 @@ export async function createPatternPreview(
   }));
   const slot = new T.BufferGeometry();
   const surface = material(item, inputs);
-  root.add(new T.Mesh(slot, surface));
-  const release = () => { slot.dispose(); surface.dispose(); };
+  const mesh = new T.Mesh(slot, surface);
+  root.add(mesh);
+  let armor: T.Material | undefined;
+  const release = () => { slot.dispose(); surface.dispose(); armor?.dispose(); };
   const preview = await installUrpPreviewModel(root, item).catch(error => {
     release();
     throw error;
@@ -41,6 +45,23 @@ export async function createPatternPreview(
   if (!preview) {
     release();
     throw Error("Missing material preview model for " + item.kernel);
+  }
+  // Both GLSL and TSL need the slot attribute only on the Quinn geometry.
+  // Reuse the two materials and their live controls across model changes.
+  const model = preview.model;
+  let stopStyle: (() => void) | undefined;
+  let version = model.version;
+  function bindSurface() {
+    const maps = model.quinnMaps;
+    // The same linear multiplier reaches both the GLSL and TSL lessons.
+    // The inspector still owns the independent surface-light control.
+    mesh.material = maps && isQuinnTextured() ? armor ??= material(item, {
+      ...inputs, surfaceLight: { get value() { return inputs.surfaceLight.value * quinnPreset.brightness; } },
+    }, maps) : surface;
+  }
+  if (item.kernel === "bands") {
+    trackQuinnMaterial(surface, !!model.quinnMaps);
+    stopStyle = observeQuinnStyle(bindSurface);
   }
   scene.add(root);
   scene.userData.previewModel = preview.model.state;
@@ -57,8 +78,16 @@ export async function createPatternPreview(
         ? T.MathUtils.clamp(item.kernel === "dither" ? n / 5 : n, 0, 1) : .7;
       for (const { key, initial, input } of sliders) input.value = Number(values[key] ?? initial);
     },
-    update: preview.update,
+    update(time) {
+      preview.update(time);
+      if (stopStyle && version !== model.version) {
+        version = model.version;
+        bindSurface();
+        trackQuinnMaterial(surface, !!model.quinnMaps);
+      }
+    },
     dispose() {
+      stopStyle?.();
       preview.dispose();
       delete scene.userData.previewModel;
       root.removeFromParent();

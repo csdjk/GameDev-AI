@@ -1,5 +1,11 @@
 # Quinn material preview model
 
+For humanoid demos, follow the [Quinn integration guide](agents/草海与角色.md#人形角色接入). The GLB stores a neutral material. The shared loaders apply [NPR shading and outlines](../skills/instanced-grass/src/quinn-npr.ts) at runtime. Material studies retain the shader they demonstrate.
+
+## Material selection
+
+When both texture sets are available, the gallery toolbar offers Textured and Solid color for Quinn. The textured preset doubles linear surface brightness before skill-specific lighting and uses a black outline of width 1. The solid preset retains the original neutral shading and dark outline of width 1.6. Individual shader lessons retain their own controls, including custom outlines. The browser remembers the choice for other local previews. It does not alter the pose, orbit, animation clock or texture files.
+
 ## Source and scope
 
 Material previews use `Assets/CommonRaw/Models/Actor/FBX/SKM_Quinn_Simple.FBX` from the LearnURP project. The 4,154,976-byte FBX is not edited. The web asset is `website/public/models/Quinn.glb`, with source information in `website/public/models/Quinn-SOURCE.md`.
@@ -21,7 +27,9 @@ Source terms continue to apply to the model and animations. The conversion does 
 
 The source contains three LODs. LOD0 has 46,037 vertices and 87,280 triangles; LOD1 has 15,035 vertices and 26,998 triangles; LOD2 has 7,683 vertices and 12,998 triangles. The preview uses LOD2 to keep CPU pose evaluation practical when one pose feeds multiple material views.
 
-The GLB contains one skinned mesh, one neutral material and 70 weighted joints. Unused LODs, unweighted helper joints and their unused animation channels are removed, while the ancestors needed for the skin remain. Material parts are combined into one primitive; UV coordinates, normals, tangents and four skin weights per vertex are retained. Source character textures are not needed because the gallery supplies the material under study.
+The GLB contains one skinned mesh, one neutral material and 70 weighted joints. Unused LODs, unweighted helper joints and their unused animation channels are removed, while the ancestors needed for the skin remain. The single primitive retains both material regions, UVs, normals, tangents and four skin weights per vertex.
+
+Local Vite development and preview servers can read both original Quinn texture sets from LearnURP on loopback. The first 15,777 indices belong to slot 01 and the remaining 23,217 to slot 02. The character uses sRGB base color, tangent-space normals, smoothness from green and occlusion from blue. Metalness stays at zero. NPR lighting, animated outlines and effect-specific passes stay in place. The source textures are private and never copied into public builds or downloads. Without a complete local set, the model uses the neutral NPR surface.
 
 The asset has +Y up, faces +Z and has an A-pose height of 2.4 units with its baseline minimum Y at zero. Forward orientation is derived from the left/right foot-to-ball joint direction. Runtime animation bounds can extend below the baseline or be shorter/wider, so framing and grounding should use the current clip envelope rather than only the bind pose.
 

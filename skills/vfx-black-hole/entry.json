@@ -1,0 +1,121 @@
+{
+  "slug": "vfx-black-hole",
+  "category": "vfx",
+  "title": {
+    "zh": "涡光黑洞",
+    "en": "Luminous Vortex Black Hole"
+  },
+  "summary": {
+    "zh": "炽金盘流掠过黑色视界，远侧盘面弯成两道光弧，蓝移的星尘从近侧擦过。",
+    "en": "A molten gold disk crosses the event horizon. Its far side bends into two arcs while blue-shifted dust sweeps the rim."
+  },
+  "aliases": {
+    "zh": [
+      "渦光黑洞",
+      "範圍",
+      "元素特效",
+      "吸积盘",
+      "引力透镜",
+      "光子环"
+    ],
+    "en": [
+      "black-hole",
+      "Lensed Accretion",
+      "area",
+      "Elemental VFX"
+    ]
+  },
+  "terms": [
+    "lens-distortion",
+    "procedural-noise",
+    "emission",
+    "particle-trails"
+  ],
+  "controls": [
+    {
+      "key": "gravityScale",
+      "type": "range",
+      "label": {
+        "zh": "视界半径",
+        "en": "Horizon radius"
+      },
+      "default": 1.59,
+      "min": 1.12,
+      "max": 1.95,
+      "step": 0.01
+    },
+    {
+      "key": "diskReach",
+      "type": "range",
+      "label": {
+        "zh": "吸积盘宽度",
+        "en": "Disk span"
+      },
+      "default": 6.15,
+      "min": 3.8,
+      "max": 8,
+      "step": 0.05
+    },
+    {
+      "key": "inclination",
+      "type": "range",
+      "label": {
+        "zh": "盘面倾角",
+        "en": "Disk tilt"
+      },
+      "default": -14,
+      "min": -42,
+      "max": 42,
+      "step": 1
+    },
+    {
+      "key": "spinSpeed",
+      "type": "range",
+      "label": {
+        "zh": "物质旋速",
+        "en": "Orbital rate"
+      },
+      "default": 2,
+      "min": 0.35,
+      "max": 4,
+      "step": 0.05
+    },
+    {
+      "key": "corona",
+      "type": "range",
+      "label": {
+        "zh": "光子环强度",
+        "en": "Photon ring"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "主色",
+        "en": "Main color"
+      },
+      "default": "#ff861e"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 2.36,
+    "model": false
+  }
+}

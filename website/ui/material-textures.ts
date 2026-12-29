@@ -47,6 +47,7 @@ function materialBindings(roots: readonly Object3D[], subject: string) {
   });
   const groups = new Map<string, TextureBinding>();
   function add(key: string, link: TextureLink) {
+    if (link.read().userData.quinnMap) return;
     // Use the same grouping in every locale; one edit reaches each shared sampler.
     const id = link.read().uuid + "/" + slotLabel(key, subject, "en");
     const existing = groups.get(id);

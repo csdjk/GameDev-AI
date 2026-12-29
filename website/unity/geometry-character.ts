@@ -4,6 +4,7 @@ import { createCover } from "./occlusion-screen";
 import type { Item } from "./index-types";
 import { createPreviewModel } from "../catalog/preview-model";
 import { prepareMaterialStudy, toonPalette } from "./material-studies";
+import { quinnStudySurface } from "./quinn-surface";
 import type { PreviewModelId } from "../catalog/preview-model-options";
 import { defaultUnityPreviewModel } from "../catalog/preview-model-policy";
 import { createSurfacePresets, materialDescriptorKey, type SurfacePresetOption } from "../catalog/surface-presets";
@@ -51,6 +52,12 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
   root.userData.gallerySurfaceLayout = { sourceCount: new Set(selected).size };
   scene.add(root);
   const study = prepareMaterialStudy(scene, item, unique, root);
+  const characterStudy = pointDissolve || item.name === "Dissolve" || item.group === "ToonShading" ||
+    item.group === "OutLine" || item.name === "PlanarShadow";
+  // A primitive can be the initial subject. Prepare its companion passes
+  // before installation and let bindGeometry turn sampling on after a switch.
+  const bindArmor = characterStudy && (model.model !== "quinn" || model.quinnMaps)
+    ? quinnStudySurface(unique, model.quinnMaps) : undefined;
   const cover = needsCover ? createCover(scene, item.name === "XRay") : undefined;
   scene.userData.previewModel = model.state;
   if (primitiveStudy) scene.userData.geometryAnimation = model.state;
@@ -62,6 +69,7 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
   const standaloneCloud = primitiveStudy && item.name === "GeometryShader1" && usesPoints;
   let cloud: ReturnType<typeof styleGeometryPrimitive>;
   function bindGeometry() {
+    bindArmor?.(model.quinnMaps);
     outline?.bind(model.model === "quinn");
     if (sparks) {
       for (const key of ["position","normal","uv"])
@@ -182,7 +190,7 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
     setModel(value: PreviewModelId) { model.setModel(value); synchronize(); },
     update(time: number) {
       synchronize();
-      if (model.update(time, standaloneCloud || sparks ? "surface" : "full")) sampled?.update();
+      if (model.update(time, standaloneCloud || (sparks && !bindArmor) ? "surface" : "full")) sampled?.update();
       outline?.update();
       cover?.update(time);
       if (cloud) {
@@ -206,6 +214,7 @@ export async function createMaterialPreview(scene: T.Scene, item: Item, material
       if (disposed) return;
       disposed = true;
       root.removeFromParent();
+      bindArmor?.(undefined);
       cloud?.emission.dispose();
       cover?.dispose();
       study.dispose();

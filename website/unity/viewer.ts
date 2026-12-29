@@ -1,4 +1,5 @@
 import * as T from "three";
+import { observeQuinnStyle } from "../../skills/instanced-grass/src/quinn-style";
 import type { EffectLifecycle } from "../rendering/effect";
 import { releaseAll } from "../rendering/resources";
 import { presentationKind } from "../rendering/layout";
@@ -462,6 +463,9 @@ export async function startView(
         studio.resetHistory();
       redraw = true;
     };
+    localDisposals.unshift(observeQuinnStyle((_textured, available) => {
+      if (available && !disposed) { studio.resetHistory(); requestDraw(); }
+    }));
     bloomPresets?.selectRequested();
     const glazePresets = filmSample?.name === "SimpleColorRamp" && sample
       ? createGlazePresets(sample.material) : undefined;

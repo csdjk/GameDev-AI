@@ -1,4 +1,5 @@
 import * as T from "three";
+import { bindQuinnMaterial, quinnMaterial } from "../../skills/instanced-grass/src/quinn-npr";
 import { createPreviewModel } from "../catalog/preview-model";
 import { defaultUrpPreviewModel } from "../catalog/preview-model-policy";
 import { createSurfacePresets, type SurfacePresetOption } from "../catalog/surface-presets";
@@ -6,7 +7,7 @@ import { usesUrpPreviewModel } from "../catalog/preview-inputs";
 export { usesUrpPreviewModel } from "../catalog/preview-inputs";
 import type { UrpEntry } from "./catalog";
 
-export async function installUrpPreviewModel(root: T.Group, item: UrpEntry) {
+export async function installUrpPreviewModel(root: T.Group, item: UrpEntry, fillLight?: T.IUniform<number>) {
   if (!usesUrpPreviewModel(item)) return;
   root.updateWorldMatrix(true, true);
   const targets: T.Mesh[] = [];
@@ -60,6 +61,18 @@ export async function installUrpPreviewModel(root: T.Group, item: UrpEntry) {
   const presets = !spatial && cells.length > 1 ? createSurfacePresets(options, index => {
     activeIndex = index; version = -1; layout();
   }, false) : undefined;
+  // Outline studies own their stencil and silhouette. Only the fill
+  // follows the subject, including switches back to primitives.
+  const fill = item.kernel === "outline" ? targets.find(m => m.material instanceof T.MeshStandardMaterial) : undefined;
+  const originalFill = fill?.material;
+  const quinnFill = fill ? quinnMaterial() : undefined;
+  if (quinnFill && fillLight) {
+    const neutral = quinnFill.color.clone();
+    quinnFill.onBeforeRender = () => {
+      if (model.quinnMaps) quinnFill.color.setScalar(fillLight.value);
+      else quinnFill.color.copy(neutral).multiplyScalar(fillLight.value);
+    };
+  }
   const bounds = new T.Box3();
   const offset = new T.Vector3();
   const box = new T.Box3();
@@ -67,6 +80,10 @@ export async function installUrpPreviewModel(root: T.Group, item: UrpEntry) {
   function layout() {
     if (version === model.version) return;
     version = model.version;
+    if (fill && originalFill && quinnFill) {
+      bindQuinnMaterial(quinnFill, model.quinnMaps);
+      fill.material = model.model === "quinn" ? quinnFill : originalFill;
+    }
     const padding = item.kernel === "fur" ? .3 : item.kernel === "outline" ? .13 : 0;
     const size = model.bounds.getSize(new T.Vector3());
     const spacing = Math.max(1.4, size.x + .34 + padding * 2);
@@ -102,6 +119,8 @@ export async function installUrpPreviewModel(root: T.Group, item: UrpEntry) {
       // Existing effect disposal owns the old source geometries; the controller
       // alone owns its shared replacement buffer.
       for (const [mesh, geometry] of originals) mesh.geometry = geometry;
+      if (fill && originalFill) fill.material = originalFill;
+      quinnFill?.dispose();
       model.dispose();
     },
   };

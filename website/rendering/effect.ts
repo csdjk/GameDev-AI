@@ -40,7 +40,7 @@ export type PreviewEffect = EffectLifecycle & {
   /** Fit a fixed play field on resize and when leaving orbit inspection. */
   interactionView?(aspect: number): { target: Three.Vector3; eye: Three.Vector3; fov: number };
   /** Apply a temporary shot over the user's orbit for one render only. */
-  renderShot?(camera: Three.PerspectiveCamera, target: Three.Vector3, render: () => void): void;
+  renderShot?(camera: Three.PerspectiveCamera, target: Three.Vector3, render: (draw?: () => void) => void): void;
   groundY?: number;
   studioBounds?: Three.Box3;
   resetInteraction?: () => () => void;

@@ -1,0 +1,135 @@
+{
+  "slug": "crimson-cross",
+  "category": "vfx",
+  "title": {
+    "zh": "赤月裂斩",
+    "en": "Crimson Cross"
+  },
+  "summary": {
+    "zh": "回身藏锋，压低重心连扫两剑。赤金弧光随剑锋挑起，落斩时地面裂开一道十字。",
+    "en": "Turn into a low stance and sweep twice. A crimson arc edged in gold rises with the blade, then the plunge splits the floor in a cross."
+  },
+  "aliases": {
+    "zh": [
+      "赤月",
+      "十字裂斩",
+      "活把剑",
+      "剑诀",
+      "剑气",
+      "剑术",
+      "剑招",
+      "挥剑",
+      "四连斩",
+      "剑光",
+      "剑痕",
+      "剑刃拖尾",
+      "武侠",
+      "连招",
+      "裂地",
+      "剑法"
+    ],
+    "en": [
+      "sword combo",
+      "jian",
+      "wuxia",
+      "sword trail",
+      "sword slash",
+      "ground fracture",
+      "four cuts",
+      "Quinn"
+    ]
+  },
+  "terms": [
+    "weapon-trail",
+    "skeletal-animation",
+    "particle-system",
+    "bloom"
+  ],
+  "controls": [
+    {
+      "key": "trailWidth",
+      "type": "range",
+      "label": {
+        "zh": "剑光宽度",
+        "en": "Trail width"
+      },
+      "default": 1,
+      "min": 0.5,
+      "max": 1.5,
+      "step": 0.01
+    },
+    {
+      "key": "waveReach",
+      "type": "range",
+      "label": {
+        "zh": "裂地范围",
+        "en": "Rift reach"
+      },
+      "default": 1,
+      "min": 0.6,
+      "max": 1.25,
+      "step": 0.01
+    },
+    {
+      "key": "shardHeight",
+      "type": "range",
+      "label": {
+        "zh": "碎石腾空高度",
+        "en": "Debris height"
+      },
+      "default": 1,
+      "min": 0.3,
+      "max": 1.45,
+      "step": 0.01
+    },
+    {
+      "key": "radiance",
+      "type": "range",
+      "label": {
+        "zh": "辉光强度",
+        "en": "Glow intensity"
+      },
+      "default": 1,
+      "min": 0.35,
+      "max": 1.8,
+      "step": 0.01
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "shot",
+      "type": "select",
+      "label": {
+        "zh": "镜头",
+        "en": "Camera"
+      },
+      "default": "follow",
+      "options": [
+        {
+          "value": "follow",
+          "label": {
+            "zh": "跟拍",
+            "en": "Follow"
+          }
+        },
+        {
+          "value": "wide",
+          "label": {
+            "zh": "全景",
+            "en": "Wide"
+          }
+        }
+      ]
+    }
+  ]
+}

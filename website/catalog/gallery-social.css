@@ -52,5 +52,4 @@
 @media (max-width: 760px) {
   #catalog .gallery-account button { min-height: 40px; }
   #catalog .card-like { min-height: 40px; top: calc(56.25cqw - 49px); }
-  :root #catalog:has(.gallery-account) .library-facets #gallery-sort { min-width: 108px; }
 }

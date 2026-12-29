@@ -1,3 +1,4 @@
+import { attachQuinnOutline, bindQuinnMaterial, quinnMaterial } from "../../skills/instanced-grass/src/quinn-npr";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { screenFinish } from "./occlusion-screen";
@@ -8,13 +9,15 @@ export async function stencilSubjects(scene: T.Scene) {
   const quinn = await createPreviewModel({model:"quinn"});
   scene.traverse(n=>{if(n instanceof T.Mesh) n.visible=false;});
   scene.userData.gallerySceneCharacters=1;
-  const body = new T.MeshStandardMaterial({color:0x8fa6bc,roughness:.49});
+  const body = quinnMaterial();
+  bindQuinnMaterial(body, quinn.quinnMaps);
   const actor = new T.Mesh(quinn.geometry,body);
   actor.userData.galleryCharacter="Quinn";
   const bounds=new T.Box3().setFromObject(actor);
   const h=bounds.max.y-bounds.min.y;
   actor.position.y=-bounds.min.y;
   actor.renderOrder=2;
+  const outline = attachQuinnOutline(actor);
   // Preserve Obstacle's Replace(1) and OutlineObject's back-face Greater /
   // Equal(1) / IncrSat. Only the hidden part of Quinn can advance to 2.
   const barrier=screenFinish();
@@ -42,6 +45,6 @@ export async function stencilSubjects(scene: T.Scene) {
     scene.userData.stencilDiagnostic=behind.colorWrite=v>=.5;
   }), slider("Occluder offset","遮挡偏移",0,-1.5,1.5,.05,v=>{wall.position.x=v-.18*h;})];
   return {camera,controls,dispose(){
-    wall.geometry.dispose(); barrier.dispose(); body.dispose(); behind.dispose(); quinn.dispose();
+    wall.geometry.dispose(); barrier.dispose(); outline.material.dispose(); body.dispose(); behind.dispose(); quinn.dispose();
   }};
 }

@@ -45,7 +45,7 @@ export async function mountGlassSubject({ scene, nodes }: SceneResources) {
   actor.scale.multiplyScalar(scale);
   actor.position.sub(new T.Vector3(center.x,pose.min.y,center.z).multiplyScalar(scale));
   actor.traverse(node => {
-    if (node instanceof T.Mesh) node.castShadow = node.receiveShadow = true;
+    if (node instanceof T.Mesh && !node.userData.quinnOutline) node.castShadow = node.receiveShadow = true;
   });
   const holder = new T.Group();
   holder.position.set(.59,0,pane.position.z-.223);

@@ -1,11 +1,10 @@
 import * as T from "three";
-import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { loadQuinn } from "../catalog/preview-model";
 
 /** Use the actual skinned rig and cached mesh, not CPU-deformed copies. */
 export async function createPoolCharacter(parent: T.Group, anchor: T.Vector3, layers: number) {
   const asset = await loadQuinn();
-  const rig = clone(asset.scene);
+  const { actor: rig, dispose: disposeActor } = asset.instantiate();
   const mixer = new T.AnimationMixer(rig);
   const idle = T.AnimationClip.findByName(asset.animations,"Idle");
   if (!idle) throw Error("Missing Quinn Idle clip");
@@ -20,23 +19,13 @@ export async function createPoolCharacter(parent: T.Group, anchor: T.Vector3, la
   rig.scale.multiplyScalar(scale);
   rig.position.sub(new T.Vector3(center.x,box.min.y,center.z).multiplyScalar(scale));
   holder.add(rig);
-  const skeletons=new Set<T.Skeleton>(), materials=new Set<T.Material>();
-  const copies=new Map<T.Material,T.Material>();
   rig.traverse(node=>{
     node.layers.mask=layers;
-    if(!(node instanceof T.Mesh))return;
+    if(!(node instanceof T.Mesh) || node.userData.quinnOutline)return;
     node.name="Poolside Quinn / "+node.name;
     node.castShadow=true;node.receiveShadow=true;
     node.userData.waterPoolBankOccluder=true;
-    // Original cached GLTF is shared with material previews; own only material clones.
-    const copy=(source:T.Material)=>{
-      let result=copies.get(source);
-      if(!result){result=source.clone();copies.set(source,result);materials.add(result);}
-      return result;
-    };
-    node.material=Array.isArray(node.material)?node.material.map(copy):copy(node.material);
     if(node instanceof T.SkinnedMesh){
-      skeletons.add(node.skeleton);
       node.computeBoundingSphere();
       if(node.boundingSphere)node.boundingSphere.radius*=1.15;
     }
@@ -49,7 +38,6 @@ export async function createPoolCharacter(parent: T.Group, anchor: T.Vector3, la
   }, dispose() {
     if(disposed)return;disposed=true;
     holder.removeFromParent();mixer.stopAllAction();mixer.uncacheRoot(rig);
-    for(const skeleton of skeletons)skeleton.dispose();
-    for(const material of materials)material.dispose();
+    disposeActor();
   }};
 }

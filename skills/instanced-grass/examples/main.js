@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { mountRoam } from "../src/roam.ts";
+import { meadowModelSources } from "../../../website/catalog/meadow-models";
 import { createDemo } from "../src/index.ts";
 import entry from "../entry.json";
 const container = document.querySelector("#stage");
@@ -52,7 +53,8 @@ orbit.update();
 camera.updateProjectionMatrix();
 const asset = new URL("../../../website/public/models/RobotExpressive.glb", import.meta.url);
 const quinn = new URL("../../../website/public/models/Quinn.glb", import.meta.url);
-const roam = await mountRoam(scene.userData.meadowView, orbit, renderer.domElement, asset.href, () => {}, {quinnModel: quinn.href});
+const sources = await meadowModelSources();
+const roam = await mountRoam(scene.userData.meadowView, orbit, renderer.domElement, asset.href, () => {}, {quinnModel: quinn.href, quinn: sources.quinn});
 const focus = document.querySelector("#focus-subject");
 focus.onclick = () => {
   center.copy(roam.center ?? demo.target);

@@ -1,4 +1,5 @@
 import { withPoolFoamTextures } from "../website/unity/pool-inputs.ts";
+import { galleryDates } from "./gallery-dates.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { zipSync } from "fflate";
@@ -10,7 +11,7 @@ function sourceArchive() {
   const add = (path) => { files[path] = readFileSync(path); };
   function walk(root, accept) {
     for (const entry of readdirSync(root, { withFileTypes: true })) {
-      if (entry.name.startsWith(".") || ["node_modules", "dist", "coverage"].includes(entry.name)) continue;
+      if (entry.name.startsWith(".") || ["node_modules", "dist", "coverage", "Verification"].includes(entry.name)) continue;
       const name = root + "/" + entry.name;
       if (entry.isDirectory() && name !== "website/public") walk(name, accept);
       if (entry.isFile() && accept(name)) add(name);
@@ -19,6 +20,7 @@ function sourceArchive() {
   for (const path of ["LICENSE", "package-lock.json", "vite.config.js", "tsconfig.json",
     "docs/quinn-preview-model.md", "docs/environment-assets.md",
     "tools/page-start.js", "tools/gallery-retirement.mjs", "tools/effect-heat.mjs", "tools/gallery-curation.mjs", "tools/preview-defaults.mjs",
+    "tools/gallery-dates.mjs",
     "tools/reproduction-source.mjs", "tools/replay.mjs", "tools/effect-sources.mjs", "tools/meadow-assets.mjs", "tools/unity-local.js"]) {
     if (path !== "tools/unity-local.js" || existsSync(path)) add(path);
   }
@@ -30,6 +32,7 @@ function sourceArchive() {
     || file.endsWith("/LICENSE") || file === "website/sources/effect-references.zip";
   for (const dir of ["website", "skills"]) walk(dir, application);
   if (existsSync("community")) walk("community", application);
+  files["website/content/gallery-dates.json"] = Buffer.from(JSON.stringify(galleryDates(".")));
 
   const pub = "website/public/";
   const geometry = "unity-assets/meshes/", maps = "unity-assets/textures/";

@@ -2058,5 +2058,547 @@
         }
       ]
     }
+  },
+  "vfx-black-hole": {
+    "zh": {
+      "what": "炽金盘流掠过黑色视界，远侧盘面弯成两道光弧，蓝移的星尘从近侧擦过。",
+      "use": "可以作为空间传送门或引力场的中心。暗核标记吸引点，盘面方向和旋速传达周围物质的运动。",
+      "principle": "用世界空间视线与吸积盘面求交。按射线角动量和到中心的距离对光路做变步长弯折，累加前盘、后盘和次级像。以半径剪切的周期噪声雕出细丝，用轨道切向和视线点积产生不对称红蓝移。采样当前帧的场景，越靠近黑洞，光线偏折越明显。视界内的背景完全消失。",
+      "tryIt": "把盘面倾角从负值调到正值，观察亮侧怎样移动。绕到上方再拉大吸积盘宽度，辨认靠近视界的亮环和盘面外缘的蓝色细流。",
+      "controls": [
+        {
+          "key": "gravityScale",
+          "label": "视界半径"
+        },
+        {
+          "key": "diskReach",
+          "label": "吸积盘宽度"
+        },
+        {
+          "key": "inclination",
+          "label": "盘面倾角"
+        },
+        {
+          "key": "spinSpeed",
+          "label": "物质旋速"
+        },
+        {
+          "key": "corona",
+          "label": "光子环强度"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "A molten gold disk crosses the event horizon. Its far side bends into two arcs while blue-shifted dust sweeps the rim.",
+      "use": "Mark the center of a gravity field or a portal. The shadow locates the pull while the disk shows the direction and speed of nearby matter.",
+      "principle": "Integrate each viewing ray with variable steps based on radius and angular momentum. Accumulate the foreground disk, far arc and secondary image at plane crossings. Shear periodic noise radially and shift color using the orbital tangent. Sample the current scene with a deflection that grows toward the black hole. The horizon blocks all background light.",
+      "tryIt": "Move the disk tilt from negative to positive and follow the brighter side. Orbit above the disk, widen it and compare the light near the shadow with the blue filaments along the outer edge.",
+      "controls": [
+        {
+          "key": "gravityScale",
+          "label": "Horizon radius"
+        },
+        {
+          "key": "diskReach",
+          "label": "Disk span"
+        },
+        {
+          "key": "inclination",
+          "label": "Disk tilt"
+        },
+        {
+          "key": "spinSpeed",
+          "label": "Orbital rate"
+        },
+        {
+          "key": "corona",
+          "label": "Photon ring"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "vfx-colorful-big-explosion": {
+    "zh": {
+      "what": "流星拖着七色光带撞地，金色星盘托起一只虹彩晶蝶。蝶翼振动，碎成一场星雨。",
+      "use": "用在流星法术命中或召唤演出。外环标出落点，展翅形成第二个视觉重心。",
+      "principle": "七条光带沿俯冲轨迹缠绕。以触地帧为起点，按抛物线弹出棱晶，展开两侧各七片带弧度的翼面。翼根先动，翼尖晚几帧跟随。根据视角与曲面法线偏移色相，用金线描出羽脉。沿翼面采样星点，让翅尖先碎成星雨。",
+      "tryIt": "在 0.2 秒调彗尾长度，1.12 秒观察展翅并旋转视角，再降低星屑数量看翼尖如何消散。",
+      "controls": [
+        {
+          "key": "nucleus",
+          "label": "星核大小"
+        },
+        {
+          "key": "tailSpan",
+          "label": "彗尾长度"
+        },
+        {
+          "key": "radiusSky",
+          "label": "星雨半径"
+        },
+        {
+          "key": "altitude",
+          "label": "星雨高度"
+        },
+        {
+          "key": "splinters",
+          "label": "星屑数量"
+        },
+        {
+          "key": "wave",
+          "label": "冲击环半径"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "A rainbow meteor hits the ground. An iridescent butterfly rises above a golden dial, beats its wings and dissolves into a shower of stars.",
+      "use": "Use it for a meteor strike or summoning spell. The ring marks the impact zone before the wings take focus.",
+      "principle": "Wind seven ribbons around a diving path. At impact, eject crystals along parabolas and unfold seven curved panels per wing. Delay the tips behind the roots. Shift hue with the viewing angle and bent normals and trace the veins in gold. Sample points on the wings to shed stardust from the tips inward.",
+      "tryIt": "Change the tail at 0.2 s. Orbit the open wings at 1.12 s, then reduce the fragment count to study how the wingtips dissolve.",
+      "controls": [
+        {
+          "key": "nucleus",
+          "label": "Core size"
+        },
+        {
+          "key": "tailSpan",
+          "label": "Comet tail"
+        },
+        {
+          "key": "radiusSky",
+          "label": "Shower radius"
+        },
+        {
+          "key": "altitude",
+          "label": "Shower height"
+        },
+        {
+          "key": "splinters",
+          "label": "Star fragments"
+        },
+        {
+          "key": "wave",
+          "label": "Shockwave radius"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "vfx-dark-lightning": {
+    "zh": {
+      "what": "高空的黑紫雷云向两侧铺开，尘雾卷向落点。云底骤暗，赤雷劈下，外围追雷过后，最后一击在中心掀起碎岩。",
+      "use": "用于预警清晰的范围重击。云底聚电与地面逆流提示落点，外围追雷提示伤害范围。",
+      "principle": "用起伏的曲面铺出云底，叠上随风翻滚的云团和疏密不一的雨幕。蓄力时让电弧在云底汇聚，落雷前短暂收暗。用同一条折线控制主雷和分叉的连接点，让外围追雷和地面火光共用落点。",
+      "tryIt": "把播放倍率降到 0.25，观察云底收暗后主雷如何落地。调高云底、扩大雷云半径，再把追雷数量调到零，对比中心和外围的落点。",
+      "controls": [
+        {
+          "key": "boltWidth",
+          "label": "主雷宽度"
+        },
+        {
+          "key": "bend",
+          "label": "雷道曲折度"
+        },
+        {
+          "key": "forks",
+          "label": "分叉数量"
+        },
+        {
+          "key": "echoes",
+          "label": "追雷数量"
+        },
+        {
+          "key": "cloudHeight",
+          "label": "云底高度"
+        },
+        {
+          "key": "cloudRadius",
+          "label": "雷云半径"
+        },
+        {
+          "key": "blastRadius",
+          "label": "冲击半径"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Violet-black clouds spread overhead as dust spirals inward. The clouds dim, a crimson bolt strikes and smaller bolts sweep the perimeter. A final blast hurls rocks from the center.",
+      "use": "Telegraph a heavy area attack. Converging sparks mark the target and follow-up strikes reveal its reach.",
+      "principle": "Shape the cloud base with an undulating surface, rolling banks of vapor and broken curtains of rain. Gather arcs beneath the clouds and dim them briefly before the strike. Anchor branches to points on the main bolt and place each secondary flash at the end of its bolt.",
+      "tryIt": "Replay at 0.25× to see the cloud dim just before impact. Raise and widen the storm, then set follow-up strikes to zero to isolate the central hits.",
+      "controls": [
+        {
+          "key": "boltWidth",
+          "label": "Bolt width"
+        },
+        {
+          "key": "bend",
+          "label": "Bolt zigzag"
+        },
+        {
+          "key": "forks",
+          "label": "Branch count"
+        },
+        {
+          "key": "echoes",
+          "label": "Follow-up strikes"
+        },
+        {
+          "key": "cloudHeight",
+          "label": "Cloud height"
+        },
+        {
+          "key": "cloudRadius",
+          "label": "Cloud radius"
+        },
+        {
+          "key": "blastRadius",
+          "label": "Blast radius"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "vfx-dark-pillar-burst": {
+    "zh": {
+      "what": "黑色光柱托起一颗碎裂的星球，三次震荡依次点亮法阵、撕开星壳、将碎片抛入轨道。",
+      "use": "用于持续区域魔法。地面环标记范围，星体变化提示下一次冲击。",
+      "principle": "用球面 Voronoi 分区构造 76 块带厚度的岩板，沿法线张开，再分入两道倾斜轨道。以视角控制暗柱边缘的亮度，沿同一条螺线驱动光带与星尘。按三次冲击的相对时间驱动雷弧、碎石、雾浪与回落的冲击波。",
+      "tryIt": "在 6.52 秒放大星壳裂幅，绕到背面观察星核，再到 14.7 秒观察暗核、火冠与两道碎片轨道。",
+      "controls": [
+        {
+          "key": "pillarWidth",
+          "label": "柱芯半径"
+        },
+        {
+          "key": "pillarHeight",
+          "label": "光柱高度"
+        },
+        {
+          "key": "sealRadius",
+          "label": "法阵半径"
+        },
+        {
+          "key": "starSize",
+          "label": "星体半径"
+        },
+        {
+          "key": "fracture",
+          "label": "星壳裂幅"
+        },
+        {
+          "key": "bolts",
+          "label": "雷弧数量"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "A dark pillar suspends a world. Three tremors ignite the seal, split the crust and scatter its plates into orbit.",
+      "use": "Mark a persistent area spell. The floor ring defines the footprint and the changing planet telegraphs each pulse.",
+      "principle": "Split a sphere into 76 thick Voronoi plates. Separate them along their normals, then move them into two inclined orbital belts. Light the dark pillar at grazing angles. Move ribbons and dust along shared helices. Time the lightning, debris, mist and returning waves relative to each strike.",
+      "tryIt": "Widen the cracks at 6.52 s, orbit to inspect the core and seek to 14.7 s to see the dark core, corona and two orbital belts.",
+      "controls": [
+        {
+          "key": "pillarWidth",
+          "label": "Core radius"
+        },
+        {
+          "key": "pillarHeight",
+          "label": "Pillar height"
+        },
+        {
+          "key": "sealRadius",
+          "label": "Seal radius"
+        },
+        {
+          "key": "starSize",
+          "label": "Planet radius"
+        },
+        {
+          "key": "fracture",
+          "label": "Shell separation"
+        },
+        {
+          "key": "bolts",
+          "label": "Arc count"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "vfx-dimensional-rend": {
+    "zh": {
+      "what": "一刀击碎眼前的景物。物体的轮廓沿裂纹错开，周围的景象映在翻飞的玻璃上，碎片穿过前景后卷回虚空。",
+      "use": "用短暂的停顿强调命中瞬间，让崩飞的碎片交代斩击范围。",
+      "principle": "将同一组断面挤出厚度，切出斜边，沿刀路依次分离。每次绘制时从破碎中心采集六个方向的场景颜色和深度，排除特效自身。用世界空间反射向量和深度修正倒影位置。按法线与厚度计算折射偏移，用三个颜色通道分别采样当前镜头的透射画面。",
+      "tryIt": "在 0.68 秒查看裂纹两侧的错位。在 1.09 秒转动视角看玻璃倒影，调整空间扭曲观察透过玻璃的轮廓。",
+      "controls": [
+        {
+          "key": "bladeReach",
+          "label": "刀光长度"
+        },
+        {
+          "key": "bladeWidth",
+          "label": "刀锋宽度"
+        },
+        {
+          "key": "tilt",
+          "label": "斩击角度"
+        },
+        {
+          "key": "warp",
+          "label": "空间扭曲"
+        },
+        {
+          "key": "splitGap",
+          "label": "裂隙宽度"
+        },
+        {
+          "key": "throwRange",
+          "label": "崩飞距离"
+        },
+        {
+          "key": "shardCount",
+          "label": "碎晶数量"
+        },
+        {
+          "key": "tint",
+          "label": "主色"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "A slash shatters the view. Objects split along the cracks as reflections sweep over tumbling glass. The shards fly past the viewer and fall back into the void.",
+      "use": "Hold the impact for a beat and let the flying shards trace the area of the strike.",
+      "principle": "Extrude and bevel adjacent cells along the slash. Capture scene color and depth in six directions from the impact, excluding the effect. Use world-space reflection vectors and depth to correct parallax. Compute refraction from normals and thickness, then sample the current camera transmission buffer separately for each color channel.",
+      "tryIt": "At 0.68 s, inspect the offset across the cracks. Orbit at 1.09 s to watch the reflections and change space distortion to compare the refracted contours.",
+      "controls": [
+        {
+          "key": "bladeReach",
+          "label": "Blade reach"
+        },
+        {
+          "key": "bladeWidth",
+          "label": "Blade width"
+        },
+        {
+          "key": "tilt",
+          "label": "Slash angle"
+        },
+        {
+          "key": "warp",
+          "label": "Space distortion"
+        },
+        {
+          "key": "splitGap",
+          "label": "Rift width"
+        },
+        {
+          "key": "throwRange",
+          "label": "Shard travel"
+        },
+        {
+          "key": "shardCount",
+          "label": "Crystal count"
+        },
+        {
+          "key": "tint",
+          "label": "Main color"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "tide-cut": {
+    "zh": {
+      "what": "刀锋横扫，转腕回斩。浪头沿刃翻卷，收势时散成飞沫。",
+      "use": "用两道水弧交代出刀方向和范围。慢放转腕的一瞬，看看刀已经折返时，外侧的浪头还会往前走多远。",
+      "principle": "沿刀刃采样，把先前的刃线连成浪面。内层贴着刀走，外层保留离开刀刃时的速度，翻过浪脊后逐渐拉细。水珠沿原方向飞出，再受重力牵引落向地面。",
+      "tryIt": "把播放倍率调到 0.25，在两刀之间暂停。拖动画面从侧面看浪头，再增大拖尾时长，观察新旧两股水流如何交错。",
+      "controls": [
+        {
+          "key": "width",
+          "label": "水浪宽度"
+        },
+        {
+          "key": "foam",
+          "label": "浪头高度"
+        },
+        {
+          "key": "spray",
+          "label": "飞沫速度"
+        },
+        {
+          "key": "linger",
+          "label": "拖尾时长"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Sweep the blade sideways and roll the wrist into a return cut. Water curls along the edge and breaks into spray as the blade slows.",
+      "use": "Read the direction and reach of each cut from its arc. In slow motion, watch how far the outer crest travels after the hand has already turned.",
+      "principle": "Join successive samples of the cutting edge to form the wake. The inner layer follows the steel. The outer layer keeps its velocity, rolls over the ridge and thins into strands. Droplets leave along the tangent and fall under gravity.",
+      "tryIt": "Set playback to 0.25 and pause between cuts. Drag for a side view, then increase trail duration to see the incoming wave overlap the outgoing curl.",
+      "controls": [
+        {
+          "key": "width",
+          "label": "Wave width"
+        },
+        {
+          "key": "foam",
+          "label": "Crest height"
+        },
+        {
+          "key": "spray",
+          "label": "Spray speed"
+        },
+        {
+          "key": "linger",
+          "label": "Trail duration"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "crimson-cross": {
+    "zh": {
+      "what": "回身藏锋，压低重心连扫两剑。赤金弧光随剑锋挑起，落斩时地面裂开一道十字。",
+      "use": "对照起势、换向和命中时刻，观察角色如何用腰胯带动手腕，再让剑光交代攻击范围。",
+      "principle": "把长剑固定在右手掌心。四指随出力收紧，换向时小指先松开。沿握点和剑尖走过的路径铺出弧形光带，金色余烬沿切线飞出。落剑后，沿两条相交的裂缝依次抛起碎石。",
+      "tryIt": "将播放倍率调到 0.25，放大看第二剑换向时右手怎样重新握紧。切到全景，调整裂地范围和碎石腾空高度，对比落斩后的轨迹。",
+      "controls": [
+        {
+          "key": "trailWidth",
+          "label": "剑光宽度"
+        },
+        {
+          "key": "waveReach",
+          "label": "裂地范围"
+        },
+        {
+          "key": "shardHeight",
+          "label": "碎石腾空高度"
+        },
+        {
+          "key": "radiance",
+          "label": "辉光强度"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        },
+        {
+          "key": "shot",
+          "label": "镜头"
+        }
+      ]
+    },
+    "en": {
+      "what": "Turn into a low stance and sweep twice. A crimson arc edged in gold rises with the blade, then the plunge splits the floor in a cross.",
+      "use": "Watch the hips lead the wrist through the windup and the reversal. The path of the bright edge reveals the reach of each cut.",
+      "principle": "Anchor the weapon in the right palm. The fingers close on each strike and the little finger eases first on the turn. Sweep a ribbon between the sampled grip and tip, release golden embers along the tangent and send debris up along two intersecting cracks on landing.",
+      "tryIt": "Set playback to 0.25 and zoom in on the grip as the second cut reverses direction. Switch to Wide and compare rift reach with debris height on landing.",
+      "controls": [
+        {
+          "key": "trailWidth",
+          "label": "Trail width"
+        },
+        {
+          "key": "waveReach",
+          "label": "Rift reach"
+        },
+        {
+          "key": "shardHeight",
+          "label": "Debris height"
+        },
+        {
+          "key": "radiance",
+          "label": "Glow intensity"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        },
+        {
+          "key": "shot",
+          "label": "Camera"
+        }
+      ]
+    }
   }
 }

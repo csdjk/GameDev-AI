@@ -1,41 +1,41 @@
 {
-  "sourceFiles": 459,
+  "sourceFiles": 599,
   "summary": {
-    "routes": 220,
+    "routes": 222,
     "listings": {
-      "legacy": 4,
-      "preset": 1,
-      "public": 214,
-      "redirect": 1
+      "legacy": 3,
+      "preset": 54,
+      "public": 165
     },
     "publicLevels": {
-      "2": 41,
-      "3": 40,
-      "4": 133
+      "2": 40,
+      "3": 37,
+      "4": 88
     },
     "publicFamilies": {
-      "skills": 37,
-      "unity": 129,
-      "urp": 48
+      "skills": 43,
+      "unity": 83,
+      "urp": 39
     },
     "levels": {
-      "2": 41,
-      "3": 41,
-      "4": 138
+      "2": 45,
+      "3": 42,
+      "4": 135
     },
     "possible": {
       "DepthTexture": 6,
-      "FullScreenQuad": 7,
+      "FullScreenQuad": 8,
       "GLContext": 6,
-      "RawShaderMaterial": 132,
+      "RawShaderMaterial": 129,
       "Reflector": 2,
-      "ShaderMaterial": 76,
-      "WebGLRenderTarget": 23,
+      "ShaderMaterial": 82,
+      "WebGLCubeRenderTarget": 1,
+      "WebGLRenderTarget": 24,
       "WebGPU": 1,
       "canvasContext": 1,
-      "depth": 24,
-      "onBeforeCompile": 12,
-      "post": 36,
+      "depth": 25,
+      "onBeforeCompile": 36,
+      "post": 35,
       "reflection": 43
     },
     "desktopOptIn": {
@@ -52,13 +52,15 @@
       "owner": "astral-seal",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/astral-seal/src/index.ts",
-        "website/rendering/elemental.ts"
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -70,13 +72,15 @@
       "level": 3,
       "deps": [
         "ShaderMaterial",
+        "onBeforeCompile",
         "post"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/auto-exposure/src/index.ts",
-        "website/catalog/photography-studies.ts"
+        "website/catalog/photography-studies.ts",
+        "website/catalog/flare-harbor.ts"
       ]
     },
     {
@@ -94,26 +98,8 @@
       "programs": [],
       "refs": [
         "skills/basalt-tide/src/index.ts",
+        "skills/instanced-grass/src/quinn-npr.ts",
         "website/rendering/elemental.ts"
-      ]
-    },
-    {
-      "key": "skills:channel-mixer",
-      "hidden": false,
-      "listing": "public",
-      "desktopOptIn": [],
-      "owner": "channel-mixer",
-      "level": 3,
-      "deps": [
-        "ShaderMaterial",
-        "post"
-      ],
-      "needs": [],
-      "programs": [],
-      "refs": [
-        "skills/channel-mixer/src/index.ts",
-        "website/catalog/color-studies.ts",
-        "website/catalog/photography-studies.ts"
       ]
     },
     {
@@ -125,6 +111,7 @@
       "level": 3,
       "deps": [
         "ShaderMaterial",
+        "onBeforeCompile",
         "post"
       ],
       "needs": [],
@@ -132,7 +119,8 @@
       "refs": [
         "skills/color-curves/src/index.ts",
         "website/catalog/color-studies.ts",
-        "website/catalog/photography-studies.ts"
+        "website/catalog/photography-studies.ts",
+        "website/catalog/flare-harbor.ts"
       ]
     },
     {
@@ -144,13 +132,43 @@
       "level": 3,
       "deps": [
         "ShaderMaterial",
+        "onBeforeCompile",
         "post"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/color-grading-lut/src/index.ts",
-        "website/catalog/photography-studies.ts"
+        "website/catalog/photography-studies.ts",
+        "website/catalog/flare-harbor.ts"
+      ]
+    },
+    {
+      "key": "skills:crimson-cross",
+      "hidden": false,
+      "listing": "public",
+      "desktopOptIn": [],
+      "owner": "crimson-cross",
+      "level": 3,
+      "deps": [
+        "FullScreenQuad",
+        "ShaderMaterial",
+        "WebGLRenderTarget",
+        "onBeforeCompile"
+      ],
+      "needs": [],
+      "programs": [],
+      "refs": [
+        "skills/crimson-cross/src/index.ts",
+        "skills/crimson-cross/examples/shot.ts",
+        "skills/instanced-grass/src/quinn-npr.ts",
+        "skills/crimson-cross/src/floor.ts",
+        "skills/crimson-cross/src/weapon.ts",
+        "skills/crimson-cross/src/sweeps.ts",
+        "skills/crimson-cross/src/rift.ts",
+        "skills/crimson-cross/src/dust.ts",
+        "skills/crimson-cross/src/particles.ts",
+        "skills/crimson-cross/src/embers.ts"
       ]
     },
     {
@@ -161,13 +179,15 @@
       "owner": "ember-brand",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/ember-brand/src/index.ts",
-        "website/rendering/elemental.ts"
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -201,7 +221,8 @@
       "needs": [],
       "programs": [],
       "refs": [
-        "skills/fog-of-war/src/index.ts"
+        "skills/fog-of-war/src/index.ts",
+        "skills/fog-of-war/src/scenery.ts"
       ]
     },
     {
@@ -219,7 +240,8 @@
       "programs": [],
       "refs": [
         "skills/frost-shatter/src/index.ts",
-        "website/rendering/elemental.ts"
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -281,6 +303,7 @@
         "skills/ink-slash/src/flight.ts",
         "skills/ink-slash/src/ribbons.ts",
         "skills/ink-slash/src/particles.ts",
+        "website/scene.ts",
         "skills/ink-slash/src/render.ts",
         "skills/ink-slash/src/studio-bloom.ts",
         "skills/ink-slash/src/antialias.ts"
@@ -294,13 +317,15 @@
       "owner": "lava-flow",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/lava-flow/src/index.ts",
-        "website/rendering/elemental.ts"
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -311,13 +336,15 @@
       "owner": "leaf-cyclone",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/leaf-cyclone/src/index.ts",
-        "website/rendering/elemental.ts"
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -346,13 +373,15 @@
       "level": 3,
       "deps": [
         "ShaderMaterial",
+        "onBeforeCompile",
         "post"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/lens-flare/src/index.ts",
-        "website/catalog/photography-studies.ts"
+        "website/catalog/photography-studies.ts",
+        "website/catalog/flare-harbor.ts"
       ]
     },
     {
@@ -364,6 +393,7 @@
       "level": 3,
       "deps": [
         "ShaderMaterial",
+        "onBeforeCompile",
         "post"
       ],
       "needs": [],
@@ -371,7 +401,8 @@
       "refs": [
         "skills/lift-gamma-gain/src/index.ts",
         "website/catalog/color-studies.ts",
-        "website/catalog/photography-studies.ts"
+        "website/catalog/photography-studies.ts",
+        "website/catalog/flare-harbor.ts"
       ]
     },
     {
@@ -401,13 +432,15 @@
       "owner": "meteor-fall",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/meteor-fall/src/index.ts",
-        "website/rendering/elemental.ts"
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -418,13 +451,15 @@
       "owner": "mirror-fracture",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/mirror-fracture/src/index.ts",
-        "website/rendering/elemental.ts"
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -435,13 +470,15 @@
       "owner": "molten-cleave",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/molten-cleave/src/index.ts",
-        "website/rendering/elemental.ts"
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -469,6 +506,7 @@
       "owner": "panini-projection",
       "level": 3,
       "deps": [
+        "ShaderMaterial",
         "post"
       ],
       "needs": [],
@@ -513,26 +551,27 @@
       "programs": [],
       "refs": [
         "skills/perfect-parry/src/index.ts",
-        "skills/perfect-parry/src/striker.ts",
+        "skills/instanced-grass/src/quinn-npr.ts",
         "website/rendering/elemental.ts"
       ]
     },
     {
-      "key": "skills:prismatic-black-hole",
-      "hidden": true,
-      "listing": "redirect",
+      "key": "skills:prism-shockwave",
+      "hidden": false,
+      "listing": "public",
       "desktopOptIn": [],
-      "owner": "prismatic-black-hole",
-      "level": 4,
+      "owner": "prism-shockwave",
+      "level": 2,
       "deps": [
-        "GLContext",
         "ShaderMaterial",
-        "WebGLRenderTarget"
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
-        "skills/prismatic-black-hole/src/index.ts"
+        "skills/prism-shockwave/src/index.ts",
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -567,13 +606,15 @@
       "owner": "rift-strike",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/rift-strike/src/index.ts",
-        "website/rendering/elemental.ts"
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -584,13 +625,15 @@
       "owner": "rose-aegis",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/rose-aegis/src/index.ts",
-        "website/rendering/elemental.ts"
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -601,14 +644,15 @@
       "owner": "rose-shafts",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
       "refs": [
         "skills/rose-shafts/src/index.ts",
         "website/rendering/elemental.ts",
-        "skills/rose-aegis/src/index.ts"
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -619,7 +663,8 @@
       "owner": "sdf-particle-collision",
       "level": 2,
       "deps": [
-        "ShaderMaterial"
+        "ShaderMaterial",
+        "onBeforeCompile"
       ],
       "needs": [],
       "programs": [],
@@ -659,17 +704,17 @@
       "programs": [],
       "refs": [
         "skills/tidal-lance/src/index.ts",
-        "skills/tidal-lance/src/caster.ts",
+        "skills/instanced-grass/src/quinn-npr.ts",
         "skills/tidal-lance/src/receiver.ts",
         "website/rendering/elemental.ts"
       ]
     },
     {
-      "key": "skills:vesper-duel",
+      "key": "skills:tide-cut",
       "hidden": false,
       "listing": "public",
       "desktopOptIn": [],
-      "owner": "vesper-duel",
+      "owner": "tide-cut",
       "level": 2,
       "deps": [
         "ShaderMaterial",
@@ -678,12 +723,124 @@
       "needs": [],
       "programs": [],
       "refs": [
-        "skills/vesper-duel/src/index.ts",
+        "skills/tide-cut/src/index.ts",
+        "skills/tide-cut/src/overfall.ts",
+        "skills/tide-cut/src/lace.ts",
+        "skills/tide-cut/src/cast-off.ts",
+        "skills/tide-cut/src/landfall.ts",
+        "skills/tide-cut/src/breaker.ts",
+        "skills/tide-cut/src/rain.ts",
+        "skills/tide-cut/src/surge.ts",
+        "skills/tide-cut/src/whitewater.ts",
+        "skills/tide-cut/src/riptide.ts",
+        "skills/tide-cut/src/backwash.ts",
+        "skills/tide-cut/src/rollers.ts",
+        "skills/tide-cut/src/shoal.ts",
+        "skills/tide-cut/src/handover.ts",
+        "skills/tide-cut/src/currents.ts",
+        "skills/tide-cut/src/charge.ts",
+        "skills/tide-cut/src/intake.ts",
+        "skills/tide-cut/src/sword.ts",
+        "skills/tide-cut/src/crests.ts"
+      ]
+    },
+    {
+      "key": "skills:vfx-black-hole",
+      "hidden": false,
+      "listing": "public",
+      "desktopOptIn": [],
+      "owner": "vfx-black-hole",
+      "level": 4,
+      "deps": [
+        "GLContext",
+        "ShaderMaterial",
+        "WebGLRenderTarget",
+        "onBeforeCompile"
+      ],
+      "needs": [],
+      "programs": [],
+      "refs": [
+        "skills/vfx-black-hole/src/index.ts",
         "website/rendering/elemental.ts",
-        "skills/rose-aegis/src/index.ts",
-        "skills/basalt-tide/src/index.ts",
-        "skills/molten-cleave/src/index.ts",
-        "skills/rose-shafts/src/index.ts"
+        "skills/instanced-grass/src/quinn-npr.ts"
+      ]
+    },
+    {
+      "key": "skills:vfx-colorful-big-explosion",
+      "hidden": false,
+      "listing": "public",
+      "desktopOptIn": [],
+      "owner": "vfx-colorful-big-explosion",
+      "level": 2,
+      "deps": [
+        "ShaderMaterial",
+        "onBeforeCompile"
+      ],
+      "needs": [],
+      "programs": [],
+      "refs": [
+        "skills/vfx-colorful-big-explosion/src/index.ts",
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
+      ]
+    },
+    {
+      "key": "skills:vfx-dark-lightning",
+      "hidden": false,
+      "listing": "public",
+      "desktopOptIn": [],
+      "owner": "vfx-dark-lightning",
+      "level": 2,
+      "deps": [
+        "ShaderMaterial",
+        "onBeforeCompile"
+      ],
+      "needs": [],
+      "programs": [],
+      "refs": [
+        "skills/vfx-dark-lightning/src/index.ts",
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
+      ]
+    },
+    {
+      "key": "skills:vfx-dark-pillar-burst",
+      "hidden": false,
+      "listing": "public",
+      "desktopOptIn": [],
+      "owner": "vfx-dark-pillar-burst",
+      "level": 2,
+      "deps": [
+        "ShaderMaterial",
+        "onBeforeCompile"
+      ],
+      "needs": [],
+      "programs": [],
+      "refs": [
+        "skills/vfx-dark-pillar-burst/src/index.ts",
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
+      ]
+    },
+    {
+      "key": "skills:vfx-dimensional-rend",
+      "hidden": false,
+      "listing": "public",
+      "desktopOptIn": [],
+      "owner": "vfx-dimensional-rend",
+      "level": 3,
+      "deps": [
+        "ShaderMaterial",
+        "WebGLCubeRenderTarget",
+        "depth",
+        "onBeforeCompile"
+      ],
+      "needs": [],
+      "programs": [],
+      "refs": [
+        "skills/vfx-dimensional-rend/src/index.ts",
+        "website/rendering/elemental.ts",
+        "skills/instanced-grass/src/quinn-npr.ts"
       ]
     },
     {
@@ -731,6 +888,7 @@
       "level": 3,
       "deps": [
         "ShaderMaterial",
+        "onBeforeCompile",
         "post"
       ],
       "needs": [],
@@ -738,7 +896,8 @@
       "refs": [
         "skills/white-balance/src/index.ts",
         "website/catalog/color-studies.ts",
-        "website/catalog/photography-studies.ts"
+        "website/catalog/photography-studies.ts",
+        "website/catalog/flare-harbor.ts"
       ]
     },
     {
@@ -828,7 +987,10 @@
     {
       "key": "unity:0a5c4500e3b30814591ddd23a1dd58f5",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ab82e2835bc186f479da67793983cc03"
+      ],
       "desktopOptIn": [],
       "owner": "shader/Dissolve",
       "level": 4,
@@ -862,7 +1024,10 @@
     {
       "key": "unity:0b81392cca66efe49a4e63f4be7222e2",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:f25d6d40072c1c142b24c4680c90df13"
+      ],
       "desktopOptIn": [],
       "owner": "shader/outline",
       "level": 4,
@@ -913,7 +1078,10 @@
     {
       "key": "unity:0ccfc14f51af2464ebe2185916e30db6",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ab82e2835bc186f479da67793983cc03"
+      ],
       "desktopOptIn": [],
       "owner": "shader/DissolveEdgeColorBlend",
       "level": 4,
@@ -930,7 +1098,10 @@
     {
       "key": "unity:0d52e1bdb3162e043a9369d8d93b207c",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ab82e2835bc186f479da67793983cc03"
+      ],
       "desktopOptIn": [],
       "owner": "scene/CoverDissolve",
       "level": 4,
@@ -968,7 +1139,10 @@
     {
       "key": "unity:0f8178a39b4077147bdebe2790d7ba9a",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:476185b49dd11cf47a65fdb5c70e4b82"
+      ],
       "desktopOptIn": [],
       "owner": "shader/Zoom",
       "level": 4,
@@ -985,7 +1159,10 @@
     {
       "key": "unity:0fc7dffcc9e1fda45aa7720cc103654e",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:68dea671dbc3fbd4e8f32b753f0412ba"
+      ],
       "desktopOptIn": [],
       "owner": "shader/energyColumnCenter",
       "level": 4,
@@ -1002,7 +1179,10 @@
     {
       "key": "unity:102de85a5f7d766458d283fc9b5e37e7",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ae80de4534d85794f9709e5bdc1d4245"
+      ],
       "desktopOptIn": [],
       "owner": "shader/FastSSSTutorial",
       "level": 4,
@@ -1035,26 +1215,12 @@
       "missingShaderRecords": []
     },
     {
-      "key": "unity:142a78389d1c0634ab8e2c300c3e55a5",
-      "hidden": false,
-      "listing": "public",
-      "desktopOptIn": [],
-      "owner": "scene/sea",
-      "level": 4,
-      "deps": [
-        "RawShaderMaterial"
-      ],
-      "needs": [],
-      "programs": [
-        "b7ad61d5f3efa4e4eb5a559417b213ff"
-      ],
-      "refs": [],
-      "missingShaderRecords": []
-    },
-    {
       "key": "unity:1aaa60f69f6401147821b0ad6b5140c9",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ad1894442724c64408d50677c6b49d71"
+      ],
       "desktopOptIn": [],
       "owner": "scene/OutLine_DepthShield",
       "level": 4,
@@ -1078,7 +1244,10 @@
     {
       "key": "unity:1ad0a00fe38969245bbfd58725910786",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ab82e2835bc186f479da67793983cc03"
+      ],
       "desktopOptIn": [],
       "owner": "shader/DissolveEdgeColor",
       "level": 4,
@@ -1114,7 +1283,10 @@
     {
       "key": "unity:2151c4542a5b5684b8e8eb63669522a2",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "urp:da2a55c96690e364f84fa3974a1a4fe6"
+      ],
       "desktopOptIn": [],
       "owner": "scene/GaussianBlur_qianmo",
       "level": 4,
@@ -1165,7 +1337,10 @@
     {
       "key": "unity:27509f6486a585343a9324bab362ede8",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:e1baf28cd9bcaa44caf3cb039ec98200"
+      ],
       "desktopOptIn": [],
       "owner": "shader/MobileACES",
       "level": 4,
@@ -1201,7 +1376,10 @@
     {
       "key": "unity:29444aa999f346645aa7312da427c4b4",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:e04eb4f9c14501a4990effb01e2613b4"
+      ],
       "desktopOptIn": [],
       "owner": "shader/OutLine",
       "level": 4,
@@ -1292,7 +1470,10 @@
     {
       "key": "unity:34cecdcb15c0d794bb5c8df1f0caf592",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:261aa692abd013045a512ba2b577a45c"
+      ],
       "desktopOptIn": [],
       "owner": "scene/XRay",
       "level": 4,
@@ -1442,7 +1623,10 @@
     {
       "key": "unity:4a5e35a0962e41a4c806557617af4163",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ad1894442724c64408d50677c6b49d71"
+      ],
       "desktopOptIn": [],
       "owner": "shader/Outline_NormalExpansion_Shield",
       "level": 4,
@@ -1454,27 +1638,6 @@
       ],
       "programs": [
         "4a5e35a0962e41a4c806557617af4163"
-      ],
-      "refs": [],
-      "missingShaderRecords": []
-    },
-    {
-      "key": "unity:4b449c130700e5342a37535330c60f2c",
-      "hidden": false,
-      "listing": "public",
-      "desktopOptIn": [],
-      "owner": "scene/SnowGround",
-      "level": 4,
-      "deps": [
-        "RawShaderMaterial"
-      ],
-      "needs": [
-        "cpu-tessellation"
-      ],
-      "programs": [
-        "c5adc75e2bcdaeb4d9f5706a5fbd0262",
-        "e95978149d752e0498d844261b028a8d",
-        "a835737945756904c938334369c39ef0"
       ],
       "refs": [],
       "missingShaderRecords": []
@@ -1500,7 +1663,10 @@
     {
       "key": "unity:4bd894ac85a866244b464fc855130da9",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:32afb4b387e7d3d47b7d1370161d7656"
+      ],
       "desktopOptIn": [],
       "owner": "shader/waterWave_L",
       "level": 4,
@@ -1573,7 +1739,10 @@
     {
       "key": "unity:576c4d9017d03164ab79bf2beefc10aa",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:f9e42823709e1f146baee2045d7894e8"
+      ],
       "desktopOptIn": [],
       "owner": "shader/ToonShader2",
       "level": 4,
@@ -1590,7 +1759,10 @@
     {
       "key": "unity:599a6706848d54f169df9e37fcb67574",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "urp:da2a55c96690e364f84fa3974a1a4fe6"
+      ],
       "desktopOptIn": [],
       "owner": "shader/SeparableBlur",
       "level": 4,
@@ -1628,7 +1800,10 @@
     {
       "key": "unity:5f9dd7d10104e6e448a7772a942d7e11",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ad1894442724c64408d50677c6b49d71"
+      ],
       "desktopOptIn": [],
       "owner": "shader/Outline_Fresnel_Shield",
       "level": 4,
@@ -1685,7 +1860,10 @@
     {
       "key": "unity:66062da4bd6ac4a4a9f434525e05be42",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:c70b01e1cd9ca1a4a8bae367e80f1f82"
+      ],
       "desktopOptIn": [],
       "owner": "shader/MaskEffect1",
       "level": 4,
@@ -1809,7 +1987,10 @@
     {
       "key": "unity:6fd8739583b9a96418081d124a28b4ef",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:f9e42823709e1f146baee2045d7894e8"
+      ],
       "desktopOptIn": [],
       "owner": "shader/ToonShader",
       "level": 4,
@@ -1843,7 +2024,10 @@
     {
       "key": "unity:790142fe5856717468bed2ab8fa1c82f",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:6c25323c928c4bc459bc10ae603bb70e"
+      ],
       "desktopOptIn": [],
       "owner": "shader/Outline_Fresnel",
       "level": 4,
@@ -1930,7 +2114,10 @@
     {
       "key": "unity:7e1a1a3a85f059d44a557449f241a923",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ae80de4534d85794f9709e5bdc1d4245"
+      ],
       "desktopOptIn": [],
       "owner": "shader/FastSubfaceScattering2",
       "level": 4,
@@ -2019,7 +2206,10 @@
     {
       "key": "unity:888a8096b88cf264192afedad79b3b04",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:f8049aaae5cb2cd48b64b2043aa81ba0"
+      ],
       "desktopOptIn": [],
       "owner": "shader/001_BrightnessSaturationAndContrast",
       "level": 4,
@@ -2055,7 +2245,10 @@
     {
       "key": "unity:89e07e0fca365ee45b2cb6aaf957b36c",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ab82e2835bc186f479da67793983cc03"
+      ],
       "desktopOptIn": [],
       "owner": "shader/DissolveEdgeColorBlend1",
       "level": 4,
@@ -2072,7 +2265,10 @@
     {
       "key": "unity:8b4c3c1efb2e21646a501c45eb71d35f",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:68dea671dbc3fbd4e8f32b753f0412ba"
+      ],
       "desktopOptIn": [],
       "owner": "shader/energyColumnBlack",
       "level": 4,
@@ -2089,7 +2285,10 @@
     {
       "key": "unity:8cddd5daa4920254eaea04fc0e619f9e",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:e04eb4f9c14501a4990effb01e2613b4"
+      ],
       "desktopOptIn": [],
       "owner": "shader/OutLine_c",
       "level": 4,
@@ -2143,7 +2342,10 @@
     {
       "key": "unity:96cfca822e4577745a1ceebb865c22d5",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ccc31147b005ee54bb7438e181e524b0"
+      ],
       "desktopOptIn": [],
       "owner": "scene/FlipBook",
       "level": 4,
@@ -2162,7 +2364,10 @@
     {
       "key": "unity:97a518458138f95438a14da6e21b0ba0",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ab82e2835bc186f479da67793983cc03"
+      ],
       "desktopOptIn": [],
       "owner": "scene/UI-Disolve",
       "level": 4,
@@ -2181,7 +2386,10 @@
     {
       "key": "unity:9981e4ac7184e3f48a8900459cbf9c67",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ad1894442724c64408d50677c6b49d71"
+      ],
       "desktopOptIn": [],
       "owner": "scene/NormalExpansion_Shield",
       "level": 4,
@@ -2244,7 +2452,10 @@
     {
       "key": "unity:a25e98cb59940d949811fc24309fd69a",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "urp:da2a55c96690e364f84fa3974a1a4fe6"
+      ],
       "desktopOptIn": [],
       "owner": "shader/GaussianBlur_qianmo",
       "level": 4,
@@ -2282,7 +2493,10 @@
     {
       "key": "unity:a5379d55fecfd03469bd3bcf2dd4d26a",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:655e5e30d2ded01438e4162447f9629e"
+      ],
       "desktopOptIn": [],
       "owner": "shader/energyBallBack",
       "level": 4,
@@ -2388,7 +2602,10 @@
     {
       "key": "unity:ad7cda773ace5024090bd33dc88e6a3a",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ad1894442724c64408d50677c6b49d71"
+      ],
       "desktopOptIn": [],
       "owner": "scene/Fresnel_Shield",
       "level": 4,
@@ -2429,7 +2646,10 @@
     {
       "key": "unity:b0c777880bfef7648945b2a35b7d7f4e",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ab82e2835bc186f479da67793983cc03"
+      ],
       "desktopOptIn": [],
       "owner": "scene/Dissolve",
       "level": 4,
@@ -2506,7 +2726,10 @@
     {
       "key": "unity:b8bd3831fb1a6574d847b52b0f984ddf",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:2cd2b4ddf379feb4784549a9e9b97378"
+      ],
       "desktopOptIn": [],
       "owner": "shader/BoxBlur",
       "level": 4,
@@ -2523,7 +2746,10 @@
     {
       "key": "unity:be85fdb3d890aea4fad609c8a762e539",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ae80de4534d85794f9709e5bdc1d4245"
+      ],
       "desktopOptIn": [],
       "owner": "shader/FastSubfaceScattering",
       "level": 4,
@@ -2659,7 +2885,10 @@
     {
       "key": "unity:cb666faef85987342b425fe656dd53bd",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:52e2d9ea02579884f84cd2adbc4dad7b"
+      ],
       "desktopOptIn": [],
       "owner": "shader/GlitchArt",
       "level": 4,
@@ -2693,7 +2922,10 @@
     {
       "key": "unity:cd5af6f9d278c7a46a8259658889b2d2",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:4f64947f1d8c8264ba76235c0c7ecd04"
+      ],
       "desktopOptIn": [],
       "owner": "shader/WaterBottle",
       "level": 4,
@@ -2730,7 +2962,10 @@
     {
       "key": "unity:cf57a5ab500932748b27d8195e006aa6",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:3eaa2d8e989d9bd4990b2e7279df727a"
+      ],
       "desktopOptIn": [],
       "owner": "shader/UI-OldPhoto",
       "level": 4,
@@ -2771,7 +3006,10 @@
     {
       "key": "unity:d25c4c35539944241a1e1bf58cbd4440",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:c70b01e1cd9ca1a4a8bae367e80f1f82"
+      ],
       "desktopOptIn": [],
       "owner": "shader/MaskEffect",
       "level": 4,
@@ -2803,26 +3041,12 @@
       "missingShaderRecords": []
     },
     {
-      "key": "unity:d9296ad81eb27f049b4e827099440bca",
-      "hidden": true,
-      "listing": "legacy",
-      "desktopOptIn": [],
-      "owner": "shader/SimpleFilmInterference",
-      "level": 4,
-      "deps": [
-        "RawShaderMaterial"
-      ],
-      "needs": [],
-      "programs": [
-        "d9296ad81eb27f049b4e827099440bca"
-      ],
-      "refs": [],
-      "missingShaderRecords": []
-    },
-    {
       "key": "unity:d989ea18d717e4a40b2971c8e86a233c",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ced35486a986b6e40b8aa1a60b01e08e"
+      ],
       "desktopOptIn": [],
       "owner": "shader/RadialBlur",
       "level": 4,
@@ -2926,7 +3150,10 @@
     {
       "key": "unity:e39a7f4453da1c1488d467032d291779",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:84c859f4fb8689d448bd9285430aaca4"
+      ],
       "desktopOptIn": [],
       "owner": "shader/Ghost",
       "level": 4,
@@ -2997,7 +3224,10 @@
     {
       "key": "unity:ebf6cab03d3811340849de4190b29331",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:57109401e33af2442986aa3ab1571d12"
+      ],
       "desktopOptIn": [],
       "owner": "shader/002_EdgeDetection",
       "level": 4,
@@ -3065,7 +3295,10 @@
     {
       "key": "unity:ef48c6c03723e1d47ab1a5b727f96190",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:69ecde46d8f11ee4aba851be1c9eb98d"
+      ],
       "desktopOptIn": [],
       "owner": "scene/Distortion",
       "level": 4,
@@ -3135,7 +3368,10 @@
     {
       "key": "unity:fde5154cf3c31784988f689141f2d95e",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ae80de4534d85794f9709e5bdc1d4245"
+      ],
       "desktopOptIn": [],
       "owner": "shader/FastSubfaceScattering3",
       "level": 4,
@@ -3171,7 +3407,10 @@
     {
       "key": "urp:069eff8f78b7bb140b03b674e0862e82",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "urp:f26d49fd2f0b1924bac702e1ae5e4e40"
+      ],
       "desktopOptIn": [],
       "owner": "glint",
       "level": 3,
@@ -3220,7 +3459,10 @@
     {
       "key": "urp:0ad35bd381e84934689c3877f7dbea7e",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "urp:b390ee449bff4c740b656c17341d707c"
+      ],
       "desktopOptIn": [],
       "owner": "cloudshell",
       "level": 2,
@@ -3236,7 +3478,10 @@
     {
       "key": "urp:0b2ca8cf86a0368469dbe18ca15e50b2",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "unity:ab82e2835bc186f479da67793983cc03"
+      ],
       "desktopOptIn": [],
       "owner": "flow",
       "level": 2,
@@ -3270,7 +3515,10 @@
     {
       "key": "urp:127dcad8265fd774088ae27f2158bfd0",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "urp:c74139dce29e8764eab5360e9ae0e6c4"
+      ],
       "desktopOptIn": [],
       "owner": "rim",
       "level": 3,
@@ -3327,7 +3575,10 @@
     {
       "key": "urp:1c63621284afaba4ebbec15e954feaa9",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "urp:8db48615fc40f104290b6816e64e3c51"
+      ],
       "desktopOptIn": [],
       "owner": "ripple",
       "level": 3,
@@ -3680,7 +3931,10 @@
     {
       "key": "urp:a0d45f0e9cb93114f8d293fca5b16c91",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "urp:d266159a58a21cd47bc749136d9ecc91"
+      ],
       "desktopOptIn": [],
       "owner": "ssr",
       "level": 3,
@@ -3763,7 +4017,10 @@
     {
       "key": "urp:bbc12339b0348bc46857ef8b14e4e185",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "urp:b390ee449bff4c740b656c17341d707c"
+      ],
       "desktopOptIn": [],
       "owner": "cloudshell",
       "level": 2,
@@ -3815,7 +4072,10 @@
     {
       "key": "urp:d1c3109bdb54ad54c8a2b2838528e640",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "urp:74ce1b20355dc554d9d3ae66c9aaff0a"
+      ],
       "desktopOptIn": [],
       "owner": "outline",
       "level": 2,
@@ -3943,7 +4203,10 @@
     {
       "key": "urp:e4f2160a60338774299b65736d5bba57",
       "hidden": false,
-      "listing": "public",
+      "listing": "preset",
+      "targets": [
+        "skills:rift-strike"
+      ],
       "desktopOptIn": [],
       "owner": "crack",
       "level": 2,
@@ -4104,12 +4367,19 @@
     "skills/astral-seal/src/index.ts": [],
     "skills/auto-exposure/src/index.ts": [],
     "skills/basalt-tide/examples/main.ts": [],
-    "skills/basalt-tide/src/index.ts": [
-      "onBeforeCompile"
-    ],
-    "skills/channel-mixer/src/index.ts": [],
+    "skills/basalt-tide/src/index.ts": [],
     "skills/color-curves/src/index.ts": [],
     "skills/color-grading-lut/src/index.ts": [],
+    "skills/crimson-cross/examples/main.ts": [
+      "WebGLRenderer"
+    ],
+    "skills/crimson-cross/examples/shot.ts": [
+      "WebGLRenderTarget",
+      "ShaderMaterial",
+      "FullScreenQuad"
+    ],
+    "skills/crimson-cross/examples/start.ts": [],
+    "skills/crimson-cross/src/index.ts": [],
     "skills/elemental/examples/host.ts": [
       "WebGLRenderer"
     ],
@@ -4187,7 +4457,9 @@
     "skills/noise-dissolve/src/index.ts": [
       "ShaderMaterial"
     ],
-    "skills/panini-projection/src/index.ts": [],
+    "skills/panini-projection/src/index.ts": [
+      "ShaderMaterial"
+    ],
     "skills/parallax-foil/src/index.ts": [
       "ShaderMaterial",
       "WebGLRenderTarget",
@@ -4195,14 +4467,8 @@
     ],
     "skills/perfect-parry/examples/main.ts": [],
     "skills/perfect-parry/src/index.ts": [],
-    "skills/prismatic-black-hole/examples/main.ts": [
-      "WebGLRenderer"
-    ],
-    "skills/prismatic-black-hole/src/index.ts": [
-      "ShaderMaterial",
-      "WebGLRenderTarget",
-      "GLContext"
-    ],
+    "skills/prism-shockwave/examples/main.ts": [],
+    "skills/prism-shockwave/src/index.ts": [],
     "skills/rainbow-black-hole/examples/main.ts": [
       "WebGLRenderer",
       "depth",
@@ -4227,20 +4493,51 @@
       "WebGLRenderer"
     ],
     "skills/sdf-particle-collision/src/index.ts": [
+      "onBeforeCompile",
       "ShaderMaterial"
     ],
     "skills/smaa/src/index.ts": [],
     "skills/tidal-lance/examples/main.ts": [],
     "skills/tidal-lance/src/index.ts": [],
+    "skills/tide-cut/examples/main.ts": [
+      "WebGLRenderer"
+    ],
+    "skills/tide-cut/examples/mountain.ts": [],
+    "skills/tide-cut/examples/pine.ts": [],
+    "skills/tide-cut/examples/shore.ts": [],
+    "skills/tide-cut/examples/shot.ts": [],
+    "skills/tide-cut/examples/stage.ts": [],
+    "skills/tide-cut/examples/timing.ts": [],
+    "skills/tide-cut/examples/valley.ts": [
+      "WebGLRenderTarget",
+      "ShaderMaterial",
+      "GLContext"
+    ],
+    "skills/tide-cut/src/index.ts": [
+      "ShaderMaterial"
+    ],
     "skills/triplanar-mapping/examples/main.ts": [
       "WebGLRenderer"
     ],
     "skills/triplanar-mapping/src/index.ts": [
       "ShaderMaterial"
     ],
-    "skills/vesper-duel/examples/main.ts": [],
-    "skills/vesper-duel/src/index.ts": [
-      "ShaderMaterial"
+    "skills/vfx-black-hole/examples/main.ts": [],
+    "skills/vfx-black-hole/src/index.ts": [
+      "WebGLRenderTarget",
+      "GLContext"
+    ],
+    "skills/vfx-colorful-big-explosion/examples/main.ts": [],
+    "skills/vfx-colorful-big-explosion/src/index.ts": [],
+    "skills/vfx-dark-lightning/examples/main.ts": [],
+    "skills/vfx-dark-lightning/src/index.ts": [],
+    "skills/vfx-dark-pillar-burst/examples/main.ts": [],
+    "skills/vfx-dark-pillar-burst/src/index.ts": [],
+    "skills/vfx-dimensional-rend/examples/main.ts": [],
+    "skills/vfx-dimensional-rend/src/index.ts": [
+      "WebGLCubeRenderTarget",
+      "depth",
+      "onBeforeCompile"
     ],
     "skills/vfx-portal/examples/main.ts": [
       "WebGLRenderer"
@@ -4255,50 +4552,68 @@
     "skills/white-balance/src/index.ts": []
   },
   "sites": {
-    "canvasContext": [
-      "website/catalog/hero-portal.ts:55",
-      "website/catalog/hero-portal.ts:98",
-      "skills/rainbow-black-hole/src/gpu.ts:152"
-    ],
-    "GLContext": [
-      "website/catalog/hero-portal.ts:55",
-      "website/rendering/backend.ts:63",
-      "website/rendering/capture.ts:34",
-      "website/ui/preview-performance.ts:125",
-      "website/ui/preview-runtime.ts:75",
-      "website/ui/preview-runtime.ts:92",
-      "website/ui/preview-runtime.ts:110",
-      "website/unity/shaders-grab.ts:102",
-      "website/unity/viewer.ts:894",
-      "website/urp/sspr.ts:77",
-      "website/urp/sspr.ts:77",
-      "website/unity/behaviors/renderer.ts:32",
-      "skills/ink-slash/src/antialias.ts:79",
-      "skills/ink-slash/src/render.ts:70",
-      "skills/prismatic-black-hole/src/index.ts:420",
-      "skills/vfx-portal/src/index.ts:143"
-    ],
-    "WebGPU": [
-      "website/catalog/hero-portal.ts:90",
-      "website/catalog/hero-portal.ts:98",
-      "skills/rainbow-black-hole/src/gpu.ts:152",
-      "skills/rainbow-black-hole/src/index.ts:176"
+    "onBeforeCompile": [
+      "website/scene.ts:81",
+      "website/catalog/photography-studies.ts:37",
+      "website/catalog/studio.ts:128",
+      "website/catalog/studio.ts:319",
+      "website/unity/journal-fold.ts:49",
+      "website/unity/lamp-study.ts:40",
+      "website/unity/material-studies.ts:415",
+      "website/unity/mirror-installation.ts:71",
+      "website/unity/occlusion-screen.ts:9",
+      "website/unity/pond-bank.ts:13",
+      "website/unity/pool-sun.ts:200",
+      "website/unity/pool-sun.ts:245",
+      "website/unity/shaders.ts:401",
+      "website/unity/studio-reflections.ts:48",
+      "website/unity-assets/baked.ts:50",
+      "website/unity-assets/baked.ts:73",
+      "website/unity-assets/loader.ts:196",
+      "website/unity-assets/loader.ts:217",
+      "website/unity-assets/terrain.ts:33",
+      "website/urp/bundled.ts:115",
+      "website/urp/bundled.ts:167",
+      "website/urp/geometry.ts:583",
+      "website/urp/rain-street.ts:15",
+      "website/urp/rain-street.ts:25",
+      "website/urp/sample-finish.ts:6",
+      "website/urp/wet-floor.ts:259",
+      "website/unity/behaviors/compute.ts:261",
+      "website/unity/behaviors/particle-flow.ts:204",
+      "website/unity/behaviors/particle-flow.ts:279",
+      "website/unity/behaviors/procedural.ts:200",
+      "website/unity/behaviors/source-runtime.ts:245",
+      "website/unity/behaviors/winter-grove.ts:123",
+      "skills/fog-of-war/src/index.ts:174",
+      "skills/fog-of-war/src/scenery.ts:151",
+      "skills/frost-shatter/src/index.ts:449",
+      "skills/ink-slash/src/render.ts:231",
+      "skills/instanced-grass/src/quinn-npr.ts:110",
+      "skills/sdf-particle-collision/src/index.ts:76",
+      "skills/tidal-lance/src/receiver.ts:59",
+      "skills/tide-cut/src/sword.ts:269",
+      "skills/vfx-dimensional-rend/src/index.ts:465"
     ],
     "ShaderMaterial": [
-      "website/catalog/photography-studies.ts:49",
-      "website/catalog/photography-studies.ts:86",
+      "website/catalog/flare-harbor.ts:138",
+      "website/catalog/flare-harbor.ts:259",
+      "website/catalog/photography-studies.ts:68",
+      "website/catalog/photography-studies.ts:85",
       "website/catalog/post-reference-image.ts:68",
       "website/catalog/studio-comparison.ts:77",
       "website/catalog/studio-depth-effects.ts:66",
-      "website/catalog/studio-optics.ts:89",
-      "website/catalog/studio-post.ts:173",
+      "website/catalog/studio-optics.ts:109",
+      "website/catalog/studio-post.ts:232",
       "website/catalog/studio-radiance.ts:77",
-      "website/catalog/studio.ts:250",
+      "website/catalog/studio.ts:277",
+      "website/games/studio.ts:55",
       "website/parallax-foil/stage.ts:36",
       "website/parallax-foil/stage.ts:68",
-      "website/rendering/elemental.ts:132",
+      "website/rendering/elemental.ts:218",
       "website/ui/preview-diagnostics.ts:22",
-      "website/ui/preview-diagnostics.ts:65",
+      "website/ui/preview-diagnostics.ts:87",
+      "website/ui/preview-diagnostics.ts:71",
       "website/unity/byte-environment.ts:24",
       "website/unity/camera-effects.ts:47",
       "website/unity/camera-effects.ts:55",
@@ -4306,52 +4621,78 @@
       "website/unity/camera-effects.ts:192",
       "website/unity/editors.ts:154",
       "website/unity/editors.ts:168",
+      "website/unity/effect-samples.ts:154",
+      "website/unity/elixir.ts:138",
+      "website/unity/elixir.ts:290",
+      "website/unity/geometry-presentation.ts:85",
+      "website/unity/motion-props.ts:98",
+      "website/unity/plasma-corona.ts:343",
+      "website/unity/pool-bed.ts:75",
+      "website/unity/pool-interaction.ts:15",
+      "website/unity/pool-sun.ts:145",
+      "website/unity/pool-sun.ts:157",
       "website/unity/pool-waves.ts:99",
-      "website/unity/program-image-sequence.ts:39",
-      "website/unity/program-image.ts:361",
+      "website/unity/program-image-sequence.ts:41",
+      "website/unity/program-image.ts:377",
       "website/unity/scan-city.ts:111",
-      "website/unity/scene-studies.ts:62",
+      "website/unity/scene-studies.ts:63",
       "website/unity/shaders-camera.ts:113",
       "website/unity/shaders.ts:252",
+      "website/unity/spirit-fox.ts:32",
+      "website/unity/spirit-fox.ts:105",
+      "website/unity/spirit-fox.ts:141",
+      "website/unity/spirit-fox.ts:197",
+      "website/unity/spirit-fox.ts:252",
       "website/unity/uv-program.ts:85",
       "website/unity-assets/sky.ts:14",
-      "website/urp/bundled.ts:35",
-      "website/urp/bundled.ts:58",
-      "website/urp/bundled.ts:174",
+      "website/urp/bundled.ts:36",
+      "website/urp/bundled.ts:69",
+      "website/urp/bundled.ts:214",
       "website/urp/cloud-shells.ts:17",
       "website/urp/geometry.ts:127",
-      "website/urp/geometry.ts:182",
-      "website/urp/geometry.ts:196",
-      "website/urp/geometry.ts:336",
-      "website/urp/geometry.ts:394",
-      "website/urp/geometry.ts:547",
-      "website/urp/geometry.ts:556",
+      "website/urp/geometry.ts:188",
+      "website/urp/geometry.ts:372",
+      "website/urp/geometry.ts:434",
+      "website/urp/geometry.ts:484",
+      "website/urp/geometry.ts:661",
+      "website/urp/geometry.ts:670",
       "website/urp/hbao.ts:164",
-      "website/urp/post.ts:141",
+      "website/urp/post.ts:202",
       "website/urp/rain-street.ts:55",
       "website/urp/reflection-filter.ts:260",
       "website/urp/special.ts:7",
       "website/urp/special.ts:64",
       "website/urp/special.ts:131",
-      "website/urp/special.ts:160",
-      "website/urp/special.ts:179",
+      "website/urp/special.ts:168",
+      "website/urp/special.ts:187",
       "website/urp/sspr.ts:80",
       "website/urp/ssr.ts:106",
       "website/urp/study-backdrop.ts:9",
-      "website/urp/surfaces.ts:336",
-      "website/urp/trails.ts:39",
-      "website/urp/trails.ts:133",
-      "website/urp/trails.ts:193",
-      "website/urp/trails.ts:247",
+      "website/urp/surfaces.ts:409",
+      "website/urp/trails.ts:47",
+      "website/urp/trails.ts:82",
+      "website/urp/trails.ts:177",
+      "website/urp/trails.ts:237",
+      "website/urp/trails.ts:291",
       "website/urp/wet-floor.ts:65",
-      "website/unity/behaviors/multipass.ts:161",
+      "website/unity/behaviors/multipass.ts:172",
       "website/unity/behaviors/renderer.ts:126",
-      "website/unity/behaviors/shadow.ts:61",
+      "website/unity/behaviors/shadow.ts:67",
       "website/unity/behaviors/snow-powder.ts:15",
-      "website/unity/behaviors/water-contact.ts:36",
+      "website/unity/behaviors/snow-refill.ts:59",
+      "website/unity/behaviors/water-contact.ts:37",
       "website/unity/behaviors/winter-grove.ts:156",
+      "skills/crimson-cross/examples/shot.ts:12",
+      "skills/crimson-cross/src/dust.ts:43",
+      "skills/crimson-cross/src/embers.ts:58",
+      "skills/crimson-cross/src/floor.ts:14",
+      "skills/crimson-cross/src/particles.ts:234",
+      "skills/crimson-cross/src/rift.ts:63",
+      "skills/crimson-cross/src/rift.ts:253",
+      "skills/crimson-cross/src/sweeps.ts:180",
+      "skills/crimson-cross/src/weapon.ts:179",
       "skills/flow-map/src/index.ts:48",
-      "skills/fog-of-war/src/index.ts:55",
+      "skills/fog-of-war/src/index.ts:58",
       "skills/fresnel-rim/src/index.ts:12",
       "skills/ink-slash/src/antialias.ts:102",
       "skills/ink-slash/src/burst.ts:23",
@@ -4361,7 +4702,7 @@
       "skills/ink-slash/src/render.ts:82",
       "skills/ink-slash/src/render.ts:117",
       "skills/ink-slash/src/ribbons.ts:97",
-      "skills/ink-slash/src/studio-bloom.ts:71",
+      "skills/ink-slash/src/studio-bloom.ts:87",
       "skills/instanced-grass/src/blade-fire.ts:31",
       "skills/instanced-grass/src/canopy-impostor.ts:74",
       "skills/instanced-grass/src/canopy-impostor.ts:215",
@@ -4376,20 +4717,20 @@
       "skills/instanced-grass/src/landscape.ts:74",
       "skills/instanced-grass/src/landscape.ts:139",
       "skills/instanced-grass/src/meadow.ts:181",
+      "skills/instanced-grass/src/quinn-npr.ts:252",
       "skills/instanced-grass/src/wardrobe.ts:149",
       "skills/instanced-grass/src/wardrobe.ts:167",
       "skills/matcap-lookdev/src/index.ts:79",
-      "skills/mesh-particles/src/index.ts:118",
-      "skills/mesh-particles/src/index.ts:180",
-      "skills/mesh-particles/src/index.ts:201",
+      "skills/mesh-particles/src/index.ts:146",
+      "skills/mesh-particles/src/index.ts:221",
+      "skills/mesh-particles/src/index.ts:241",
       "skills/noise-dissolve/src/index.ts:61",
+      "skills/panini-projection/src/index.ts:132",
       "skills/parallax-foil/src/card.ts:45",
       "skills/parallax-foil/src/card.ts:49",
       "skills/parallax-foil/src/index.ts:170",
       "skills/parallax-foil/src/index.ts:191",
       "skills/parallax-foil/src/reverse.ts:101",
-      "skills/prismatic-black-hole/src/index.ts:361",
-      "skills/prismatic-black-hole/src/index.ts:387",
       "skills/rainbow-black-hole/src/index.ts:37",
       "skills/rainbow-black-hole/src/index.ts:127",
       "skills/rainbow-black-hole/src/layers.ts:309",
@@ -4411,25 +4752,77 @@
       "skills/rainbow-black-hole/src/layers.ts:1394",
       "skills/rainbow-black-hole/src/layers.ts:1426",
       "skills/rainbow-black-hole/src/layers.ts:1487",
-      "skills/sdf-particle-collision/src/index.ts:54",
+      "skills/sdf-particle-collision/src/index.ts:158",
+      "skills/tide-cut/examples/valley.ts:45",
+      "skills/tide-cut/src/backwash.ts:33",
+      "skills/tide-cut/src/breaker.ts:144",
+      "skills/tide-cut/src/breaker.ts:201",
+      "skills/tide-cut/src/cast-off.ts:62",
+      "skills/tide-cut/src/charge.ts:16",
+      "skills/tide-cut/src/crests.ts:36",
+      "skills/tide-cut/src/currents.ts:22",
+      "skills/tide-cut/src/currents.ts:61",
+      "skills/tide-cut/src/handover.ts:26",
+      "skills/tide-cut/src/index.ts:47",
+      "skills/tide-cut/src/intake.ts:27",
+      "skills/tide-cut/src/lace.ts:134",
+      "skills/tide-cut/src/landfall.ts:143",
+      "skills/tide-cut/src/overfall.ts:31",
+      "skills/tide-cut/src/rain.ts:14",
+      "skills/tide-cut/src/riptide.ts:33",
+      "skills/tide-cut/src/rollers.ts:45",
+      "skills/tide-cut/src/shoal.ts:40",
+      "skills/tide-cut/src/surge.ts:22",
+      "skills/tide-cut/src/sword.ts:250",
+      "skills/tide-cut/src/whitewater.ts:32",
       "skills/triplanar-mapping/src/index.ts:48",
-      "skills/vesper-duel/src/index.ts:181",
       "skills/vfx-portal/src/index.ts:43",
       "skills/vfx-portal/src/index.ts:52",
       "skills/vfx-portal/src/index.ts:167",
       "skills/vfx-portal/src/index.ts:185",
-      "skills/vfx-portal/src/index.ts:264",
-      "skills/vfx-portal/src/index.ts:298"
+      "skills/vfx-portal/src/index.ts:269",
+      "skills/vfx-portal/src/index.ts:303"
+    ],
+    "canvasContext": [
+      "website/catalog/hero-portal.ts:55",
+      "website/catalog/hero-portal.ts:98",
+      "skills/rainbow-black-hole/src/gpu.ts:152"
+    ],
+    "GLContext": [
+      "website/catalog/hero-portal.ts:55",
+      "website/rendering/backend.ts:63",
+      "website/rendering/capture.ts:34",
+      "website/ui/preview-performance.ts:127",
+      "website/ui/preview-runtime.ts:75",
+      "website/ui/preview-runtime.ts:92",
+      "website/ui/preview-runtime.ts:110",
+      "website/unity/shaders-grab.ts:102",
+      "website/unity/viewer.ts:993",
+      "website/urp/sspr.ts:77",
+      "website/urp/sspr.ts:77",
+      "website/unity/behaviors/renderer.ts:32",
+      "skills/ink-slash/src/antialias.ts:79",
+      "skills/ink-slash/src/render.ts:70",
+      "skills/tide-cut/examples/valley.ts:281",
+      "skills/vfx-black-hole/src/index.ts:207",
+      "skills/vfx-portal/src/index.ts:143"
+    ],
+    "WebGPU": [
+      "website/catalog/hero-portal.ts:90",
+      "website/catalog/hero-portal.ts:98",
+      "skills/rainbow-black-hole/src/gpu.ts:152",
+      "skills/rainbow-black-hole/src/index.ts:176"
     ],
     "FullScreenQuad": [
       "website/catalog/studio-comparison.ts:83",
-      "website/catalog/studio-post.ts:213",
+      "website/catalog/studio-post.ts:279",
       "website/parallax-foil/stage.ts:99",
-      "website/ui/preview-diagnostics.ts:44",
+      "website/ui/preview-diagnostics.ts:47",
       "website/unity/pool-waves.ts:104",
       "website/urp/hbao.ts:170",
       "website/urp/reflection-filter.ts:260",
       "website/urp/ssr.ts:110",
+      "skills/crimson-cross/examples/shot.ts:45",
       "skills/ink-slash/src/antialias.ts:106",
       "skills/ink-slash/src/render.ts:124",
       "skills/parallax-foil/src/index.ts:219",
@@ -4439,14 +4832,14 @@
     "depth": [
       "website/catalog/studio-depth-effects.ts:58",
       "website/catalog/studio-depth-effects.ts:98",
-      "website/catalog/studio-post.ts:155",
-      "website/catalog/studio-post.ts:155",
-      "website/catalog/studio-post.ts:185",
-      "website/catalog/studio-post.ts:356",
-      "website/catalog/studio-post.ts:365",
-      "website/catalog/studio-post.ts:368",
-      "website/catalog/studio-post.ts:372",
-      "website/catalog/studio-post.ts:370",
+      "website/catalog/studio-post.ts:211",
+      "website/catalog/studio-post.ts:211",
+      "website/catalog/studio-post.ts:244",
+      "website/catalog/studio-post.ts:422",
+      "website/catalog/studio-post.ts:431",
+      "website/catalog/studio-post.ts:434",
+      "website/catalog/studio-post.ts:438",
+      "website/catalog/studio-post.ts:436",
       "website/rendering/capture.ts:47",
       "website/rendering/capture.ts:63",
       "website/rendering/capture.ts:63",
@@ -4454,8 +4847,19 @@
       "website/rendering/capture.ts:75",
       "website/rendering/capture.ts:75",
       "website/ui/preview-diagnostics.ts:21",
-      "website/ui/preview-diagnostics.ts:189",
-      "website/ui/preview-diagnostics.ts:208",
+      "website/ui/preview-diagnostics.ts:216",
+      "website/ui/preview-diagnostics.ts:242",
+      "website/unity/pool-sun.ts:130",
+      "website/unity/pool-sun.ts:131",
+      "website/unity/pool-sun.ts:132",
+      "website/unity/pool-sun.ts:132",
+      "website/unity/pool-sun.ts:133",
+      "website/unity/pool-sun.ts:133",
+      "website/unity/pool-sun.ts:129",
+      "website/unity/pool-sun.ts:135",
+      "website/unity/pool-sun.ts:135",
+      "website/unity/pool-sun.ts:141",
+      "website/unity/pool-sun.ts:141",
       "website/unity/shaders-camera.ts:123",
       "website/unity/shaders-camera.ts:167",
       "website/unity/shaders-grab.ts:33",
@@ -4463,8 +4867,8 @@
       "website/unity/shaders-grab.ts:96",
       "website/unity/shaders-grab.ts:98",
       "website/unity/shaders-grab.ts:120",
-      "website/urp/post.ts:118",
-      "website/urp/post.ts:229",
+      "website/urp/post.ts:179",
+      "website/urp/post.ts:292",
       "website/urp/reflection-filter.ts:241",
       "website/urp/reflection-filter.ts:247",
       "website/urp/reflection-filter.ts:253",
@@ -4478,6 +4882,7 @@
       "website/unity/behaviors/renderer.ts:71",
       "website/unity/behaviors/renderer.ts:197",
       "website/unity/behaviors/renderer.ts:194",
+      "website/unity/behaviors/renderer.ts:218",
       "skills/ink-slash/src/antialias.ts:98",
       "skills/ink-slash/src/antialias.ts:177",
       "skills/ink-slash/src/render.ts:76",
@@ -4485,14 +4890,16 @@
       "skills/rainbow-black-hole/examples/main.ts:78",
       "skills/rainbow-black-hole/examples/main.ts:78",
       "skills/rainbow-black-hole/examples/main.ts:201",
+      "skills/vfx-dimensional-rend/src/index.ts:419",
       "skills/vfx-portal/src/index.ts:29",
-      "skills/vfx-portal/src/index.ts:336",
-      "skills/vfx-portal/src/index.ts:336"
+      "skills/vfx-portal/src/index.ts:341",
+      "skills/vfx-portal/src/index.ts:341"
     ],
     "WebGLRenderTarget": [
       "website/catalog/studio-depth-effects.ts:85",
-      "website/catalog/studio-optics.ts:76",
+      "website/catalog/studio-optics.ts:96",
       "website/catalog/studio-radiance.ts:59",
+      "website/games/studio.ts:25",
       "website/parallax-foil/stage.ts:21",
       "website/rendering/capture.ts:61",
       "website/ui/preview-diagnostics.ts:16",
@@ -4503,13 +4910,15 @@
       "website/unity/draw-texture.ts:39",
       "website/unity/editors.ts:141",
       "website/unity/pool-reflection.ts:102",
+      "website/unity/pool-sun.ts:121",
+      "website/unity/pool-sun.ts:133",
       "website/unity/pool-waves.ts:82",
-      "website/unity/program-image-sequence.ts:57",
-      "website/unity/program-image-sequence.ts:60",
-      "website/unity/program-image.ts:161",
-      "website/unity/program-image.ts:360",
-      "website/unity/program-image.ts:473",
-      "website/unity/program-image.ts:479",
+      "website/unity/program-image-sequence.ts:59",
+      "website/unity/program-image-sequence.ts:62",
+      "website/unity/program-image.ts:134",
+      "website/unity/program-image.ts:376",
+      "website/unity/program-image.ts:489",
+      "website/unity/program-image.ts:495",
       "website/unity/shaders-camera.ts:32",
       "website/unity/shaders-camera.ts:122",
       "website/unity/shaders-grab.ts:89",
@@ -4517,99 +4926,75 @@
       "website/unity-assets/particles.ts:127",
       "website/urp/hbao.ts:152",
       "website/urp/hbao.ts:153",
-      "website/urp/post.ts:109",
+      "website/urp/post.ts:170",
       "website/urp/reflection-filter.ts:241",
-      "website/urp/special.ts:174",
+      "website/urp/special.ts:182",
       "website/unity/behaviors/commands.ts:82",
       "website/unity/behaviors/commands.ts:164",
       "website/unity/behaviors/renderer.ts:30",
       "website/unity/behaviors/renderer.ts:109",
-      "website/unity/behaviors/shadow.ts:48",
-      "website/unity/behaviors/shadow.ts:50",
-      "website/unity/behaviors/snow.ts:21",
-      "website/unity/behaviors/snow.ts:140",
+      "website/unity/behaviors/shadow.ts:51",
+      "website/unity/behaviors/shadow.ts:53",
+      "website/unity/behaviors/snow.ts:22",
+      "website/unity/behaviors/snow.ts:141",
+      "skills/crimson-cross/examples/shot.ts:7",
       "skills/ink-slash/src/antialias.ts:107",
       "skills/ink-slash/src/render.ts:76",
       "skills/ink-slash/src/render.ts:92",
-      "skills/ink-slash/src/studio-bloom.ts:56",
+      "skills/ink-slash/src/studio-bloom.ts:78",
       "skills/instanced-grass/src/canopy-impostor.ts:70",
       "skills/parallax-foil/src/card.ts:40",
       "skills/parallax-foil/src/card.ts:100",
       "skills/parallax-foil/src/index.ts:188",
-      "skills/prismatic-black-hole/src/index.ts:418",
       "skills/rainbow-black-hole/examples/main.ts:77",
       "skills/rainbow-black-hole/src/index.ts:133",
+      "skills/tide-cut/examples/valley.ts:18",
+      "skills/vfx-black-hole/src/index.ts:204",
       "skills/vfx-portal/src/index.ts:141"
     ],
     "reflection": [
-      "website/catalog/studio.ts:82",
-      "website/catalog/studio.ts:91",
-      "website/catalog/studio.ts:100",
+      "website/catalog/studio.ts:86",
+      "website/catalog/studio.ts:95",
       "website/catalog/studio.ts:104",
-      "website/catalog/studio.ts:90",
+      "website/catalog/studio.ts:108",
+      "website/catalog/studio.ts:94",
       "website/catalog/studio.ts:119",
-      "website/catalog/studio.ts:120",
-      "website/catalog/studio.ts:118",
-      "website/catalog/studio.ts:124",
-      "website/catalog/studio.ts:131",
+      "website/catalog/studio.ts:127",
+      "website/catalog/studio.ts:137",
+      "website/catalog/studio.ts:138",
       "website/catalog/studio.ts:136",
-      "website/catalog/studio.ts:188",
-      "website/catalog/studio.ts:240",
-      "website/catalog/studio.ts:242",
+      "website/catalog/studio.ts:142",
+      "website/catalog/studio.ts:149",
+      "website/catalog/studio.ts:155",
+      "website/catalog/studio.ts:215",
+      "website/catalog/studio.ts:256",
+      "website/catalog/studio.ts:267",
+      "website/catalog/studio.ts:269",
       "website/rendering/node-stage.ts:25",
       "website/rendering/node-stage.ts:25",
-      "website/rendering/node-stage.ts:316"
+      "website/rendering/node-stage.ts:320"
     ],
     "Reflector": [
-      "website/catalog/studio.ts:83",
-      "website/urp/geometry.ts:574",
+      "website/catalog/studio.ts:87",
+      "website/urp/geometry.ts:690",
       "website/urp/rain-street.ts:141"
-    ],
-    "onBeforeCompile": [
-      "website/catalog/studio.ts:111",
-      "website/catalog/studio.ts:292",
-      "website/unity/material-studies.ts:224",
-      "website/unity/shaders.ts:401",
-      "website/unity/studio-reflections.ts:48",
-      "website/unity-assets/baked.ts:50",
-      "website/unity-assets/baked.ts:73",
-      "website/unity-assets/loader.ts:196",
-      "website/unity-assets/loader.ts:217",
-      "website/unity-assets/terrain.ts:33",
-      "website/urp/bundled.ts:87",
-      "website/urp/bundled.ts:128",
-      "website/urp/rain-street.ts:15",
-      "website/urp/rain-street.ts:25",
-      "website/urp/sample-finish.ts:6",
-      "website/urp/wet-floor.ts:259",
-      "website/unity/behaviors/compute.ts:260",
-      "website/unity/behaviors/procedural.ts:200",
-      "website/unity/behaviors/source-runtime.ts:245",
-      "website/unity/behaviors/winter-grove.ts:123",
-      "skills/basalt-tide/src/index.ts:204",
-      "skills/fog-of-war/src/index.ts:111",
-      "skills/frost-shatter/src/index.ts:449",
-      "skills/ink-slash/src/render.ts:231",
-      "skills/instanced-grass/src/armor.ts:69",
-      "skills/perfect-parry/src/striker.ts:105",
-      "skills/tidal-lance/src/caster.ts:97",
-      "skills/tidal-lance/src/receiver.ts:58"
     ],
     "WebGLRenderer": [
       "website/rendering/backend.ts:21",
-      "skills/elemental/examples/host.ts:59",
+      "skills/crimson-cross/examples/main.ts:9",
+      "skills/elemental/examples/host.ts:75",
       "skills/flow-map/examples/main.ts:28",
       "skills/fog-of-war/examples/main.js:7",
       "skills/fresnel-rim/examples/main.ts:28",
       "skills/ink-slash/examples/main.ts:21",
-      "skills/instanced-grass/examples/main.js:7",
+      "skills/instanced-grass/examples/main.js:8",
       "skills/matcap-lookdev/examples/main.ts:28",
       "skills/mesh-painter/examples/main.js:6",
       "skills/mesh-particles/examples/main.ts:28",
       "skills/noise-dissolve/examples/main.ts:28",
-      "skills/prismatic-black-hole/examples/main.ts:28",
       "skills/rainbow-black-hole/examples/main.ts:29",
       "skills/sdf-particle-collision/examples/main.ts:28",
+      "skills/tide-cut/examples/main.ts:13",
       "skills/triplanar-mapping/examples/main.ts:28",
       "skills/vfx-portal/examples/main.ts:28"
     ],
@@ -4620,6 +5005,7 @@
       "website/rendering/capture.ts:60",
       "website/rendering/capture.ts:48",
       "website/ui/preview-diagnostics.ts:21",
+      "website/unity/pool-sun.ts:130",
       "website/unity/shaders-camera.ts:123",
       "website/unity/shaders-grab.ts:96",
       "website/urp/reflection-filter.ts:239",
@@ -4633,32 +5019,33 @@
       "website/rendering/node-stage.ts:8"
     ],
     "MeshBasicNodeMaterial": [
-      "website/rendering/node-particles.ts:49",
-      "website/rendering/node-particles.ts:126",
-      "website/rendering/node-pattern.ts:78"
+      "website/rendering/node-particles.ts:51",
+      "website/rendering/node-particles.ts:143",
+      "website/rendering/node-pattern.ts:107"
     ],
     "LineBasicNodeMaterial": [
-      "website/rendering/node-particles.ts:101"
+      "website/rendering/node-particles.ts:118"
     ],
     "MeshStandardNodeMaterial": [
-      "website/rendering/node-stage.ts:71",
-      "website/rendering/node-stage.ts:312"
+      "website/rendering/node-stage.ts:72",
+      "website/rendering/node-stage.ts:316"
     ],
     "RenderPipeline": [
-      "website/rendering/node-stage.ts:446"
+      "website/rendering/node-stage.ts:450"
     ],
     "WebGLCubeRenderTarget": [
-      "website/unity/byte-environment.ts:8"
+      "website/unity/byte-environment.ts:8",
+      "skills/vfx-dimensional-rend/src/index.ts:415"
     ],
     "RawShaderMaterial": [
-      "website/unity/material-studies.ts:222",
+      "website/unity/material-studies.ts:413",
       "website/unity/shaders.ts:379"
     ],
     "post": [
-      "website/unity/viewer.ts:417",
-      "website/unity/viewer.ts:416",
-      "website/unity/viewer.ts:843",
-      "website/urp/effects.ts:172",
+      "website/unity/viewer.ts:449",
+      "website/unity/viewer.ts:448",
+      "website/unity/viewer.ts:939",
+      "website/urp/effects.ts:178",
       "skills/rainbow-black-hole/src/index.ts:204",
       "skills/rainbow-black-hole/src/index.ts:310"
     ]

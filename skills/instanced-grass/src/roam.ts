@@ -45,7 +45,7 @@ export async function mountRoam(
   const actor = meadow.travelerRoot;
   function attachTraveler() {
     traveler.actor.traverse(node => {
-      if (node instanceof T.Mesh) node.castShadow = true;
+      if (node instanceof T.Mesh && !node.userData.quinnOutline) node.castShadow = true;
     });
     actor.add(traveler.actor);
   }

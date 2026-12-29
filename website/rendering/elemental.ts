@@ -1,7 +1,11 @@
 import * as T from "three";
+import { bindQuinnUniforms, followQuinnOutline, quinnMapGLSL, quinnLighting, outlineNormals, outlineProjection, quinnOutlineMaterial, type QuinnMaps } from "../../skills/instanced-grass/src/quinn-npr";
+import { quinnPreset, trackQuinnMaterial } from "../../skills/instanced-grass/src/quinn-style";
 
 type Values = Record<string, string | number | boolean>;
 type Model = {
+  readonly model?: string;
+  readonly quinnMaps?: QuinnMaps;
   geometry: T.BufferGeometry;
   bounds: T.Box3;
   version: number;
@@ -23,6 +27,8 @@ type Config = {
   floor?: number;
   extent: number;
   fields: string[];
+  /** Add light to a mirror target without masking the surface underneath. */
+  glowPreservesAlpha?: boolean;
   // After release the model can move independently of ballistic particles.
   releasePose?: number;
 };
@@ -59,6 +65,30 @@ float fbm(vec2 q){
   return .55*grain2(q)+.29*grain2(m*q+3.)+.16*grain2(m*m*q);
 }
 `;
+
+// The cut turns each piece separately. Derive the normal-map frame from
+// the displaced surface before the mask discards either side of the seam.
+const characterInputs = /* glsl */ `
+  uniform bool isQuinn;
+  varying float vQuinnSlot;
+  varying vec3 viewPoint;
+  #define USE_NORMALMAP_TANGENTSPACE
+  #include <normalmap_pars_fragment>
+  #undef USE_NORMALMAP_TANGENTSPACE
+  ${quinnLighting}
+  ${quinnMapGLSL}
+`;
+const characterSurface = /* glsl */ `
+  vec3 surfaceNormal = normalize(faceN);
+  if (isQuinn && quinnTextured) {
+    vec3 albedo, normalTS;
+    float gloss, ao;
+    quinnInputs(st, vQuinnSlot, albedo, normalTS, gloss, ao);
+    surfaceNormal = normalize(getTangentFrame(viewPoint, surfaceNormal, st) * normalTS);
+    col = quinnBase(surfaceNormal, vec3(0.,0.,1.), albedo, gloss) * ao * ${quinnPreset.brightness.toFixed(1)};
+  } else if(isQuinn) col=quinnBase(surfaceNormal,vec3(0.,0.,1.));
+`;
+
 // Return the gap between the two nearest sites and a stable cell ID.
 export const cells = /* glsl */ `
 vec2 cell(vec2 uv){
@@ -95,11 +125,21 @@ export function sequence(host: Host, config: Config) {
     framing,
     supportY: config.floor ?? 0,
   };
+  const silhouettes: { hull: T.Mesh; sync: () => void }[] = [];
+  const quinn = { value: false };
+  let refreshNormals: (() => void) | undefined;
   let version = -1;
   function fit() {
     center.set(0, layout.supportY + size.y * 0.5, 0);
     if (model) {
       version = model.version;
+      quinn.value = model.model === "quinn";
+      bindQuinnUniforms(uniforms, quinn.value ? model.quinnMaps : undefined);
+      refreshNormals = quinn.value ? outlineNormals(model.geometry) : undefined;
+      for (const { hull, sync } of silhouettes) {
+        hull.visible = quinn.value;
+        sync();
+      }
       model.bounds.getCenter(center);
       layout.supportY = model.bounds.min.y;
       model.bounds.getSize(size);
@@ -129,6 +169,7 @@ export function sequence(host: Host, config: Config) {
     mode: "glow" | "solid" | "glass" = "glow",
     count = 1,
     functions = "",
+    clip = "",
   ) {
     if (count > 1) {
       const batch = new T.InstancedBufferGeometry();
@@ -138,45 +179,72 @@ export function sequence(host: Host, config: Config) {
       batch.instanceCount = count;
       geometry = batch;
     }
-    const mat = new T.ShaderMaterial({
-      uniforms,
-      side: T.DoubleSide,
-      transparent: mode !== "solid",
-      depthWrite: mode === "solid",
-      blending: mode === "glow" ? T.AdditiveBlending : T.NormalBlending,
-      vertexShader:
+    // Supply the character's lit base before an effect adds frost, heat or
+    // other surface detail. The same layer can also display a primitive.
+    const character = mode === "solid" && model && geometry === model.geometry;
+    if (character) uniforms.isQuinn = quinn;
+    const vertexShader = (ink: boolean) =>
+        (ink ? `
+          uniform float outlineWidth;
+          uniform vec2 viewportSize;
+          attribute vec3 outlineNormal;
+          ${outlineProjection}
+        ` : "") +
         header +
         "\n#define IS_VERTEX\n" +
+        (character && !ink ? "#define QUINN_SURFACE\nattribute float quinnSlot; varying float vQuinnSlot;\n" : "") +
         (model ? "\nattribute vec3 anchor;" : "") +
         functions +
         `
-     #ifdef DEFORMED_VIEW
+     #if defined(DEFORMED_VIEW) || defined(QUINN_SURFACE)
        varying vec3 viewPoint;
      #endif
      void main(){
        id=float(gl_InstanceID);
        seed=vec3(hash(vec2(id,41.)),hash(vec2(id,28.)),hash(vec2(id,91.)));
        st=uv;vec3 pos=position;
+       vec3 surfaceAxis=${ink ? "outlineNormal" : "normal"};
        ${vertex}
        point3=pos;
-       faceN=normalMatrix*normal;
-       #ifdef DEFORMED_VIEW
+       faceN=normalMatrix*surfaceAxis;
+       #ifdef QUINN_SURFACE
+         vQuinnSlot=quinnSlot;
+       #endif
+       #if defined(DEFORMED_VIEW) || defined(QUINN_SURFACE)
          viewPoint=(modelViewMatrix*vec4(pos,1.)).xyz;
        #endif
-       gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
-     }`,
+       gl_Position=${ink ? "quinnOutline(pos,surfaceAxis,outlineWidth,viewportSize.y)" : "projectionMatrix*modelViewMatrix*vec4(pos,1.)"};
+     }`;
+    const mat = new T.ShaderMaterial({
+      uniforms,
+      side: T.DoubleSide,
+      transparent: mode !== "solid",
+      depthWrite: mode === "solid",
+      blending: mode === "glow" ? T.AdditiveBlending : T.NormalBlending,
+      vertexShader: vertexShader(false),
       fragmentShader:
         header +
+        (character ? characterInputs : "") +
         functions +
         `
      void main(){
-       vec3 col=vec3(1.);float opacity=1.;
+       vec3 col=vec3(1.);
+       ${character ? characterSurface : ""}
+       float opacity=1.;
+       ${clip}
        ${fragment}
        gl_FragColor=vec4(max(col,vec3(0.)),sat(opacity));
        #include <tonemapping_fragment>
        #include <colorspace_fragment>
      }`,
     });
+    if (mode === "glow" && config.glowPreservesAlpha) {
+      mat.blending = T.CustomBlending;
+      mat.blendSrc = T.SrcAlphaFactor;
+      mat.blendDst = T.OneFactor;
+      mat.blendSrcAlpha = T.ZeroFactor;
+      mat.blendDstAlpha = T.OneFactor;
+    }
     mat.userData.previewDeformation = true;
     mat.forceSinglePass = true;
     const mesh = new T.Mesh(geometry, mat);
@@ -184,6 +252,31 @@ export function sequence(host: Host, config: Config) {
     mesh.renderOrder = mode === "solid" ? 0 : mode === "glass" ? 2 : 3;
     root.add(mesh);
     layers.push(mesh);
+    if (character) {
+      // The hull must share both the vertex displacement and the cut mask.
+      // Keep the same uniform object: skills also bind motion after layer().
+      const ink = quinnOutlineMaterial(clip ? {
+        fragment: header + functions + "\nvoid maskFragment(){\n" + clip + "\n}",
+      } : undefined);
+      Object.assign(uniforms, ink.uniforms);
+      ink.uniforms = uniforms;
+      ink.vertexShader = vertexShader(true);
+      ink.userData.previewDeformation = true;
+      const hull = new T.Mesh(geometry, ink);
+      hull.userData.quinnOutline = true;
+      hull.frustumCulled = false;
+      hull.visible = quinn.value;
+      hull.renderOrder = 1;
+      mesh.add(hull);
+      layers.push(hull);
+      const updateStyle = followQuinnOutline(ink, () => !!model.quinnMaps);
+      const sync = () => {
+        trackQuinnMaterial(mat, quinn.value && !!model.quinnMaps);
+        updateStyle();
+      };
+      sync();
+      silhouettes.push({ hull, sync });
+    }
     return mesh;
   }
   function strip(
@@ -305,6 +398,7 @@ export function sequence(host: Host, config: Config) {
         }
         anchorTime = anchorPose;
         if (released) sample(poseTime);
+        refreshNormals?.();
       },
       dispose() {
         root.removeFromParent();

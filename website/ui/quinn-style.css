@@ -1,0 +1,60 @@
+.preview-topbar > .quinn-style:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-inline-start: auto;
+  pointer-events: auto;
+  background: #080c15da;
+  color: #c3cbd5;
+  border-radius: 24px;
+  box-shadow: 0 4px 18px #0004, inset 0 1px 1px #fff2, inset 0 0 0 1px #dae8ff15;
+  backdrop-filter: blur(12px);
+  font: 550 12px/1.25 var(--gd-font, system-ui, sans-serif);
+}
+.quinn-style > span { padding-inline: 9px 6px; }
+.preview-topbar .quinn-style > button {
+  padding: 6px 11px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: #dbe2f3;
+  font: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.quinn-style > button[aria-pressed=true] {
+  background: linear-gradient(125deg,#caf9ff,#a9baff);
+  color: #0e1831;
+  box-shadow: 0 2px 14px #81afff38, inset 0 1px #fff9;
+}
+.quinn-style > button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+@media (hover:hover) {
+  .quinn-style > button[aria-pressed=false]:hover { background: #ffffff1a; color: white; }
+}
+@media (forced-colors:active) {
+  .quinn-style > button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+@media (pointer:coarse), (max-width:700px) {
+  .preview-topbar .quinn-style > button { min-height: 44px; min-width: 44px; }
+}
+@media (min-width:960px) {
+  .preview-topbar > .quinn-style:not([hidden]) + .preview-utilities { margin-inline-start: 4px; }
+}
+@media (max-width:959px) {
+  .preview-topbar > .quinn-style { order: 2; }
+  .preview-workspace:has(.quinn-style:not([hidden])) .meadow-roam .field-seasons {
+    top: calc(var(--preview-edge) + var(--preview-topbar-height, 50px) + 6px);
+    left: var(--preview-edge);
+  }
+}
+/* Keep both rows of meadow controls above the actor, including when the
+   playback tools occupy two more rows at the foot of a small screen. */
+@media (max-width:700px) {
+  .preview-main.preview-workspace:has(.meadow-roam):has(.quinn-style:not([hidden])) {
+    min-height: min(96svh, 536px);
+  }
+}

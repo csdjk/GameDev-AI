@@ -1,3 +1,4 @@
+import { quinnSteps } from "../../skills/instanced-grass/src/quinn-npr";
 import * as T from "three";
 import type { Edit } from "./material-inputs";
 
@@ -42,16 +43,13 @@ export function dissolveSurface(mat:T.ShaderMaterial) {
   ];
   // Preserve the source threshold test, including the pure-noise endpoint.
   mat.fragmentShader = mat.fragmentShader
-    .replace("void main()", emberPalette + "\nuniform bool quinnCel;\nvoid main()")
+    .replace("void main()", emberPalette + quinnSteps + "\nuniform bool quinnCel;\nvoid main()")
     .replace("u_xlat0.x / _MaxDistance", "u_xlat0.x / max(.0001,_MaxDistance)")
     .replace("u_xlat0.x / _EdgeLength", "u_xlat0.x / max(.0001,_EdgeLength)")
     .replace(base, base + `
       if (quinnCel) {
-        float light = u_xlat4.x;
-        float aa = max(.015, .5 * fwidth(light));
-        u_xlat4.x = .38 + .28 * smoothstep(.54-aa, .54+aa, light)
-                        + .29 * smoothstep(.80-aa, .80+aa, light);
-        u_xlat8 = .64 * smoothstep(.42, .55, u_xlat8);
+        u_xlat4.x = quinnDiffuse(u_xlat4.x);
+        u_xlat8 = quinnSpecular(u_xlat8);
       }`)
     .replace(boundary, `
       float band = u_xlat0.x;

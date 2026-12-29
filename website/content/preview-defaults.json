@@ -475,6 +475,20 @@
         "0.74"
       ]
     ],
+    "skills:vfx-dark-lightning": [
+      [
+        "studio.environment",
+        "rain-night"
+      ],
+      [
+        "studio.stageBrightness",
+        "0.55"
+      ],
+      [
+        "studio.bloom",
+        "0.72"
+      ]
+    ],
     "skills:vfx-portal": [
       [
         "focus",

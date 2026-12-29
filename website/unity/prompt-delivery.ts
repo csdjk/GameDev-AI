@@ -82,10 +82,10 @@ export function makeUnityDelivery(item: Item, study: Study | undefined, programs
       "website/unity/behaviors/snow-walker.css", "website/unity/behaviors/snow-powder.ts",
       "skills/instanced-grass/src/mouse-look.ts",
       "website/unity/behaviors/winter-grove.ts", "website/catalog/meadow-models.ts",
-      "skills/instanced-grass/src/companions.ts", "skills/instanced-grass/src/armor.ts",
+      "skills/instanced-grass/src/companions.ts", "skills/instanced-grass/src/quinn-rig.ts", "skills/instanced-grass/src/armor.ts",
       "skills/instanced-grass/src/quinn.ts", "website/public/models/Quinn.glb", "website/public/models/Quinn-SOURCE.md");
   } else if (item.kind === "scene" && item.name === "_BlurryRefraction") {
-    sources.push("website/catalog/meadow-models.ts", "skills/instanced-grass/src/companions.ts",
+    sources.push("website/catalog/meadow-models.ts", "skills/instanced-grass/src/companions.ts", "skills/instanced-grass/src/quinn-rig.ts",
       "skills/instanced-grass/src/armor.ts", "skills/instanced-grass/src/quinn.ts",
       "website/public/models/Quinn.glb", "website/public/models/Quinn-SOURCE.md");
   } else if (view?.modelCreditURL && !view.previewModel) {
@@ -93,8 +93,16 @@ export function makeUnityDelivery(item: Item, study: Study | undefined, programs
     body += "\n\n" + t("Use Quinn.glb if available, otherwise a redistributable rigged humanoid. Fit its idle pose to the actor placement and preserve layers, materials and companion render passes.", "人形角色优先使用 Quinn.glb。缺少模型时使用可分发的带骨骼人形，按场景调整站姿位置与尺寸，保留渲染层、材质和配套渲染遍。");
   }
   if (view?.previewModel) sources.push("website/catalog/preview-model.ts", "website/catalog/preview-model-policy.ts", "website/catalog/local-preview-model.ts", "website/unity/geometry-character.ts", "website/catalog/surface-presets.ts");
+  const characterStudy = (item.group === "ToonShading" && item.name !== "CartoonWater") || item.group === "OutLine" ||
+    item.name === "PlanarShadow" || item.name === "Dissolve" || item.name === "DissolveEdgeColorBlendFromPoint";
+  if (view?.previewModel || characterStudy) sources.push("website/unity/quinn-surface.ts");
+  if (pool || view?.modelCreditURL || view?.previewModel || characterStudy || item.name === "SnowGround" ||
+      item.name === "ShieldOutline" || item.name === "_BlurryRefraction") {
+    sources.push("skills/instanced-grass/src/quinn-npr.ts", "skills/instanced-grass/src/quinn-style.ts", "skills/instanced-grass/src/quinn-maps.ts",
+      "website/catalog/meadow-models.ts", "website/public/models/Quinn.glb", "website/public/models/Quinn-SOURCE.md");
+  }
   const keys = view?.writeComparison ? ["compare", "compareAt"] : undefined;
-  return { body, sources, state: { key: "unity:" + item.id, url, scene, parameters, maps: replacements, defaultPreview, model: view?.previewModel, keys } };
+  return { body, sources: [...new Set(sources)], state: { key: "unity:" + item.id, url, scene, parameters, maps: replacements, defaultPreview, model: view?.previewModel, keys } };
 }
 const shaderInputs = new Set(Object.keys(import.meta.glob("./shaders/programs/*.unityshader", { query: "?raw" }))
   .map(path => path.split("/").pop()!.split(".")[0]));

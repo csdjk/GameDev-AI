@@ -119,7 +119,7 @@ export async function createSnowWalker(ctx: UnityBehaviorContext, orbit: OrbitCo
   }, sources.quinn);
   const rig = asset.actor;
   // The studio fitted the terrain before this asynchronous rig existed.
-  rig.traverse(node => { if (node instanceof T.Mesh) node.castShadow = true; });
+  rig.traverse(node => { if (node instanceof T.Mesh && !node.userData.quinnOutline) node.castShadow = true; });
   ctx.scene.traverse(node => {
     if (node instanceof T.Mesh && node.material === ground) {
       node.castShadow = false;

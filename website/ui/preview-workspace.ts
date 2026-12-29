@@ -1,6 +1,7 @@
 import { translate, type Locale } from "../language";
 import { setIconAction } from "./action-icons";
 import { createPreviewPopup, dismissPreviewPopup, onPreviewHover } from "./preview-popups";
+import { mountQuinnStyle } from "./quinn-style";
 import "./preview-workspace.css";
 import "./inspector-controls.css";
 
@@ -44,6 +45,7 @@ export function mountPreviewWorkspace(surface: HTMLElement, options: WorkspaceOp
   setIconAction(sceneToggle, "scene", translate("Scene settings", "场景设置", lang));
   utilities.append(guide, toggle, sceneToggle);
   topbar.append(models, utilities);
+  if (new URLSearchParams(location.search).get("capture") !== "1") mountQuinnStyle(utilities, lang, signal);
 
   const close = document.createElement("button");
   close.type = "button";

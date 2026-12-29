@@ -50,7 +50,7 @@ export function bindBrowseBack(
   if (history.state?.browseSource !== source.href)
     history.replaceState({ ...history.state, browseSource: source.href }, "");
   const target = new URL(path, location.origin);
-  for (const key of ["lang", "category", "q", "skill", "favorites", "collection", "kind", "group", "shown", "topic", "lab", "sort", "level", "path"]) {
+  for (const key of ["lang", "category", "q", "skill", "favorites", "collection", "kind", "group", "shown", "topic", "lab", "sort", "dir", "level", "path"]) {
     const value = source.searchParams.get(key);
     if (value) target.searchParams.set(key, value);
   }

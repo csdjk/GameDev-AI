@@ -53,7 +53,7 @@ export function createDemo(host: Host) {
     body.geometry,
     "skinPoint=charRest;",
     `
- vec3 n=normalize(faceN);
+ vec3 n=surfaceNormal;
  float lit=sat(dot(n,normalize(vec3(.4,.65,.55))));
  float f=front(point3);
  vec3 lattice=skinPoint*fissure;
@@ -70,7 +70,7 @@ export function createDemo(host: Host) {
  vec3 gaps=vec3(wall.x,roof.x,face.x);
  float site=dot(weights,vec3(wall.y,roof.y,face.y));
  float rim=pow(1.-abs(n.z),2.4);
- vec3 suit=vec3(.22,.33,.5)*(.24+lit)+rim*.25;
+ vec3 suit=isQuinn?col:vec3(.22,.33,.5)*(.24+lit)+rim*.25;
  float hot=fbm(m*.46-vec2(0.,1.7*p));
  float surge=flareUp(point3.y);
  float glow=smoothstep(.34,.79,hot+.1*surge+.065*sin(7.*p+site*14.));

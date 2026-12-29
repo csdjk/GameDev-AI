@@ -24,6 +24,17 @@ export function skillSourcePaths(slug: string) {
   if (["rose-aegis","leaf-cyclone","molten-cleave","mesh-particles","sdf-particle-collision","panini-projection"].includes(slug))
     files.push("website/rendering/field-input.ts","website/rendering/subject-drag.ts");
   if (packageEntries.find(e => e.slug === slug)?.elemental) files.push("website/rendering/elemental.ts");
+  if (slug === "tide-cut") {
+    const units = Object.keys(import.meta.glob("../../skills/tide-cut/{src,examples}/*.ts"));
+    for (const path of units.sort()) {
+      if (!path.endsWith("/src/index.ts") && !path.endsWith("/examples/main.ts")) files.push(path.slice(6));
+    }
+  }
+  if (slug === "crimson-cross") {
+    for (const unit of ["sequence", "score", "choreography", "weapon", "sweeps", "embers", "rift", "particles", "dust", "floor", "art", "clip"])
+      files.push("skills/crimson-cross/src/" + unit + ".ts");
+    files.push("skills/crimson-cross/examples/shot.ts");
+  }
   if (slug === "vfx-portal") files.push("skills/vfx-portal/src/vortex.ts");
   if (slug === "parallax-foil")
     for (const file of ["card.ts", "print.vert.glsl", "foil.frag.glsl", "surface.frag.glsl", "reverse.ts", "reverse.frag.glsl"])
@@ -37,6 +48,16 @@ export function previewSources(slug: string, urp?: UrpEntry) {
   const sources = urp
     ? ["website/urp/tuning.ts", "website/urp/effects.ts", "website/urp/surfaces.ts", "website/urp/post.ts", "website/urp/special.ts", "website/urp/recipes.json"]
     : skillSourcePaths(slug);
+  const elemental = packageEntries.find(e => e.slug === slug)?.elemental;
+  const character = (urp && ["outline","bands","sspr","ssr"].includes(urp.kernel)) || slug === "crimson-cross" || elemental?.model || elemental?.caster;
+  if (character) sources.push("skills/instanced-grass/src/quinn-maps.ts", "website/catalog/meadow-models.ts");
+  if (character || elemental) sources.push("skills/instanced-grass/src/quinn-npr.ts", "skills/instanced-grass/src/quinn-style.ts");
+  if (slug === "crimson-cross") {
+    for (const module of ["quinn-rig", "armor", "quinn", "sword-rig", "wardrobe"])
+      sources.push("skills/instanced-grass/src/" + module + ".ts");
+    sources.push("skills/perfect-parry/src/striker.ts",
+      "website/public/models/Quinn.glb", "website/public/models/Quinn-SOURCE.md");
+  }
   const parts = packageEntries.find(e => e.slug === slug)?.elemental?.parts ?? [];
   for (const part of parts) sources.push("skills/" + part + "/src/index.ts", "skills/" + part + "/entry.json");
   if (urp?.kernel === "aniso" && urp.variant === 0) sources.push("website/catalog/textile.ts");
@@ -48,6 +69,8 @@ export function previewSources(slug: string, urp?: UrpEntry) {
   if (slug === "mesh-particles") sources.push("website/rendering/node-particles.ts");
   if (urp?.kernel === "sspr" || urp?.kernel === "ssr")
     sources.push("website/urp/" + urp.kernel + ".ts", "website/urp/reflection-filter.ts", "website/urp/sspr-courtyard.ts");
+  if (urp?.kernel === "sspr" || urp?.kernel === "ssr")
+    sources.push("website/unity/pool-character.ts", "website/catalog/preview-model.ts", "website/public/models/Quinn.glb", "website/public/models/Quinn-SOURCE.md");
   if (urp?.kernel === "diamond") sources.push("website/catalog/brilliant-cut.ts", "website/urp/diamond.ts");
   if (urp?.kernel === "wet") sources.push("website/urp/wet-floor.ts", "website/urp/rain-street.ts", "website/water-impulses.ts");
   if (urp?.kernel === "ripple") sources.push("website/urp/water-input.ts", "website/water-impulses.ts");

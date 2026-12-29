@@ -1,0 +1,133 @@
+{
+  "slug": "vfx-dark-pillar-burst",
+  "category": "vfx",
+  "title": {
+    "zh": "黑暗光柱爆发",
+    "en": "Dark Pillar Burst"
+  },
+  "summary": {
+    "zh": "黑色光柱托起一颗碎裂的星球，三次震荡依次点亮法阵、撕开星壳、将碎片抛入轨道。",
+    "en": "A dark pillar suspends a world. Three tremors ignite the seal, split the crust and scatter its plates into orbit."
+  },
+  "aliases": {
+    "zh": [
+      "黑暗光柱爆發",
+      "範圍",
+      "元素特效",
+      "碎星之柱",
+      "星壳",
+      "法阵"
+    ],
+    "en": [
+      "dark-pillar-burst",
+      "Dark Pillar Burst",
+      "area",
+      "Elemental VFX"
+    ]
+  },
+  "terms": [
+    "geometry-fracturing",
+    "procedural-geometry",
+    "emission",
+    "particle-system"
+  ],
+  "controls": [
+    {
+      "key": "pillarWidth",
+      "type": "range",
+      "label": {
+        "zh": "柱芯半径",
+        "en": "Core radius"
+      },
+      "default": 1.12,
+      "min": 0.45,
+      "max": 1.78,
+      "step": 0.01
+    },
+    {
+      "key": "pillarHeight",
+      "type": "range",
+      "label": {
+        "zh": "光柱高度",
+        "en": "Pillar height"
+      },
+      "default": 11.59,
+      "min": 8.3,
+      "max": 13.2,
+      "step": 0.01
+    },
+    {
+      "key": "sealRadius",
+      "type": "range",
+      "label": {
+        "zh": "法阵半径",
+        "en": "Seal radius"
+      },
+      "default": 6.6,
+      "min": 3.7,
+      "max": 7.9,
+      "step": 0.05
+    },
+    {
+      "key": "starSize",
+      "type": "range",
+      "label": {
+        "zh": "星体半径",
+        "en": "Planet radius"
+      },
+      "default": 2.48,
+      "min": 1.37,
+      "max": 3.05,
+      "step": 0.01
+    },
+    {
+      "key": "fracture",
+      "type": "range",
+      "label": {
+        "zh": "星壳裂幅",
+        "en": "Shell separation"
+      },
+      "default": 1,
+      "min": 0.25,
+      "max": 1.72,
+      "step": 0.01
+    },
+    {
+      "key": "bolts",
+      "type": "range",
+      "label": {
+        "zh": "雷弧数量",
+        "en": "Arc count"
+      },
+      "default": 9,
+      "min": 2,
+      "max": 16,
+      "step": 1
+    },
+    {
+      "key": "tint",
+      "type": "color",
+      "label": {
+        "zh": "主色",
+        "en": "Main color"
+      },
+      "default": "#8336ff"
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    }
+  ],
+  "elemental": {
+    "peak": 6.52,
+    "model": false
+  }
+}

@@ -3,8 +3,9 @@ import {
   abs, attribute, cameraPosition, clamp, cross, dot, exp, float, floor, fract, fwidth,
   int, max, mix, mod, modelWorldMatrix, normalWorldGeometry, normalize, positionWorld,
   pow, reference, screenCoordinate, screenSize, select, sign, sin, smoothstep, step,
-  uniformArray, uv, varying, vec2, vec3, vec4,
+  texture, uniformArray, uv, varying, vec2, vec3, vec4,
 } from "three/tsl";
+import type { QuinnMaps } from "../../skills/instanced-grass/src/quinn-npr";
 import type { UrpEntry } from "../urp/catalog";
 import type { PatternInputs } from "../urp/pattern-preview";
 
@@ -45,21 +46,39 @@ function hex(amount: Scalar, scale: Scalar, glow: Scalar) {
   return mix(cyan,metal,plate).add(cyan.mul(.18).mul(exp(abs(edge.sub(gap)).mul(-22))));
 }
 
-function bands(amount: Scalar, rim: Scalar) {
+function bands(amount: Scalar, rim: Scalar, maps?: QuinnMaps) {
+  let normal: Node<"vec3"> = normalWorldGeometry;
+  let albedo: Node<"vec3"> = vec3(1);
+  let gloss: Scalar = float(18), ao: Scalar = float(1);
+  if (maps) {
+    const slot = varying(attribute("quinnSlot", "float"));
+    const sample = (key: keyof QuinnMaps[number]) =>
+      mix(texture(maps[0][key], uv()).rgb, texture(maps[1][key], uv()).rgb, slot);
+    albedo = sample("map");
+    const msa = sample("roughnessMap");
+    gloss = mix(36, 84, msa.g);
+    ao = msa.b.mul(.85).add(.15);
+    const map = sample("normalMap").mul(2).sub(1).mul(vec3(.84, .84, 1));
+    const tangent = attribute("tangent", "vec4");
+    const dir = varying(modelWorldMatrix.mul(vec4(tangent.xyz, 0)).xyz);
+    const u = normalize(dir.sub(normal.mul(dot(normal, dir))));
+    const v = cross(normal, u).mul(varying(tangent.w));
+    normal = normalize(u.mul(map.x).add(v.mul(map.y)).add(normal.mul(map.z)));
+  }
   const levels = floor(amount.mul(7)).add(2);
-  const nl = dot(normalWorldGeometry,light);
+  const nl = dot(normal,light);
   const band = floor(clamp(nl.mul(.5).add(.5),0,.999).mul(levels)).div(levels.sub(1));
-  const spec = smoothstep(.59,.66,pow(max(dot(normalWorldGeometry,halfDir),0),18));
+  const spec = smoothstep(.59,.66,pow(max(dot(normal,halfDir),0),gloss));
   const pixel = max(.002,fwidth(nl).mul(.65));
   const shadow = smoothstep(float(.2).sub(pixel),pixel.add(.2),nl);
   const view = normalize(cameraPosition.sub(positionWorld));
-  const contour = smoothstep(.63,.79,abs(dot(normalWorldGeometry,view)).oneMinus())
-    .mul(max(normalWorldGeometry.x,0).mul(.72).add(.28));
+  const contour = smoothstep(.63,.79,abs(dot(normal,view)).oneMinus())
+    .mul(max(normal.x,0).mul(.72).add(.28));
   const diffuse = mix(vec3(.046,.035,.137),vec3(.85,.406,.19),
-    clamp(band.mul(.53).add(shadow.mul(.47)),0,1))
+    clamp(band.mul(.53).add(shadow.mul(.47)),0,1)).mul(albedo)
     .add(vec3(.26,.67,1.18).mul(rim).mul(contour));
   const line = smoothstep(.015,.053,abs(sin(uv().y.mul(16).add(sin(uv().x.mul(15)).mul(.4)))));
-  return mix(diffuse.mul(mix(.93,1,line)),vec3(1.15,.95,.73),spec);
+  return mix(diffuse.mul(mix(.93,1,line)),vec3(1.15,.95,.73),spec).mul(ao);
 }
 
 function dither(amount: Scalar, cellSize: Scalar, levels: Scalar) {
@@ -78,11 +97,11 @@ function dither(amount: Scalar, cellSize: Scalar, levels: Scalar) {
     .mul(smoothstep(.0005,fwidth(uv().y).add(.0005),gap));
 }
 
-export function nodePattern(item: UrpEntry, controls: PatternInputs) {
+export function nodePattern(item: UrpEntry, controls: PatternInputs, maps?: QuinnMaps) {
   const input = (key: keyof PatternInputs) => reference("value","float",controls[key]);
   const amount = input("amount");
   const color = item.kernel === "hex" ? hex(amount,input("patternScale"),input("hexGlow"))
-    : item.kernel === "bands" && item.variant === 2 ? bands(amount,input("bandRim"))
+    : item.kernel === "bands" && item.variant === 2 ? bands(amount,input("bandRim"),maps)
     : item.kernel === "dither" ? dither(amount,input("ditherStep"),input("grayLevels")) : undefined;
   if (!color) throw Error("Unsupported node pattern " + item.id);
   const material = new MeshBasicNodeMaterial({side: DoubleSide});
