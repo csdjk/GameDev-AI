@@ -1,5 +1,5 @@
 ## Effect goal
-Prism Shockwave. Motes spiral into a bright sphere and blue-white strands gather into a beam. Three surges scatter particles along the beam. A floating cube holds back the beam as glowing cracks spread across its face. The final blow cuts briefly to a black silhouette on white. Rocks fly across the foreground as color returns. When the cube shatters, a golden streak slips through the gap. The beam fades as embers rise above a slowly flowing nebula in the rift.
+Prism Shockwave. Motes spiral into a bright sphere. A blue-white beam hits a floating cube. Three surges scatter particles and crack the cube. The cube blocks the beam until its pieces part and a golden streak shoots through. Rock splits beneath it. Embers rise as chips fall into the depths, revealing scattered stars between charred walls.
 
 ## Preview setup
 In the gallery, reuse the shared studio and rainy night environment with faint floor reflections. Give the standalone example a plain dark blue-gray background. Place the sphere and a cube of side 0.417 on a horizontal axis 1.32 units above the ground, 5.05 units apart. Look down from the target side so the source sits on the upper left and the cube on the lower right. Leave room beyond the cube for the final streak. Allow drag to orbit, wheel or pinch to zoom, focus and reset.
@@ -15,9 +15,9 @@ Before the first surge, contract a jagged blue-black rim behind the sphere. At 2
 
 At 7.50 seconds, split the cube along the cracks. Wait until the pieces part around 7.65 seconds before sending the last streak through the gap. Cut off the beam at the sphere at 7.90 seconds and let the remaining strands, sparks and mist drift forward and fade.
 
-Build dark rock slabs and the inner walls along the same jagged outline. Tilt the slab edges up at different angles and extend the exposed rock faces downward. Let stones kick up just behind the moving pool of light, tumble and fall. Fine cracks in the slabs glow cool blue, turn gold as the beam intensifies, then cool and dim after cutoff.
+Split the ground along the beam in three stages. Vary the width and leave overhanging slabs. Use one jagged outline for the rim and inner walls, darkening the rock with depth. Send stones tumbling as the crests pass. Light a few broken seams on the charred faces, cool blue at the source and orange-gold near the target. Let the seams cool at different rates after cutoff as wisps of smoke rise from the rim.
 
-Keep the sky inside the opening. Use two star layers with different densities and parallax. With a fixed camera, keep the stars in place and vary their brightness gently. Leave dark gaps between patches of blue-white stardust. Move a translucent veil and the deeper dust along separate straight paths at slow, constant speeds, with the veil moving slightly faster. Let the pulses light the stone rim. Reveal the star field as the beam fades. Start closing the rift at 9.83 seconds. Loop every 10.4 seconds, open at 6.36 and tap to replay from zero.
+After the third impact, reveal a few stars deep inside the wider openings. Leave most of the abyss dark. Give two layers of stars different parallax and only a subtle twinkle when the camera is still. Stagger small chips breaking off both banks. Let them tumble inward, accelerate downward and darken with depth. Occlude them behind the near rim. Start closing the rift at 9.83 seconds. Loop every 10.4 seconds, open at 6.36 and tap to replay from zero.
 
 ## Current settings
 - Orb radius (orbRadius) = {{orbRadius}} [0.5, 1.28]
@@ -33,7 +33,7 @@ Keep the sky inside the opening. Use two star layers with different densities an
 ## Acceptance checks
 At normal speed, the three surges should feel distinct, with the last one hitting hardest. Zoom in to check that the sphere has a soft edge and the strands flow continuously from the core into the beam. Replay at 0.25× from above and from the side. The beam and rings must stop at the intact cube. The pieces separate before any streak appears behind them. The far end still glows when the source cuts out. Pause as the rings pass. Adjust winding to change the spacing of strands, then change ring radius without widening the beam.
 
-After cutoff, hold the camera still and check that a bright star stays in place as the veil drifts across it. Pause around 8.62 seconds. From above, check that the slabs meet the inner walls. Lower the camera and watch the near slabs hide part of the walls as the stars shift relative to the rim.
+After cutoff, hold the camera still and watch embers rise while chips fall and the bright seams cool in patches. Pause around 8.62 seconds. From above, check that the slabs meet the inner walls. Lower the camera and watch the near rim hide the stars in the depths.
 
 Set Drifting particle density to zero. The motes and rising embers should disappear while the fast streaks, impact sparks, debris, rift and star field remain. Restore the density and set Ground rupture to zero. The rocks, rift and ground embers should disappear while the motes around the sphere and beam, the beam itself and the shattering cube remain visible.
 

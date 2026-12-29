@@ -1141,8 +1141,8 @@
     "zh": {
       "what": "微光卷入球心，蓝白光束撞上方块，火星往回溅。三次冲击吹散细粒，方块沿亮纹碎开，金色余光才从缺口穿出。",
       "use": "适合表现持续轰击护盾或障碍物的能量炮。反弹的火星告诉玩家攻击被挡住了，逐渐蔓延的裂纹提示目标快要碎了。",
-      "principle": "波峰沿光束前进，推开沿途的微粒。完整的方块挡住光束和波环。停火后，受击处和裂缝里的余烬缓缓升起，逐渐暗下去。裂谷深处的星尘比近处薄雾漂得慢，星点随视角变化，显出远近层次。",
-      "tryIt": "把播放倍率调到 0.25，轻点重播。从侧面看微粒怎样被波环推开。把飘散粒子密度调到零，再看方块上溅出的火星。停火后先固定镜头看星云流动，再暂停并压低镜头，看星点怎样相对岩沿移动。",
+      "principle": "三次冲击逐步撕开地面。翘起的岩板和焦黑断面共用同一条裂口轮廓。停火后，岩壁上的亮纹先后冷却，石片从岩沿剥落，越往下坠越暗。只有几处较宽的缺口露出远处星光。",
+      "tryIt": "把播放倍率调到 0.25，轻点重播。看波环如何吹散微粒，再看停火后余烬向上飘、石片向下落。暂停并压低镜头，观察近处岩沿如何遮住深处的星点。",
       "controls": [
         {
           "key": "orbRadius",
@@ -1164,10 +1164,10 @@
           "key": "fractureScale",
           "label": "地裂幅度"
         },
-          {
-            "key": "moteDensity",
-            "label": "飘散粒子密度"
-          },
+        {
+          "key": "moteDensity",
+          "label": "飘散粒子密度"
+        },
         {
           "key": "tint",
           "label": "聚能色"
@@ -1183,10 +1183,10 @@
       ]
     },
     "en": {
-        "what": "Motes spiral into the core. A blue-white beam hits a cube and sparks fly back. Three surges scatter the motes. The cube splits along glowing cracks, letting the last golden streak through.",
+      "what": "Motes spiral into the core. A blue-white beam hits a cube and sparks fly back. Three surges scatter the motes. The cube splits along glowing cracks, letting the last golden streak through.",
       "use": "Show a sustained attack on a shield or barrier. Sparks bouncing back tell the player the target is holding. Spreading cracks show it is about to give way.",
-      "principle": "Each crest pushes nearby motes aside as it travels down the beam. The intact cube stops the beam and rings. After cutoff, embers rise from the impact and the rift, then fade. Deep stardust drifts more slowly than the near haze. Moving the camera reveals parallax between the layers of stars.",
-        "tryIt": "Set Playback rate to 0.25 and tap to replay. From the side, watch the rings push motes aside. Set Drifting particle density to zero and look for sparks bouncing off the cube. After cutoff, hold the view still to see the nebula flow. Then pause and lower the camera to see the stars shift relative to the rim.",
+      "principle": "Three surges tear the ground open in stages. The lifted slabs and charred walls share one jagged rim. After cutoff the seams cool at different rates. Chips break free and darken as they fall. Distant stars peek through a few wider gaps.",
+      "tryIt": "Set Playback rate to 0.25 and tap to replay. Watch the rings scatter the motes. After cutoff, follow the rising embers and falling chips. Pause and lower the camera to see the near rim hide distant stars.",
       "controls": [
         {
           "key": "orbRadius",
@@ -1208,10 +1208,10 @@
           "key": "fractureScale",
           "label": "Ground rupture"
         },
-          {
-            "key": "moteDensity",
-            "label": "Drifting particle density"
-          },
+        {
+          "key": "moteDensity",
+          "label": "Drifting particle density"
+        },
         {
           "key": "tint",
           "label": "Charge color"

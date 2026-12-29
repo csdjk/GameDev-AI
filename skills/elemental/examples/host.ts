@@ -25,6 +25,32 @@ type Demo = ReturnType<ReturnType<typeof sequence>["finish"]> & {
   renderShot?(camera: T.PerspectiveCamera, target: T.Vector3, render: () => void): void;
 };
 
+/** Give a standalone shot a ground reference without adding scenery to the effect. */
+export function addExampleFloor(scene: T.Object3D, y: number) {
+  const dark = [48, 57, 76, 255], pale = [65, 74, 94, 255];
+  const tiles = new T.DataTexture(new Uint8Array([...dark, ...pale, ...pale, ...dark]), 2, 2);
+  tiles.colorSpace = T.SRGBColorSpace;
+  tiles.wrapS = tiles.wrapT = T.RepeatWrapping;
+  tiles.repeat.set(60, 60);
+  tiles.generateMipmaps = true;
+  tiles.minFilter = T.NearestMipmapLinearFilter;
+  tiles.needsUpdate = true;
+  const floor = new T.Mesh(new T.PlaneGeometry(86.4, 86.4), new T.MeshBasicMaterial({ map: tiles }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = y;
+  scene.add(floor);
+  const stage = scene instanceof T.Scene ? scene : null;
+  const previousFog = stage?.fog;
+  if (stage) stage.fog = new T.Fog(0x080f20, 9, 31);
+  return () => {
+    floor.removeFromParent();
+    floor.geometry.dispose();
+    floor.material.dispose();
+    tiles.dispose();
+    if (stage) stage.fog = previousFog ?? null;
+  };
+}
+
 export function mount(
   entry: Example,
   createDemo: (host: Host) => Demo | Promise<Demo>,

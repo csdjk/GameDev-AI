@@ -15,7 +15,9 @@ export function skillSourcePaths(slug: string) {
   if (slug === "lens-flare") files.push("website/catalog/photography-studies.ts","website/catalog/flare-harbor.ts","website/catalog/studio-optics.ts");
   if (slug === "vignette") files.push("website/catalog/post-studies.ts", "website/catalog/studio-post.ts");
   if (slug === "leaf-cyclone") files.push("skills/leaf-cyclone/src/wind-spirit.ts");
-  if (slug === "prism-shockwave") files.push("skills/prism-shockwave/src/fracture.ts", "skills/prism-shockwave/src/timing.ts", "skills/prism-shockwave/src/motes.ts");
+  if (slug === "prism-shockwave") {
+    for (const file of ["fracture", "spall", "timing", "motes"]) files.push(`skills/prism-shockwave/src/${file}.ts`);
+  }
   if (slug === "sdf-particle-collision") files.push("skills/sdf-particle-collision/src/physics.ts");
   if (slug === "panini-projection") files.push("skills/panini-projection/src/projection.ts");
   if (slug === "lens-flare" || slug === "vignette") files.push("website/rendering/subject-drag.ts");

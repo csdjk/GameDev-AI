@@ -1,7 +1,7 @@
 import { AdditiveBlending, Mesh, ShaderMaterial } from "three";
 import entry from "../entry.json";
 import { createDemo } from "../src/index";
-import { mount } from "../../elemental/examples/host";
+import { addExampleFloor, mount } from "../../elemental/examples/host";
 
 mount(entry, (host) => {
   const demo = createDemo(host);
@@ -16,5 +16,12 @@ mount(entry, (host) => {
       "#include <colorspace_fragment>\n gl_FragColor.a *= 0.52;",
     );
   });
-  return demo;
+  const disposeFloor = addExampleFloor(host.scene, demo.layout.supportY);
+  return {
+    ...demo,
+    dispose() {
+      disposeFloor();
+      demo.dispose();
+    },
+  };
 });

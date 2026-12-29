@@ -8,6 +8,7 @@ const studyModules = [
   "website/catalog/post-studies.ts", "website/catalog/studio-post.ts",
   "skills/leaf-cyclone/src/wind-spirit.ts",
   "skills/prism-shockwave/src/fracture.ts",
+  "skills/prism-shockwave/src/spall.ts",
   "skills/prism-shockwave/src/motes.ts",
   "skills/prism-shockwave/src/timing.ts",
   "skills/sdf-particle-collision/src/physics.ts", "skills/panini-projection/src/projection.ts",
