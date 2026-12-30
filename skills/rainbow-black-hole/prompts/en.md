@@ -1,6 +1,8 @@
 ## Effect goal
 A rift contracts to a point. Twin jets pierce a rainbow disk in a flash of white. As the core collapses, shockwaves sweep stardust across the scene.
 
+Original effect and code · Rainbow Black Hole · 00GameDevs (@00vchannel) · MIT
+
 ## Preview setup
 Use a graphite studio with a low-contrast checker floor, soft reflections, cool rainy-night lighting and stage brightness 0.48. Center the core at the origin and place the floor at -14.5 × max(1, overall scale) to clear both jets and the expanding arcs. In landscape, aim a 38° camera from (-3.76, 18.68, 42.96) at (0, -1.5, 0). In portrait, frame the disk and jets, ease back during collapse to fit the outer arcs, then restore the framing as the stardust fades. Preserve manual orbit and zoom. Support orbit, zoom, pause, replay, reset and sharing.
 

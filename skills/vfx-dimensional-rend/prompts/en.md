@@ -1,5 +1,5 @@
 ## Effect goal
-Rift-Shattering Slashes — A slash shatters the view. Objects split along the cracks as reflections sweep over tumbling glass. The shards fly past the viewer and fall back into the void.
+Mirror Cleave — A slash shatters the view. Objects split along the cracks as reflections sweep over tumbling glass. The shards fly past the viewer and fall back into the void.
 
 ## Preview setup
 Use a perspective view of a charcoal studio. Frame the silhouette, edge light and motion trails together. Support orbit, zoom and camera reset. Blend in linear color and apply the display transform once.

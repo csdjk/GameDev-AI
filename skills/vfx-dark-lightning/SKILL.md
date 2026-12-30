@@ -3,7 +3,7 @@ name: vfx-dark-lightning
 description: "Violet-black clouds spread overhead as dust spirals inward. The clouds dim, a crimson bolt strikes and smaller bolts sweep the perimeter. A final blast hurls rocks from the center."
 ---
 
-# 暗雷风暴
+# 赤雷连击
 
 用起伏的曲面铺出云底，叠上随风翻滚的云团和疏密不一的雨幕。蓄力时让电弧在云底汇聚，落雷前短暂收暗。用同一条折线控制主雷和分叉的连接点，让外围追雷和地面火光共用落点。
 

@@ -153,6 +153,8 @@ Open the URL printed in the terminal. Use `npm run build` to build the site, `np
 
 Models, textures and adapted shaders retain their original credits and license terms.
 
+Our Rainbow Black Hole adapts the [original effect](https://00gamedevs.com/en/effects/rainbow-black-hole/) by [00GameDevs (@00vchannel)](https://00gamedevs.com/en/) under its [MIT license](skills/rainbow-black-hole/LICENSE).
+
 ## Star History
 
 <a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">

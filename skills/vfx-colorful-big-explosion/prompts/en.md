@@ -1,5 +1,5 @@
 ## Effect goal
-Rainbow Meteor — A rainbow meteor hits the ground. An iridescent butterfly rises above a golden dial, beats its wings and dissolves into a shower of stars.
+Starfall Butterfly — A rainbow meteor hits the ground. An iridescent butterfly rises above a golden dial, beats its wings and dissolves into a shower of stars.
 
 ## Preview setup
 Use a perspective view of a charcoal studio. Frame the silhouette, edge light and motion trails together. Support orbit, zoom and camera reset. Blend in linear color and apply the display transform once.

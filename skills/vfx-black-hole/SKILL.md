@@ -3,7 +3,7 @@ name: vfx-black-hole
 description: "A molten gold disk crosses the event horizon. Its far side bends into two arcs while blue-shifted dust sweeps the rim."
 ---
 
-# 涡光黑洞
+# 炽金黑洞
 
 用世界空间视线与吸积盘面求交。按射线角动量和到中心的距离对光路做变步长弯折，累加前盘、后盘和次级像。以半径剪切的周期噪声雕出细丝，用轨道切向和视线点积产生不对称红蓝移。采样当前帧的场景，越靠近黑洞，光线偏折越明显。视界内的背景完全消失。
 

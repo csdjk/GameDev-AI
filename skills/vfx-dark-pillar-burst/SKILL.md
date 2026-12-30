@@ -3,7 +3,7 @@ name: vfx-dark-pillar-burst
 description: "A dark pillar suspends a world. Three tremors ignite the seal, split the crust and scatter its plates into orbit."
 ---
 
-# 黑暗光柱爆发
+# 碎星天柱
 
 用球面 Voronoi 分区构造 76 块带厚度的岩板，沿法线张开，再分入两道倾斜轨道。以视角控制暗柱边缘的亮度，沿同一条螺线驱动光带与星尘。按三次冲击的相对时间驱动雷弧、碎石、雾浪与回落的冲击波。
 

@@ -2,8 +2,8 @@
   "slug": "vfx-dimensional-rend",
   "category": "vfx",
   "title": {
-    "zh": "裂空碎斩",
-    "en": "Rift-Shattering Slashes"
+    "zh": "一刀碎镜",
+    "en": "Mirror Cleave"
   },
   "summary": {
     "zh": "一刀击碎眼前的景物。物体的轮廓沿裂纹错开，周围的景象映在翻飞的玻璃上，碎片穿过前景后卷回虚空。",
@@ -11,6 +11,7 @@
   },
   "aliases": {
     "zh": [
+      "裂空碎斩",
       "裂空碎斬",
       "範圍",
       "元素特效",
@@ -22,7 +23,8 @@
       "反射",
       "折射",
       "砍碎虚空",
-      "空间破碎"
+      "空间破碎",
+      "一刀碎鏡"
     ],
     "en": [
       "dimensional-rend",

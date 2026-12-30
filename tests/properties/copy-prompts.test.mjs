@@ -15,6 +15,12 @@ function checkCopy(text, key, lang, mode) {
   assert.equal(recipe.key, key, label);
   assert(!('site' in recipe || 'sources' in recipe), label + ': private project metadata');
   assert.match(recipe.route, /^[\w-]+\/\?/, label);
+  if (key === 'skills:rainbow-black-hole') {
+    const prose = text.slice(0, match.index);
+    assert.equal(prose.match(/00GameDevs \(@00vchannel\)/g)?.length, 1, label + ': missing or duplicate credit');
+    assert.ok(prose.includes(lang === 'zh' ? '七彩黑洞' : 'Rainbow Black Hole'), label);
+    assert.match(prose, /\bMIT\b/, label);
+  }
   assert(!text.includes('private-canary'), label + ': leaked URL, file name or source path');
   assert(text.includes('Three.js') && text.includes('Vite'), label + ': missing standalone deliverable');
   if (mode === 'live') {

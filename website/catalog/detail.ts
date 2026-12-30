@@ -166,12 +166,15 @@ export async function renderDetail(
   const modulesForReading = hasModule && !urp ? skillSourcePaths(entry.slug).slice(1) : [];
   const clip = cardMediaURL(mediaKey, "mp4");
   const references = urp ? [] : entry.sourcePaths?.filter(path => referenceURL(entry, path)) ?? [];
-  const hasFiles = Boolean(original || clip || references.length);
+  const credit = entry.credit;
+  const creditLink = credit ? `href="${esc(credit.url[sourceLanguage(lang)])}" target="_blank" rel="noopener noreferrer"` : "";
+  const hasFiles = Boolean(original || credit || clip || references.length);
   const resourceTab = hasFiles ? t("Resources", "资料") : t("Prompt", "提示词");
   render(`<header class="detail-head effect-heading effect-heading-compact">
       <a class="back effect-back" href="${esc(galleryReturnURL())}" title="${t("Effect library", "效果馆")}">← ${t("Effect library", "效果馆")}</a>
       <div class="effect-heading-main"><div class="effect-heading-names"><h1>${esc(heading)}</h1>
-        ${lang !== "en" && entry.title.en !== localized(entry.title, lang) ? `<span class="effect-english-name" lang="en">${esc(entry.title.en)}</span>` : ""}</div>
+        ${lang !== "en" && entry.title.en !== localized(entry.title, lang) ? `<span class="effect-english-name" lang="en">${esc(entry.title.en)}</span>` : ""}
+        ${credit ? `<a class="effect-credit" ${creditLink} title="${esc(credit.work[sourceLanguage(lang)])} · ${esc(credit.author)} (${esc(credit.handle)})">${esc(localized(credit.role, lang))} · <strong>${esc(credit.author)} ↗</strong></a>` : ""}</div>
         <nav id="detail-tags" class="detail-tags"></nav></div>
       <div id="detail-methods" class="effect-heading-methods"></div>
       </header>
@@ -197,6 +200,8 @@ export async function renderDetail(
       <section class="inspector-pane inspector-scroll" id="panel-resources" role="tabpanel" aria-labelledby="tab-resources" hidden>
         <details id="prompt-details" ${hasPrompt ? "" : "hidden"}><summary>${t("Read the prompt", "查看完整提示词")}</summary><pre id="prompt-text"></pre></details>
         <div class="resource-files">
+          ${credit ? `<a class="original-work" ${creditLink}>${esc(credit.work[sourceLanguage(lang)])}<span class="resource-origin">${esc(credit.author)} (${esc(credit.handle)}) ↗</span></a>` : ""}
+          ${credit?.license ? `<a href="${esc(sourcePath("skills/" + entry.slug + "/LICENSE.txt"))}">${t("License", "许可")}<span class="resource-origin">${esc(credit.author)} · ${esc(credit.license)} ↗</span></a>` : ""}
           ${original ? `<a href="${esc(original)}">${t("View source", "查看源码")}<span class="resource-origin">GameDev-AI ↗</span></a>` : ""}
           ${modulesForReading.map(path => `<a href="${esc(sourcePath(path + ".txt"))}">${esc(path.split("/").pop()!)}<span class="resource-origin">${path.endsWith("/wgsl.ts") ? "WGSL" : /\/(glsl|vortex)\.ts$/.test(path) ? "GLSL" : "TypeScript"} ↗</span></a>`).join("")}
           ${entry.sourceNote ? `<p class="prompt-note">${esc(localized(entry.sourceNote, lang))}</p>` : ""}
@@ -416,6 +421,7 @@ export async function renderDetail(
   function delivery() {
     const url = replayURL();
     const sources = previewSources(entry.slug, urp);
+    if (credit) sources.push(`skills/${entry.slug}/LICENSE`, `skills/${entry.slug}/SKILL.md`);
     let body = makeEffectPrompt(entry, values, lang) + studioPromptSuffix(lang) + animationPromptSuffix(lang, instance?.previewModel);
     if (urp && instance?.previewModel && urp.kernel !== "probe") {
       body += surfacePrompt(instance.previewModel.model, lang);

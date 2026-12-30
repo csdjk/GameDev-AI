@@ -3,7 +3,7 @@ name: vfx-colorful-big-explosion
 description: "A rainbow meteor hits the ground. An iridescent butterfly rises above a golden dial, beats its wings and dissolves into a shower of stars."
 ---
 
-# 七彩流星
+# 流星化蝶
 
 七条光带沿俯冲轨迹缠绕。以触地帧为起点，按抛物线弹出棱晶，展开两侧各七片带弧度的翼面。翼根先动，翼尖晚几帧跟随。根据视角与曲面法线偏移色相，用金线描出羽脉。沿翼面采样星点，让翅尖先碎成星雨。
 

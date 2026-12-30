@@ -153,6 +153,8 @@ npm run dev
 
 モデル、テクスチャ、移植したシェーダーには各作者のクレジットとライセンス条件が適用されます。
 
+Rainbow Black Hole は、[00GameDevs（@00vchannel）](https://00gamedevs.com/en/) の[原作](https://00gamedevs.com/en/effects/rainbow-black-hole/)を [MIT ライセンス](skills/rainbow-black-hole/LICENSE)のもとで移植したものです。
+
 ## GitHub スター数の推移
 
 <a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">

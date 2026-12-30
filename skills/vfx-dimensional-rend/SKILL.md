@@ -3,7 +3,7 @@ name: vfx-dimensional-rend
 description: "A slash shatters the view. Objects split along the cracks as reflections sweep over tumbling glass. The shards fly past the viewer and fall back into the void."
 ---
 
-# 裂空碎斩
+# 一刀碎镜
 
 将同一组断面挤出厚度，切出斜边，沿刀路依次分离。每次绘制时从破碎中心采集六个方向的场景颜色和深度，排除特效自身。用世界空间反射向量和深度修正倒影位置。按法线与厚度计算折射偏移，用三个颜色通道分别采样当前镜头的透射画面。
 

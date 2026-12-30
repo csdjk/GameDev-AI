@@ -153,6 +153,8 @@ npm run dev
 
 Für Modelle, Texturen und portierte Shader gelten die jeweiligen Urheberangaben und Lizenzbedingungen.
 
+Rainbow Black Hole basiert auf dem [Original](https://00gamedevs.com/en/effects/rainbow-black-hole/) von [00GameDevs (@00vchannel)](https://00gamedevs.com/en/) unter der [MIT-Lizenz](skills/rainbow-black-hole/LICENSE).
+
 ## Entwicklung der GitHub-Sterne
 
 <a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">

@@ -1,5 +1,5 @@
 ## Effect goal
-Dark Pillar Burst — A dark pillar suspends a world. Three tremors ignite the seal, split the crust and scatter its plates into orbit.
+Planet-Shattering Pillar — A dark pillar suspends a world. Three tremors ignite the seal, split the crust and scatter its plates into orbit.
 
 ## Preview setup
 Use a perspective view of a charcoal studio. Frame the silhouette, edge light and motion trails together. Support orbit, zoom and camera reset. Blend in linear color and apply the display transform once.

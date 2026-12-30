@@ -5,6 +5,8 @@ description: "Render a ten-second black hole, gravitational lens and supernova w
 
 # Rainbow Black Hole
 
+This example adapts the geometry, motion curves and shader formulas from [Rainbow Black Hole](https://00gamedevs.com/en/effects/rainbow-black-hole/) by 00GameDevs (@00vchannel). See the [MIT license](LICENSE).
+
 Run `npm install` and `npm run dev` inside the extracted package. The example opens at `/examples/`. Use a secure context or localhost for WebGPU.
 
 ## Studio integration
@@ -18,5 +20,3 @@ The WebGL2 path draws the effect into the scene and warps its HDR output. WebGPU
 ## Visual checks
 
 Compare both backends at 0.56, 3.5, 8.56, 8.79 and 9.14 seconds. Check the brief white flash, foreground ribbon crossings, dark core, paired jets and delayed second shockwave. Orbit to check occlusion and the far arcs. Turn off lensing to inspect the unwarped frame.
-
-Geometry, motion curves and shader formulas adapted from Rainbow Black Hole by 00GameDevs (@00vchannel). See [LICENSE](LICENSE).

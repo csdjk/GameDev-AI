@@ -1,5 +1,5 @@
 ## Effect goal
-Dark Lightning — Violet-black clouds spread overhead as dust spirals inward. The clouds dim, a crimson bolt strikes and smaller bolts sweep the perimeter. A final blast hurls rocks from the center.
+Crimson Lightning Barrage — Violet-black clouds spread overhead as dust spirals inward. The clouds dim, a crimson bolt strikes and smaller bolts sweep the perimeter. A final blast hurls rocks from the center.
 
 ## Preview setup
 Use a perspective view under a dark night sky that includes the high cloud base and the warning circle on the ground. Frame the silhouette, edge light and motion trails together. Support orbit, zoom and camera reset. Blend in linear color and apply the display transform once.

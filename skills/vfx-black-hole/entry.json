@@ -2,8 +2,8 @@
   "slug": "vfx-black-hole",
   "category": "vfx",
   "title": {
-    "zh": "涡光黑洞",
-    "en": "Luminous Vortex Black Hole"
+    "zh": "炽金黑洞",
+    "en": "Gilded Black Hole"
   },
   "summary": {
     "zh": "炽金盘流掠过黑色视界，远侧盘面弯成两道光弧，蓝移的星尘从近侧擦过。",
@@ -11,14 +11,17 @@
   },
   "aliases": {
     "zh": [
+      "涡光黑洞",
       "渦光黑洞",
       "範圍",
       "元素特效",
       "吸积盘",
       "引力透镜",
-      "光子环"
+      "光子环",
+      "熾金黑洞"
     ],
     "en": [
+      "Luminous Vortex Black Hole",
       "black-hole",
       "Lensed Accretion",
       "area",

@@ -61,7 +61,7 @@ if (embedded) {
     const image = link?.querySelector<HTMLImageElement>(".thumb img, .term-sample, img");
     const title = link?.closest("[data-preview-methods]")
       ? link.textContent?.trim()
-      : link?.querySelector("h3, h2, .card-copy, .feature-label")?.textContent?.trim();
+      : link?.querySelector("h3, h2, .feature-label")?.textContent?.trim();
     return { title: title || translate("Interactive preview", "交互预览", localLanguage()),
       image: image?.complete && image.naturalWidth ? image.currentSrc || image.src : undefined };
   }

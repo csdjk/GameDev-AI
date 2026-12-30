@@ -21,6 +21,7 @@ import { cardActions, copyCardPrompt, effectKey, paintFavorite } from "./card-qu
 import {
   base,
   categories,
+  creditByline,
   esc,
   lang,
   ranked,
@@ -74,7 +75,7 @@ function englishSubtitle(item: GalleryItem) {
 }
 function cardMarkup(item: GalleryItem, index: number, selected?: ReadonlySet<string>) {
   const title = cardTitle(item);
-  const byline = item.contribution?.byline;
+  const byline = item.contribution?.byline ?? creditByline(item.entry?.credit);
   const poster = item.image
     ? `<img src="${esc(cardThumbnailURL(effectKey(item), item.image))}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async" width="512" height="288">`
     : `<span class="case-symbol">${categoryIcon(item.category) || categoryIcon("")}</span>`;

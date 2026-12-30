@@ -2,8 +2,8 @@
   "slug": "vfx-dark-lightning",
   "category": "vfx",
   "title": {
-    "zh": "暗雷风暴",
-    "en": "Dark Lightning"
+    "zh": "赤雷连击",
+    "en": "Crimson Lightning Barrage"
   },
   "summary": {
     "zh": "高空的黑紫雷云向两侧铺开，尘雾卷向落点。云底骤暗，赤雷劈下，外围追雷过后，最后一击在中心掀起碎岩。",
@@ -11,12 +11,14 @@
   },
   "aliases": {
     "zh": [
+      "暗雷风暴",
       "暗雷風暴",
       "範圍",
       "元素特效",
       "闪电",
       "赤雷",
-      "追雷"
+      "追雷",
+      "赤雷連擊"
     ],
     "en": [
       "dark-lightning",

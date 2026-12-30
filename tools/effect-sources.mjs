@@ -74,6 +74,7 @@ export function sourceFiles(base) {
       }
     }
     if (slug === "rainbow-black-hole") {
+      files.set("skills/" + slug + "/LICENSE.txt", read("skills/" + slug + "/LICENSE"));
       for (const file of ["layers", "glsl", "gpu", "wgsl"]) {
         const path = "skills/" + slug + "/src/" + file + ".ts";
         files.set(path + ".txt", read(path));
@@ -95,7 +96,7 @@ export function effectSources(base) {
       let sources;
       server.watcher.on("change", path => {
         if (studyModules.some(unit => path.replaceAll("\\", "/").endsWith(unit)) ||
-            /(?:elemental\.ts$|[\\/]sources[\\/]|[\\/]src[\\/](?:index|vortex|layers|glsl|gpu|wgsl)\.ts$|[\\/]urp[\\/]bundled\.ts$)/.test(path))
+            /(?:elemental\.ts$|[\\/]LICENSE$|[\\/]sources[\\/]|[\\/]src[\\/](?:index|vortex|layers|glsl|gpu|wgsl)\.ts$|[\\/]urp[\\/]bundled\.ts$)/.test(path))
           sources = undefined;
       });
       server.middlewares.use((req, res, next) => {

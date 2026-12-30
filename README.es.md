@@ -153,6 +153,8 @@ Abre la URL que aparece en la terminal. Usa `npm run build` para compilar el sit
 
 Los modelos, las texturas y los shaders adaptados conservan los créditos y las condiciones de licencia originales.
 
+Rainbow Black Hole adapta el [efecto original](https://00gamedevs.com/en/effects/rainbow-black-hole/) de [00GameDevs (@00vchannel)](https://00gamedevs.com/en/) bajo la [licencia MIT](skills/rainbow-black-hole/LICENSE).
+
 ## Evolución de las estrellas en GitHub
 
 <a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">

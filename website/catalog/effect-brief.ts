@@ -1,5 +1,5 @@
-import type { Control, Text, Values } from "./data";
-import { localized, translate, type Locale } from "../language";
+import type { Control, Entry, Text, Values } from "./data";
+import { localized, sourceLanguage, translate, type Locale } from "../language";
 
 type Lines = string | readonly string[];
 export interface EffectBrief {
@@ -79,6 +79,7 @@ export function renderPromptTemplate(template: string, values: Values) {
 
 export interface EffectRecipe {
   kernel?: string;
+  credit?: Entry["credit"];
   title: Text;
   summary: Text;
   method: Text;
@@ -107,8 +108,13 @@ export function makeRecipePrompt(
       (option ? " · " + localized(option.label, lang) : "")
     );
   });
+  let goal = localized(entry.title, lang) + " — " + localized(entry.summary, lang);
+  if (entry.credit) {
+    const { role, work, author, handle, license } = entry.credit;
+    goal += "\n\n" + [localized(role, lang), work[sourceLanguage(lang)], `${author} (${handle})`, license].filter(Boolean).join(" · ");
+  }
   return formatEffectBrief(lang, {
-    goal: localized(entry.title, lang) + " — " + localized(entry.summary, lang),
+    goal,
     stage: entry.kernel === "grass" || entry.kernel === "tree" ? localized(meadowStage, lang)
       : entry.kernel === "wet" ? localized(wetFloorStage, lang) : undefined,
     method: localized(entry.method, lang),

@@ -1,5 +1,5 @@
 ## Effect goal
-Luminous Vortex Black Hole — A molten gold disk crosses the event horizon. Its far side bends into two arcs while blue-shifted dust sweeps the rim.
+Gilded Black Hole — A molten gold disk crosses the event horizon. Its far side bends into two arcs while blue-shifted dust sweeps the rim.
 
 ## Preview setup
 Use a perspective view of a charcoal studio. Frame the silhouette, edge light and motion trails together. Support orbit, zoom and camera reset. Blend in linear color and apply the display transform once.

@@ -155,6 +155,8 @@ npm run dev
 
 模型、貼圖及移植的著色器均沿用各自的原作者署名及授權條款。
 
+《彩虹黑洞 · 超新星》改編自 [00GameDevs（@00vchannel）](https://00gamedevs.com/zh-TW/) 的[《七彩黑洞》](https://00gamedevs.com/zh-TW/effects/rainbow-black-hole/)，保留[原作的 MIT 授權](skills/rainbow-black-hole/LICENSE)。
+
 ## Star 成長趨勢
 
 <a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">

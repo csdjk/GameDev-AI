@@ -2,8 +2,8 @@
   "slug": "vfx-dark-pillar-burst",
   "category": "vfx",
   "title": {
-    "zh": "黑暗光柱爆发",
-    "en": "Dark Pillar Burst"
+    "zh": "碎星天柱",
+    "en": "Planet-Shattering Pillar"
   },
   "summary": {
     "zh": "黑色光柱托起一颗碎裂的星球，三次震荡依次点亮法阵、撕开星壳、将碎片抛入轨道。",
@@ -11,6 +11,7 @@
   },
   "aliases": {
     "zh": [
+      "黑暗光柱爆发",
       "黑暗光柱爆發",
       "範圍",
       "元素特效",

@@ -28,6 +28,14 @@ export type Entry = {
   aliases: Aliases;
   terms: string[];
   controls: Control[];
+  credit?: {
+    author: string;
+    handle: string;
+    license?: string;
+    role: Text;
+    work: Text;
+    url: Text;
+  };
   elemental?: { peak: number; model: boolean; caster?: boolean; parts?: string[] };
   sourcePaths?: string[];
   sourceRepo?: string;
@@ -101,7 +109,10 @@ export const packageEntries: Entry[] = [
   ...Object.values(files).filter((e) => e.slug !== ink.slug).map((entry) => ({
     ...entry,
     title: { ...entry.title, en: skillEnglishName(entry.title.en) },
-    aliases: { ...entry.aliases, en: [...entry.aliases.en, entry.title.en] },
+    aliases: {
+      ...entry.aliases,
+      en: [...entry.aliases.en, entry.title.en, ...(entry.credit ? [entry.credit.author, entry.credit.handle] : [])],
+    },
   })),
   ink,
 ].sort((a, b) => pos(a.slug) - pos(b.slug) || a.slug.localeCompare(b.slug));
@@ -114,6 +125,8 @@ export const categoryName = (category: string, language: Locale) =>
 export { localLanguage } from "../language";
 export const lang = localLanguage();
 export const t = (en: string, zh: string) => translate(en, zh, lang);
+export const creditByline = (credit: Entry["credit"]) =>
+  credit ? localized(credit.role, lang) + " · " + credit.author : "";
 export const esc = (s: unknown): string =>
   String(s ?? "").replace(
     /[&<>"']/g,

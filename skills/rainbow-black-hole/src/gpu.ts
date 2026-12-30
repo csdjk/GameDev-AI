@@ -1,4 +1,7 @@
 /// <reference types="@webgpu/types" />
+// Uses geometry and shader formulas adapted from Rainbow Black Hole,
+// © 2026 00GameDevs (@00vchannel), MIT. See ../LICENSE.
+// https://00gamedevs.com/en/effects/rainbow-black-hole/
 import * as T from "three";
 import { shaders } from "./wgsl";
 import type { BlackHole, createLens } from "./layers";

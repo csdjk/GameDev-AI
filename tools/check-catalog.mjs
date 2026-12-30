@@ -75,6 +75,14 @@ for (const slug of folders) {
   assert.match(slug, identifier);
   translated(entry.title, slug + " title");
   translated(entry.summary, slug + " summary");
+  if (entry.credit) {
+    const { author, handle, role, work, url } = entry.credit;
+    assert.ok(author?.trim() && handle?.trim(), slug + " missing author credit");
+    translated(role, slug + " credit role");
+    translated(work, slug + " original work");
+    for (const lang of ["zh", "en"])
+      assert.equal(new URL(url[lang]).protocol, "https:", slug + " unsafe credit URL");
+  }
   assert.ok(entry.terms.length, "Skill with no terms: " + slug);
   for (const id of entry.terms) assert.ok(termIds.has(id), slug + " refers to missing term " + id);
   const fields = new Set(entry.controls.map(control => control.key));

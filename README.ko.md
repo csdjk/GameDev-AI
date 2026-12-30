@@ -153,6 +153,8 @@ npm run dev
 
 모델과 텍스처, 이식한 셰이더에는 각각 원저작자의 표시 및 라이선스 조건이 적용됩니다.
 
+Rainbow Black Hole은 [00GameDevs(@00vchannel)](https://00gamedevs.com/en/)의 [원작](https://00gamedevs.com/en/effects/rainbow-black-hole/)을 [MIT 라이선스](skills/rainbow-black-hole/LICENSE)에 따라 수정한 예제입니다.
+
 ## GitHub 스타 수 추이
 
 <a href="https://www.star-history.com/?repos=csdjk%2FGameDev-AI&amp;type=date">

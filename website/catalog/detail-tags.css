@@ -5,6 +5,15 @@
   overflow-wrap: anywhere;
 }
 html:lang(en) .effect-english-name { display: none; }
+.effect-heading-names .effect-credit {
+  color: var(--gd-muted);
+  font: 500 13px/1.85 var(--gd-font);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.effect-credit strong { color: var(--gd-accent); font-weight: 600; white-space: nowrap; }
+.effect-credit:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: 3px; }
+.resource-files .original-work { flex-wrap: wrap; }
 .detail-tags {
   display: flex;
   align-items: center;
