@@ -256,7 +256,19 @@ window.addEventListener("pagehide", (e) => {
     void release().catch(console.error);
   }
 });
-const ready = select().catch(fail);
+const damBreak = Object.values(
+  import.meta.glob<typeof import("./dam-break/main")>("./dam-break/main.ts"),
+).at(0);
+const showDam = query.get("case") === "dam-break";
+if (damBreak && !showDam) {
+  const link = document.createElement("a");
+  link.href = "?case=dam-break";
+  link.textContent = "溃坝实验 · WebGPU";
+  document.querySelector("p")!.append(" ", link);
+}
+const ready = showDam && damBreak
+  ? damBreak().then(module => module.startDamBreak()).catch(fail)
+  : select().catch(fail);
 Object.assign(window, {
   lab: {
     load,

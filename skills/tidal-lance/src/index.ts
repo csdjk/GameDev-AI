@@ -1,5 +1,5 @@
 import { loadQuinn } from "../../../website/catalog/preview-model";
-import { createCaster } from "./caster";
+import { castDuration, castFloor, createCaster } from "./caster";
 import {
   createReceiver,
   hitTime,
@@ -68,10 +68,10 @@ export async function createDemo(host: Host) {
   const caster = createCaster(asset);
   const receiver = createReceiver();
   const fx = sequence(host, {
-    duration: 3.2,
+    duration: castDuration,
     frame: [6.14, 2.34, 1.32],
     view: [-0.17, 0.19, 1],
-    floor: -1,
+    floor: castFloor,
     extent: 3,
     fields: ["jet", "twists", "spray", "poolSize"],
   });

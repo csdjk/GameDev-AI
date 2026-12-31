@@ -1,48 +1,15 @@
 import * as T from "three";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
+import type { WebGLContext } from "../../../website/rendering/effect";
 import { bell, DURATION, FPS, HIT, smooth } from "../src/score";
 
-export function cinema(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera) {
-  const color = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: 4 });
-  const bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.116, 0.105, 0.69);
-  bloom.bloomTintColors.forEach((v, i) => v.set(1, 0.29 - i * 0.056, 0.45 - i * 0.074));
-  const kick = { value: 0 },
-    pulse = { value: 0 };
-  const finish = new T.ShaderMaterial({
-    depthTest: false,
-    depthWrite: false,
-    uniforms: { color: { value: color.texture }, kick, pulse },
-    vertexShader: `
-      varying vec2 st;
-      void main(){st=uv;gl_Position=vec4(position,1.);}
-    `,
-    fragmentShader: `
-      uniform sampler2D color;
-      uniform float kick,pulse;
-      varying vec2 st;
-      vec3 film(vec3 c){
-        c=max(c,vec3(.0));
-        return (c*(1.51*c+.14))/(c*(1.49*c+.64)+.122);
-      }
-      void main(){
-        vec2 delta=st-.5;
-        float dist=length(delta);
-        vec2 base=st-delta*pulse*.032;
-        vec3 c=texture2D(color,base).rgb;
-        if(kick>.001){
-          vec2 ray=delta*dist*.009*kick;
-          c+=texture2D(color,base-ray).rgb+texture2D(color,base-2.*ray).rgb
-            +texture2D(color,base-3.*ray).rgb+texture2D(color,base-4.*ray).rgb;
-          c*=.2;
-        }
-        c*=1.-smoothstep(.22,.78,dist)*.566;
-        c=film(c*.95);
-        gl_FragColor=vec4(c,1.);
-        #include <colorspace_fragment>
-      }`,
-  });
-  const quad = new FullScreenQuad(finish);
+// Fit the studio to the fighter. The long-range fracture only affects clipping.
+export function studioBounds() {
+  return new T.Box3(new T.Vector3(-2.75, 0, -2.65), new T.Vector3(2.75, 3.8, 2.65));
+}
+
+export function cinema(camera: T.PerspectiveCamera) {
+  const kick = { value: 0 };
   const offset = new T.Vector3(),
     target = new T.Vector3();
   const view = { yaw: 0, pitch: 0, zoom: 1, wide: false, steady: false, pan: new T.Vector3() };
@@ -53,7 +20,6 @@ export function cinema(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Pers
     const shake = Math.max(0, f - HIT);
     const cameraKick = view.steady ? 0 : 1;
     const contact = (bell(f - 8.2, 1.63) + bell(f - 18.5, 1.4)) * 0.28;
-    pulse.value = (impact + contact) * cameraKick;
     kick.value = cameraKick * (impact + contact);
     const motion =
       (0.113 * Math.sin(shake * 2.41) * Math.exp(-0.21 * shake) + 0.019 * contact * Math.sin(2.52 * f)) *
@@ -106,39 +72,64 @@ export function cinema(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Pers
     camera.lookAt(target);
     camera.rotateZ(motion * 0.073);
   }
-  function expose(f: number) {
-    aim(f);
-    renderer.setRenderTarget(color);
-    renderer.render(scene, camera);
-  }
-  function draw(f: number, target: T.WebGLRenderTarget | null = null) {
-    expose(f);
-    bloom.render(renderer, color, color, 0, false);
-    renderer.setRenderTarget(target);
-    quad.render(renderer);
-  }
-  function resize(w: number, h: number) {
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    resizeTargets(w, h);
-  }
-  function resizeTargets(w: number, h: number) {
-    if (color.width === w && color.height === h) return;
-    color.setSize(w, h);
-    const bloomHeight = Math.max(
-      1,
-      Math.min(810, Math.floor((renderer.capabilities.maxTextureSize * h) / w)),
-    );
-    bloom.setSize(Math.max(1, Math.round((w * bloomHeight) / h)), bloomHeight);
-  }
-  function dispose() {
-    color.dispose();
-    // UnrealBloomPass r187 leaves its luminosity filter to the owner.
-    bloom.materialHighPassFilter.dispose();
-    bloom.dispose();
-    finish.dispose();
+  return { aim, view, kick };
+}
+
+// Distort only the impact frames. AA, bloom and display conversion stay in the studio.
+export function attachImpact(
+  { kick }: ReturnType<typeof cinema>,
+  renderer: T.WebGLRenderer,
+  setPostEffect: WebGLContext["setPostEffect"],
+) {
+  const color = { value: null as T.Texture | null };
+  const material = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    blending: T.NoBlending,
+    toneMapped: false,
+    uniforms: { color, kick },
+    vertexShader: `
+      varying vec2 st;
+      void main(){st=uv;gl_Position=vec4(position,1.);}
+    `,
+    fragmentShader: `
+      uniform sampler2D color;
+      uniform float kick;
+      varying vec2 st;
+      void main(){
+        vec2 delta=st-.5;
+        vec2 base=st-delta*kick*.032;
+        vec2 ray=delta*length(delta)*.009*kick;
+        vec4 c=texture2D(color,base);
+        c+=texture2D(color,base-ray)+texture2D(color,base-2.*ray)
+          +texture2D(color,base-3.*ray)+texture2D(color,base-4.*ray);
+        gl_FragColor=c*.2;
+      }`,
+  });
+  const quad = new FullScreenQuad(material);
+  const output = new T.WebGLRenderTarget(1, 1, { colorSpace: T.LinearSRGBColorSpace, depthBuffer: false });
+  setPostEffect((source, _depth, width, height) => {
+    if (kick.value <= 0.001) return source;
+    if (output.texture.type !== source.type) {
+      output.dispose();
+      output.texture.type = source.type;
+    }
+    output.setSize(width, height);
+    color.value = source;
+    const previous = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(output);
+      quad.render(renderer);
+      return output.texture;
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+  });
+  return () => {
+    setPostEffect();
+    color.value = null;
+    output.dispose();
     quad.dispose();
-  }
-  return { draw, expose, resize, resizeTargets, view, dispose };
+    material.dispose();
+  };
 }

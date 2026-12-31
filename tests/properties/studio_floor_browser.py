@@ -24,10 +24,10 @@ SAMPLES = (
 )
 
 
-def open_preview(page, route, grid="20", brightness="1"):
+def open_preview(page, route, grid="20", brightness="1", *, initial_grid="20"):
     page.goto(BASE + route + ("&" if "?" in route else "?") + "lang=zh", wait_until="domcontentloaded")
     page.locator("html[data-preview-ready=true]").wait_for(state="attached", timeout=75000)
-    for key, initial, current in (("grid", "20", grid), ("stageBrightness", "1", brightness)):
+    for key, initial, current in (("grid", initial_grid, grid), ("stageBrightness", "1", brightness)):
         slider = page.locator("#studio-" + key)
         expect(slider).to_have_attribute("data-initial", initial)
         expect(slider).to_have_value(current)
@@ -49,6 +49,24 @@ def main():
             key = q["collection"][0]+":"+q["case"][0] if "case" in q else "skills:"+url.path.rstrip("/")
             published = dict(DEFAULTS.get(key, []))
             open_preview(page, route, published.get("studio.grid","20"), published.get("studio.stageBrightness","1"))
+        for slug in ("crimson-cross", "water-strike", "tide-cut", "thunder-flash", "rising-flame"):
+            open_preview(page, slug + "/?paused=1", "45", initial_grid="45")
+            canvas = page.locator("#preview-stage canvas")
+            expect(canvas).to_have_attribute("data-environment-active", "rain-night")
+            expect(canvas).to_have_attribute("data-skybox-state", "hidden")
+            expect(page.locator("#studio-environmentBackground")).not_to_be_checked()
+            for key in ("environmentRotation", "skyboxResolution", "skyboxBlur"):
+                expect(page.locator("#studio-" + key)).to_have_value("0")
+            expect(page.locator("#studio-environmentIntensity")).to_have_value("1")
+        open_preview(page, "crimson-cross/?paused=1&shot=wide&studio.environment=default&studio.grid=0&studio.stageBrightness=0.4",
+                     "0", "0.4", initial_grid="45")
+        expect(page.locator("#preview-stage canvas")).to_have_attribute("data-environment-active", "default")
+        page.locator(".preview-scene-toggle").click()
+        page.get_by_role("button", name="重置场景设置", exact=True).click()
+        expect(page.locator("#studio-grid")).to_have_value("45")
+        expect(page.locator("#studio-stageBrightness")).to_have_value("1")
+        expect(page.locator("#preview-stage canvas")).to_have_attribute("data-environment-active", "rain-night")
+        assert query(page)["shot"] == ["wide"]
         # An explicit share overrides the defaults. Restoring the scene must
         # keep the pool's authored camera, environment and water edits.
         open_preview(page, WATER + "&studio.grid=34.5&studio.stageBrightness=0.47", "34.5", "0.47")

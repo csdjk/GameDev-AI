@@ -1,4 +1,7 @@
 import * as T from "three";
+import type { WebGPURenderer } from "three/webgpu";
+import { bladeShots } from "../catalog/blade-shots.ts";
+import { retainRendererResource } from "./resources.ts";
 
 export type StageOptions = {
   slug: string;
@@ -16,6 +19,62 @@ export const stageSurface = {
   envMapIntensity: 0.12,
 };
 
+// One repeat covers four tiles in each direction. Both backends sample the same
+// linear map: R is the change in albedo around 0.5, G is the degree of polish.
+export const finishTiles = 4;
+const finishSize = 256;
+export const finishOffset = 0.5 / finishSize;
+let finishPixels: Uint8Array | undefined;
+
+function graphitePixels() {
+  const size = finishSize, tile = size / finishTiles;
+  let seed = 173;
+  const noise = () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 2147483648 - 1;
+  };
+  // Periodic stone mottling. Generate it once, not in every floor fragment.
+  const field = new Float32Array(size * size);
+  for (let step = 32; step >= 2; step /= 2) {
+    const n = size / step;
+    const knots = Float32Array.from({ length: n * n }, noise);
+    const at = (x: number, y: number) => knots[(y % n) * n + x % n];
+    for (let y = 0; y < size; y++) {
+      const v = Math.floor(y / step), ty = T.MathUtils.smoothstep(y % step, 0, step);
+      for (let x = 0; x < size; x++) {
+        const u = Math.floor(x / step), tx = T.MathUtils.smoothstep(x % step, 0, step);
+        const a = T.MathUtils.lerp(at(u, v), at(u + 1, v), tx);
+        const b = T.MathUtils.lerp(at(u, v + 1), at(u + 1, v + 1), tx);
+        field[y * size + x] += T.MathUtils.lerp(a, b, ty);
+      }
+    }
+  }
+  const pixels = new Uint8ClampedArray(size * size * 2);
+  for (let i = 0; i < field.length; i++) {
+    const x = i % tile, y = Math.floor(i / size) % tile;
+    const joint = x === 0 || y === 0;
+    const lip = (x === 1 || y === tile - 1) ? 34 : (x === tile - 1 || y === 1) ? -12 : 0;
+    const grain = field[i] * 21 + noise() * 23;
+    pixels[2 * i] = 128 + grain + (joint ? -94 : lip);
+    pixels[2 * i + 1] = joint ? 0 : 138 + grain * 1.8 + lip;
+  }
+  return new Uint8Array(pixels.buffer);
+}
+
+export function acquireGraphiteFinish(renderer: T.WebGLRenderer | WebGPURenderer) {
+  return retainRendererResource(renderer, "studio-graphite", () => {
+    const map = new T.DataTexture(finishPixels ??= graphitePixels(), finishSize, finishSize, T.RGFormat);
+    map.name = "Honed graphite";
+    map.wrapS = map.wrapT = T.RepeatWrapping;
+    map.generateMipmaps = true;
+    map.minFilter = T.LinearMipmapLinearFilter;
+    map.magFilter = T.LinearFilter;
+    map.anisotropy = 4;
+    map.needsUpdate = true;
+    return map;
+  });
+}
+
 export function createStudioCamera() {
   return new T.PerspectiveCamera(38, 1, 0.05, 180);
 }
@@ -23,6 +82,7 @@ export function createStudioCamera() {
 export function stageProfile(options: StageOptions) {
   const { slug } = options;
   return {
+    blade: bladeShots.has(slug),
     benchmark: slug === "instanced-grass",
     orbitalField: slug === "GpuInstanceExample",
     rainFloor: slug === "urp-401f0a5809e790340a852c9f1388956e",
@@ -93,7 +153,7 @@ export function stagePlacement(
   options: StageOptions,
 ) {
   const { slug, model, paired, geometryStudio, poolStudio, hdr } = options;
-  const { ssprCourtyard, rainFloor } = stageProfile(options);
+  const { blade, ssprCourtyard, rainFloor } = stageProfile(options);
   const size = bounds.getSize(new T.Vector3());
   const span = Math.max(size.x, size.z);
   const scale = T.MathUtils.clamp(Math.max(size.y, span * 0.65), 0.75, 4);
@@ -133,7 +193,7 @@ export function stagePlacement(
       : new T.Vector3(round ? 1 : 0, 10, 85);
   const shadowExtent = framed ? unit * 2.2 : coverage;
   // The blade is only a few shadow texels wide across the two full sweeps.
-  const shadowRadius = slug === "tide-cut" ? 2.35 : hdr
+  const shadowRadius = blade ? 2.35 : hdr
     ? T.MathUtils.clamp((22 * scale) / coverage, 13, 29)
     : 4;
   return {

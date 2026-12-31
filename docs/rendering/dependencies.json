@@ -1,41 +1,41 @@
 {
-  "sourceFiles": 599,
+  "sourceFiles": 658,
   "summary": {
-    "routes": 222,
+    "routes": 225,
     "listings": {
       "legacy": 3,
       "preset": 54,
-      "public": 165
+      "public": 168
     },
     "publicLevels": {
-      "2": 40,
-      "3": 37,
+      "2": 42,
+      "3": 38,
       "4": 88
     },
     "publicFamilies": {
-      "skills": 43,
+      "skills": 46,
       "unity": 83,
       "urp": 39
     },
     "levels": {
-      "2": 45,
-      "3": 42,
+      "2": 47,
+      "3": 43,
       "4": 135
     },
     "possible": {
       "DepthTexture": 6,
-      "FullScreenQuad": 8,
+      "FullScreenQuad": 9,
       "GLContext": 6,
       "RawShaderMaterial": 129,
       "Reflector": 2,
-      "ShaderMaterial": 82,
+      "ShaderMaterial": 85,
       "WebGLCubeRenderTarget": 1,
-      "WebGLRenderTarget": 24,
+      "WebGLRenderTarget": 25,
       "WebGPU": 1,
       "canvasContext": 1,
-      "depth": 25,
-      "onBeforeCompile": 36,
-      "post": 35,
+      "depth": 26,
+      "onBeforeCompile": 39,
+      "post": 37,
       "reflection": 43
     },
     "desktopOptIn": {
@@ -154,7 +154,8 @@
         "FullScreenQuad",
         "ShaderMaterial",
         "WebGLRenderTarget",
-        "onBeforeCompile"
+        "onBeforeCompile",
+        "post"
       ],
       "needs": [],
       "programs": [],
@@ -162,8 +163,8 @@
         "skills/crimson-cross/src/index.ts",
         "skills/crimson-cross/examples/shot.ts",
         "skills/instanced-grass/src/quinn-npr.ts",
-        "skills/crimson-cross/src/floor.ts",
         "skills/crimson-cross/src/weapon.ts",
+        "skills/crimson-cross/src/floor.ts",
         "skills/crimson-cross/src/sweeps.ts",
         "skills/crimson-cross/src/rift.ts",
         "skills/crimson-cross/src/dust.ts",
@@ -303,7 +304,6 @@
         "skills/ink-slash/src/flight.ts",
         "skills/ink-slash/src/ribbons.ts",
         "skills/ink-slash/src/particles.ts",
-        "website/scene.ts",
         "skills/ink-slash/src/render.ts",
         "skills/ink-slash/src/studio-bloom.ts",
         "skills/ink-slash/src/antialias.ts"
@@ -552,6 +552,7 @@
       "refs": [
         "skills/perfect-parry/src/index.ts",
         "skills/instanced-grass/src/quinn-npr.ts",
+        "skills/perfect-parry/src/sword.ts",
         "website/rendering/elemental.ts"
       ]
     },
@@ -615,6 +616,28 @@
         "skills/rift-strike/src/index.ts",
         "website/rendering/elemental.ts",
         "skills/instanced-grass/src/quinn-npr.ts"
+      ]
+    },
+    {
+      "key": "skills:rising-flame",
+      "hidden": false,
+      "listing": "public",
+      "desktopOptIn": [],
+      "owner": "rising-flame",
+      "level": 2,
+      "deps": [
+        "ShaderMaterial",
+        "onBeforeCompile"
+      ],
+      "needs": [],
+      "programs": [],
+      "refs": [
+        "skills/rising-flame/src/index.ts",
+        "skills/instanced-grass/src/quinn-npr.ts",
+        "skills/tide-cut/src/sword.ts",
+        "skills/rising-flame/src/fire.ts",
+        "skills/rising-flame/src/trails.ts",
+        "skills/rising-flame/src/sparks.ts"
       ]
     },
     {
@@ -687,6 +710,36 @@
       "refs": [
         "skills/smaa/src/index.ts",
         "website/catalog/post-studies.ts"
+      ]
+    },
+    {
+      "key": "skills:thunder-flash",
+      "hidden": false,
+      "listing": "public",
+      "desktopOptIn": [],
+      "owner": "thunder-flash",
+      "level": 3,
+      "deps": [
+        "FullScreenQuad",
+        "ShaderMaterial",
+        "WebGLRenderTarget",
+        "depth",
+        "onBeforeCompile",
+        "post"
+      ],
+      "needs": [],
+      "programs": [],
+      "refs": [
+        "skills/thunder-flash/src/index.ts",
+        "skills/instanced-grass/src/quinn-npr.ts",
+        "skills/tide-cut/src/sword.ts",
+        "skills/thunder-flash/src/impact-pass.ts",
+        "skills/thunder-flash/src/strokes.ts",
+        "skills/thunder-flash/src/pressure.ts",
+        "skills/thunder-flash/src/echo.ts",
+        "skills/thunder-flash/src/dust.ts",
+        "skills/thunder-flash/src/sparks.ts",
+        "skills/thunder-flash/src/flash.ts"
       ]
     },
     {
@@ -877,6 +930,30 @@
       "refs": [
         "skills/vignette/src/index.ts",
         "website/catalog/post-studies.ts"
+      ]
+    },
+    {
+      "key": "skills:water-strike",
+      "hidden": false,
+      "listing": "public",
+      "desktopOptIn": [],
+      "owner": "water-strike",
+      "level": 2,
+      "deps": [
+        "ShaderMaterial",
+        "onBeforeCompile"
+      ],
+      "needs": [],
+      "programs": [],
+      "refs": [
+        "skills/water-strike/src/index.ts",
+        "skills/instanced-grass/src/quinn-npr.ts",
+        "skills/tide-cut/src/sword.ts",
+        "skills/water-strike/src/water.ts",
+        "skills/water-strike/src/currents.ts",
+        "skills/water-strike/src/spray.ts",
+        "skills/water-strike/src/impact.ts",
+        "skills/water-strike/src/crest.ts"
       ]
     },
     {
@@ -4374,9 +4451,10 @@
       "WebGLRenderer"
     ],
     "skills/crimson-cross/examples/shot.ts": [
-      "WebGLRenderTarget",
       "ShaderMaterial",
-      "FullScreenQuad"
+      "FullScreenQuad",
+      "WebGLRenderTarget",
+      "post"
     ],
     "skills/crimson-cross/examples/start.ts": [],
     "skills/crimson-cross/src/index.ts": [],
@@ -4485,6 +4563,7 @@
     ],
     "skills/rift-strike/examples/main.ts": [],
     "skills/rift-strike/src/index.ts": [],
+    "skills/rising-flame/src/index.ts": [],
     "skills/rose-aegis/examples/main.ts": [],
     "skills/rose-aegis/src/index.ts": [],
     "skills/rose-shafts/examples/main.ts": [],
@@ -4497,6 +4576,7 @@
       "ShaderMaterial"
     ],
     "skills/smaa/src/index.ts": [],
+    "skills/thunder-flash/src/index.ts": [],
     "skills/tidal-lance/examples/main.ts": [],
     "skills/tidal-lance/src/index.ts": [],
     "skills/tide-cut/examples/main.ts": [
@@ -4549,52 +4629,10 @@
       "GLContext"
     ],
     "skills/vignette/src/index.ts": [],
+    "skills/water-strike/src/index.ts": [],
     "skills/white-balance/src/index.ts": []
   },
   "sites": {
-    "onBeforeCompile": [
-      "website/scene.ts:81",
-      "website/catalog/photography-studies.ts:37",
-      "website/catalog/studio.ts:128",
-      "website/catalog/studio.ts:319",
-      "website/unity/journal-fold.ts:49",
-      "website/unity/lamp-study.ts:40",
-      "website/unity/material-studies.ts:415",
-      "website/unity/mirror-installation.ts:71",
-      "website/unity/occlusion-screen.ts:9",
-      "website/unity/pond-bank.ts:13",
-      "website/unity/pool-sun.ts:200",
-      "website/unity/pool-sun.ts:245",
-      "website/unity/shaders.ts:401",
-      "website/unity/studio-reflections.ts:48",
-      "website/unity-assets/baked.ts:50",
-      "website/unity-assets/baked.ts:73",
-      "website/unity-assets/loader.ts:196",
-      "website/unity-assets/loader.ts:217",
-      "website/unity-assets/terrain.ts:33",
-      "website/urp/bundled.ts:115",
-      "website/urp/bundled.ts:167",
-      "website/urp/geometry.ts:583",
-      "website/urp/rain-street.ts:15",
-      "website/urp/rain-street.ts:25",
-      "website/urp/sample-finish.ts:6",
-      "website/urp/wet-floor.ts:259",
-      "website/unity/behaviors/compute.ts:261",
-      "website/unity/behaviors/particle-flow.ts:204",
-      "website/unity/behaviors/particle-flow.ts:279",
-      "website/unity/behaviors/procedural.ts:200",
-      "website/unity/behaviors/source-runtime.ts:245",
-      "website/unity/behaviors/winter-grove.ts:123",
-      "skills/fog-of-war/src/index.ts:174",
-      "skills/fog-of-war/src/scenery.ts:151",
-      "skills/frost-shatter/src/index.ts:449",
-      "skills/ink-slash/src/render.ts:231",
-      "skills/instanced-grass/src/quinn-npr.ts:110",
-      "skills/sdf-particle-collision/src/index.ts:76",
-      "skills/tidal-lance/src/receiver.ts:59",
-      "skills/tide-cut/src/sword.ts:269",
-      "skills/vfx-dimensional-rend/src/index.ts:465"
-    ],
     "ShaderMaterial": [
       "website/catalog/flare-harbor.ts:138",
       "website/catalog/flare-harbor.ts:259",
@@ -4604,9 +4642,9 @@
       "website/catalog/studio-comparison.ts:77",
       "website/catalog/studio-depth-effects.ts:66",
       "website/catalog/studio-optics.ts:109",
-      "website/catalog/studio-post.ts:232",
+      "website/catalog/studio-post.ts:229",
       "website/catalog/studio-radiance.ts:77",
-      "website/catalog/studio.ts:277",
+      "website/catalog/studio.ts:307",
       "website/games/studio.ts:55",
       "website/parallax-foil/stage.ts:36",
       "website/parallax-foil/stage.ts:68",
@@ -4682,10 +4720,10 @@
       "website/unity/behaviors/snow-refill.ts:59",
       "website/unity/behaviors/water-contact.ts:37",
       "website/unity/behaviors/winter-grove.ts:156",
-      "skills/crimson-cross/examples/shot.ts:12",
+      "skills/crimson-cross/examples/shot.ts:85",
       "skills/crimson-cross/src/dust.ts:43",
       "skills/crimson-cross/src/embers.ts:58",
-      "skills/crimson-cross/src/floor.ts:14",
+      "skills/crimson-cross/src/floor.ts:13",
       "skills/crimson-cross/src/particles.ts:234",
       "skills/crimson-cross/src/rift.ts:63",
       "skills/crimson-cross/src/rift.ts:253",
@@ -4696,18 +4734,18 @@
       "skills/fresnel-rim/src/index.ts:12",
       "skills/ink-slash/src/antialias.ts:102",
       "skills/ink-slash/src/burst.ts:23",
-      "skills/ink-slash/src/flight.ts:31",
+      "skills/ink-slash/src/flight.ts:29",
       "skills/ink-slash/src/particles.ts:41",
-      "skills/ink-slash/src/particles.ts:345",
-      "skills/ink-slash/src/render.ts:82",
-      "skills/ink-slash/src/render.ts:117",
-      "skills/ink-slash/src/ribbons.ts:97",
+      "skills/ink-slash/src/particles.ts:348",
+      "skills/ink-slash/src/render.ts:113",
+      "skills/ink-slash/src/render.ts:151",
+      "skills/ink-slash/src/ribbons.ts:113",
       "skills/ink-slash/src/studio-bloom.ts:87",
       "skills/instanced-grass/src/blade-fire.ts:31",
       "skills/instanced-grass/src/canopy-impostor.ts:74",
       "skills/instanced-grass/src/canopy-impostor.ts:215",
-      "skills/instanced-grass/src/cloud-regalia.ts:34",
-      "skills/instanced-grass/src/cloud-regalia.ts:119",
+      "skills/instanced-grass/src/cloud-regalia.ts:38",
+      "skills/instanced-grass/src/cloud-regalia.ts:125",
       "skills/instanced-grass/src/crown-fire.ts:83",
       "skills/instanced-grass/src/embers.ts:83",
       "skills/instanced-grass/src/fire-volume.ts:107",
@@ -4731,8 +4769,9 @@
       "skills/parallax-foil/src/index.ts:170",
       "skills/parallax-foil/src/index.ts:191",
       "skills/parallax-foil/src/reverse.ts:101",
-      "skills/rainbow-black-hole/src/index.ts:37",
-      "skills/rainbow-black-hole/src/index.ts:127",
+      "skills/perfect-parry/src/sword.ts:196",
+      "skills/rainbow-black-hole/src/index.ts:40",
+      "skills/rainbow-black-hole/src/index.ts:130",
       "skills/rainbow-black-hole/src/layers.ts:309",
       "skills/rainbow-black-hole/src/layers.ts:329",
       "skills/rainbow-black-hole/src/layers.ts:354",
@@ -4752,7 +4791,19 @@
       "skills/rainbow-black-hole/src/layers.ts:1394",
       "skills/rainbow-black-hole/src/layers.ts:1426",
       "skills/rainbow-black-hole/src/layers.ts:1487",
+      "skills/rising-flame/src/fire.ts:337",
+      "skills/rising-flame/src/sparks.ts:13",
+      "skills/rising-flame/src/sparks.ts:180",
+      "skills/rising-flame/src/trails.ts:68",
       "skills/sdf-particle-collision/src/index.ts:158",
+      "skills/thunder-flash/src/dust.ts:160",
+      "skills/thunder-flash/src/echo.ts:26",
+      "skills/thunder-flash/src/flash.ts:139",
+      "skills/thunder-flash/src/flash.ts:192",
+      "skills/thunder-flash/src/impact-pass.ts:24",
+      "skills/thunder-flash/src/pressure.ts:27",
+      "skills/thunder-flash/src/sparks.ts:111",
+      "skills/thunder-flash/src/strokes.ts:16",
       "skills/tide-cut/examples/valley.ts:45",
       "skills/tide-cut/src/backwash.ts:33",
       "skills/tide-cut/src/breaker.ts:144",
@@ -4781,12 +4832,21 @@
       "skills/vfx-portal/src/index.ts:167",
       "skills/vfx-portal/src/index.ts:185",
       "skills/vfx-portal/src/index.ts:269",
-      "skills/vfx-portal/src/index.ts:303"
+      "skills/vfx-portal/src/index.ts:303",
+      "skills/water-strike/src/currents.ts:195",
+      "skills/water-strike/src/currents.ts:276",
+      "skills/water-strike/src/currents.ts:342",
+      "skills/water-strike/src/impact.ts:11",
+      "skills/water-strike/src/spray.ts:295",
+      "skills/water-strike/src/spray.ts:347",
+      "skills/water-strike/src/water.ts:14",
+      "skills/water-strike/src/water.ts:61",
+      "skills/water-strike/src/water.ts:187"
     ],
     "canvasContext": [
       "website/catalog/hero-portal.ts:55",
       "website/catalog/hero-portal.ts:98",
-      "skills/rainbow-black-hole/src/gpu.ts:152"
+      "skills/rainbow-black-hole/src/gpu.ts:155"
     ],
     "GLContext": [
       "website/catalog/hero-portal.ts:55",
@@ -4802,7 +4862,7 @@
       "website/urp/sspr.ts:77",
       "website/unity/behaviors/renderer.ts:32",
       "skills/ink-slash/src/antialias.ts:79",
-      "skills/ink-slash/src/render.ts:70",
+      "skills/ink-slash/src/render.ts:101",
       "skills/tide-cut/examples/valley.ts:281",
       "skills/vfx-black-hole/src/index.ts:207",
       "skills/vfx-portal/src/index.ts:143"
@@ -4810,36 +4870,80 @@
     "WebGPU": [
       "website/catalog/hero-portal.ts:90",
       "website/catalog/hero-portal.ts:98",
-      "skills/rainbow-black-hole/src/gpu.ts:152",
-      "skills/rainbow-black-hole/src/index.ts:176"
+      "skills/rainbow-black-hole/src/gpu.ts:155",
+      "skills/rainbow-black-hole/src/index.ts:179"
+    ],
+    "onBeforeCompile": [
+      "website/catalog/photography-studies.ts:37",
+      "website/catalog/studio.ts:130",
+      "website/catalog/studio.ts:349",
+      "website/unity/journal-fold.ts:49",
+      "website/unity/lamp-study.ts:40",
+      "website/unity/material-studies.ts:415",
+      "website/unity/mirror-installation.ts:71",
+      "website/unity/occlusion-screen.ts:9",
+      "website/unity/pond-bank.ts:13",
+      "website/unity/pool-sun.ts:200",
+      "website/unity/pool-sun.ts:245",
+      "website/unity/shaders.ts:401",
+      "website/unity/studio-reflections.ts:48",
+      "website/unity-assets/baked.ts:50",
+      "website/unity-assets/baked.ts:73",
+      "website/unity-assets/loader.ts:196",
+      "website/unity-assets/loader.ts:217",
+      "website/unity-assets/terrain.ts:33",
+      "website/urp/bundled.ts:115",
+      "website/urp/bundled.ts:167",
+      "website/urp/geometry.ts:583",
+      "website/urp/rain-street.ts:15",
+      "website/urp/rain-street.ts:25",
+      "website/urp/sample-finish.ts:6",
+      "website/urp/wet-floor.ts:259",
+      "website/unity/behaviors/compute.ts:261",
+      "website/unity/behaviors/particle-flow.ts:204",
+      "website/unity/behaviors/particle-flow.ts:279",
+      "website/unity/behaviors/procedural.ts:200",
+      "website/unity/behaviors/source-runtime.ts:245",
+      "website/unity/behaviors/winter-grove.ts:123",
+      "skills/fog-of-war/src/index.ts:174",
+      "skills/fog-of-war/src/scenery.ts:151",
+      "skills/frost-shatter/src/index.ts:449",
+      "skills/ink-slash/src/render.ts:268",
+      "skills/instanced-grass/src/quinn-npr.ts:110",
+      "skills/sdf-particle-collision/src/index.ts:76",
+      "skills/tidal-lance/src/receiver.ts:59",
+      "skills/tide-cut/src/sword.ts:269",
+      "skills/vfx-dimensional-rend/src/index.ts:465",
+      "skills/water-strike/src/crest.ts:104"
     ],
     "FullScreenQuad": [
       "website/catalog/studio-comparison.ts:83",
-      "website/catalog/studio-post.ts:279",
+      "website/catalog/studio-post.ts:276",
       "website/parallax-foil/stage.ts:99",
       "website/ui/preview-diagnostics.ts:47",
       "website/unity/pool-waves.ts:104",
       "website/urp/hbao.ts:170",
       "website/urp/reflection-filter.ts:260",
       "website/urp/ssr.ts:110",
-      "skills/crimson-cross/examples/shot.ts:45",
+      "skills/crimson-cross/examples/shot.ts:109",
       "skills/ink-slash/src/antialias.ts:106",
-      "skills/ink-slash/src/render.ts:124",
+      "skills/ink-slash/src/render.ts:158",
       "skills/parallax-foil/src/index.ts:219",
-      "skills/rainbow-black-hole/examples/main.ts:89",
-      "skills/rainbow-black-hole/src/index.ts:139"
+      "skills/rainbow-black-hole/examples/main.ts:92",
+      "skills/rainbow-black-hole/src/index.ts:142",
+      "skills/thunder-flash/src/impact-pass.ts:101"
     ],
     "depth": [
       "website/catalog/studio-depth-effects.ts:58",
       "website/catalog/studio-depth-effects.ts:98",
       "website/catalog/studio-post.ts:211",
       "website/catalog/studio-post.ts:211",
-      "website/catalog/studio-post.ts:244",
-      "website/catalog/studio-post.ts:422",
+      "website/catalog/studio-post.ts:241",
+      "website/catalog/studio-post.ts:419",
+      "website/catalog/studio-post.ts:428",
       "website/catalog/studio-post.ts:431",
-      "website/catalog/studio-post.ts:434",
-      "website/catalog/studio-post.ts:438",
-      "website/catalog/studio-post.ts:436",
+      "website/catalog/studio-post.ts:435",
+      "website/catalog/studio-post.ts:433",
       "website/rendering/capture.ts:47",
       "website/rendering/capture.ts:63",
       "website/rendering/capture.ts:63",
@@ -4885,11 +4989,16 @@
       "website/unity/behaviors/renderer.ts:218",
       "skills/ink-slash/src/antialias.ts:98",
       "skills/ink-slash/src/antialias.ts:177",
-      "skills/ink-slash/src/render.ts:76",
-      "skills/rainbow-black-hole/examples/main.ts:76",
-      "skills/rainbow-black-hole/examples/main.ts:78",
-      "skills/rainbow-black-hole/examples/main.ts:78",
-      "skills/rainbow-black-hole/examples/main.ts:201",
+      "skills/ink-slash/src/render.ts:107",
+      "skills/rainbow-black-hole/examples/main.ts:79",
+      "skills/rainbow-black-hole/examples/main.ts:81",
+      "skills/rainbow-black-hole/examples/main.ts:81",
+      "skills/rainbow-black-hole/examples/main.ts:204",
+      "skills/thunder-flash/src/impact-pass.ts:15",
+      "skills/thunder-flash/src/impact-pass.ts:27",
+      "skills/thunder-flash/src/impact-pass.ts:27",
+      "skills/thunder-flash/src/impact-pass.ts:144",
+      "skills/thunder-flash/src/impact-pass.ts:170",
       "skills/vfx-dimensional-rend/src/index.ts:419",
       "skills/vfx-portal/src/index.ts:29",
       "skills/vfx-portal/src/index.ts:341",
@@ -4937,45 +5046,46 @@
       "website/unity/behaviors/shadow.ts:53",
       "website/unity/behaviors/snow.ts:22",
       "website/unity/behaviors/snow.ts:141",
-      "skills/crimson-cross/examples/shot.ts:7",
+      "skills/crimson-cross/examples/shot.ts:110",
       "skills/ink-slash/src/antialias.ts:107",
-      "skills/ink-slash/src/render.ts:76",
-      "skills/ink-slash/src/render.ts:92",
+      "skills/ink-slash/src/render.ts:107",
+      "skills/ink-slash/src/render.ts:123",
       "skills/ink-slash/src/studio-bloom.ts:78",
       "skills/instanced-grass/src/canopy-impostor.ts:70",
       "skills/parallax-foil/src/card.ts:40",
       "skills/parallax-foil/src/card.ts:100",
       "skills/parallax-foil/src/index.ts:188",
-      "skills/rainbow-black-hole/examples/main.ts:77",
-      "skills/rainbow-black-hole/src/index.ts:133",
+      "skills/rainbow-black-hole/examples/main.ts:80",
+      "skills/rainbow-black-hole/src/index.ts:136",
+      "skills/thunder-flash/src/impact-pass.ts:102",
       "skills/tide-cut/examples/valley.ts:18",
       "skills/vfx-black-hole/src/index.ts:204",
       "skills/vfx-portal/src/index.ts:141"
     ],
     "reflection": [
-      "website/catalog/studio.ts:86",
-      "website/catalog/studio.ts:95",
-      "website/catalog/studio.ts:104",
-      "website/catalog/studio.ts:108",
-      "website/catalog/studio.ts:94",
-      "website/catalog/studio.ts:119",
-      "website/catalog/studio.ts:127",
-      "website/catalog/studio.ts:137",
-      "website/catalog/studio.ts:138",
-      "website/catalog/studio.ts:136",
-      "website/catalog/studio.ts:142",
-      "website/catalog/studio.ts:149",
-      "website/catalog/studio.ts:155",
-      "website/catalog/studio.ts:215",
-      "website/catalog/studio.ts:256",
-      "website/catalog/studio.ts:267",
-      "website/catalog/studio.ts:269",
+      "website/catalog/studio.ts:88",
+      "website/catalog/studio.ts:97",
+      "website/catalog/studio.ts:106",
+      "website/catalog/studio.ts:110",
+      "website/catalog/studio.ts:96",
+      "website/catalog/studio.ts:121",
+      "website/catalog/studio.ts:129",
+      "website/catalog/studio.ts:140",
+      "website/catalog/studio.ts:141",
+      "website/catalog/studio.ts:139",
+      "website/catalog/studio.ts:145",
+      "website/catalog/studio.ts:152",
+      "website/catalog/studio.ts:158",
+      "website/catalog/studio.ts:239",
+      "website/catalog/studio.ts:286",
+      "website/catalog/studio.ts:297",
+      "website/catalog/studio.ts:299",
       "website/rendering/node-stage.ts:25",
       "website/rendering/node-stage.ts:25",
-      "website/rendering/node-stage.ts:320"
+      "website/rendering/node-stage.ts:324"
     ],
     "Reflector": [
-      "website/catalog/studio.ts:87",
+      "website/catalog/studio.ts:89",
       "website/urp/geometry.ts:690",
       "website/urp/rain-street.ts:141"
     ],
@@ -4992,7 +5102,7 @@
       "skills/mesh-painter/examples/main.js:6",
       "skills/mesh-particles/examples/main.ts:28",
       "skills/noise-dissolve/examples/main.ts:28",
-      "skills/rainbow-black-hole/examples/main.ts:29",
+      "skills/rainbow-black-hole/examples/main.ts:32",
       "skills/sdf-particle-collision/examples/main.ts:28",
       "skills/tide-cut/examples/main.ts:13",
       "skills/triplanar-mapping/examples/main.ts:28",
@@ -5010,8 +5120,8 @@
       "website/unity/shaders-grab.ts:96",
       "website/urp/reflection-filter.ts:239",
       "website/unity/behaviors/renderer.ts:58",
-      "skills/ink-slash/src/render.ts:75",
-      "skills/rainbow-black-hole/examples/main.ts:76"
+      "skills/ink-slash/src/render.ts:106",
+      "skills/rainbow-black-hole/examples/main.ts:79"
     ],
     "TSL": [
       "website/rendering/node-particles.ts:6",
@@ -5027,11 +5137,11 @@
       "website/rendering/node-particles.ts:118"
     ],
     "MeshStandardNodeMaterial": [
-      "website/rendering/node-stage.ts:72",
-      "website/rendering/node-stage.ts:316"
+      "website/rendering/node-stage.ts:76",
+      "website/rendering/node-stage.ts:320"
     ],
     "RenderPipeline": [
-      "website/rendering/node-stage.ts:450"
+      "website/rendering/node-stage.ts:460"
     ],
     "WebGLCubeRenderTarget": [
       "website/unity/byte-environment.ts:8",
@@ -5046,8 +5156,12 @@
       "website/unity/viewer.ts:448",
       "website/unity/viewer.ts:939",
       "website/urp/effects.ts:178",
-      "skills/rainbow-black-hole/src/index.ts:204",
-      "skills/rainbow-black-hole/src/index.ts:310"
+      "skills/crimson-cross/examples/shot.ts:111",
+      "skills/crimson-cross/examples/shot.ts:129",
+      "skills/rainbow-black-hole/src/index.ts:207",
+      "skills/rainbow-black-hole/src/index.ts:313",
+      "skills/thunder-flash/src/impact-pass.ts:115",
+      "skills/thunder-flash/src/impact-pass.ts:168"
     ]
   }
 }

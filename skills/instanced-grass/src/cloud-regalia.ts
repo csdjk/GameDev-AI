@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { createMeadow } from "./meadow";
 
 type Meadow = ReturnType<typeof createMeadow>;
+type PropLight = { characterLight: Pick<Meadow["characterLight"], "daylight"> };
 
 // The asset is centered on Quinn's grip, +Y toward the point. Both faces
 // share the painted enamel, including the asymmetric lines of the sunburst.
@@ -28,7 +29,10 @@ export async function loadEclipse() {
 
 export type Eclipse = Awaited<ReturnType<typeof loadEclipse>>;
 
-export function cloudRegalia(meadow: Meadow, model: Eclipse) {
+export function cloudRegalia(
+  meadow: PropLight & { uniforms: Pick<Meadow["uniforms"], "sun" | "fireHue" | "swordFlame" | "swordGlow"> },
+  model: Eclipse,
+) {
   const { uniforms: u, characterLight } = meadow;
   const pulse = { value: 0 }, rush = { value: 0 };
   const mat = new T.ShaderMaterial({
@@ -98,7 +102,9 @@ export function cloudRegalia(meadow: Meadow, model: Eclipse) {
 
 // Two weighted silk ends in one dynamic strip buffer. The pinned particles
 // follow the actual prop, including between rendered animation samples.
-export function cloudSilk(meadow: Meadow) {
+export function cloudSilk(
+  meadow: PropLight & { uniforms: Pick<Meadow["uniforms"], "flow" | "strength"> },
+) {
   const count = 12,
     stride = count + 1;
   const points = Array.from({ length: 2 * stride }, () => new T.Vector3());

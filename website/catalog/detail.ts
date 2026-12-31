@@ -1,5 +1,6 @@
 import { fireControls, fireGroup } from "../../skills/instanced-grass/src/field-controls";
 import { cardMediaURL } from "./card-media";
+import { bladeShots } from "./blade-shots";
 import { localSource, sourcePath } from "./local-sources";
 import { createTextureReplacements } from "../ui/texture-replacements";
 import { mountReproduction, replayPrompt, restoreTextures, restoreLocalModel } from "../ui/reproduction";
@@ -62,6 +63,7 @@ import { acquireForPage, releaseAll } from "../rendering/resources";
 import { presentationKind, resolveLayout } from "../rendering/layout";
 type Module = { createDemo: (ctx: Context) => Demo | Promise<Demo> };
 const modules = import.meta.glob<Module>("../../skills/*/src/index.ts");
+const attackTracks = import.meta.glob<string>("../../skills/*/assets/{attack,target}.wav", { query: "?url", import: "default" });
 const pid = (key: string) => "control-" + key;
 function controlMarkup(c: Control, values: Values) {
   const lang = parameterLanguage();
@@ -82,10 +84,14 @@ export async function renderDetail(
   render: (markup: string) => void,
 ) {
   const urp = "sourcePath" in entry && "kernel" in entry ? entry as UrpEntry : undefined;
-  entry = { ...entry, controls: [...entry.controls, ...toneControls] };
   const crimson = !urp && entry.slug === "crimson-cross";
   const tide = !urp && entry.slug === "tide-cut";
-  const bladeShot = crimson || tide;
+  const blade = urp ? undefined : bladeShots.get(entry.slug);
+  const strike = blade?.strike;
+  // Switching off the effects leaves playback and the studio's tone controls available.
+  const strikeControls = strike ? entry.controls.filter(c => c.type === "range" && c.key !== "playRate").map(c => c.key) : [];
+  const bladeShot = !!blade;
+  entry = { ...entry, controls: [...entry.controls, ...toneControls] };
   const foil = entry.slug === "parallax-foil" ? await import("../parallax-foil/main") : undefined;
   const printView = foil?.readPrintLink(entry.controls);
   let tonalRanges: import("three").Vector3 | undefined;
@@ -99,7 +105,7 @@ export async function renderDetail(
   const imageReference = urp ? usesPostReferenceImage(urp.kernel) : usesNativePostReferenceImage(entry.slug);
   if (imageReference) preloadPostImage();
   const nativeSubject = !urp && (entry.slug === "mesh-particles" || entry.elemental?.model);
-  if (urp ? usesUrpPreviewModel(urp) && (defaultUrpPreviewModel(urp)==="quinn" || new URLSearchParams(location.search).get("studio.model")==="quinn") : nativeSubject || crimson) {
+  if (urp ? usesUrpPreviewModel(urp) && (defaultUrpPreviewModel(urp)==="quinn" || new URLSearchParams(location.search).get("studio.model")==="quinn") : nativeSubject || crimson || strike) {
     resourceHint(base + "models/Quinn.glb", "fetch", "preload");
     void import("three/addons/loaders/GLTFLoader.js").catch(() => {});
   }
@@ -260,6 +266,7 @@ export async function renderDetail(
   }
   if (bladeShot) {
     const keys = tide ? ["width", "foam", "spray", "linger", "playRate"]
+      : strike ? [strike.toggle, "target", ...strikeControls, "playRate", "shot"]
       : ["trailWidth", "waveReach", "shardHeight", "radiance", "playRate", "shot"];
     for (const key of keys) {
       const row = document.getElementById(pid(key))?.closest<HTMLElement>(".control-row");
@@ -382,7 +389,7 @@ export async function renderDetail(
   const stillFrame = (entry.slug === "rainbow-black-hole" || movingStudy || tapReplay || bladeShot) && !capture &&
     !initialURL.searchParams.has("paused") && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (stillFrame && entry.slug === "rainbow-black-hole" && !initialURL.searchParams.has("time")) time = 3.5;
-  if (stillFrame && bladeShot && !initialURL.searchParams.has("time")) time = tide ? 1.53 : 1.283;
+  if (stillFrame && blade && !initialURL.searchParams.has("time")) time = blade.peak;
   const stillPrint = !!foil && !capture && !initialURL.searchParams.has("paused") && foil.prefersStill();
   let paused = stillFrame || stillPrint || initialURL.searchParams.get("paused") === "1" ||
     (dissolve && initialURL.searchParams.has("threshold") && !initialURL.searchParams.has("paused"));
@@ -450,15 +457,17 @@ export async function renderDetail(
   promptDetails.addEventListener("toggle", () => { if (promptDetails.open) writePrompt(true); });
   $("#scene-settings").addEventListener("studiosettingschange", () => { kit.refresh(); updatePrompt(); });
   function updateViewControls() {
-    if (!dissolve) return;
-    const locked = values.view !== "material";
-    for (const key of ["threshold", "edge", "edgeColor"]) {
+    if (!dissolve && !strike) return;
+    const locked = strike ? !values[strike.toggle] : values.view !== "material";
+    for (const key of strike ? strikeControls : ["threshold", "edge", "edgeColor"]) {
       $<HTMLInputElement>("#" + pid(key)).disabled = locked;
       $<HTMLInputElement>("#" + pid(key) + "-value").disabled = locked;
     }
-    $("#view-hint").hidden = !locked;
+    if (dissolve) $("#view-hint").hidden = !locked;
   }
+  let attackSound: ReturnType<typeof import("../ui/attack-sound").mountAttackSound> | undefined;
   function updatePause() {
+    if (paused) attackSound?.stop();
     setIconAction(pause, paused ? "play" : "pause", paused ? t("Resume", "继续") : t("Pause", "暂停"));
     pause.setAttribute("aria-pressed", String(paused));
   }
@@ -473,7 +482,7 @@ export async function renderDetail(
         url.searchParams.delete(control.key);
       else url.searchParams.set(control.key, String(values[control.key]));
     }
-    const precisePose = !!instance?.interactionState || entry.slug === "rose-shafts";
+    const precisePose = !!instance?.interactionState || entry.slug === "rose-shafts" || !!strike;
     if (paused) {
       url.searchParams.set("paused", "1");
       url.searchParams.set("time", time.toFixed(precisePose ? 6 : 3));
@@ -599,6 +608,7 @@ export async function renderDetail(
       setValue(key, next);
     });
     refreshFields.get(key)?.();
+    if (key === strike?.toggle) updateViewControls();
     if (dissolve && key === "view") {
       updateViewControls();
       if (values.view === "material" && !paused) resumeSweep();
@@ -614,6 +624,7 @@ export async function renderDetail(
   pause.addEventListener("click", () => {
     paused = !paused;
     if (!paused) {
+      attackSound?.onPlay();
       if (instance?.timeline && time >= instance.timeline.duration) time = 0;
       if (dissolve) resumeSweep();
       userOrbit = false;
@@ -655,7 +666,7 @@ export async function renderDetail(
     };
     values = { ...defaults };
     paused = (movingStudy && stillFrame) || (!!foil && foil.prefersStill()) || (bladeShot && matchMedia("(prefers-reduced-motion: reduce)").matches);
-    time = 0;
+    time = blade && paused ? blade.peak : 0;
     userOrbit = false;
     if (dissolve) resumeSweep();
     setForm();
@@ -1314,8 +1325,13 @@ export async function renderDetail(
         }
       }, eventOptions);
       window.addEventListener("keydown", e => {
-        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey ||
-            (e.target instanceof Element && e.target.closest("input,textarea,select,button,a,summary,[contenteditable]"))) return;
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+        const step = e.code === "ArrowLeft" || e.code === "ArrowRight";
+        const field = e.target instanceof Element ? e.target.closest("input,textarea,select,button,a,summary,[contenteditable]") : null;
+        // A toggle may retain focus while inspecting a pose. Preserve native arrow keys for sliders.
+        const stepControl = strike && step && (field === pause || field === attackSound?.button ||
+          field?.id === pid(strike.toggle) || field?.id === pid("shot") || field?.id === pid("target"));
+        if (field && !stepControl) return;
         const duration = instance?.timeline?.duration;
         if (!duration) return;
         if (e.code === "Space") {
@@ -1329,12 +1345,14 @@ export async function renderDetail(
         } else if (e.code === "Home") {
           time = 0;
           setHome();
-        } else if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+        } else if (step) {
           paused = true;
-          const length = Math.round(duration * 60);
-          time = (Math.round(time * 60) + length + (e.code === "ArrowLeft" ? -1 : 1)) % length / 60;
+          const fps = strike ? 30 : 60;
+          const length = Math.round(duration * fps);
+          time = (Math.round(time * fps) + length + (e.code === "ArrowLeft" ? -1 : 1)) % length / fps;
         } else return;
         e.preventDefault();
+        if (strike) studio.resetHistory();
         updatePause();
         sync(e.code === "Home");
         requestDraw();
@@ -1345,6 +1363,7 @@ export async function renderDetail(
       replay.type = "button";
       setIconAction(replay, "replay", t("Replay", "重播"));
       const restart = () => {
+        attackSound?.onPlay();
         if (rift || entry.elemental) instance?.resetInteraction?.();
         if (rift && values.speed === 0) {
           setValue("speed", 1);
@@ -1375,9 +1394,21 @@ export async function renderDetail(
         }, eventOptions);
       }
       pause.after(replay);
+      if (strike?.sound && !capture) {
+        const loadTrack = attackTracks[`../../skills/${entry.slug}/assets/attack.wav`];
+        if (!loadTrack) throw Error("Missing attack track for " + entry.slug);
+        const loadTarget = attackTracks[`../../skills/${entry.slug}/assets/target.wav`];
+        const [{ mountAttackSound }, url, targetUrl] = await Promise.all([
+          import("../ui/attack-sound"), loadTrack(), loadTarget?.(),
+        ]);
+        pageEvents.signal.throwIfAborted();
+        attackSound = mountAttackSound(canvas, t, url, targetUrl);
+        replay.after(attackSound.button);
+        runtime.defer(attackSound.dispose);
+      }
     }
     // A subject's internal lens pass is part of the subject, not a screen filter lesson.
-    if ((baseline?.hasPostEffect() && entry.slug !== "rainbow-black-hole") || (!urp && (entry.category === "post-process" || entry.slug === "msaa"))) {
+    if ((baseline?.hasPostEffect() && entry.slug !== "rainbow-black-hole" && !bladeShot) || (!urp && (entry.category === "post-process" || entry.slug === "msaa"))) {
       comparison = mountImageComparison(stage, $(".player-actions"), split => {
         baseline?.setComparison(split);
         requestDraw();
@@ -1568,7 +1599,9 @@ export async function renderDetail(
         const running = !paused && !staticFrame;
         if (running) {
           const timeline = instance?.timeline;
-          time = timeline ? timeline.advance(time, dt) : time + dt;
+          // Seekable attacks follow real elapsed time with their audio.
+          // Keep the bounded simulation step for physics and the orbit camera.
+          time = timeline ? timeline.advance(time, strike ? elapsed : dt) : time + dt;
           if (timeline && time >= timeline.duration) {
             paused = true;
             updatePause();
@@ -1576,6 +1609,7 @@ export async function renderDetail(
             requestDraw();
           }
         }
+        attackSound?.sync(time, !paused && running, Number(values.playRate), values.target !== false);
         draw(running ? dt : 0, now, true, flew);
       } catch (error) {
         console.error(error);
@@ -1608,6 +1642,7 @@ export async function renderDetail(
             setForm();
           }
           const dt = Math.max(0, seconds - time);
+          if (strike && seconds !== time) studio.resetHistory();
           time = seconds;
           resize();
           if (

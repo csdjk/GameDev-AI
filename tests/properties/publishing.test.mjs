@@ -44,7 +44,7 @@ property('abc3fa5 / 9046108 | ink instructions survive line-ending changes and p
     const prompt = makeInkPrompt(template,lang,settings,combo,extras);
     assert.equal(prompt,oracle);
     assert.deepEqual([...prompt.matchAll(/^## (.+)$/gm)].map(x=>x[1]),briefHeadings[lang]);
-    assert.equal(prompt.includes(lang === 'en' ? '0.25, 0.56 and 2.04' : '0.25、0.56、2.04'),combo);
+    assert.equal(prompt.includes(lang === 'en' ? '1.22, 1.88 and 3.36' : '1.22、1.88、3.36'),combo);
     assert.ok(prompt.includes(settings.color));
     assert.ok(prompt.includes(lang === 'en' ? settings.count + ' droplets' : settings.count + ' 个墨滴'));
     for (const extra of extras) assert.ok(prompt.includes(extra));

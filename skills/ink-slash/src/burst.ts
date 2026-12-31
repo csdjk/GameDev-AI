@@ -3,12 +3,12 @@ import { ease, styles, type BrushSettings } from "./motion";
 
 // Each plume has an independent fan angle, depth, delay and pigment.
 const fans = [
-  [0, 0.54, 3.92, 2.02, 0, 0],
-  [-0.73, 1.01, 2.18, 1.42, 0.022, 0],
-  [2.7, 0.32, 1.9, 1.18, 0.042, 0],
-  [0.42, 0.19, 2.5, 1.04, 0.03, 0],
-  [-0.13, 0.64, 1.94, 0.82, 0.055, 1],
-  [2.92, 0.61, 1.12, 0.54, 0.071, 1],
+  [0, 0.035, 3.08, .94, 0, 0],
+  [0.75, .64, 2.18, 1.14, 0.022, 0],
+  [2.7, 0.19, 1.32, .55, 0.042, 0],
+  [0.42, -.23, 2.4, 1.06, 0.03, 0],
+  [0.16, 0.08, 2.8, 0.36, 0.019, 1],
+  [2.92, 0.27, 1.12, 0.25, 0.061, 1],
   [0, 0, 3.8, 2.52, 0.036, 3],
   [2.7, 0, 2.37, 1.96, 0.058, 3],
   [1.27, 0, 1.8, 1.56, 0.075, 3],
@@ -75,7 +75,9 @@ export function impactFan(map: T.Texture) {
       const growth = 1 - Math.exp(-t * (ground ? 7 : 16)),
         fade = ease(ground ? 0.51 : 0.16, ground ? 1.12 : 0.58, t);
       if (fade >= 1) continue;
-      pose.position.set(point.x, ground ? 0.022 : point.y * 0.67, point.z);
+      // Bias the raised plumes behind the contact, leaving room for the
+      // defender's silhouette. The floor splash still starts under the hit.
+      pose.position.set(point.x, ground ? 0.022 : point.y * .97, point.z - (ground ? 0 : .14));
       pose.rotation.set(
         ground ? -Math.PI / 2 : 0,
         yaw,

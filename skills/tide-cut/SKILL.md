@@ -3,7 +3,7 @@ name: tide-cut
 description: Animate a pair of katana cuts with rolling water, whitecaps and falling spray in Three.js.
 ---
 
-# 水面斩
+# 水之呼吸·水面斩
 
 在包目录运行 `npm install` 和 `npm run dev`。用 `npm run offline` 生成可双击打开的离线页面。
 

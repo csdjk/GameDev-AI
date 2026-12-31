@@ -1,7 +1,7 @@
 import * as T from "three";
 import { brush, loadInk } from "./brush";
 import { impactFan } from "./burst";
-import { flightTrail } from "./flight";
+import { cloudTrace } from "./flight";
 import { ribbon } from "./ribbons";
 import { particles, splash } from "./particles";
 import {
@@ -25,7 +25,7 @@ export function createInkSlash(parent: T.Object3D, particleLimit = 240) {
     dust = particles(particleLimit);
   const spray = loadInk(new URL("../assets/wash-splash.webp", import.meta.url));
   const fan = impactFan(spray.texture);
-  const trail = flightTrail(stroke.texture);
+  const trail = cloudTrace(stroke.texture);
   const parts = [...strokes, ...marks, fan, dust, trail];
   parent.add(root);
   root.add(...parts.map((p) => p.mesh));

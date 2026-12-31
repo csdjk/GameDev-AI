@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Box3, Vector3, Group, Mesh } from "three";
 import {
-  applyStagePlacement, createStageLights, stagePlacement, reflectionSize,
+  acquireGraphiteFinish, applyStagePlacement, createStageLights, stagePlacement, reflectionSize,
 } from "../../website/rendering/stage.ts";
 import { resolveLayout } from "../../website/rendering/layout.ts";
 import { detailRoute } from "../../website/rendering/detail-route.ts";
-import { releaseAll, acquireForPage } from "../../website/rendering/resources.ts";
+import { releaseAll, acquireForPage, enableRendererCache, releaseRendererCache } from "../../website/rendering/resources.ts";
 import * as THREE from "three";
 import { createDemo } from "../../skills/mesh-particles/src/index.ts";
 import { nodeParticles } from "../../website/rendering/node-particles.ts";
@@ -53,6 +53,28 @@ test("mesh particles share their node buffers and preserve pending updates on hi
     demo.dispose();
     assert.equal(scene.children.length,0);
   }
+});
+
+test("switching studios reuses the floor texture only within the owning renderer", () => {
+  const renderer = {}, other = {};
+  enableRendererCache(renderer);
+  const first = acquireGraphiteFinish(renderer);
+  let disposed = 0;
+  first.resource.addEventListener("dispose", () => disposed++);
+  first.release();
+  const next = acquireGraphiteFinish(renderer);
+  const standalone = acquireGraphiteFinish(other);
+  assert.equal(next.resource, first.resource);
+  assert.notEqual(standalone.resource, next.resource);
+  assert.deepEqual(standalone.resource.image.data, next.resource.image.data);
+  let released = 0;
+  standalone.resource.addEventListener("dispose", () => released++);
+  standalone.release();
+  next.release();
+  assert.equal(released, 1);
+  assert.equal(disposed, 0);
+  releaseRendererCache(renderer);
+  assert.equal(disposed, 1);
 });
 
 test("studio floor follows the entire trajectory independently of the camera frame", () => {

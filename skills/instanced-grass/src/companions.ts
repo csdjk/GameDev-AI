@@ -9,6 +9,10 @@ export { loadQuinnRig } from "./quinn-rig";
 
 export type Companion = "quinn" | "robot" | "yae";
 export type Sources = { quinnModel?: string; quinn?: string; yae?: string };
+export const walkSpeed = 1.65, runSpeed = 4.4;
+export function yaeStride(speed: number) {
+  return 1.45 + 1.35 * T.MathUtils.smoothstep(speed, 1.75, 4);
+}
 
 async function quinn(url: string, light:Sunlight, maps?: string) {
   const {actor,animations,dispose} = await loadQuinnRig(url,light,maps);
@@ -45,7 +49,7 @@ async function quinn(url: string, light:Sunlight, maps?: string) {
   };
 }
 
-async function yae(base: string, light: Sunlight) {
+export async function loadYae(base: string, light: Sunlight) {
   const { FBXLoader } = await import("three/addons/loaders/FBXLoader.js");
   // The FBX references the original author's PNG filenames, not the
   // Unity project's remapped files. Import geometry and skin only; the
@@ -98,7 +102,7 @@ async function yae(base: string, light: Sunlight) {
       // The common motion layer handles takeoff, knee bend and landing.
       const air = jump?.air ?? 0;
       const move=(1-air)*T.MathUtils.smoothstep(speed,0,1.4),run=T.MathUtils.smoothstep(speed,1.75,4);
-      phase+=dt*speed*2*Math.PI/(1.45+1.35*run);
+      phase+=dt*speed*2*Math.PI/yaeStride(speed);
       const breathe=.018*Math.sin(2.5*time);
       actor.position.y=.005+move*(.035+.05*run)*Math.sin(phase)**2;
       spine(breathe+.14*run);
@@ -119,7 +123,7 @@ async function yae(base: string, light: Sunlight) {
   };
 }
 
-async function armedCompanion(kind: "quinn" | "yae", body: ReturnType<typeof yae | typeof quinn>) {
+async function armedCompanion(kind: "quinn" | "yae", body: ReturnType<typeof loadYae | typeof quinn>) {
   // Both loads own GPU resources. Wait for both before disposing a partial result.
   const [avatar, blade] = await Promise.allSettled([body, loadEclipse()]);
   if (avatar.status === "rejected") {
@@ -142,13 +146,17 @@ async function armedCompanion(kind: "quinn" | "yae", body: ReturnType<typeof yae
   }
 }
 
+export function loadSwordCompanion(id: "quinn" | "yae", sources: Sources & { quinnModel: string }, light: Sunlight) {
+  if (id === "yae") {
+    if (!sources.yae) throw Error("Missing local Yae model");
+    return armedCompanion(id, loadYae(sources.yae, light));
+  }
+  return armedCompanion(id, quinn(sources.quinnModel, light, sources.quinn));
+}
+
 export function loadCompanion(id: Companion, robotURL: string, sources: Sources, light: Sunlight):
   ReturnType<typeof armedCompanion | typeof loadTraveler> {
   if (id === "robot") return loadTraveler(robotURL);
-  if (id === "yae") {
-    if (!sources.yae) throw Error("Missing local Yae model");
-    return armedCompanion(id, yae(sources.yae, light));
-  }
   const url = sources.quinnModel ?? new URL("Quinn.glb", new URL(robotURL, document.baseURI)).href;
-  return armedCompanion(id, quinn(url, light, sources.quinn));
+  return loadSwordCompanion(id, { ...sources, quinnModel: url }, light);
 }

@@ -7,6 +7,8 @@ const studyModules = [
   "website/rendering/field-input.ts", "website/rendering/subject-drag.ts",
   "website/catalog/post-studies.ts", "website/catalog/studio-post.ts",
   "skills/leaf-cyclone/src/wind-spirit.ts",
+  "skills/basalt-tide/src/stomper.ts", "skills/tidal-lance/src/caster.ts",
+  "skills/perfect-parry/src/striker.ts", "skills/perfect-parry/src/sword.ts",
   "skills/prism-shockwave/src/fracture.ts",
   "skills/prism-shockwave/src/spall.ts",
   "skills/prism-shockwave/src/motes.ts",
@@ -50,17 +52,17 @@ export function sourceFiles(base) {
     if (removed.has("skills:" + slug) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) continue;
     const key = "skills/" + slug + "/src/index.ts";
     if (existsSync(key)) files.set(key + ".txt", read(key));
-    if (slug === "tide-cut") {
-      for (const dir of ["src", "examples"]) {
-        const folder = "skills/tide-cut/" + dir + "/";
+    if (slug === "tide-cut" || slug === "water-strike" || slug === "thunder-flash" || slug === "rising-flame") {
+      for (const dir of slug === "tide-cut" ? ["src", "examples"] : ["src"]) {
+        const folder = "skills/" + slug + "/" + dir + "/";
         for (const unit of readdirSync(folder)) {
-          if (!/^[a-z][a-z-]*\.ts$/.test(unit) || unit === "main.ts") continue;
+          if (!/^[a-z][a-z-]*\.ts$/.test(unit) || unit === "main.ts" || unit === "index.ts") continue;
           files.set(folder + unit + ".txt", read(folder + unit));
         }
       }
     }
     if (slug === "crimson-cross") {
-      for (const unit of ["sequence", "score", "choreography", "weapon", "sweeps", "embers", "rift", "particles", "dust", "floor", "art", "clip"]) {
+      for (const unit of ["sequence", "performer", "score", "choreography", "weapon", "sweeps", "embers", "rift", "particles", "dust", "floor", "art", "clip"]) {
         const path = "skills/crimson-cross/src/" + unit + ".ts";
         files.set(path + ".txt", read(path));
       }
@@ -96,6 +98,7 @@ export function effectSources(base) {
       let sources;
       server.watcher.on("change", path => {
         if (studyModules.some(unit => path.replaceAll("\\", "/").endsWith(unit)) ||
+            /[\\/]skills[\\/](?:water-strike|thunder-flash|rising-flame)[\\/]src[\\/][a-z-]+\.ts$/.test(path) ||
             /(?:elemental\.ts$|[\\/]LICENSE$|[\\/]sources[\\/]|[\\/]src[\\/](?:index|vortex|layers|glsl|gpu|wgsl)\.ts$|[\\/]urp[\\/]bundled\.ts$)/.test(path))
           sources = undefined;
       });

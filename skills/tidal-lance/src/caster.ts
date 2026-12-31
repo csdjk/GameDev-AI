@@ -1,6 +1,9 @@
 import * as T from "three";
 import { palmLight, type QuinnCast } from "../../instanced-grass/src/quinn-npr";
 
+export const castDuration = 3.2;
+export const castFloor = -1;
+
 const ease = T.MathUtils.smoothstep;
 const up = new T.Vector3(0, 1, 0),
   lateral = new T.Vector3(0, 0, 1);
@@ -79,7 +82,7 @@ export function createCaster(asset: QuinnCast) {
   const scale = 1.91 / (box.max.y - box.min.y);
   pivot.scale.setScalar(scale);
   pivot.rotation.y = 1.09;
-  pivot.position.set(-2.13, -1 - box.min.y * scale, 0);
+  pivot.position.set(-2.13, castFloor - box.min.y * scale, 0);
   pivot.add(actor);
   pivot.updateMatrixWorld(true);
   const hip = joint(actor, "pelvis"),
@@ -149,7 +152,7 @@ export function createCaster(asset: QuinnCast) {
         Math.exp(-(((p - 0.72) / 0.088) ** 2)) +
         0.54 * Math.exp(-(((p - 1.63) / 0.1) ** 2));
       const stance = ease(p, 0.06, 0.46) * (1 - ease(p, 2.25, 3.14));
-      const breath = 0.012 * Math.sin((2 * Math.PI * p) / 3.2);
+      const breath = 0.012 * Math.sin((2 * Math.PI * p) / castDuration);
       hip.getWorldPosition(hips);
       hips.x += 0.065 + 0.119 * push - 0.116 * load - 0.037 * recoil;
       hips.y += breath - 0.092 - 0.095 * stance - 0.038 * load;

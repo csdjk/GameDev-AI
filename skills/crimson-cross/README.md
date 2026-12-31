@@ -47,7 +47,7 @@ GLB 包含 Quinn、长剑和名为 `CrimsonCross` 的骨骼动画。动作按 12
 
 预览地址末尾可添加参数。例如，`?shot=wide&playRate=0.25&trailWidth=1.2` 会以全景和四分之一速度播放，剑光加宽 20%。`shot` 默认为 `follow`，`playRate` 默认为 1，范围为 0.1 到 2。
 
-用 [createSequence](src/sequence.ts) 创建场景后，通过 `set` 调参，再用 `update(seconds)` 定位到任意时刻。四项均为倍率，默认值为 1。
+用 [createSequence](src/sequence.ts) 把角色和剑招加入场景，地面、灯光、阴影与反射由[示例中的公共展台](examples/main.ts)提供。剑光和裂纹叠加在地面上。通过 `set` 调参，再用 `update(seconds)` 定位到任意时刻。四项均为倍率，默认值为 1。
 
 | 参数 | 范围 | 控制内容 |
 | --- | --- | --- |

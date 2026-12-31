@@ -1,11 +1,13 @@
 import { translate, localeOptions, type Locale } from "../language.ts";
 
-type NavSection = "effects" | "palettes" | "games" | "terms" | "contribute" | "admin";
+type NavSection = "effects" | "library" | "palettes" | "games" | "terms" | "contribute" | "admin";
 export type Section = NavSection | "community";
 
 const symbols = {
   effects:
     '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  library:
+    '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10m-4.5-17.5 9 5"/>',
   palettes:
     '<path d="M3 5a2 2 0 0 1 2-2h4v15a3 3 0 0 1-6 0zM9 9l5-5 4 4-9.5 11.5M6 21h15v-6h-8"/><circle cx="6" cy="18" r=".6"/>',
   games:
@@ -59,6 +61,7 @@ export function renderHeader(
   const activeSection = section === "community" ? "effects" : section;
   const destinations: [NavSection, string, string][] = [
     ["effects", base + query + "#catalog", t("Effects", "效果馆")],
+    ["library", base + "library/" + query, t("Models", "模型库")],
     ["palettes", base + "palettes/" + query, t("Palettes", "风格配色")],
     ["games", base + "games/" + query, t("Mini games", "小游戏")],
     ["terms", base + "terms/" + query, t("Glossary", "术语图鉴")],

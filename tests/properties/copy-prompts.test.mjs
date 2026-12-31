@@ -15,6 +15,10 @@ function checkCopy(text, key, lang, mode) {
   assert.equal(recipe.key, key, label);
   assert(!('site' in recipe || 'sources' in recipe), label + ': private project metadata');
   assert.match(recipe.route, /^[\w-]+\/\?/, label);
+  if (['skills:crimson-cross', 'skills:water-strike', 'skills:tide-cut', 'skills:thunder-flash', 'skills:rising-flame'].includes(key)) {
+    assert.equal(recipe.studioConfig.values['studio.environment'], 'rain-night', label);
+    assert.equal(recipe.studioConfig.values['studio.grid'], '45', label);
+  }
   if (key === 'skills:rainbow-black-hole') {
     const prose = text.slice(0, match.index);
     assert.equal(prose.match(/00GameDevs \(@00vchannel\)/g)?.length, 1, label + ': missing or duplicate credit');
@@ -83,6 +87,12 @@ test('every gallery copy is usable outside the authoring project', async t => {
   const settings = JSON.parse(custom.split('```json\n')[1].split('```')[0]);
   assert.deepEqual(settings.textures, [binding]);
   assert.equal(settings.model, 'custom');
+  const adjusted = replayPrompt('Wide shot', {
+    key: 'skills:crimson-cross', url: new URL('?shot=wide&studio.environment=default&studio.grid=0', url),
+  }, 'en');
+  const scene = JSON.parse(adjusted.split('```json\n')[1].split('```')[0]).studioConfig.values;
+  assert.equal(scene['studio.environment'], 'default');
+  assert.equal(scene['studio.grid'], '0');
   for (const { id: lang } of localeOptions) {
     await loadLocale(lang);
     for (const card of cards) {

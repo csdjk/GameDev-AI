@@ -78,7 +78,7 @@ const settings = {
   pHaze: ["Turbidity", "散射浑浊度", "waterDepth", .08, 0, 1],
   pReflect: ["Mirror gain", "整体反射强度", "waterSpecular", 1.02, 0, 1.5],
   pSpecular: ["Glint brightness", "高光强度", "waterSpecular", .73, 0, 3],
-  pGloss: ["Glint roughness", "高光粗糙度", "waterSpecular", .17, .05, .55],
+  pGloss: ["Glint roughness", "高光粗糙度", "waterSpecular", .10, .05, .55],
   pSize: ["Wave length", "自然波长", "waterMotion", .97, .55, 2],
   pSpeed: ["Wind speed", "自然波速", "waterMotion", .62, 0, 3],
   pAmp: ["Wind amplitude", "自然波幅", "waterMotion", 1.12, 0, 2],

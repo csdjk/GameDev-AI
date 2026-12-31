@@ -11,18 +11,16 @@ import {
   ease,
   eventTime,
   motionTime,
-  travel,
-  airTurn,
-  strokeProgress,
-  path,
+  chamber,
+  measureContacts,
   styles,
   type Style,
   preset,
 } from "../skills/ink-slash/src";
-import { pipeline, createInkStudio } from "../skills/ink-slash/src/render";
+import { pipeline, createInkStudio, paperFlash } from "../skills/ink-slash/src/render";
 import { audio, cues } from "./sound";
-import { previewCapsule, targetMarkings } from "./catalog/preview-capsule";
-import { inkSword } from "./ink-sword";
+import { createFighters } from "../skills/ink-slash/src/fighters";
+import type { QuinnCast } from "../skills/instanced-grass/src/quinn-npr";
 
 function texture(size: number, paint: (g: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement("canvas");
@@ -40,7 +38,7 @@ function glow(g: CanvasRenderingContext2D) {
   g.fillStyle = r;
   g.fillRect(0, 0, n * 2, n * 2);
 }
-export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
+export function scene(canvas: HTMLCanvasElement, invalidate: () => void, asset: QuinnCast) {
   const runtime = acquirePreviewRuntime({
     canvas,
     powerPreference: "high-performance",
@@ -54,7 +52,7 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const world = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.08, 180);
-  const orbit = createInkCamera(canvas, new T.Vector3(2.35, 3.95, 7.1), aim, () => {
+  const orbit = createInkCamera(canvas, new T.Vector3(1.08, 1.65, 8.65), aim, () => {
     post.resetHistory();
     invalidate();
   });
@@ -68,69 +66,38 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
   const local = new T.PointLight(0xffffff, 0, 6, 1.6);
   world.add(local);
   const shadowMap = texture(128, glow);
-  function actor(x: number, color: number) {
-    const base = new T.Group(),
-      body = new T.Group();
-    world.add(base);
-    base.add(body);
-    base.position.x = x;
-    const shell = new T.Mesh(
-      previewCapsule(.35,.8),
-      new T.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.37 }),
+  const fighters = createFighters(asset, new T.Vector3(1.45, 0, 0));
+  const { hero, defender: target, sword } = fighters;
+  world.add(fighters.root);
+  // The skinned mesh casts the directional shadow. Local contact fades
+  // independently at each ankle when stepping or lifting off.
+  const footShadows = [hero, target].flatMap(({ rig, base }) => rig.legs.map(({ foot }) => {
+    const mesh = new T.Mesh(
+      new T.PlaneGeometry(.91, .56),
+      new T.MeshBasicMaterial({ map: shadowMap, color: 0x000000, transparent: true, depthWrite: false }),
     );
-    shell.material.onBeforeCompile = shader => {
-      shader.vertexShader="varying float targetY;\n"+shader.vertexShader.replace(
-        "#include <begin_vertex>", "#include <begin_vertex>\ntargetY=.5+position.y/.8;");
-      shader.fragmentShader="varying float targetY;\n"+targetMarkings+shader.fragmentShader.replace(
-        "#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb=markTarget(diffuseColor.rgb,targetY);");
-    };
-    shell.position.y = 0.75;
-    shell.castShadow = true;
-    body.add(shell);
-    const band = new T.Mesh(
-      new T.CylinderGeometry(0.353, 0.353, 0.076, 48),
-      new T.MeshStandardMaterial({
-        color: 0x19191c,
-        metalness: 0.5,
-        roughness: 0.24,
-      }),
-    );
-    band.position.y = 1.03;
-    body.add(band);
-    const eye = new T.Mesh(
-      new T.SphereGeometry(0.054, 16, 8),
-      new T.MeshBasicMaterial({ color: 0xffffff }),
-    );
-    eye.position.set(0.35, 1.03, 0);
-    body.add(eye);
-    const shadow = new T.Mesh(
-      new T.PlaneGeometry(2.4, 1.8),
-      new T.MeshBasicMaterial({
-        map: shadowMap,
-        color: 0x000000,
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.005;
-    shadow.renderOrder = -4;
-    base.add(shadow);
-    return { base, body, shell, band, eye, shadow };
-  }
-  const hero = actor(-1.35, 0x282931),
-    target = actor(1.45, 0xa7a5a2);
-  target.base.rotation.y = Math.PI;
-  const sword = inkSword();
-  const pivot = new T.Group(),
-    rig = new T.Group(),
-    position = new T.Vector3();
-  hero.base.add(pivot);
-  pivot.add(rig);
-  rig.position.y = -0.73;
-  rig.add(hero.body, sword.group);
+    mesh.rotation.set(-Math.PI / 2, 0, 0, "YXZ");
+    mesh.position.y = .005;
+    mesh.renderOrder = -4;
+    world.add(mesh);
+    return { mesh, foot, base };
+  }));
   const wake = new T.Vector3();
-  const starMap = texture(128, glow);
+  const starMap = texture(256, g => {
+    glow(g);
+    // A quick glancing edge at the contact, distinct from the broad light pool.
+    g.fillStyle = "white";
+    g.beginPath();
+    g.moveTo(4, 128);
+    g.lineTo(124, 124);
+    g.lineTo(128, 80);
+    g.lineTo(132, 124);
+    g.lineTo(252, 128);
+    g.lineTo(132, 132);
+    g.lineTo(128, 178);
+    g.lineTo(124, 132);
+    g.fill();
+  });
   const flash = new T.Sprite(
     new T.SpriteMaterial({
       map: starMap,
@@ -144,7 +111,13 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
   const glint = flash.clone();
   glint.material = flash.material.clone();
   const flare = texture(128, (g) => {
-    glow(g);
+    const halo = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    halo.addColorStop(0, "#ffffffdf");
+    halo.addColorStop(.19, "#ffffff4c");
+    halo.addColorStop(.47, "#ffffff0e");
+    halo.addColorStop(1, "#ffffff00");
+    g.fillStyle = halo;
+    g.fillRect(0, 0, 128, 128);
     g.translate(64, 64);
     g.fillStyle = "white";
     g.beginPath();
@@ -157,43 +130,6 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
   });
   glint.material.map = flare;
   world.add(glint);
-  const residue = texture(128, (g) => {
-    g.fillStyle = "white";
-    // Seeking or reopening a saved stroke must leave the dry-brush edges in place.
-    let grainSeed=321;
-    const sample=()=>((grainSeed=Math.imul(grainSeed,1664525)+1013904223>>>0)/4294967296);
-    for (let i = 0; i < 430; i++) {
-      const x = sample() * 128,
-        y = sample() * 128;
-      g.globalAlpha = Math.sin((Math.PI * y) / 128) * 0.55;
-      g.beginPath();
-      g.ellipse(
-        x,
-        y,
-        1 + sample() * 7,
-        0.4 + sample() * 2,
-        -0.38,
-        0,
-        Math.PI * 2,
-      );
-      g.fill();
-    }
-  });
-  const echoes = new T.InstancedMesh(
-    hero.shell.geometry,
-    new T.MeshBasicMaterial({
-      map: residue,
-      transparent: true,
-      opacity: 0.19,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-    }),
-    3,
-  );
-  echoes.frustumCulled = false;
-  const echoPose = new T.Object3D(),
-    echoTint = new T.Color();
-  world.add(echoes);
   const fx = createInkSlash(world, mobile ? 150 : 240),
     dir = new T.Vector3(),
     origin = new T.Vector3(),
@@ -215,37 +151,11 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     idle = 0,
     lastRadius = -1,
     events = cues(hits);
-  const previous = {
-    cameraX: 0,
-    height: 0,
-    turn: new T.Quaternion(),
-    hero: new T.Vector3(),
-    target: new T.Vector3(),
-    rotation: new T.Quaternion(),
-    tilt: new T.Quaternion(),
-    facing: new T.Quaternion(),
-  };
+  let previousCameraX = 0;
   let blend = false;
   let lastWidth = -1;
-  const probe = new T.Vector3();
-  function contacts() {
-    const x = 2.8 * dir.x - 0.41,
-      z = -2.8 * dir.z;
-    for (let i = 0; i < 3; i++) {
-      // Sweep the brush center against the target's vertical capsule near contact.
-      const center = i === 2 ? 0.83 : 0.55;
-      const reach = fx.settings.radius;
-      let nearest = 0.35 + 0.13 * reach * fx.settings.width;
-      hits[i] = null;
-      for (let j = -16; j <= 5; j++) {
-        path(i, center + j / 120, probe).multiplyScalar(reach);
-        const y = T.MathUtils.clamp(probe.y, 0.35, 1.15);
-        const distance = Math.hypot(probe.x - x, probe.y - y, probe.z - z);
-        if (distance > nearest) continue;
-        nearest = distance;
-        hits[i] = points[i].set(x, y, z);
-      }
-    }
+  function contacts(){
+    measureContacts(fx.settings,dir,points,hits);
     fx.setContacts(hits);
     events = cues(hits);
     lastRadius = fx.settings.radius;
@@ -255,14 +165,8 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     post.resetHistory();
     blend = transition && !reduced && clock > 0 && clock < duration;
     if (blend) post.snapshot();
-    previous.cameraX = focus.x;
-    previous.height = pivot.position.y;
-    previous.turn.copy(pivot.quaternion);
-    previous.hero.copy(hero.base.position);
-    previous.target.copy(target.base.position);
-    previous.rotation.copy(hero.body.quaternion);
-    previous.tilt.copy(target.body.quaternion);
-    previous.facing.copy(hero.base.quaternion);
+    previousCameraX = focus.x;
+    fighters.remember();
     angle = next;
     dir.set(Math.cos(angle), 0, Math.sin(angle));
     origin.set(-1.35, 0, 0).addScaledVector(dir, 0.41);
@@ -301,7 +205,8 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
       ),
       camera,
     );
-    if (ray.intersectObject(target.shell, false).length > 0) {
+    target.skin.computeBoundingSphere();
+    if (ray.intersectObject(target.skin, false).length > 0) {
       play(0, true);
       return;
     }
@@ -318,191 +223,82 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     fx.seek(clock);
     const t = motionTime(clock, hits),
       style = styles[fx.settings.style];
-    const first = ease(0.09, 0.26, t),
-      second = ease(0.4, 0.57, t),
-      third = Math.min(1, strokeProgress(2, t - beats[2].at) * 1.2),
-      recover = ease(2.46, 3.31, t),
-      charge = ease(1.31, 1.86, t) - third;
-    const airborne = ease(0.69, 1.16, t) * (1 - ease(1.79, 2.045, t));
-    const dive = ease(1.76, 1.94, t) * (1 - ease(2.04, 2.22, t));
-    travel(t, position);
-    hero.base.position.set(
-      origin.x + dir.x * position.x - dir.z * position.z,
-      0,
-      origin.z + dir.z * position.x + dir.x * position.z,
-    );
-    hero.base.rotation.y = -angle;
-    pivot.position.y = 0.73 + position.y;
-    pivot.rotation.z = airTurn(t) - 0.74 * dive;
-    pivot.rotation.y = Math.PI * 2 * ease(2.59, 3.21, t);
-    hero.shadow.material.opacity = 0.62 * (1 - 0.68 * airborne);
-    hero.shadow.scale.setScalar(1 + 0.46 * airborne);
-    sword.sample(t, fx.settings.style, position.x + 0.41, fx.settings.radius);
-    const wind = ease(0, 0.085, t) - first;
-    hero.body.rotation.set(
-      0.2 * (first - second),
-      0.86 * wind - 1.24 * first + 1.24 * second,
-      0.28 * wind -
-        0.58 * (first - second) +
-        0.21 * charge -
-        0.72 * (third - recover),
-      "ZXY",
-    );
-    const squash =
-      0.16 * wind +
-      0.3 * (ease(0.58, 0.68, t) - ease(0.69, 0.78, t)) +
-      0.18 * airborne -
-      0.18 * dive +
-      0.32 * (third - ease(2.07, 2.31, t));
-    hero.body.scale.set(1 + squash * 0.45, 1 - squash, 1 + squash * 0.45);
-    hero.band.material.emissive
-      .set(style.accent)
-      .multiplyScalar(0.75 + charge * 2);
-    hero.eye.material.color.set(style.edge).multiplyScalar(3);
-    // Short exposures appear only during the two fast translations.
-    const exposure = Math.max(
-      ease(0.69, 0.78, t) * (1 - ease(0.89, 1.13, t)),
-      ease(1.87, 1.97, t) * (1 - ease(2.04, 2.19, t)),
-    );
-    echoes.visible = !reduced && exposure > 0;
-    if (echoes.visible) {
-      for (let j = 0; j < 3; j++) {
-        const past = t - 0.032 * (j + 1);
-        travel(past, echoPose.position);
-        echoPose.position.applyAxisAngle(world.up, -angle).add(origin);
-        echoPose.position.y += 0.73;
-        echoPose.rotation.set(0, -angle, airTurn(past) - 0.74 * dive, "YXZ");
-        echoPose.updateMatrix();
-        echoes.setMatrixAt(j, echoPose.matrix);
-        echoes.setColorAt(
-          j,
-          echoTint.set(style.edge).multiplyScalar(exposure * (1 - j * 0.29)),
-        );
-      }
-      echoes.instanceMatrix.needsUpdate = true;
-      echoes.instanceColor!.needsUpdate = true;
+    const charge=chamber(t);
+    fighters.sample(clock, fx.settings, fx.root, hits, blend ? 1 - ease(0, .16, clock) : 0);
+    for (const { mesh, foot, base } of footShadows) {
+      foot.getWorldPosition(mesh.position);
+      const lift = ease(.09, .52, mesh.position.y);
+      mesh.visible = lift < 1;
+      mesh.material.opacity = .68 * (1 - lift);
+      mesh.position.y = .005;
+      mesh.rotation.y = base.rotation.y;
+      mesh.translateX(.05);
+      mesh.scale.setScalar(1 + lift);
     }
-    let push = 0,
-      lift = 0,
-      tilt = 0,
-      kick = 0,
+    let kick = 0,
       light = 0,
       burst = 0,
       age = 10,
       finalAge = 10;
+    let contact: T.Vector3 | null = null;
+    let strokeAngle = 0;
+    const moon = fx.settings.style === "moon";
     for (let i = 0; i < 3; i++) {
       const b = beats[i],
         a = t - b.at;
       light += (1 - ease(0.01, 0.4, a)) * ease(-b.lead, 0, a);
-      if (!hits[i]) continue;
+      const hit = hits[i];
+      if (!hit) continue;
       const elapsed = clock - eventTime(i, hits);
       if (elapsed < 0) continue;
-      const impulse =
-        i === 2
-          ? (0.14 * ease(0, 0.027, elapsed) + 0.86 * (1 - Math.exp(-a * 17))) *
-            (1 - ease(0.37, 0.93, a))
-          : ease(-0.015, 0.09, a) * (1 - ease(0.15, 0.41, a));
-      push += impulse * (i === 2 ? 1.44 : i === 1 ? 0.55 : 0.24);
-      lift +=
-        i === 2
-          ? Math.max(0, 3.6 * a - 10 * a * a)
-          : i === 1
-            ? impulse * 0.62
-            : 0;
-      tilt += impulse * (i === 2 ? 1.18 : i === 1 ? 0.66 : 0.45);
+      contact = hit;
+      strokeAngle = i === 0 ? -.12 : i === 1 ? 1.18 : 0;
       age = elapsed;
       burst = (i === 2 ? 1 : 0.55) * (1 - ease(0, 0.19, age));
       kick = (i + 1) * 0.031 * (1 - ease(0, 0.26, age));
       if (i === 2) finalAge = elapsed;
     }
-    target.base.position.set(1.45 + push, 0, 0);
-    target.body.position.y = lift;
-    target.shadow.material.opacity = 0.62 * (1 - lift * 0.6);
-    target.body.rotation.z = tilt;
-    const compression = burst * (finalAge < 0.2 ? 0.29 : 0.14);
-    target.body.scale.set(1 + compression, 1 - compression, 1 + compression);
-    if (blend && clock < 0.16) {
-      const weight = 1 - ease(0, 0.16, clock);
-      pivot.position.y = T.MathUtils.lerp(
-        pivot.position.y,
-        previous.height,
-        weight,
-      );
-      pivot.quaternion.slerp(previous.turn, weight);
-      hero.base.position.lerp(previous.hero, weight);
-      target.base.position.lerp(previous.target, weight);
-      hero.body.quaternion.slerp(previous.rotation, weight);
-      target.body.quaternion.slerp(previous.tilt, weight);
-      hero.base.quaternion.slerp(previous.facing, weight);
-    }
-    target.shell.material.emissive.set(style.light).multiplyScalar(burst * 1.6);
     flash.visible = burst > 0.001;
-    flash.position.set(1.45, 0.93, 0);
-    flash.scale.setScalar((1.1 + burst * 1.22) * (1 + age * 4));
-    flash.material.color.set(style.edge).multiplyScalar(3);
-    flash.material.opacity = burst * 0.76 * tuning.impactFlash;
-    flash.material.rotation = 0.18 + age * 0.6;
+    if (contact) {
+      // Use the struck face for the flash and the post-process wave.
+      flash.position.copy(contact).applyMatrix4(fx.root.matrixWorld).addScaledVector(dir, -.14);
+    } else flash.position.set(1.45, .93, 0);
+    flash.scale.setScalar((.75 + burst * .83) * (1 + age * 1.5));
+    flash.material.color.set(style.edge).multiplyScalar(2.4);
+    flash.material.opacity = burst * .72 * tuning.impactFlash;
+    flash.material.rotation = strokeAngle;
     local.color.set(style.light);
-    local.intensity = light * 5 + burst * 19 + charge * 3;
+    local.intensity = (light * 3.8 + burst * 10 + charge * 3) * (moon ? .48 : 1);
     local.position.copy(origin).addScaledVector(dir, 1.95);
     local.position.y = 1.4;
-    if (airborne > 0) local.position.lerp(hero.base.position, airborne);
-    local.position.y += position.y * airborne + airborne;
-    const aspect = post.quality.width / post.quality.height,
-      reach = fx.settings.radius;
-    const half = Math.max(
-      4.55,
-      reach * 1.52 + 1.1,
-      aspect * Math.max(3.06, reach * 1.28),
-    );
-    // On portrait embeds a large stroke sweeping behind the hero and toward
-    // the lens grows in perspective, especially at the tip of the final arc.
-    const reverseSweep = T.MathUtils.smoothstep(-dir.x, 0, .6);
-    const portrait = 1 - ease(.92, 1.18, aspect);
-    const brushMargin = reach * .34 * reverseSweep * portrait;
-    const punch = reduced
-      ? 0
-      : 0.045 * charge +
-        0.098 * (1 - ease(0.015, 0.18, finalAge)) -
-        0.035 * (1 - ease(0.16, 0.46, finalAge));
-    const pullback = reduced
-      ? 0.55
-      : ease(0.63, 1.17, t) * (1 - ease(1.85, 2.18, t));
-    const distance = 8.9 * (1 - punch + 0.21 * pullback);
-    camera.aspect = aspect;
-    camera.fov = T.MathUtils.radToDeg(2 * Math.atan((half + brushMargin) / (8.9 * aspect)));
-    const shake = reduced ? 0 : kick * tuning.shake;
-    focus.x = -1.38 * Math.min(1, 1 - dir.x) + shake * Math.sin(clock * 175);
-    // Leave room on the far side of the target for the impact spray.
-    if (hits[2]) {
-      const framing = reduced
-        ? 1
-        : ease(1.8, 2.04, t) * (1 - ease(2.45, 3.22, t));
-      focus.x += 0.62 * framing * (1 - ease(1.1, 1.8, aspect));
-    }
-    if (blend && clock < 0.16)
-      focus.x = T.MathUtils.lerp(
-        previous.cameraX,
-        focus.x,
-        ease(0, 0.16, clock),
-      );
-    focus.y =
-      1.37 +
-      0.42 * (1 - ease(1.08, 1.55, aspect)) +
-      shake * Math.cos(clock * 137);
-    focus.x -= 0.88 * dir.x * pullback;
-    focus.y += 0.82 * pullback;
-    focus.z = -0.88 * dir.z * pullback;
-    if (!reduced)
-      focus.x +=
-        0.16 * ease(0, 0.046, finalAge) * (1 - ease(0.046, 0.32, finalAge));
+    if (charge > 0) local.position.lerp(hero.point,charge);
+    // The long side view keeps the feet, the sword and the defender in
+    // one shot. Ease towards the point and follow the recoil, without a cut.
+    const aspect = post.quality.width / post.quality.height;
+    const reach=fx.settings.radius;
+    const margin=Math.max(0,reach-2.5)*.82+Math.max(0,fx.settings.width-1.12)*1.22;
+    const reverse=1-ease(.1,.95,dir.x);
+    const cloud=ease(.13,.48,t)*(1-ease(.83,1.23,t));
+    const rise=ease(1.52,1.91,t)*(1-ease(2.18,2.55,t));
+    const follow=ease(3.36,3.75,t)*(1-ease(4.02,4.56,t));
+    const half=Math.max(3.56+margin+reverse*1.68,aspect*(1.98+.42*margin+.42*reverse));
+    const punch=reduced?0:.042*charge+.073*(1-ease(.023,.21,finalAge));
+    const distance=8.9*(1-punch+(reduced?.09:.055*rise+.06*follow));
+    camera.aspect=aspect;
+    camera.fov=T.MathUtils.radToDeg(2*Math.atan(half/(8.9*aspect)));
+    const shake=reduced?0:kick*tuning.shake*.59;
+    const lateral=reduced?0:-.38*cloud+.19*rise-.2*charge+.57*follow;
+    focus.x=-1.1*Math.min(1,1-dir.x)+dir.x*lateral+shake*Math.sin(clock*175);
+    if (blend && clock < .16) focus.x=T.MathUtils.lerp(previousCameraX,focus.x,ease(0,.16,clock));
+    focus.y=1.05+(reduced?.14:.24*cloud+.47*rise-.11*charge)+shake*Math.cos(clock*137);
+    focus.z=dir.z*lateral;
     camera.updateProjectionMatrix();
     orbit.place(camera, focus, distance, 8.9);
     projected.copy(flash.position).project(camera);
     const u = post.u;
     sword.group.updateWorldMatrix(true, false);
     wake.set(1.45, 0, 0).applyMatrix4(sword.group.matrixWorld).project(camera);
-    const gather = ease(1.62, 1.84, t) * (1 - ease(1.84, 1.94, t));
+    const gather = ease(2.64,3.075,t)*(1-ease(3.09,3.235,t));
     glint.visible = gather > 0;
     glint.position.set(1.45, 0, 0).applyMatrix4(sword.group.matrixWorld);
     glint.scale.set(1.65 * gather, 1.1 * gather, 1);
@@ -518,10 +314,11 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     u.center.value.set(projected.x * 0.5 + 0.5, projected.y * 0.5 + 0.5);
     u.age.value = finalAge;
     u.strength.value = reduced ? 0 : tuning.shockwave * (1 - ease(0.06, 0.53, finalAge));
-    u.flash.value = reduced ? 0 : burst * 0.23 * tuning.impactFlash;
+    u.flash.value = reduced ? 0 : burst * 0.11 * tuning.impactFlash;
+    u.paperBeat.value=paperFlash(finalAge,tuning.impactFlash,reduced);
     u.contrastBeat.value = reduced
       ? 0
-      : Math.max(0.36 * charge, 0.82 * (1 - ease(0.045, 0.19, finalAge)));
+      : Math.max(.32*charge,.34*(1-ease(.063,.21,finalAge)));
     u.bloom.value = tuning.bloom;
     u.saturation.value = style.saturation;
     u.warmth.value = style.temperature;
@@ -560,6 +357,7 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     flight.dispose();
     orbit.dispose();
     sound.dispose();
+    fighters.dispose();
     fx.dispose();
     post.dispose();
     studio.dispose();
@@ -574,15 +372,13 @@ export function scene(canvas: HTMLCanvasElement, invalidate: () => void) {
     flash.material.dispose();
     glint.material.dispose();
     flare.dispose();
-    residue.dispose();
-    echoes.dispose();
     clearStudioCanvas(canvas);
     runtime.dispose(false);
   }
   play();
   if (reduced) {
     paused = true;
-    clock = 2.34;
+    clock = 1.995;
   }
   return {
     fx,

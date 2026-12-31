@@ -393,6 +393,16 @@
         "0.85"
       ]
     ],
+    "skills:rising-flame": [
+      [
+        "studio.bloom",
+        "0.23"
+      ],
+      [
+        "studio.saturation",
+        "1.25"
+      ]
+    ],
     "skills:rose-aegis": [
       [
         "studio.environment",
@@ -1326,10 +1336,6 @@
       ]
     ],
     "unity:c0a98ebe50e106b4b80c9f737e91af2d": [
-      [
-        "camera",
-        "13.04060633,7.98,9.984336387,1.534762413,-3.089655599,-1.404877211,1,-0.2726220381,0.3678530392,0.1137381228,0.8817170778"
-      ],
       [
         "edit",
         "[\"Water appearance\",\"Contact foam strength\",0.47]"

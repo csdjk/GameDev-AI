@@ -13,6 +13,8 @@ CASES=[
  ("urp",WET,"rain-night","&time=0&paused=1"),
  ("unity",POOL,"studio-soft","&t=0"),
  ("skills","sdf-particle-collision","studio-strip","&time=0&paused=1&studio.environment=studio-strip"),
+ ("skills","crimson-cross","rain-night","&time=2.61&paused=1"),
+ ("skills","water-strike","rain-night","&time=3&paused=1"),
 ]
 OBS="""(()=>{
  window.firstVisible=[];

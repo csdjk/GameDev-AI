@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>洄澜三连斩 · 同步对照 | GameDev-AI</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body lang="zh-CN">
+    <header>
+      <a class="brand" href="../../" aria-label="GameDev-AI 首页"><img src="../../brand/logo.webp" alt="">GameDev-AI</a>
+      <h1>洄澜三连斩</h1>
+      <a class="detail" href="../../water-strike/?lang=zh">效果馆详情
+        <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg>
+      </a>
+    </header>
+    <main>
+      <div class="toolbar">
+        <strong>同步对照</strong>
+        <button id="closeup" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>
+          近看动作
+        </button>
+      </div>
+      <div class="screens">
+        <figure>
+          <figcaption><a href="https://www.bilibili.com/video/BV1pA411B7wp/" target="_blank" rel="noreferrer">原片 · 刀光练习
+            <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a></figcaption>
+          <div class="view"><canvas id="reference" width="1608" height="900" aria-label="原片《刀光练习》"></canvas></div>
+        </figure>
+        <figure>
+          <figcaption>Quinn · 水之呼吸</figcaption>
+          <div class="view"><canvas id="stage" aria-label="洄澜三连斩，拖动可旋转视角"></canvas></div>
+        </figure>
+      </div>
+    </main>
+    <div id="loading" role="status">正在加载动作…</div>
+    <section id="controls" aria-label="播放控制">
+      <div class="cuts" aria-label="跳到关键帧">
+        <button data-frame="0">起势</button>
+        <button data-frame="43">横扫</button>
+        <button data-frame="56">回斩</button>
+        <button data-frame="82">上挑</button>
+        <button data-frame="90">水龙</button>
+        <button data-frame="105">收刀</button>
+      </div>
+      <div class="transport">
+        <button id="prev" title="上一帧（←）" aria-label="上一帧" aria-keyshortcuts="ArrowLeft">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14m14-14L9 12l10 7Z" /></svg>
+        </button>
+        <button id="play" title="播放（空格）" aria-label="播放" aria-keyshortcuts="Space">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="play" d="M6.5 4.5v15L19 12Z" />
+            <path class="pause" d="M6 5h3v14H6zm9 0h3v14h-3z" />
+          </svg>
+        </button>
+        <button id="next" title="下一帧（→）" aria-label="下一帧" aria-keyshortcuts="ArrowRight">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l10 7-10 7Z" /></svg>
+        </button>
+      </div>
+      <div class="progress">
+        <input id="timeline" aria-label="当前帧" type="range" min="0" max="125" value="0" step="1" />
+        <span class="counter" aria-hidden="true"><b id="frame">000</b> / 125 帧</span>
+      </div>
+      <div class="options">
+        <label class="speed" title="播放速度">
+          <select id="speed" aria-label="播放速度">
+            <option value="1">1×</option>
+            <option value="0.5">0.5×</option>
+            <option value="0.25">0.25×</option>
+          </select>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </label>
+        <button id="water" aria-pressed="true" title="隐藏水浪">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 7q2.5 2.5 5 0t5 0 5 0 5 0M2 12q2.5 2.5 5 0t5 0 5 0 5 0M2 17q2.5 2.5 5 0t5 0 5 0 5 0" />
+          </svg>
+          水浪
+        </button>
+        <button id="reset" title="重置视角" aria-label="重置视角">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 4v6h6M3.5 10a8.5 8.5 0 1 1 2 8" />
+            <circle cx="12" cy="12" r="2.5" />
+          </svg>
+        </button>
+      </div>
+    </section>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

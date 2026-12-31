@@ -4,6 +4,7 @@ import type { PreviewModelController } from "../catalog/preview-model";
 import "./reproduction.css";
 import { controls, isPreviewStateKey, readStudioState } from "../catalog/studio-state";
 import { previewEnvironmentPresets } from "../catalog/studio-environment-presets";
+import { bladeShots, bladeStudio } from "../catalog/blade-shots";
 
 type PromptState = {
   key: string;
@@ -54,6 +55,10 @@ function snapshot(state: PromptState, files: TextureReplacementFile[]) {
     "paused", "mode", "preset", "auto", "angle", "slow", ...(state.keys ?? [])]);
   for (const [key, value] of state.url.searchParams) {
     if (keys.has(key) || isPreviewStateKey(key)) query.append(key, value);
+  }
+  if (collection === "skills" && bladeShots.has(id)) {
+    if (!query.has("studio.environment")) query.set("studio.environment", bladeStudio.environment);
+    if (!query.has("studio.grid")) query.set("studio.grid", String(bladeStudio.grid));
   }
   const textures = files.map(({ id, material, key, colorSpace, flipY }) =>
     ({ id, material, key, colorSpace, flipY }));

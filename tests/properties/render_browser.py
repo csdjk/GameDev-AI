@@ -49,9 +49,9 @@ window.__THREE_DEVTOOLS__.addEventListener('observe', ({detail: scene}) => {
 
 
 async def ink_framing(browser, site, rng):
-    params = [(320, 620, math.pi, 3.4, .33), (425, 611, 2.2042528331134004, 3.35, 2.22)]
+    params = [(320, 620, math.pi, 3.4, 1.42), (425, 611, 2.2042528331134004, 3.35, 2.08)]
     params.extend((rng.randint(320, 525), rng.randint(580, 780), rng.uniform(1.95, 4.2),
-                   rng.randint(20, 68) / 20, rng.choice([.3, .35, .65, .68, 2.22])) for _ in range(5))
+                   rng.randint(20, 68) / 20, rng.choice([1.28, 1.45, 1.98, 2.13, 3.60])) for _ in range(5))
     for width, height, angle, radius, clock in params:
         ctx = await browser.new_context(viewport={"width": width, "height": height})
         try:

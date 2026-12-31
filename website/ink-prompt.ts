@@ -19,20 +19,20 @@ export function makeInkPrompt(
     appendBefore(
       zh ? "预览场景" : "Preview setup",
       zh
-        ? "做成三连击：两道连斩后腾空回旋，再下劈收尾。三段攻击各自记录方向与命中点。"
-        : "Build a three-hit combo. Follow two quick strokes with an airborne turn and a descending finisher. Track direction and contact separately for each strike.",
+        ? "用两名角色演示中国剑术三连击。选用获授权的 Quinn 或比例相近、带手指骨骼的人形模型，独立驱动两套骨骼，配描边和分档光照。右手握剑，虚步亮剑指，左手食指和中指并拢伸直。云剑在头顶平绕一圈，接进步横抹、低起上撩，再提膝收锋、弓步直刺，最后回身收势。直刺时前膝屈、后腿直，臂剑成一直线。逐击判定命中，对手中招时后撤，挥空时保持防御。"
+        : "Stage a three-hit Chinese straight-sword duel. Use two independent Quinn rigs if licensed, or similar humanoid rigs with articulated fingers. Add outlines and stepped lighting. Hold the sword in the right hand. Start with weight on the rear leg and extend the left index and middle fingers together. Circle the blade horizontally overhead, step into a horizontal sweep and cut upward from low beside the body. Raise one knee and draw the blade back. Lunge with the front knee bent, rear leg straight and sword in line with the arm. Turn and recover. The defender recoils on each confirmed hit and holds guard on a miss.",
     );
     appendBefore(
       zh ? "当前参数" : "Current settings",
       zh
-        ? "用 3.75 秒时间轴驱动动作。以 0.25、0.56、2.04 秒为三次接触节拍，命中时分别顿帧 0.035、0.055、0.12 秒。根据绝对时间求姿态和拖尾，支持反向拖动。"
-        : "Drive the motion with a 3.75-second timeline. Stage the three contacts at motion times 0.25, 0.56 and 2.04 s, with hit stops of 0.035, 0.055 and 0.12 s. Evaluate pose and trail from absolute time so the timeline can scrub backwards.",
+        ? "时间轴长 5.2 秒。横抹、上撩、直刺的动作时间分别为 1.22、1.88、3.36 秒，命中时分别顿帧 0.055、0.075、0.17 秒。三击全中时，对应的播放时间为 1.22、1.935、3.49 秒。按绝对时间计算姿态和拖尾，支持反向拖动。仅在最后一刺命中时，让宣纸背景短暂闪白一次，保留双方剪影。开启「减少动态效果」时关闭闪白。"
+        : "Use a 5.2-second timeline. Stage the sweep, rising cut and thrust at motion times 1.22, 1.88 and 3.36 s, with hit stops of 0.055, 0.075 and 0.17 s. If all three connect, the playback times are 1.22, 1.935 and 3.49 s. Evaluate pose and trail from absolute time so the timeline can scrub backwards. Flash the paper background white once only if the final thrust lands. Keep both silhouettes visible and skip the flash for reduced motion.",
     );
     appendBefore(
       zh ? "交付内容" : "Deliverables",
       zh
-        ? "逐段测试命中与挥空。反向拖动再回到同一帧，刀锋与拖尾应重合。验证暂停、静音、重播和慢放。"
-        : "Test contact and miss on each strike. Scrub backwards then return to a frame and verify identical blade and trail positions. Check pause, mute, replay and slow motion.",
+        ? "逐击测试命中与挥空。反向拖动再回到同一帧，剑锋与拖尾应回到原位。切换玄墨、月白、幻彩三种配色，检查暂停、静音、循环、重播和慢动作。"
+        : "Test a hit and a miss for each strike. Scrub backwards and return to the same frame to check that the blade and trail return to their original positions. Switch between Ink & Vermilion, Moonlit Ink and Astral Ink. Check pause, mute, looping, replay and slow motion.",
     );
   }
   if (extra.length)

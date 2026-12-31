@@ -71,7 +71,8 @@ function unityCardIndex() {
 export function archive(name, skillsDirectory = folder) {
   const pkg = join(skillsDirectory, name);
   const files = {};
-  const entry = name === "ink-slash" ? undefined : json(join(pkg, "entry.json"));
+  const ink = name === "ink-slash";
+  const entry = ink ? undefined : json(join(pkg, "entry.json"));
   const defaults = entry ? Object.fromEntries(entry.controls.map(c => [c.key, c.default])) : inkPreset("ink");
   // Bundle only public skill inputs. Build products and development dependencies never belong to a skill.
   const keepFiles = [
@@ -145,18 +146,49 @@ export function archive(name, skillsDirectory = folder) {
     '  return { quinnModel: import.meta.env.BASE_URL + "models/Quinn.glb", quinn: undefined };',
     "}", "",
   ].join("\n");
+  const write = (path, body) => { files[name + "/" + path] = Buffer.from(body.replace(/\r\n/g, "\n")); };
   if (name === "crimson-cross") {
     // Only the public rig is available to the portable example. Keep the original
     // skeletal animation sources together and resolve imports inside the ZIP.
-    const write = (path, body) => { files[name + "/" + path] = Buffer.from(body.replace(/\r\n/g, "\n")); };
     const local = source => source
       .replaceAll("../../instanced-grass/src/", "./shared/")
       .replaceAll("../../perfect-parry/src/", "./shared/")
       .replace("../../../website/catalog/meadow-models", "./shared/models");
-    for (const source of ["sequence", "choreography", "score"]) {
+    for (const source of ["sequence", "performer", "choreography", "score"]) {
       const path = "src/" + source + ".ts";
       write(path, local(files[name + "/" + path].toString()));
     }
+    for (const path of ["examples/main.ts", "examples/shot.ts", "src/index.ts"])
+      write(path, files[name + "/" + path].toString().replaceAll("../../../website/", "../website/"));
+    // Preserve the studio's module paths. No gallery data, other models or
+    // large skyboxes are needed for the full-screen example.
+    const studio = {
+      "website": ["language", "locales/config", "locales/translation"],
+      "website/catalog": [
+        "blade-shots", "bloom", "flare-harbor", "post-adjustments", "preview-default-state", "preview-model-options",
+        "reflection-capture", "studio", "studio-color-transform", "studio-comparison", "studio-depth-effects",
+        "studio-environment", "studio-environment-presets", "studio-environment-resources", "studio-light-gizmos",
+        "studio-lights", "studio-optics", "studio-panel", "studio-panel.css", "studio-post", "studio-presets",
+        "studio-quality", "studio-radiance", "studio-state", "studio-sweep", "subject-framing",
+      ],
+      "website/rendering": ["capture", "effect", "layout", "resources", "stage"],
+      "website/ui": [
+        "action-icons", "action-icons.css", "fly-camera", "model-rotation", "motion", "number-entry", "number-entry.css",
+        "parameter-language", "parameter-language.css", "parameter-modules", "preview-model-toolbar", "preview-model-toolbar.css",
+        "preview-picker", "preview-popups",
+      ],
+      "website/unity": ["pool-layers", "water-appearance-labels"],
+      "skills/ink-slash/src": ["antialias", "studio-bloom", "studio-floor", "studio-lens", "studio-lut", "studio-white-balance"],
+      "skills/panini-projection/src": ["projection"],
+    };
+    for (const [dir, modules] of Object.entries(studio)) for (const unit of modules) {
+      const path = dir + "/" + unit + (unit.endsWith(".css") ? "" : ".ts");
+      write(path, readFileSync(path, "utf8"));
+    }
+    const night = json("website/public/environments/sources.json").assets.find(asset => asset.id === "rain-night");
+    write("examples/public/environments/rain-night-source.json", JSON.stringify(night, null, 2) + "\n");
+    const lighting = "environments/rain-night-lighting.hdr";
+    files[name + "/examples/public/" + lighting] = readFileSync("website/public/" + lighting);
     for (const module of ["quinn-rig", "quinn-npr", "quinn-maps", "quinn-style", "armor", "quinn", "sword-rig", "wardrobe"])
       write("src/shared/" + module + ".ts", readFileSync(join(skillsDirectory, "instanced-grass/src", module + ".ts"), "utf8"));
     write("src/shared/striker.ts", readFileSync(join(skillsDirectory, "perfect-parry/src/striker.ts"), "utf8")
@@ -169,15 +201,23 @@ export function archive(name, skillsDirectory = folder) {
       .replace("../../website/public/models/", "./examples/public/models/")
       .replace("node skills/crimson-cross/export.mjs", "node export.mjs"));
   }
+  if (ink) {
+    // Dev serves the skill root, while the standalone build uses examples/ as its root.
+    write("vite.config.js", 'export default { publicDir: "examples/public" };\n');
+    write("src/fighters.ts", files[name + "/src/fighters.ts"].toString()
+      .replaceAll("../../instanced-grass/src/", "../skills/instanced-grass/src/")
+      .replace("../../../website/ink-sword", "./ink-sword"));
+    write("src/ink-sword.ts", readFileSync("website/ink-sword.ts", "utf8")
+      .replace("../skills/ink-slash/src/jian", "./jian")
+      .replace("../skills/ink-slash/src/motion", "./motion"));
+    const rig = "skills/instanced-grass/src/sword-rig.ts";
+    write(rig, readFileSync(rig, "utf8"));
+  }
   if (entry?.elemental) {
-    const write = (file, body) => { files[name + "/" + file] = Buffer.from(body.replace(/\r\n/g, "\n")); };
     write("examples/host.ts", readFileSync("skills/elemental/examples/host.ts","utf8")
       .replace("../../../website/ui/standalone-parameters", "./standalone-parameters")
       .replace("../../../website/rendering/elemental", "../src/elemental"));
     write("examples/layout.html", readFileSync("skills/elemental/examples/layout.html","utf8"));
-    write("examples/main.ts", files[name + "/examples/main.ts"].toString()
-      .replace("../../elemental/examples/host","./host")
-      .replace("../../../website/catalog/preview-model","../website/catalog/preview-model"));
     // Keep the composed scene and the individual studies on the same sources.
     // Flatten only the explicitly listed sibling modules into this ZIP.
     const parts = entry.elemental.parts ?? [];
@@ -200,12 +240,17 @@ export function archive(name, skillsDirectory = folder) {
         .replace("../../instanced-grass/src/quinn-npr", "../skills/instanced-grass/src/quinn-npr"));
     write("src/elemental.ts", readFileSync("website/rendering/elemental.ts","utf8")
       .replaceAll("../../skills/instanced-grass/src/", "../skills/instanced-grass/src/"));
+  }
+  if (ink || entry?.elemental) {
+    write("examples/main.ts", files[name + "/examples/main.ts"].toString()
+      .replace("../../elemental/examples/host","./host")
+      .replace("../../../website/catalog/preview-model","../website/catalog/preview-model"));
     for (const unit of ["quinn-npr", "quinn-style"]) {
       const path = "skills/instanced-grass/src/" + unit + ".ts";
       write(path, readFileSync(path, "utf8"));
     }
     // A choreographed caster uses the cached rig without a selectable target.
-    if (entry.elemental.model || entry.elemental.caster) {
+    if (ink || entry.elemental.model || entry.elemental.caster) {
       write("website/catalog/meadow-models.ts", portableModels);
       for (const unit of ["preview-model","local-preview-model","preview-model-options","preview-capsule","brilliant-cut","lotus-bowl"]) {
         const path = "website/catalog/" + unit + ".ts";
@@ -556,6 +601,10 @@ export default defineConfig({
     __CARD_MEDIA_VERSIONS__: JSON.stringify(cardVersions),
     __CARD_THUMBNAILS__: JSON.stringify(cardThumbnails),
     __PREVIEW_ASSETS__: JSON.stringify(previewAssets),
+    // A downloaded replay contains only the mesh and texture files its own scene uses.
+    "import.meta.env.GAMEDEV_REPLAY_FILES": JSON.stringify(existsSync("replay-assets.json")
+      ? Object.keys(json("replay-assets.json").digests).filter(file => existsSync(resolve("website/public", file)))
+      : null),
   },
   base,
   plugins: [galleryDatePlugin(resolve(".")), {
@@ -574,6 +623,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: resolve("website/index.html"),
+        library: resolve("website/library/index.html"),
         palettes: resolve("website/palettes/index.html"),
         games: resolve("website/games/index.html"),
         renderLab: resolve("website/render-lab/index.html"),

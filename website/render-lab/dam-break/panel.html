@@ -1,0 +1,78 @@
+<main class="tank">
+  <div id="flume" role="region" aria-label="溃坝模拟"></div>
+  <div class="top">
+    <div class="heading">
+      <a href="?" title="返回渲染实验室"
+        ><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>GameDev-AI</a
+      >
+      <h1>溃坝实验</h1>
+    </div>
+    <div class="meters">
+      <span class="api"><i></i>WebGPU</span>
+      <span><strong id="fps">—</strong> FPS</span>
+      <span class="gpu-time">GPU <b id="gpu">—</b> ms</span>
+    </div>
+  </div>
+  <div class="duet" hidden><span>碰撞留在原位</span><span>双向耦合</span></div>
+  <div id="message" role="status">正在准备水槽…</div>
+  <div class="tray" hidden>
+    <div class="options" id="options" hidden>
+      <div class="trayhead">
+        实验参数<button type="button" id="defaults">恢复默认</button>
+      </div>
+      <div id="params"></div>
+      <label class="check"
+        ><input id="origin" type="checkbox" checked />标出箱子原位</label
+      >
+      <label class="check"
+        ><input id="loop" type="checkbox" checked />自动重复放水</label
+      >
+      <div id="size"></div>
+    </div>
+    <div class="hint" id="guide">
+      拖动橙箱改变水路　·　点水面造浪　·　拖动空处转动视角
+    </div>
+    <div class="dock">
+      <div class="playback">
+        <button id="reset" class="primary">
+          <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7" /></svg
+          >重新放水
+        </button>
+        <button id="pause" aria-label="暂停" title="暂停 / 继续（空格）">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 5v14m8-14v14" stroke-width="4" />
+          </svg>
+        </button>
+        <button id="speed" title="播放速度">1×</button>
+      </div>
+      <div class="modes" role="group" aria-label="碰撞方式">
+        <button data-mode="free" aria-pressed="true">双向耦合</button>
+        <button data-mode="pin" aria-pressed="false">固定箱子</button>
+        <button data-mode="ghost" aria-pressed="false">旧碰撞</button>
+        <button data-mode="compare" aria-pressed="false">同步对照</button>
+      </div>
+      <div class="actions">
+        <button id="view" title="切换侧视、俯视、斜视">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"
+            /></svg
+          ><span>俯视</span>
+        </button>
+        <button
+          id="settings"
+          title="实验参数"
+          aria-label="实验参数"
+          aria-expanded="false"
+          aria-controls="options"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 7h7m4 0h7M3 17h3m4 0h11" />
+            <circle cx="12" cy="7" r="2.5" />
+            <circle cx="8" cy="17" r="2.5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</main>

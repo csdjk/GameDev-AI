@@ -140,7 +140,7 @@ export function particles(limit: number) {
       if (age < -(final ? 0.48 : 0.31) || age > 1.08) continue;
       const n = Math.min(limit, Math.round(s.count * (final ? 1 : 0.64)));
       const progress = strokeProgress(i, age);
-      if (only < 0) travel(time, point);
+      if (only < 0) travel(time, point, s.radius);
       else point.set(0, 0, 0);
       for (let j = 0; j < 72; j++) {
         const { a, c, d, e } = seeds[i * 72 + j];
@@ -148,23 +148,24 @@ export function particles(limit: number) {
           const r =
             ((-age - b.lead) * (final ? 4 : 2) + 0.16) * (0.35 + d * 0.8);
           emit(
-            point.x + r * Math.cos(a),
-            point.y + 0.85 + (c - 0.36) * r,
-            point.z + r * Math.sin(a),
+            point.x + .37 + r * Math.cos(a),
+            point.y + (final ? 1.1 : 1.47) + (c - 0.36) * r,
+            point.z + .24 + r * Math.sin(a),
             Math.cos(a),
             c,
             Math.sin(a),
             final ? 0.046 : 0.021,
             0.009,
             j % 3 ? edge : accent,
-            0.68,
+            final ? .72 : .27,
           );
           continue;
         }
         const u = (j + 0.5) / 72,
           life = (progress - u) * 0.28 + Math.max(0, age - b.tail);
         if (life < 0 || life > 0.46) continue;
-        path(i, u, point).multiplyScalar(s.radius);
+        path(i, u, point);
+        point.set(point.x*s.radius,point.y*2.5,point.z*s.radius);
         const mist = j % 4 === 0,
           drift = life * (0.35 + d);
         emit(
@@ -192,12 +193,14 @@ export function particles(limit: number) {
         if (t < 0) continue;
         // A fast spray front breaks into slower suspended dust behind it.
         if (final) {
-          const speed = 2 + power * 7,
-            theta = a * 0.87 - 0.86;
+          const speed = 2 + power * 6,
+            theta = a * 0.52 - 1.8;
           const travel = speed * (1 - Math.exp(-t * 3)) * 0.46;
+          // Tall drops carry through the cut. Keep the lower, lateral
+          // spray in front of the contact instead of coating the face.
           const x = hit.x + travel * Math.cos(theta),
-            z = hit.z + travel * Math.sin(theta);
-          const y = hit.y + travel * d * 1.2 - 4 * t * t;
+            z = hit.z + travel * (Math.sin(theta) - .92 * d);
+          const y = hit.y + travel * (d-.38) * .66 - 4 * t * t;
           const opacity = 1 - ease(0.19, 0.83, t);
           if (y > 0 && opacity > 0) {
             emit(
@@ -225,7 +228,7 @@ export function particles(limit: number) {
               opacity,
             );
             if (j % 3 === 0) {
-              const drop = 0.025 + 0.065 * c * c;
+              const drop = .017 + .041 * c * c;
               emit(
                 x + 0.19 * Math.cos(a),
                 y + 0.28 * d,
@@ -257,9 +260,9 @@ export function particles(limit: number) {
         if (t >= life + 0.27) continue;
         const speed =
           (final ? 1.65 : 1) * (0.6 + power * 5) * (mist ? 0.46 : 1);
-        const vx = Math.cos(a) * speed + 1.25,
-          vy = (i === 1 ? 2.5 : 1) + d * (final ? 7 : 4),
-          vz = Math.sin(a) * speed;
+        const vx = Math.cos(a) * speed + (final ? 3.2 : 1.25),
+          vy = (i === 1 ? 2.5 : 1) + d * (final ? 3.45 : 4),
+          vz = Math.sin(a) * speed - (final ? 4.8 * d : 0);
         const y = hit.y + vy * t - 9 * t * t;
 
         const size = 0.011 + 0.059 * c ** 4,

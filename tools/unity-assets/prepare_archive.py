@@ -77,6 +77,34 @@ def prepare_textures(full):
             temp.unlink(missing_ok=True)
 
 
+GENERATED_EXR = re.compile(r"textures/generated_[0-9a-f]{32}\.exr")
+
+
+def share_generated_environments(public, texture_files):
+    """Share identical, already-approved sky bakes without changing texture IDs."""
+    by_digest = {}
+    aliases = {}
+    for name in sorted(texture_files):
+        if not GENERATED_EXR.fullmatch(name):
+            continue
+        digest = hashlib.sha256((public / name).read_bytes()).digest()
+        canonical = by_digest.setdefault(digest, name)
+        if canonical != name:
+            aliases[name] = canonical
+    if aliases:
+        for path in public.glob("scenes/*.json"):
+            scene = json.loads(path.read_text(encoding="utf8"))
+            changed = False
+            for texture in scene["textures"]:
+                if texture["file"] in aliases:
+                    texture["file"] = aliases[texture["file"]]
+                    changed = True
+            if changed:
+                write_json(path, scene)
+    write_json(public / "texture-aliases.json", aliases)
+    return texture_files.difference(aliases)
+
+
 def prepare(full, public, source, revision):
     audits_path = pathlib.Path(__file__).with_name("audited-references.json")
     audits = (
@@ -102,7 +130,7 @@ def prepare(full, public, source, revision):
         (public / folder).mkdir(parents=True, exist_ok=True)
 
     def copy(rel):
-        if not rel:
+        if not rel or rel in covered:
             return
         name = full / rel
         if not name.is_file():
@@ -112,6 +140,8 @@ def prepare(full, public, source, revision):
             not path.exists()
             or path.stat().st_size != name.stat().st_size
             or name.stat().st_mtime > path.stat().st_mtime
+            # Restoring an older export can change a bake without changing its size.
+            or (GENERATED_EXR.fullmatch(rel) and path.read_bytes() != name.read_bytes())
         ):
             shutil.copy2(name, path)
         covered.add(rel)
@@ -286,6 +316,7 @@ def prepare(full, public, source, revision):
                 file.unlink()
     # Eliminate orphaned pool blobs from a previous run (particularly newly withheld content).
     allowed_meshes = set()
+    allowed_tex = set()
     for f in public.glob("scenes/*.json"):
         d = json.loads(f.read_text(encoding="utf8"))
         allowed_meshes.update(
@@ -299,10 +330,8 @@ def prepare(full, public, source, revision):
             for n in d.get("meshAssets", [])
             if not reason(n["source"])
         )
-    allowed_tex = set()
-    for f in public.glob("scenes/*.json"):
-        d = json.loads(f.read_text(encoding="utf8"))
         allowed_tex.update(t["file"] for t in d["textures"] if t["file"])
+    allowed_tex = share_generated_environments(public, allowed_tex)
     for folder in (
         "meshes",
         "textures",

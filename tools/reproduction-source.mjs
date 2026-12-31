@@ -11,7 +11,7 @@ function sourceArchive() {
   const add = (path) => { files[path] = readFileSync(path); };
   function walk(root, accept) {
     for (const entry of readdirSync(root, { withFileTypes: true })) {
-      if (entry.name.startsWith(".") || ["node_modules", "dist", "coverage", "Verification"].includes(entry.name)) continue;
+      if (entry.name.startsWith(".") || ["node_modules", "dist", "coverage", "Temp", "Verification"].includes(entry.name)) continue;
       const name = root + "/" + entry.name;
       if (entry.isDirectory() && name !== "website/public") walk(name, accept);
       if (entry.isFile() && accept(name)) add(name);

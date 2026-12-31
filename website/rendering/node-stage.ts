@@ -30,6 +30,7 @@ import {
   screenUV,
   smoothstep,
   step,
+  texture,
   vec2,
   vec3,
   vec4,
@@ -37,6 +38,9 @@ import {
 import type { Node, TextureNode } from "three/webgpu";
 import { createStudioFloorSettings } from "../../skills/ink-slash/src/studio-floor";
 import {
+  acquireGraphiteFinish,
+  finishOffset,
+  finishTiles,
   createStageLights,
   stagePlacement,
   applyStagePlacement,
@@ -365,18 +369,24 @@ export function nodeStage(
   const visible = smoothstep(1, 3.2, distance)
     .oneMinus()
     .mul(smoothstep(0.025, 0.24, viewY));
-  const opacity = settings.grid;
-  mat.colorNode = graphite.mul(
-    parity.x.mul(parity.y).mul(opacity.mul(0.38)).mul(visible).add(1),
-  );
+  const finishMap = acquireGraphiteFinish(renderer);
+  const finish = texture(finishMap.resource, q.div(finishTiles).add(finishOffset)).rg;
+  const tileWeight = settings.grid.mul(visible);
+  const finishWeight = tileWeight.mul(float(1.2).sub(settings.grid.mul(0.4)));
+  mat.colorNode = graphite
+    .mul(parity.x.mul(parity.y).mul(0.38).mul(tileWeight).add(1))
+    .mul(finish.r.sub(0.5).mul(finishWeight).add(1));
+  mat.roughnessNode = materialRoughness.sub(finish.g.mul(finishWeight).mul(0.34));
   const glaze = viewY
     .oneMinus()
     .pow(3)
     .mul(0.16)
     .add(mix(0.19, 0.135, settings.brightness.min(1)))
-    .mul(dot(p, p).mul(-0.95).exp());
+    .mul(dot(p, p).mul(-0.95).exp())
+    .mul(finish.g.sub(0.5).mul(finishWeight).add(1));
   const [mw, mh] = reflectionSize(w, h);
-  const blur = smoothstep(0.04, 1.4, distance).mul(mh * 0.0027);
+  const blur = smoothstep(0.04, 1.4, distance).mul(mh * 0.0027)
+    .mul(finish.g.oneMinus().mul(finishWeight).add(1));
   const lod = blur.add(1).log2();
   function reflection(x: number, y: number) {
     return mirror
@@ -471,6 +481,7 @@ export function nodeStage(
       sky.dispose();
       floor.geometry.dispose();
       mat.dispose();
+      finishMap.release();
       env.release();
       root.removeFromParent();
       fill.removeFromParent();

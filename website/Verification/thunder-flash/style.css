@@ -1,0 +1,121 @@
+@import "../water-strike/style.css";
+
+:root {
+  --aqua: #ffdb87;
+}
+h1 span {
+  color: #adbbd1;
+  font-weight: 500;
+  margin-left: 0.6em;
+}
+.view {
+  aspect-ratio: 16/9;
+  border-radius: 5px;
+}
+#stage {
+  touch-action: auto;
+}
+#stage,
+#stage:active {
+  cursor: auto;
+}
+figcaption {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 0;
+  background: none;
+  backdrop-filter: none;
+  border: none;
+  color: var(--foam);
+  font-size: 14px;
+}
+figcaption > span {
+  color: #abbdcf;
+  font:
+    500 13px ui-monospace,
+    monospace;
+}
+.cuts button[aria-current="true"],
+button[aria-pressed="true"] {
+  background: #ffce6d16;
+}
+#lightning {
+  width: 78px;
+  gap: 5px;
+}
+#lightning[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+#loop[aria-pressed="true"] {
+  color: #abe5ff;
+  background: #56d6ff12;
+}
+#sound {
+  margin-left: auto;
+  width: 38px;
+  height: 36px;
+}
+#sound:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+#sound[aria-pressed="false"] .loud,
+#sound[aria-pressed="true"] .quiet {
+  display: none;
+}
+.detail {
+  margin-left: 0;
+}
+#loading button {
+  padding: 0 22px;
+}
+#loading a {
+  margin: auto;
+}
+
+@media (max-aspect-ratio: 6/5) {
+  main {
+    width: min(100%, max(260px, (100svh - 302px) * 0.875));
+  }
+}
+@media (max-width: 720px) {
+  .cuts button {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  figcaption {
+    font-size: 12px;
+    padding: 5px 0;
+  }
+  #lightning {
+    width: 66px;
+  }
+}
+@media (max-width: 480px) {
+  h1 span {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (max-aspect-ratio: 6/5) {
+  main {
+    width: min(100%, max(252px, (100svh - 249px) * 0.875));
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  header {
+    display: flex;
+    min-height: 34px;
+  }
+  main {
+    width: min(100%, max(322px, (100svh - 211px) * 3.5));
+  }
+  .screens {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  figcaption {
+    padding: 2px 0;
+  }
+}

@@ -2,8 +2,8 @@
   "slug": "tide-cut",
   "category": "vfx",
   "title": {
-    "zh": "水面斩",
-    "en": "Water Surface Slash"
+    "zh": "水之呼吸·水面斩",
+    "en": "Water Breathing · Water Surface Slash"
   },
   "summary": {
     "zh": "刀锋横扫，转腕回斩。浪头沿刃翻卷，收势时散成飞沫。",
@@ -11,6 +11,7 @@
   },
   "aliases": {
     "zh": [
+      "水面斩",
       "水斩",
       "水之呼吸",
       "水面斩击",
@@ -26,6 +27,8 @@
       "飞沫"
     ],
     "en": [
+      "Water Surface Slash",
+      "Tidal slash",
       "water slash",
       "water breathing",
       "katana",

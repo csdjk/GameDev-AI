@@ -1,49 +1,51 @@
 import * as T from "three";
 import { preset } from "./presets";
-export const ease = (a: number, b: number, x: number) =>
-  T.MathUtils.smoothstep(x, a, b);
+export const ease = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
 export const beats = [
-  { at: 0.25, hold: 0.035, lead: 0.14, tail: 0.13 },
-  { at: 0.56, hold: 0.055, lead: 0.14, tail: 0.15 },
-  { at: 2.04, hold: 0.12, lead: 0.105, tail: 0.07 },
+  { at: 1.22, hold: 0.055, lead: 0.255, tail: 0.27, contact: 0.55, height: 1.12 },
+  { at: 1.88, hold: 0.075, lead: 0.32, tail: 0.27, contact: 0.55, height: 1.18 },
+  { at: 3.36, hold: 0.17, lead: 0.225, tail: 0.14, contact: 0.83, height: 1.2 },
 ] as const;
-// Single strokes retain their original contact time.
 export const contact = 0.36;
+export const duration = 5.2;
+export const cloudStart = 0.44,
+  cloudEnd = 1.02;
+export function cloudProgress(t: number) {
+  return ease(cloudStart, cloudEnd, t);
+}
+export function chamber(t: number) {
+  return ease(2.3, 3.08, t) * (1 - ease(3.11, beats[2].at, t));
+}
 export function strokeProgress(i: number, age: number) {
-  const b = beats[i],
-    contact = i === 2 ? 0.83 : 0.55;
-  if (age >= 0) return contact + (1 - contact) * ease(0, b.tail, age);
+  const b = beats[i];
+  if (age >= 0) return b.contact + (1 - b.contact) * ease(0, b.tail, age);
   const u = T.MathUtils.clamp(1 + age / b.lead, 0, 1);
-  return contact * (i === 2 ? u * u : u * (0.5 + 0.5 * u));
+  return b.contact * (i === 2 ? u * u : u * (0.5 + 0.5 * u));
 }
-export const duration = 3.75;
-// Position relative to the stationary effect origin, with +X forward.
-// Closed-form motion keeps trail samples and backwards scrubbing identical.
-export function travel(t: number, out: T.Vector3) {
-  const first = ease(0.09, 0.26, t),
-    second = ease(0.4, 0.57, t);
-  const lift = T.MathUtils.clamp((t - 0.69) / 0.72, 0, 1);
-  const rise = 1 - (1 - lift) ** 3;
-  const fall = ease(1.875, 2.035, t);
-  const slide = ease(2.04, 2.21, t);
-  const settle = ease(2.66, 3.15, t);
-  const x =
-    -0.41 -
-    0.16 * (ease(0, 0.09, t) - first) +
-    0.79 * first +
-    0.28 * second -
-    3.89 * rise +
-    4.12 * fall +
-    0.36 * slide -
-    1.66 * settle;
-  const y =
-    (2.28 * (1 - (1 - lift) ** 2) - 0.16 * ease(1.39, 1.875, t)) * (1 - fall) +
-    0.29 * Math.sin(Math.PI * settle);
-  const z = -0.64 * rise + 0.64 * fall + 0.47 * Math.sin(Math.PI * settle);
-  return out.set(x, y, z);
+export function stride(reach: number) {
+  return T.MathUtils.lerp(0.1, 1, ease(1, 1.99, reach));
 }
-export function airTurn(t: number) {
-  return Math.PI * 2 * (ease(0.7, 1.24, t) + ease(1.45, 1.91, t));
+// Transfer the hips over the supporting foot before changing the stance.
+export function travel(t: number, out: T.Vector3, reach = 2.5) {
+  const d = stride(reach);
+  const circle = ease(0.22, 0.59, t) - ease(0.71, 1.1, t);
+  const shift =
+    0.16 * ease(0.32, 0.8, t) +
+    0.68 * ease(0.88, 1.22, t) -
+    0.285 * ease(1.32, 1.62, t) +
+    0.305 * ease(1.61, 1.88, t) -
+    0.74 * ease(2.04, 2.58, t) +
+    0.69 * ease(3.06, 3.36, t) -
+    0.69 * ease(3.87, 4.43, t) -
+    0.12 * ease(4.47, 4.88, t);
+  return out.set(
+    -0.41 + shift * d - 0.035 * circle,
+    0,
+    -0.12 * circle -
+      0.17 * ease(2.12, 2.6, t) +
+      0.078 * ease(2.85, 3.36, t) +
+      0.092 * ease(3.93, 4.75, t),
+  );
 }
 export type Strike = 0 | 1 | 2;
 export { styles, preset, type Style } from "./presets";
@@ -60,30 +62,59 @@ export type Settings = Omit<BrushSettings, "style" | "width"> &
 export type Contacts = readonly (T.Vector3 | null)[];
 // Wall time includes only confirmed hit holds. All geometry samples the same motion clock.
 export function motionTime(clock: number, hits: Contacts) {
-  let time = clock;
-  for (let i = 0; i < 3; i++) {
+  // Beats are authored in whole milliseconds. Subtracting holds as
+  // fractional seconds puts a seek to a decimal timestamp just before the final hit.
+  let ms = clock * 1000;
+  for (let i = 0; i < beats.length; i++) {
     const b = beats[i];
-    if (hits[i]) time -= T.MathUtils.clamp(time - b.at, 0, b.hold);
+    if (!hits[i]) continue;
+    const start = b.at * 1000;
+    if (ms < start) break;
+    if (ms <= start + b.hold * 1000) return b.at;
+    ms -= b.hold * 1000;
   }
-  return time;
+  return ms / 1000;
 }
 export function eventTime(i: number, hits: Contacts) {
-  let t = beats[i].at;
-  for (let j = 0; j < i; j++) if (hits[j]) t += beats[j].hold;
-  return t;
+  let ms = beats[i].at * 1000;
+  for (let j = 0; j < i; j++) if (hits[j]) ms += beats[j].hold * 1000;
+  return ms / 1000;
 }
+// A flat sweep, a rising arc and a straight thrust. The vertical scale
+// stays at the authored reach so the three strokes meet the same opponent.
 export function path(i: number, u: number, out: T.Vector3) {
-  const a = i === 2 ? (u - 0.83) * 2.85 : (u - 0.55) * 4.25,
-    s = Math.sin(a),
-    c = Math.cos(a);
-  if (i === 0) return out.set(c, 0.33 + 0.11 * s, s);
+  const k = u - beats[i].contact;
+  if (i === 0) {
+    const a = 4.55 * k;
+    return out.set(0.12 + 0.88 * Math.cos(a), 0.448 + 0.04 * Math.sin(a), 0.83 * Math.sin(a));
+  }
   if (i === 1) {
-    const rise = (u - 0.55) * 1.82;
+    const a = 3.42 * k;
     return out.set(
-      1 + 0.76 * rise - 0.76 * rise * rise,
-      0.39 + 0.69 * rise,
-      -rise * 0.83,
+      0.12 + 0.88 * Math.cos(a),
+      0.472 + (0.58 + 0.2 * Math.sin(a)) * Math.sin(a),
+      -0.13 * Math.sin(a) + 0.26 * (1 - Math.cos(a)),
     );
   }
-  return out.set(c, 0.37 - 0.96 * s, 0.16 * s + 0.06 * c);
+  return out.set(0.32 + 0.82 * u, 0.48 - 0.025 * (1 - u) ** 2, 0.018 * (1 - u));
+}
+
+export function measureContacts(
+  settings: BrushSettings,
+  dir: T.Vector3,
+  points: T.Vector3[],
+  hits: (T.Vector3 | null)[],
+) {
+  const along = 2.8 * dir.x - 0.41,
+    across = -2.8 * dir.z;
+  const thickness = 0.35 + 0.13 * settings.radius * settings.width;
+  for (let i = 0; i < beats.length; i++) {
+    // Include the shaft. Extending a cut past the target still hits it.
+    const sideReach = i === 0 ? 0.28 : i === 1 ? 0.16 : 0;
+    const gap = Math.hypot(
+      Math.max(0, along - settings.radius),
+      Math.max(0, Math.abs(across) - sideReach),
+    );
+    hits[i] = along > 0 && gap <= thickness ? points[i].set(along, beats[i].height, across) : null;
+  }
 }

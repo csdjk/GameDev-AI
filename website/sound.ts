@@ -4,12 +4,7 @@ export function cues(hits: Contacts) {
     const at = eventTime(i, hits);
     const list = [{ at: at - b.lead, hit: false, i }];
     if (hits[i]) list.push({ at, hit: true, i });
-    if (i === 2) {
-      list.unshift(
-        { at: at - 1.35, hit: false, i: 0 },
-        { at: at - 0.59, hit: false, i: 1 },
-      );
-    }
+    if (i === 0) list.unshift({ at: .48, hit: false, i: 0 });
     return list;
   });
 }

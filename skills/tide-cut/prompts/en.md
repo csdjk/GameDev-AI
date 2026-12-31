@@ -1,5 +1,5 @@
 ## Effect goal
-Water Surface Slash. Sweep a black blade sideways, roll the wrist and cut back in the same shot. The outer crest surges ahead while the inner current follows the blade. The water separates into spray as the hand draws back.
+Water Breathing · Water Surface Slash. Sweep a black blade sideways, roll the wrist and cut back in the same shot. The outer crest surges ahead while the inner current follows the blade. The water separates into spray as the hand draws back.
 
 ## Preview setup
 Use a deep blue studio gradient and a satin graphite checkerboard floor. Frame both cuts with a single perspective camera slightly above the blade, leaving room for the full sweep. Light the steel, guard and crests with a warm key, cool rim and soft environment light. Project soft shadows and render a view-dependent planar reflection on the floor. Support orbit, zoom, pause, stepping and reset.

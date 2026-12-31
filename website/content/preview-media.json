@@ -35,11 +35,11 @@
     "thumbnailSha256": "76a8797dee3f95d3d0e4d36f29e11a794ab3e3440a02f4bb4fe47ac151622b0c"
   },
   "skills:crimson-cross": {
-    "card": "8c6d35f540d1",
-    "coverSha256": "35820cb07f7eb757a3d791add7af0abeafd494b8f4cdbb8a4df5f697d011bd23",
-    "poster": "98dce4fc2821",
-    "thumbnail": "ff52d97529e3",
-    "thumbnailSha256": "ff52d97529e3c00e56f0aa26646cb804ed71f97d25acc3aeae752f1702889de8"
+    "card": "2a6c623d8b8b",
+    "coverSha256": "aecd074e84ac4ca5bb7d39c207aa8d8711b9a58adfb48e3c6767e0d734f7363e",
+    "poster": "edca48f8e7bc",
+    "thumbnail": "fb5cddfc7f99",
+    "thumbnailSha256": "fb5cddfc7f99a95f678b5a4bd3729aa7cb689b6064dba2667da581db7c28af50"
   },
   "skills:ember-brand": {
     "card": "1374b3bdbbe5",
@@ -84,11 +84,11 @@
     "thumbnailSha256": "3f4aebc1da98da7d99911df3c232d58d8590a32169c8dfc1d06290ca1e77c984"
   },
   "skills:ink-slash": {
-    "card": "f7f2dd8f5994",
-    "coverSha256": "4818b6d35c87f0f0bbac879bbf1798c5c50db37be599c868fb706cf55b16917e",
-    "poster": "0e42337fe7c8",
-    "thumbnail": "6b2003d48675",
-    "thumbnailSha256": "6b2003d48675a70bec6525214ae70161cee258c6a63eab47b4eb15d39580df2b"
+    "card": "f820e68e25de",
+    "coverSha256": "50b3131c2f6c862460b674a16704a4f5b2653b3b688137a5e632cf7f9034c802",
+    "poster": "177efcb21032",
+    "thumbnail": "740d0412d5d7",
+    "thumbnailSha256": "740d0412d5d77ac0b35be812134504031aad68d228a78cfa1b334209910f679d"
   },
   "skills:lava-flow": {
     "card": "94d0c4656db5",
@@ -202,6 +202,13 @@
     "thumbnail": "739ee9c903d5",
     "thumbnailSha256": "739ee9c903d558f481e0baa34fcda469d31477007d7e44a16f430dc82d97887a"
   },
+  "skills:rising-flame": {
+    "card": "5dcc881c8373",
+    "coverSha256": "7be9d1f13aaab95865de5d5ef2393a5d97f25d45355755b7188e675bd2d22440",
+    "poster": "0b62777bd7d0",
+    "thumbnail": "97b440bcb99f",
+    "thumbnailSha256": "97b440bcb99f511fda84c3a395dd175ecabf6a57dfe165f3cdf5fe3be553049c"
+  },
   "skills:rose-aegis": {
     "card": "65eab3cf3de6",
     "coverSha256": "c634e35fb62dc5140f6e190b549ef7fc89318d55d713bb271c5dbb51bba5a3ea",
@@ -230,6 +237,13 @@
     "thumbnail": "1e55eb332d4a",
     "thumbnailSha256": "1e55eb332d4afc96bd832e14e860be7839eeebf86a8f83bdef1250e73f225aa0"
   },
+  "skills:thunder-flash": {
+    "card": "424b73992a33",
+    "coverSha256": "4dacbcde9bc1ef26dd77b05d2d906370ff65ea5f8b2d84da6600212af6c73e18",
+    "poster": "7371988fa6e3",
+    "thumbnail": "bf8c1d1ac279",
+    "thumbnailSha256": "bf8c1d1ac279f6791f74adb658852a662aa0b1ce81a4353e1261261169d739cf"
+  },
   "skills:tidal-lance": {
     "card": "f32505b4f063",
     "coverSha256": "8a44c6caf9a33eb608153f111ff524f8b7cc1a92ef96b10cf4d1041c8a4cb9fc",
@@ -238,11 +252,11 @@
     "thumbnailSha256": "b0f7b80797d3e48ca2ea1f0c71f772895bc11213b11601dad1def36015cab5e5"
   },
   "skills:tide-cut": {
-    "card": "050db500765e",
-    "coverSha256": "318f7bbd2dd0fcf4eda4bfa4e6321653d9fe0b475495471f29c59d32c351f567",
-    "poster": "9dc45968ab6d",
-    "thumbnail": "b6a7e1e31539",
-    "thumbnailSha256": "b6a7e1e315398d67da5b06728c0bce2a83550efcc1f7b3a781ba654b63e18b52"
+    "card": "d9eeb693b53f",
+    "coverSha256": "06f20867f681ab3236916a3592ba90e7bc2bcf0b8a35f021aaf7680410194433",
+    "poster": "cf67717e8c51",
+    "thumbnail": "d0109c8090b9",
+    "thumbnailSha256": "d0109c8090b92b2abb9cc3156548865e826c6537b9c2f61ef1ef5ef20ba4a560"
   },
   "skills:vfx-black-hole": {
     "card": "6bd32c90e3cc",
@@ -292,6 +306,13 @@
     "poster": "67938976a261",
     "thumbnail": "fb7fce2f7f32",
     "thumbnailSha256": "fb7fce2f7f3284829df15d0d9b36f5fac974cdedde52a489375fc66e73836dc4"
+  },
+  "skills:water-strike": {
+    "card": "e13ee49e6350",
+    "coverSha256": "d3ca64f9b94f2b880777c5935ac93fc4bef833ebcc179a46546dfd1008054c77",
+    "poster": "5205c2fa7319",
+    "thumbnail": "4962338b1353",
+    "thumbnailSha256": "4962338b1353319cc5588b65e07c3b3bbfa25163d776aac5db4a864512de917b"
   },
   "skills:white-balance": {
     "card": "622ace52e39f",
@@ -980,11 +1001,11 @@
     "thumbnailSha256": "3e0b01655fba348873cbb150521725ff97aa6d81ed21d6498ab479be289a1857"
   },
   "unity:c0a98ebe50e106b4b80c9f737e91af2d": {
-    "card": "8847c1575ce4",
-    "coverSha256": "2e5c8d2ee0e57fddb01623fc7bbb3da0720916d04a52c8b4c38697b7ea9594f7",
-    "poster": "38b85915dd5d",
-    "thumbnail": "1ea60aa89424",
-    "thumbnailSha256": "1ea60aa89424ed91280f50c08383f4959104589a659589dd34fbbdc0b79ebbd2"
+    "card": "af3bd2f27d5f",
+    "coverSha256": "fe8fe405d525b3eb705623d42aa7fc664c64031d6a8e276fc8de183cfc632f52",
+    "poster": "691252c8f9a8",
+    "thumbnail": "023492b702dd",
+    "thumbnailSha256": "023492b702dd8bcc8908b184ca87959bcb5ce2cba54b8cf27b0e28eab0265e1b"
   },
   "unity:c70b01e1cd9ca1a4a8bae367e80f1f82": {
     "card": "cd15fdc8f39c",

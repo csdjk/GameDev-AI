@@ -39,9 +39,13 @@ STARFIELD_RIFT = "e4f2160a60338774299b65736d5bba57"
 CLIP_DURATIONS = {
     # Finish one shield overload, dive, cut or orbit before returning to the poster.
     "rose-aegis": 5.8,
+    "water-strike": 4.2,
+    "thunder-flash": 4.8,
+    "rising-flame": 5.5,
     "rose-shafts": 8,
     "molten-cleave": 4.6,
     "prism-shockwave": 10.4,
+    "ink-slash": 5.44,  # 5.2 s sword form and the pause before auto replay.
     "vfx-dark-lightning": 4.85,
     "leaf-cyclone": math.tau / 1.56,
     "mesh-particles": math.tau / 1.65,
@@ -244,6 +248,12 @@ async def open_preview(page, base, source, key, href=None):
     # Capture the effect itself unless the caller explicitly tests comparison.
     target = urlsplit(href or default_url(base, source, key))
     query = parse_qsl(target.query, keep_blank_values=True)
+    if source == "skills" and key == "water-strike":
+        query.append(("time", "3"))
+    if source == "skills" and key == "thunder-flash":
+        query.append(("time", str(62 / 30)))
+    if source == "skills" and key == "rising-flame":
+        query.append(("time", "2.1"))
     if source == "skills" and key == "rainbow-black-hole":
         # The sequence opens on an empty studio before the first rift.
         query.append(("time", "3.5"))
@@ -276,7 +286,7 @@ async def open_preview(page, base, source, key, href=None):
         # Sample the impact, then resume from the same pose for the hover loop.
         await page.evaluate("""()=>{
             const timeline = document.querySelector('#timeline');
-            timeline.valueAsNumber = 2.25;
+            timeline.valueAsNumber = 2.14;
             timeline.dispatchEvent(new Event('input'));
             document.querySelector('#pause').click();
         }""")

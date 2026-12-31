@@ -1,6 +1,8 @@
 import * as T from "three";
 import { palmLight, type QuinnCast } from "../../instanced-grass/src/quinn-npr";
 
+export const strikeFloor = -1.08;
+
 const rad = Math.PI / 180;
 const ease = T.MathUtils.smoothstep;
 const forward = new T.Vector3(1, 0, 0),
@@ -87,7 +89,7 @@ export function createStriker(
   const scale = 1.97 / (box.max.y - box.min.y);
   pivot.scale.setScalar(scale);
   pivot.rotation.y = 1.19;
-  pivot.position.set(-1.48, -1.08 - box.min.y * scale, 0);
+  pivot.position.set(-1.48, strikeFloor - box.min.y * scale, 0);
   pivot.add(actor);
   pivot.updateMatrixWorld(true);
   const hip = joint(actor, "pelvis"),

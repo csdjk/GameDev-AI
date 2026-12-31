@@ -1,11 +1,11 @@
 ## Effect goal
-A character swings a ragged dry-brush ink arc along its attack direction; droplets erupt at the point of contact.
+The sword leaves a ragged ink stroke with dry streaks that reveal the background. Droplets scatter from the point where the blade meets its target.
 
 ## Preview setup
-Use a charcoal studio with a perspective camera, a soft key and fill, contact shadows and a subtle filled checker floor. Frame the entire subject. Support drag to orbit, wheel or pinch to zoom, and camera reset. For image-space work, render the studio first and apply the effect to that color/depth buffer. Keep UI overlays and data displays legible.
+Give the ground a faint ink wash on warm white paper. Use a fixed seed for distant mountains, pines and birds. Add a vermilion sun and leave the center open. Frame the figures and blade with a perspective camera, soft key and fill lights and contact shadows. Support drag to orbit, wheel or pinch to zoom, and camera reset.
 
 ## Implementation
-Layer procedural bristle masks on a tapered curved ribbon; reveal it from hilt to tip, then disperse it. Orient it along the attack heading on a Y-up plane and advance by elapsed time. Emit ink droplets only on a confirmed hit; apply gravity, spread them on the ground and pool the objects across replays.
+Trace the blade path with a ribbon tapered at both ends. Use procedural noise to vary brush coverage as the stroke appears behind the blade and fades. Rotate the path around the Y axis to face the attack direction and advance by elapsed seconds. Emit droplets only on a confirmed hit. Let them fall under gravity and spread on the ground. Reuse the particles across replays.
 
 ## Current settings
 Reach {{radius}} scene units, playback speed {{speed}}×, sRGB ink {{color}}, dry-brush amount {{dry}} [0,1], {{count}} droplets on impact.

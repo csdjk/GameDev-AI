@@ -1,5 +1,496 @@
 [
   {
+    "number": 8,
+    "topic": "蓝色怎么画出五种质感",
+    "studies": [
+      {
+        "game": "Sonic Mania",
+        "chinese": "索尼克：狂欢",
+        "studio": "Christian Whitehead, Headcannon, PagodaWest Games",
+        "source": "https://www.xbox.com/en-US/games/store/Sonic-Mania/BXH46NQT9W4Q",
+        "frame": "pop",
+        "details": [
+          {
+            "box": [
+              17.1,
+              8.5,
+              24.75,
+              22
+            ],
+            "label": [
+              "Blue deepens along the edges",
+              "蓝刺边缘渐暗"
+            ]
+          },
+          {
+            "box": [
+              15,
+              49,
+              27,
+              24
+            ],
+            "label": [
+              "Pale blue defines the folds",
+              "淡蓝勾出手套褶皱"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Platformer",
+            "平台跳跃"
+          ],
+          [
+            "Kart racing",
+            "卡丁车竞速"
+          ],
+          [
+            "Rhythm game",
+            "音乐节奏"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.31087.63115756613719781.d2d76a5d-bdd8-43f1-b57a-94ed7313dd94.c24db418-e3ee-4c14-90be-a924cc817280",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          30,
+          50
+        ],
+        "style": [
+          "Retro airbrush cartoon",
+          "复古喷笔卡通"
+        ],
+        "subject": [
+          "Sonic leaps on the left, blue quills swept back, one fist forward and one finger raised. Orange Tails and red Knuckles fill the right against yellow rings and stripes.",
+          "明黄圆环和斜条前，蓝色的索尼克在左侧抬膝跃起，一手握拳，一手竖起食指。右上是橙黄的塔尔斯，右下是红色的纳克鲁斯。"
+        ],
+        "note": [
+          "Soft blue shadows round out Sonic’s quills and separate the fingers of his white glove.",
+          "索尼克的蓝刺有一圈柔和的暗边，白手套的指节间也透着蓝。"
+        ],
+        "id": "issue-08-01",
+        "colors": [
+          [
+            "#FEDC00",
+            "Lemon yellow",
+            "柠檬黄"
+          ],
+          [
+            "#1275AE",
+            "Lake blue",
+            "湖蓝"
+          ],
+          [
+            "#E3233A",
+            "Cherry red",
+            "樱桃红"
+          ],
+          [
+            "#FBFDF2",
+            "Ivory",
+            "象牙白"
+          ]
+        ],
+        "prompt": [
+          "Retro cartoon airbrushing. Lay in broad, flat areas of {a} and model rounded forms with generous patches of {b}. Deepen the blue where the surface turns and feather it toward the light. Set small patches of {c} against the blue. Reserve {d} for a few bright planes and airbrush a thin blue shadow where they meet.",
+          "复古喷笔卡通，大面积平涂{a}，用成片的{b}塑造圆润体积。在转折处压深蓝色，朝亮部轻喷渐淡。用小块{c}与蓝色对照，留几块{d}做亮面，亮面相接处薄喷一道蓝影。"
+        ],
+        "edition": {
+          "paper": "#0C2440",
+          "ink": "#FBFDF2",
+          "accent": "#FEDC00"
+        }
+      },
+      {
+        "game": "Mega Man 11",
+        "chinese": "洛克人11",
+        "studio": "CAPCOM CO., LTD.",
+        "source": "https://store.playstation.com/en-us/product/UP0102-CUSA10784_00-MM11000000000000",
+        "frame": "comic",
+        "details": [
+          {
+            "box": [
+              45,
+              24,
+              18,
+              16
+            ],
+            "label": [
+              "Cyan light follows the bevel",
+              "青色高光沿棱转折"
+            ]
+          },
+          {
+            "box": [
+              53.5,
+              44,
+              18,
+              16
+            ],
+            "label": [
+              "Blue highlights edge the fingers",
+              "亮蓝勾出指侧"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Side-scrolling shooter",
+            "横版射击"
+          ],
+          [
+            "Fighting game",
+            "格斗"
+          ],
+          [
+            "Action platformer",
+            "动作闯关"
+          ]
+        ],
+        "reference": "https://image.api.playstation.com/vulcan/ap/rnd/202009/2910/lZkQT8BZ6dkf8xAJSWSQ8tgr.png",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          72,
+          50
+        ],
+        "style": [
+          "Hard-edged cel shading",
+          "硬边赛璐璐漫画"
+        ],
+        "subject": [
+          "Mega Man leaps out from a group of eight robots, arm cannon raised and fingers spread. A round highlight gleams on his blue helmet beside a burst of gold flame.",
+          "洛克人从八名机器人之间跃向前方，手炮抬向左上，另一只手五指张开。蓝盔上有一块圆形高光，左侧是金黄的火焰。"
+        ],
+        "note": [
+          "A solid indigo shadow under the cannon contrasts with the sharp cyan ridge on Mega Man’s helmet.",
+          "手炮下方是一整块靛蓝暗面，蓝盔上的亮青色沿着棱线转折。"
+        ],
+        "id": "issue-08-02",
+        "colors": [
+          [
+            "#13177B",
+            "Indigo",
+            "靛蓝"
+          ],
+          [
+            "#2762DA",
+            "Royal blue",
+            "宝蓝"
+          ],
+          [
+            "#63D5EF",
+            "Bright cyan",
+            "亮青"
+          ],
+          [
+            "#F9C122",
+            "Golden yellow",
+            "金黄"
+          ]
+        ],
+        "prompt": [
+          "Use hard-edged cel shading in a comic style. Block in broad midtones with {b} and fill the shadow planes with solid {a}. Step sharply between values where the surface turns. Bend narrow strips of {c} along ridges and switch to round spots on curves. Add a few flecks of {d} for warm contrast.",
+          "硬边赛璐璐漫画，用{b}铺出大块中间调，背光面整块填入{a}。明暗交界处保留硬边。用{c}沿棱线画窄亮边，遇到弧面改点圆斑，零星点入{d}作暖色对比。"
+        ],
+        "edition": {
+          "paper": "#F4F4E4",
+          "ink": "#15184F",
+          "accent": "#164BAB"
+        }
+      },
+      {
+        "game": "Subnautica",
+        "chinese": "深海迷航",
+        "studio": "Unknown Worlds, Grip Games, Panic Button",
+        "source": "https://www.xbox.com/en-US/games/store/subnautica/BX3S1Q5DVHRD",
+        "frame": "tide",
+        "details": [
+          {
+            "box": [
+              76.5,
+              0.2,
+              23.4,
+              20.8
+            ],
+            "label": [
+              "Light shafts fade with depth",
+              "光束向下渐淡"
+            ]
+          },
+          {
+            "box": [
+              39.2,
+              19.5,
+              19.8,
+              17.6
+            ],
+            "label": [
+              "Broken glints on bubbles",
+              "碎光勾出气泡"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Survival adventure",
+            "生存冒险"
+          ],
+          [
+            "Diving simulation",
+            "潜水模拟"
+          ],
+          [
+            "Open-world exploration",
+            "开放世界探索"
+          ]
+        ],
+        "reference": "https://store-images.s-microsoft.com/image/apps.23135.63409341877910445.4fd452e1-c3ee-4448-a0f8-ac6eb6bdaabf.5a02df2f-4cea-4002-856b-2f4f478da7e9",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          56,
+          50
+        ],
+        "style": [
+          "Underwater light illustration",
+          "水下光影插画"
+        ],
+        "subject": [
+          "A diver in yellow and black swims left, orange fins trailing. Cyan light filters down to a blue sub with a round window and a big-eyed orange fish on the right.",
+          "潜水员穿着黄黑潜水服游向左前方，橙色脚蹼拖向右下。青光透过海面，照亮右后方的圆窗潜艇和右上方橙黄的大眼鱼。"
+        ],
+        "note": [
+          "Pale cyan beams fade with depth, leaving broken glints on the bubbles beside the diver.",
+          "浅青光束在深水里渐淡，潜水员身边的气泡只剩断续的亮边。"
+        ],
+        "id": "issue-08-03",
+        "colors": [
+          [
+            "#0B2A47",
+            "Deep sea blue",
+            "深海蓝"
+          ],
+          [
+            "#198FD7",
+            "Ocean blue",
+            "海蓝"
+          ],
+          [
+            "#77E6F9",
+            "Bright cyan",
+            "亮青"
+          ],
+          [
+            "#D8B863",
+            "Golden yellow",
+            "金黄"
+          ]
+        ],
+        "prompt": [
+          "Paint a luminous digital illustration. Lay down a broad, thin wash of {b} and glaze successive layers of {a} into the shadows. Sweep in soft beams with a little {c}, fading them out gradually. Pick out reflections with broken cyan strokes. Add warmth with just a few small patches of {d}.",
+          "通透的数字插画，用{b}大面积薄涂，向暗处层层罩染{a}。用少量{c}扫出柔边光束，让光逐渐变淡，反光处点上断续的青色短线。只用几小块{d}提暖。"
+        ],
+        "edition": {
+          "paper": "#021323",
+          "ink": "#EAFBFC",
+          "accent": "#77E6F9"
+        }
+      },
+      {
+        "game": "Rise of the Tomb Raider: 20 Year Celebration",
+        "chinese": "古墓丽影：崛起 20 周年纪念版",
+        "studio": "Crystal Dynamics, Eidos-Montréal",
+        "source": "https://www.tombraider.com/products/games/rise-of-the-tomb-raider-20-year-celebration",
+        "frame": "frost",
+        "details": [
+          {
+            "box": [
+              33.5,
+              27.75,
+              33,
+              24.75
+            ],
+            "label": [
+              "Blue-gray facial shadows",
+              "蓝灰铺出面部冷影"
+            ]
+          },
+          {
+            "box": [
+              68,
+              47,
+              32,
+              24
+            ],
+            "label": [
+              "White flecks of frost",
+              "碎白点出肩头霜粒"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Action adventure",
+            "动作冒险"
+          ],
+          [
+            "Survival game",
+            "生存"
+          ],
+          [
+            "Tactical shooter",
+            "战术射击"
+          ]
+        ],
+        "reference": "https://images.ctfassets.net/x77ixfmkpoiv/4MVRZc0x1riUvKxmFYNtkJ/024579b572a91a9e591bdb0c7b56fdf5/ROTTRDE_Product_Image.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          50,
+          50
+        ],
+        "style": [
+          "Cool-toned realism",
+          "冷调写实插画"
+        ],
+        "subject": [
+          "Lara’s face fills the center, its left half in blue-gray shadow. A bow and arrows rise at left. Frost dots her dark shoulder strap against a cracked ice-blue backdrop.",
+          "劳拉的脸居中，左半边罩着蓝灰色冷影。弓和箭羽从左边探出，右侧深色肩带和外套上沾着白霜。冰蓝底色里透出几道裂纹。"
+        ],
+        "note": [
+          "Soft blue-gray shadow on Lara’s face gives way to sharp flecks of frost on her shoulder.",
+          "劳拉脸上的蓝灰色渐渐变浅，肩头的白霜颗颗分明。"
+        ],
+        "id": "issue-08-04",
+        "colors": [
+          [
+            "#152733",
+            "Inky blue",
+            "墨蓝"
+          ],
+          [
+            "#4A606B",
+            "Blue gray",
+            "蓝灰"
+          ],
+          [
+            "#7EC9E8",
+            "Ice blue",
+            "冰蓝"
+          ],
+          [
+            "#ECF7FB",
+            "Frost white",
+            "霜白"
+          ]
+        ],
+        "prompt": [
+          "Use cool-toned realism. Block in broad shadows with {b} and reserve {a} for the deepest crevices. Scumble a thin layer of {c} over the lit planes and soften the transition into shadow. Stipple sparingly with {d} using a dry, grainy brush, clustering the flecks on raised surfaces.",
+          "冷调写实插画，以{b}铺开大块阴影，最深的缝隙才压入{a}。在朝光的面上薄擦一层{c}，柔化明暗交界。用干涩的颗粒笔点少量{d}，让细碎的亮斑聚在凸起处。"
+        ],
+        "edition": {
+          "paper": "#D1E6EF",
+          "ink": "#152733",
+          "accent": "#195577"
+        }
+      },
+      {
+        "game": "ELDEN RING NIGHTREIGN",
+        "chinese": "艾尔登法环 黑夜君临",
+        "studio": "FromSoftware, Inc.",
+        "source": "https://store.playstation.com/en-us/product/UP0700-PPSA25380_00-ERSL000000000000/",
+        "frame": "aura",
+        "details": [
+          {
+            "box": [
+              41,
+              9.5,
+              24.75,
+              22
+            ],
+            "label": [
+              "Long strokes fan into light",
+              "长笔扫出羽状辉光"
+            ]
+          },
+          {
+            "box": [
+              50.5,
+              32,
+              20.25,
+              18
+            ],
+            "label": [
+              "Blue flecks rim the armor",
+              "碎蓝点勾亮甲缘"
+            ]
+          }
+        ],
+        "genres": [
+          [
+            "Action RPG",
+            "动作角色扮演"
+          ],
+          [
+            "Co-op survival",
+            "合作生存"
+          ],
+          [
+            "Dungeon crawler",
+            "地牢探险"
+          ]
+        ],
+        "reference": "https://image.api.playstation.com/vulcan/ap/rnd/202412/1301/9d6830c7fe7d599c0e9e610ee83f3fd442b00657e6d8d1fe.jpg",
+        "referenceKind": "key_art",
+        "heroFocus": [
+          100,
+          50
+        ],
+        "style": [
+          "Painterly fantasy in cool light",
+          "冷光奇幻厚涂"
+        ],
+        "subject": [
+          "A knight in a pointed helm stands in the rain, cape streaming left. Silver arcs cross the blue-violet sky. Blue sparks rim the shoulder plate and wings on the right.",
+          "尖盔骑士立在雨中，披风向左扬起。蓝紫夜空里，银白光丝绕成圆弧，肩甲和右侧羽翼上闪着碎蓝光。"
+        ],
+        "note": [
+          "The broad blue glow in the sky breaks into specks along the armor.",
+          "天上的蓝光连成一片，落在甲缘上却碎成了点。"
+        ],
+        "id": "issue-08-05",
+        "colors": [
+          [
+            "#181F3C",
+            "Midnight blue",
+            "午夜蓝"
+          ],
+          [
+            "#625C9C",
+            "Dusk violet",
+            "暮紫"
+          ],
+          [
+            "#4FA8FF",
+            "Electric blue",
+            "电光蓝"
+          ],
+          [
+            "#EBEDF9",
+            "Moon white",
+            "月白"
+          ]
+        ],
+        "prompt": [
+          "Use a painterly fantasy style. Block in more than half the image with {a} for shadows. Glaze with {b} to ease into the midtones. Dab a little {c} along lit edges, varying the spacing of the flecks. Save a few strokes of {d} for the brightest highlights and feather the tips into translucent filaments of light.",
+          "奇幻厚涂，用{a}铺出占画面过半的暗部，薄叠{b}过渡到中间调。沿受光边缘点上少量{c}，让亮点疏密相间。最亮处只加几笔{d}，收笔时轻扫出半透明的光丝。"
+        ],
+        "edition": {
+          "paper": "#0A0A1C",
+          "ink": "#EBEDF9",
+          "accent": "#4FA8FF"
+        }
+      }
+    ]
+  },
+  {
     "number": 7,
     "topic": "大场面里，怎么突出主角",
     "studies": [

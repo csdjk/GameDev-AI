@@ -3,7 +3,7 @@ import { motionPreferenceKey, readMotionPause } from "../website/ui/motion-prefe
 import { renderHeader } from "../website/ui/header.ts";
 
 const sectionNames = {
-  effects: "Effect library", palettes: "Game art palettes", games: "Mini games", terms: "Game development glossary",
+  effects: "Effect library", library: "Models and animations", palettes: "Game art palettes", games: "Mini games", terms: "Game development glossary",
   community: "Effect library", contribute: "Contribute a case", admin: "Gallery management",
 };
 

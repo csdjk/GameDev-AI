@@ -410,6 +410,9 @@ body:not(.capture) #demo-layer.input-layer {
   pointer-events: none;
 }
 .player-actions, .view-modes { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+@media (max-width: 344px) {
+  .player-actions:has(#strike-sound) { gap: 2px; }
+}
 .stage-bar #stage-hint {
   flex: 1 1 5rem;
   align-self: center;

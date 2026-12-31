@@ -186,7 +186,7 @@ vec2 poolWorldSlope(vec2 slope) {
   return vec2(dot(vs_TEXCOORD2.xy, slope), dot(vs_TEXCOORD4.xy, slope));
 }
 
-float poolContactFoam(vec3 world, vec3 wave, vec2 surfaceUV, float clock) {
+float poolContactFoam(vec3 world, vec3 wave, vec2 surfaceUV, float clock, bool stylized) {
   // Compute derivatives before conditional work; use explicit gradients on
   // the two original texture samples to avoid unstable mip levels at edges.
   vec2 dx = dFdx(world.xz), dy = dFdy(world.xz);
@@ -207,6 +207,9 @@ float poolContactFoam(vec3 world, vec3 wave, vec2 surfaceUV, float clock) {
   vec2 slope = poolWorldSlope(wave.xy + .42 * wake.xy);
   slope /= max(1., length(slope));
   float push = maxPush * (.5 * height + .75 * dot(slope, radial));
+  // A splash spreads the ribbon even as the prop goes down. Keep a narrow
+  // connection to the waterline on the receding side of the wave.
+  if (stylized) push = clamp(push, -.28 * width, .70 * maxPush) + .52 * maxPush * abs(height);
   // Keep the inner edge anchored to the true waterline while the crest
   // changes the width and advects the pattern on the water plane.
   float depthDifference = max(0., distance) / max(.001, width + push);
@@ -216,22 +219,28 @@ float poolContactFoam(vec3 world, vec3 wave, vec2 surfaceUV, float clock) {
   // Original HLSL: (distortion.xy * 2 - 1) * amount; then
   // noiseUV = noiseUV + _Time.y * _SurfaceNoiseScroll + distortSample.
   // World units keep the same pattern density on the larger pool.
-  float noiseScale = poolFoamScale / 30.;
+  float noiseScale = poolFoamScale / (stylized ? 17. : 30.);
   float distortionScale = poolFoamDistortionScale / 15.;
   vec2 drift = clock * poolFoamSpeed * vec2(poolFoamScrollX, poolFoamScrollY);
   vec2 advect = maxPush * (slope + tangent * height * .65);
-  vec2 distortUV = (world.xz + advect) * distortionScale;
+  // In the interactive pool, sample along the waterline. Neighbouring pixels
+  // across the band then share a contour instead of cutting holes in the fill.
+  vec2 anchor = world.xz + advect;
+  if (stylized) anchor -= radial * max(distance, 0.);
+  vec2 distortUV = anchor * distortionScale;
   vec2 distortSample = (textureGrad(poolFoamDistortionMap, distortUV,
        dx * distortionScale, dy * distortionScale).xy * 2. - 1.) * poolFoamDistortion;
-  vec2 noiseUV = (world.xz + advect) * noiseScale + drift + distortSample;
+  vec2 noiseUV = anchor * noiseScale + drift + distortSample * (stylized ? .32 : 1.);
   float surfaceNoiseSample = textureGrad(poolFoamNoise, noiseUV,
        dx * noiseScale, dy * noiseScale).r;
+  if (stylized) surfaceNoiseSample = .14 + .81 * smoothstep(.22, .77, surfaceNoiseSample);
   float surfaceNoiseCutoff = foamDepthDifference01 * poolFoamCutoff;
   // The source can also paint foam in open water. In this pool, restrict
   // that same noise threshold to the contact band and fade it to zero.
   float outside = smoothstep(1., 1.42, depthDifference);
   surfaceNoiseCutoff = mix(surfaceNoiseCutoff, 1.05, outside);
-  float aa = max(mix(.055, .01, poolFoamHardness), clamp(pixel * noiseScale * 2., .005, .10));
+  float footprint = stylized ? clamp(pixel * .55 / width, .006, .35) : clamp(pixel * noiseScale * 2., .005, .10);
+  float aa = max(mix(.055, .01, poolFoamHardness), footprint);
   float foam = smoothstep(surfaceNoiseCutoff - aa, surfaceNoiseCutoff + aa, surfaceNoiseSample);
   float wetSide = smoothstep(-max(pixel * .55, .003), max(pixel * .15, .001), distance);
   return clamp(foam * wetSide * (1. - outside) * poolFoamStrength, 0., 1.);
@@ -408,7 +417,12 @@ export function createPoolWaterAppearance(material: T.RawShaderMaterial, scene: 
     // Reconstruct its height along the camera ray. Reject only dry occluders:
     // reverting to the unbent pixel on a wet step would duplicate its edge.
     if (poolPairedDepth && pBend > 0.) {
-      if (path >= farHit && path > .45) confidence *= visibilityAt(world+bent*path);
+      // Interpolate rays at unit eye depth: distortion and the screen-space
+      // cap change the sampled pixel, so its occlusion and depth must move too.
+      vec3 eyeToWater = world - _WorldSpaceCameraPos;
+      vec3 sampleRay = mix(eyeToWater*gl_FragCoord.w,
+                           (eyeToWater+bent*path)/max(.001,clip.w),bend*min(1.,bendLimit));
+      if (path >= farHit && path > .45) confidence *= visibilityAt(sampleRay);
       vec2 dst = baseUV+delta;
       vec2 d = _RefractionTex_TexelSize.xy*.8;
       vec4 depths = vec4(textureLod(_CameraDepthTexture,dst-d,0.).r,
@@ -417,7 +431,7 @@ export function createPoolWaterAppearance(material: T.RawShaderMaterial, scene: 
         textureLod(_CameraDepthTexture,dst+vec2(d.x,-d.y),0.).r);
       float front = poolEyeDepth(min(min(depths.x,depths.y),min(depths.z,depths.w)));
       float eyeHeight = _WorldSpaceCameraPos.y-world.y;
-      float vertical = (eyeHeight-bent.y*path)/max(.001,clip.w);
+      float vertical = -sampleRay.y;
       confidence *= smoothstep(-.04,.06,vertical*front-eyeHeight);
       float captured = poolEyeDepth(textureLod(_CameraDepthTexture,dst,0.).r);
       float wetPath = max(0.,vertical*captured-eyeHeight)/max(.01,-bent.y);
@@ -443,7 +457,7 @@ export function createPoolWaterAppearance(material: T.RawShaderMaterial, scene: 
     vec3 transmission = exp(-vec3(.73, .16, .095) * (shifted.a + .045) * poolAbsorption);
     vec3 poolBody = background * transmission * mix(vec3(1.), tint, .16 + .30 * refractedDepth)
                   + .07 * tint * (1. - transmission);
-    float poolFoam = poolContactFoam(world, contact, contactUV, contactTime);
+    float poolFoam = poolContactFoam(world, contact, contactUV, contactTime, false);
     `}
 `;
       const shaded = source.slice(0, start) + transmission + reflection(study) + source.slice(end + reflectionEnd.length);

@@ -1,4 +1,4 @@
-import { applyStagePlacement, createStageLights, reflectionSize, stagePlacement, stageProfile, stageSurface } from "../rendering/stage";
+import { acquireGraphiteFinish, applyStagePlacement, createStageLights, finishOffset, finishTiles, reflectionSize, stagePlacement, stageProfile, stageSurface } from "../rendering/stage";
 export { createStudioCamera } from "../rendering/stage";
 import * as T from "three";
 export { includeOrbitAngle, mountOrbitFly } from "../ui/fly-camera";
@@ -6,12 +6,13 @@ export { mountModelRotation } from "../ui/model-rotation";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { createStudioFloorSettings } from "../../skills/ink-slash/src/studio-floor";
+import { bladeStudio } from "./blade-shots";
 import { createStudioPipeline } from "./studio-post";
 import { createStudioLightRig, registerStudioLights } from "./studio-lights";
 import { compareStudio } from "./studio-comparison";
 import { visibleSubjectBounds } from "./subject-framing";
 import { clearStudioCanvas, registerStudioControls, registerStudioEnvironmentControl, type StudioBindings } from "./studio-panel";
-import { retainRendererResource } from "../ui/preview-runtime";
+import { retainRendererResource } from "../rendering/resources";
 import { createStudioEnvironment, createStudioBackdropUniforms, type StudioBackdropUniforms } from "./studio-environment";
 import { createStudioEnvironmentResources } from "./studio-environment-resources";
 import { previewEnvironmentFromQuery, previewEnvironmentQueryKey, type PreviewEnvironmentId } from "./studio-environment-presets";
@@ -66,7 +67,7 @@ vec3 backdropLight(vec3 ray) {
 type StageUniforms = Partial<ReturnType<typeof studioSweep>> & StudioBackdropUniforms & ReturnType<typeof createStudioFloorSettings>["uniforms"] & {
   surfaceCloudTime?: T.IUniform<number>;
 };
-function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, environmentUniforms: StageUniforms, poolStudio = false) {
+function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, environmentUniforms: StageUniforms, poolStudio: boolean, finish?: T.Texture) {
   const ink = slug === "ink-slash";
   const benchmark = slug === "instanced-grass";
   const occlusionStudy = slug === "hbao";
@@ -76,6 +77,7 @@ function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, 
   const contact = { value: new T.Vector3(0, 10, 85) };
   const geometry = new T.PlaneGeometry(320, 320);
   const floorMaterial = new T.MeshStandardMaterial(stageSurface);
+  if (finish) floorMaterial.defines = { ...floorMaterial.defines, STUDIO_GRAPHITE: 1 };
   const floor = new T.Mesh(geometry, floorMaterial);
   floor.name = "Satin graphite floor";
   floor.rotation.x = -Math.PI / 2;
@@ -126,6 +128,7 @@ function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, 
   }
   if (environmentUniforms.sweepTop) floorMaterial.customProgramCacheKey = () => "studio-sweep-" + !!reflector;
   floorMaterial.onBeforeCompile = (shader) => {
+    if (finish) shader.uniforms.graphiteFinish = { value: finish };
     if (harbor) Object.assign(shader.uniforms, harbor);
     Object.assign(shader.uniforms, environmentUniforms);
     shader.uniforms.stageScale = scale;
@@ -157,6 +160,9 @@ function makeFloor(slug: string, reflections: boolean, geometryStudio: boolean, 
         : "") +
       "uniform float stageScale, stageTileSize, keyExposure, checkerOpacity; uniform vec3 stageContact; uniform vec2 stageOrigin; varying vec3 stagePoint;\n" +
       /* glsl */ `
+#ifdef STUDIO_GRAPHITE
+uniform sampler2D graphiteFinish;
+#endif
 // Box-filter the parity of filled world-space squares over the pixel footprint.
 float tileCoverage(vec2 uv) {
   vec2 width = max(fwidth(uv), vec2(.001));
@@ -197,6 +203,24 @@ float tileCoverage(vec2 uv) {
         vec3 film = graphite * mix(.62, 1.38, coverage);
         vec3 stageTint = mix(vec3(.59,.74,1.15),vec3(1.),min(stageBrightness,1.));
         diffuseColor.rgb = mix(graphite, film, checkerOpacity * visible) * keyExposure;
+        #ifdef STUDIO_GRAPHITE
+          // Keep the checker linear, but ease the grain and highlights at high opacity.
+          float finishWeight = checkerOpacity * (1.2 - .4 * checkerOpacity) * visible;
+          vec2 finish = vec2(.5, 0.);
+          if (checkerOpacity > 0.) {
+            finish = texture2D(graphiteFinish, tileUV / ${finishTiles.toFixed(1)} + ${finishOffset}).rg;
+            diffuseColor.rgb *= 1. + (finish.r - .5) * finishWeight;
+          }
+        #endif
+      `,
+        )
+        .replace(
+          "#include <roughnessmap_fragment>",
+          /* glsl */ `
+        #include <roughnessmap_fragment>
+        #ifdef STUDIO_GRAPHITE
+          roughnessFactor -= .34 * finishWeight * finish.g;
+        #endif
       `,
         )
         .replace(
@@ -219,6 +243,9 @@ float tileCoverage(vec2 uv) {
           // detail and gradually diffuse the reflection across the sweep.
           vec2 mirrorSize = vec2(textureSize(mirrorMap, 0));
           float blur = mirrorSize.y * .0027 * smoothstep(.04, 1.4, distanceOnSweep);
+          #ifdef STUDIO_GRAPHITE
+            blur *= 1. + finishWeight * (1. - finish.g);
+          #endif
           float lod = log2(1. + blur);
           // Stagger samples across the mip grid to soften block boundaries.
           vec2 stepUV = blur / mirrorSize;
@@ -231,6 +258,9 @@ float tileCoverage(vec2 uv) {
           float grazing = 1. - viewY;
           float glaze = (mix(.19,.135,min(stageBrightness,1.)) + .16*grazing*grazing*grazing)
                       * exp(-radius2*.95);
+          #ifdef STUDIO_GRAPHITE
+            glaze *= 1. + finishWeight * (finish.g - .5);
+          #endif
           // Compress bright emitters together to retain their hue.
           float peak = max(reflected.r, max(reflected.g, reflected.b));
           outgoingLight = outgoingLight * (1. - glaze * clamp(reflected.a, 0., 1.))
@@ -377,7 +407,7 @@ export function createStudio(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
   slug: string,
-  sharedOutput = slug !== "crimson-cross",
+  sharedOutput = true,
   filmStudio = slug === "thin-film",
   shadow?: { type: T.ShadowMapType; position: T.Vector3 },
   subject = slug,
@@ -392,13 +422,12 @@ export function createStudio(
   };
   const hdr = renderer.extensions.has("EXT_color_buffer_float");
   const imageReference = scene.userData.studioReferenceImage === true;
-  const sword = slug === "crimson-cross";
-  const selfLit = sword || imageReference || !!scene.userData.scanCity;
+  const selfLit = imageReference || !!scene.userData.scanCity;
   const meadow: T.Vector2 | undefined = scene.userData.meadowLight;
   const geometryStudio = !!scene.userData.geometryAnimation;
   const poolStudio = !!scene.userData.waterShowcase;
   const options = { slug, hdr, filmStudio, geometryStudio, poolStudio };
-  const { benchmark, orbitalField, rainFloor, ssprCourtyard } = stageProfile(options);
+  const { blade, benchmark, orbitalField, rainFloor, ssprCourtyard } = stageProfile(options);
   let invalidateEnvironment = () => {};
   const softbox = hdr && !selfLit && !meadow
     ? retainRendererResource(renderer, "studio-softbox-v3", () => createSoftboxEnvironment(renderer)) : undefined;
@@ -410,9 +439,9 @@ export function createStudio(
         () => { environmentResources.release(); softbox.release(); }, environmentResources.resource.loadSky, softbox.resource.source)
     : undefined;
   const floorSettings = createStudioFloorSettings();
-  if (slug === "lens-flare") {
+  if (blade || slug === "lens-flare") {
     const { grid } = floorSettings.controls;
-    grid.initial = 0;
+    grid.initial = blade ? bladeStudio.grid : 0;
     grid.apply(grid.initial);
   }
   if (slug === "fog-of-war") {
@@ -430,13 +459,16 @@ export function createStudio(
   };
   renderer.toneMapping = imageReference ? T.NoToneMapping : filmStudio ? T.NeutralToneMapping : T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = imageReference ? 1 : filmStudio ? 1.16 : 1.02;
-  renderer.shadowMap.enabled = sword || (!selfLit && !orbitalField && (!benchmark || !!meadow));
-  renderer.shadowMap.type = shadow?.type ?? (hdr && !meadow && !sword ? T.VSMShadowMap : T.PCFShadowMap);
+  renderer.shadowMap.enabled = !selfLit && !orbitalField && (!benchmark || !!meadow);
+  renderer.shadowMap.type = shadow?.type ?? (hdr && !meadow ? T.VSMShadowMap : T.PCFShadowMap);
   const { key, fill, rim } = createStageLights(options);
   if (shadow) key.position.copy(shadow.position);
   const coarse =
     typeof matchMedia !== "undefined" && matchMedia("(pointer:coarse)").matches;
-  const surface = makeFloor(slug, hdr && !coarse && !selfLit && !meadow && !ssprCourtyard && !rainFloor && !orbitalField, geometryStudio, backdropUniforms, poolStudio);
+  const standardFloor = !selfLit && !meadow && !ssprCourtyard && !rainFloor && !orbitalField;
+  const finish = standardFloor && !geometryStudio && !poolStudio && !benchmark && !backdropUniforms.surfaceCloudTime
+    && slug !== "lens-flare" && slug !== "hbao" ? acquireGraphiteFinish(renderer) : undefined;
+  const surface = makeFloor(slug, hdr && !coarse && standardFloor, geometryStudio, backdropUniforms, poolStudio, finish?.resource);
   const floor = surface.floor;
   const sky = makeSky(backdropUniforms);
   scene.userData.studioBackdrop = [floor, sky];
@@ -509,7 +541,8 @@ export function createStudio(
   let unregisterEnvironment: (() => void) | undefined;
   function exposeEnvironment() {
     if (environment && !unregisterEnvironment) {
-      const authored: PreviewEnvironmentId = rainFloor ? "rain-night" : ssprCourtyard ? "studio-strip" : "default";
+      const authored: PreviewEnvironmentId = blade ? bladeStudio.environment
+        : rainFloor ? "rain-night" : ssprCourtyard ? "studio-strip" : "default";
       unregisterEnvironment = registerStudioEnvironmentControl(renderer.domElement, {
         initial: authored, apply: environment.select, retry: environment.retry,
       });
@@ -525,9 +558,18 @@ export function createStudio(
   floor.position.y = y;
   const originalShadows = new Map<
     T.Mesh,
-    { cast: boolean; receive: boolean; depth: T.Mesh["customDepthMaterial"] }
+    { cast: boolean; receive: boolean; depth: T.Mesh["customDepthMaterial"]; cutout?: T.Material }
   >();
-  const depthMaterials: T.Material[] = [];
+  // A model browser can replace many subjects in a single studio lease.
+  function releaseShadow(mesh: T.Mesh) {
+    const saved = originalShadows.get(mesh);
+    if (!saved) return;
+    mesh.castShadow = saved.cast;
+    mesh.receiveShadow = saved.receive;
+    mesh.customDepthMaterial = saved.depth;
+    saved.cutout?.dispose();
+    originalShadows.delete(mesh);
+  }
   function attachSubject(objects?: T.Object3D[], framing?: T.Box3, groundY?: number) {
     if (selfLit || meadow) return;
     const items =
@@ -579,7 +621,7 @@ export function createStudio(
         ) {
           const depth = makeCutoutDepth(effect);
           mesh.customDepthMaterial = depth;
-          depthMaterials.push(depth);
+          originalShadows.get(mesh)!.cutout = depth;
         }
       });
     if(lightRig){
@@ -605,6 +647,11 @@ export function createStudio(
     },
     useStandardStage(enabled: boolean) { root.visible = enabled && !selfLit; },
     attachSubject,
+    detachSubject(subject: T.Object3D) {
+      subject.traverse(node => {
+        if (node instanceof T.Mesh) releaseShadow(node);
+      });
+    },
     async settleEnvironment() {
       await environment?.whenSettled();
       environment?.syncMaterials();
@@ -661,15 +708,11 @@ export function createStudio(
       pipeline.dispose();
       scene.remove(root);
       delete scene.userData.studioBackdrop;
-      for (const [mesh, s] of originalShadows) {
-        mesh.castShadow = s.cast;
-        mesh.receiveShadow = s.receive;
-        mesh.customDepthMaterial = s.depth;
-      }
-      for (const mat of depthMaterials) mat.dispose();
+      for (const mesh of originalShadows.keys()) releaseShadow(mesh);
       key.shadow.dispose();
       if (meadow) rim.shadow.dispose();
       surface.dispose();
+      finish?.release();
       sky.geometry.dispose();
       sky.material.dispose();
       unregisterEnvironment?.();

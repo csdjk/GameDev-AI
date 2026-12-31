@@ -21,6 +21,7 @@ const { rupture } = await load("src/rift");
 const { sweeps } = await load("src/sweeps");
 const { embers } = await load("src/embers");
 const { cinema } = await load("examples/shot");
+const { resolveLayout } = await vite.ssrLoadModule("/website/rendering/layout.ts");
 const { disposeTree } = await load("src/art");
 const { weapon } = await load("src/weapon");
 
@@ -50,14 +51,21 @@ test("gallery playback shares the combo clock and returns the orbit even after a
   const ground = new T.Color(0x112233);
   scene.background = ground;
   let draws = 0;
-  const renderer = {
-    capabilities: { maxTextureSize: 8192 },
-    getDrawingBufferSize: v => v.set(360, 720),
-    getRenderTarget: () => null,
-    setRenderTarget() {},
-    render() { throw Error("interrupted"); },
-  };
-  const demo = await createDemo({ scene, camera, renderer, requestDraw() { draws++; } });
+  let post;
+  const renderer = { compile(root, cam, host) {
+    assert.equal(root.parent, scene);
+    assert.equal(cam, camera);
+    assert.equal(host, scene);
+  } };
+  const demo = await createDemo({ scene, camera, renderer, setPostEffect(pass) { post = pass; }, requestDraw() { draws++; } });
+  const placement = resolveLayout(demo.layout);
+  assert.equal(placement.standard, true);
+  assert.equal(placement.groundY, 0);
+  assert.equal(scene.background, ground);
+  scene.traverse(node => assert.ok(!node.isDirectionalLight && !node.isHemisphereLight));
+  const overlay = scene.getObjectByName("Sword light and ground fracture");
+  assert.equal(overlay.material.transparent, true);
+  assert.equal(overlay.material.depthWrite, false);
   const entry = JSON.parse(await readFile(new URL("../../skills/crimson-cross/entry.json", import.meta.url)));
   const defaults = Object.fromEntries(entry.controls.map(c => [c.key, c.default]));
   demo.set(defaults);
@@ -70,12 +78,20 @@ test("gallery playback shares the combo clock and returns the orbit even after a
   camera.lookAt(target);
   const before = camera.clone();
   demo.update(playbackTime(HIT + 3));
-  assert.throws(() => demo.renderShot(camera, target, draw => draw()), /interrupted/);
+  assert.throws(() => demo.renderShot(camera, target, draw => {
+    assert.equal(draw, undefined, "the studio renders the scene");
+    assert.notDeepEqual(camera.position.toArray(), before.position.toArray());
+    throw Error("interrupted");
+  }), /interrupted/);
   equalPoint(camera.position, before.position, "camera");
   assert.deepEqual(camera.quaternion.toArray(), before.quaternion.toArray());
   assert.equal(camera.zoom, before.zoom);
   assert.deepEqual(camera.projectionMatrix, before.projectionMatrix);
+  demo.update(0);
+  const color = new T.Texture();
+  demo.renderShot(camera, target, () => assert.equal(post(color), color, "no impact pass during the opening"));
   demo.dispose();
+  assert.equal(post, undefined);
   assert.equal(scene.background, ground);
   assert.equal(scene.children.length, 0);
   const prev = draws;
@@ -177,7 +193,7 @@ test("the guard, low lunge and spring share one clock with all four unchanged at
 test("the turn clears the supporting leg and the camera sees the arc into the first sweep", async () => {
   const rig = choreography(await actor());
   const camera = new T.PerspectiveCamera(43, 16 / 9, 0.1, 160);
-  const shot = cinema({ setRenderTarget() {}, render() {} }, new T.Scene(), camera);
+  const shot = cinema(camera);
   const pos = (name) => rig.actor.getObjectByName(name).getWorldPosition(new T.Vector3());
   for (let i = -48; i <= 47; i += 0.25) {
     const f = scoreFrame(i / 60 + (i < 0 ? DURATION : 0));
@@ -186,7 +202,7 @@ test("the turn clears the supporting leg and the camera sees the arc into the fi
     const across = pos("thigh_l").sub(pos("thigh_r")).normalize();
     assert.ok(left.sub(right).dot(across) > 0.16, "knees cross at " + i);
     if (i < 0) continue;
-    shot.expose(f);
+    shot.aim(f);
     camera.updateMatrixWorld(true);
     const tip = rig.tip.clone().project(camera), hilt = rig.grip.clone().project(camera);
     assert.ok(Math.abs(tip.x) < 0.94 && Math.abs(tip.y) < 0.94, "cropped tip at " + i);
@@ -195,7 +211,6 @@ test("the turn clears the supporting leg and the camera sees the arc into the fi
       assert.ok(length > 0.12, "foreshortened draw at " + i);
     }
   }
-  shot.dispose();
 });
 
 test("the sword hand closes around the wrap, sharing the wrist twist without shifting the cuts", async () => {
@@ -467,7 +482,7 @@ test("the fracture is reversible and its near fragments clear the planted sword 
   const chunks = root.children.filter((child) => child.isInstancedMesh);
   assert.ok(chunks.length > 0);
   const camera = new T.PerspectiveCamera(43, 16 / 9, 0.1, 160);
-  const shot = cinema({ setRenderTarget() {}, render() {} }, new T.Scene(), camera);
+  const shot = cinema(camera);
   const cast = new T.Raycaster(),
     p = new T.Vector3();
   const pose = (f) => {
@@ -491,7 +506,7 @@ test("the fracture is reversible and its near fragments clear the planted sword 
       rig.pose(f);
       rift.update(f);
       for (const mesh of chunks) mesh.computeBoundingSphere();
-      shot.expose(f);
+      shot.aim(f);
       camera.updateMatrixWorld(true);
       for (let j = 3; j <= 20; j++) {
         p.lerpVectors(rig.grip, rig.tip, j / 20);
@@ -507,7 +522,6 @@ test("the fracture is reversible and its near fragments clear the planted sword 
   let released = 0;
   for (const mesh of chunks) mesh.addEventListener("dispose", () => released++);
   disposeTree(root);
-  shot.dispose();
   assert.equal(released, chunks.length);
 });
 
@@ -573,7 +587,7 @@ test("both blade faces have nondegenerate facets and outward normals", () => {
 
 test("portrait pinch and return to landscape preserve both shots throughout the zoom-out", () => {
   const camera = new T.PerspectiveCamera(43, 16 / 9, 0.1, 160);
-  const shot = cinema({ setRenderTarget() {}, render() {} }, new T.Scene(), camera);
+  const shot = cinema(camera);
   const p = new T.Vector3();
   for (const wide of [false, true]) {
     shot.view.wide = wide;
@@ -583,7 +597,7 @@ test("portrait pinch and return to landscape preserve both shots throughout the 
       for (const zoom of [2.9, 1]) {
         shot.view.zoom = zoom;
         for (let f = 0; f <= DURATION * FPS; f += 0.5) {
-          shot.expose(f);
+          shot.aim(f);
           camera.updateMatrixWorld(true);
           p.set(0, 1, 0).project(camera);
           assert.ok(
@@ -595,5 +609,4 @@ test("portrait pinch and return to landscape preserve both shots throughout the 
       }
     }
   }
-  shot.dispose();
 });

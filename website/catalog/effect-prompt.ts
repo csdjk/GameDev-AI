@@ -1,4 +1,5 @@
 import { packageEntries, type Entry, type Values } from "./data";
+import { bladeShots } from "./blade-shots";
 import type { UrpEntry } from "../urp/catalog";
 import { clothSetup, previewModelOptions, type PreviewModelId } from "./preview-model-options";
 import { localized, sourceLanguage, translate, translateDocument, type Locale } from "../language";
@@ -15,6 +16,9 @@ export function skillSourcePaths(slug: string) {
   if (slug === "lens-flare") files.push("website/catalog/photography-studies.ts","website/catalog/flare-harbor.ts","website/catalog/studio-optics.ts");
   if (slug === "vignette") files.push("website/catalog/post-studies.ts", "website/catalog/studio-post.ts");
   if (slug === "leaf-cyclone") files.push("skills/leaf-cyclone/src/wind-spirit.ts");
+  if (slug === "basalt-tide") files.push("skills/basalt-tide/src/stomper.ts");
+  if (slug === "tidal-lance") files.push("skills/tidal-lance/src/caster.ts");
+  if (slug === "perfect-parry") files.push("skills/perfect-parry/src/striker.ts", "skills/perfect-parry/src/sword.ts");
   if (slug === "prism-shockwave") {
     for (const file of ["fracture", "spall", "timing", "motes"]) files.push(`skills/prism-shockwave/src/${file}.ts`);
   }
@@ -24,14 +28,17 @@ export function skillSourcePaths(slug: string) {
   if (["rose-aegis","leaf-cyclone","molten-cleave","mesh-particles","sdf-particle-collision","panini-projection"].includes(slug))
     files.push("website/rendering/field-input.ts","website/rendering/subject-drag.ts");
   if (packageEntries.find(e => e.slug === slug)?.elemental) files.push("website/rendering/elemental.ts");
-  if (slug === "tide-cut") {
-    const units = Object.keys(import.meta.glob("../../skills/tide-cut/{src,examples}/*.ts"));
-    for (const path of units.sort()) {
+  if (slug === "tide-cut" || slug === "water-strike" || slug === "thunder-flash" || slug === "rising-flame") {
+    const units = slug === "tide-cut"
+      ? import.meta.glob("../../skills/tide-cut/{src,examples}/*.ts")
+      : import.meta.glob("../../skills/{water-strike,thunder-flash,rising-flame}/src/*.ts");
+    for (const path of Object.keys(units).sort()) {
+      if (!path.startsWith("../../skills/" + slug + "/")) continue;
       if (!path.endsWith("/src/index.ts") && !path.endsWith("/examples/main.ts")) files.push(path.slice(6));
     }
   }
   if (slug === "crimson-cross") {
-    for (const unit of ["sequence", "score", "choreography", "weapon", "sweeps", "embers", "rift", "particles", "dust", "floor", "art", "clip"])
+    for (const unit of ["sequence", "performer", "score", "choreography", "weapon", "sweeps", "embers", "rift", "particles", "dust", "floor", "art", "clip"])
       files.push("skills/crimson-cross/src/" + unit + ".ts");
     files.push("skills/crimson-cross/examples/shot.ts");
   }
@@ -49,14 +56,33 @@ export function previewSources(slug: string, urp?: UrpEntry) {
     ? ["website/urp/tuning.ts", "website/urp/effects.ts", "website/urp/surfaces.ts", "website/urp/post.ts", "website/urp/special.ts", "website/urp/recipes.json"]
     : skillSourcePaths(slug);
   const elemental = packageEntries.find(e => e.slug === slug)?.elemental;
-  const character = (urp && ["outline","bands","sspr","ssr"].includes(urp.kernel)) || slug === "crimson-cross" || elemental?.model || elemental?.caster;
+  if (!urp && bladeShots.has(slug)) sources.push("website/catalog/blade-shots.ts");
+  const drawAttack = slug === "water-strike" || slug === "thunder-flash";
+  const usesKatana = drawAttack || slug === "rising-flame";
+  const swordFighter = slug === "crimson-cross" || usesKatana;
+  const character = (urp && ["outline","bands","sspr","ssr"].includes(urp.kernel)) || swordFighter || elemental?.model || elemental?.caster;
   if (character) sources.push("skills/instanced-grass/src/quinn-maps.ts", "website/catalog/meadow-models.ts");
   if (character || elemental) sources.push("skills/instanced-grass/src/quinn-npr.ts", "skills/instanced-grass/src/quinn-style.ts");
-  if (slug === "crimson-cross") {
-    for (const module of ["quinn-rig", "armor", "quinn", "sword-rig", "wardrobe"])
-      sources.push("skills/instanced-grass/src/" + module + ".ts");
+  if (swordFighter) {
+    const rig = slug === "crimson-cross" ? ["quinn-rig", "armor", "quinn", "sword-rig", "wardrobe"] : ["quinn", "sword-rig"];
+    for (const module of rig) sources.push("skills/instanced-grass/src/" + module + ".ts");
     sources.push("skills/perfect-parry/src/striker.ts",
       "website/public/models/Quinn.glb", "website/public/models/Quinn-SOURCE.md");
+  }
+  if (usesKatana) {
+    sources.push("website/catalog/preview-model.ts");
+    if (drawAttack) sources.push("skills/" + slug + "/assets/attack.wav", "website/ui/attack-sound.ts");
+    sources.push("website/ui/action-icons.ts");
+    for (const module of ["sword", "blade", "braid", "forge", "mounts", "surface", "motion", "return-stroke"])
+      sources.push("skills/tide-cut/src/" + module + ".ts");
+    if (drawAttack) sources.push("skills/tide-cut/src/brine.ts");
+    if (slug === "water-strike") sources.push("skills/tide-cut/src/brush.ts");
+    else {
+      if (slug === "thunder-flash") sources.push("website/catalog/preview-capsule.ts", "skills/thunder-flash/assets/target.wav");
+      if (slug === "rising-flame") sources.push("skills/thunder-flash/src/katana.ts");
+      sources.push("website/animation/object.ts", "website/animation/types.ts",
+        "website/animation/registrations/quinn/" + slug + ".ts");
+    }
   }
   const parts = packageEntries.find(e => e.slug === slug)?.elemental?.parts ?? [];
   for (const part of parts) sources.push("skills/" + part + "/src/index.ts", "skills/" + part + "/entry.json");

@@ -508,8 +508,8 @@ html[data-ui-motion="off"]
   .gd-header .gd-actions .gd-github { margin: 0; }
 }
 @media (max-width: 1380px) { .gd-motion span,.gd-start-motion span { display: none; } }
-/* The local editor adds a sixth destination to the public navigation. */
-@media (min-width: 1041px) and (max-width: 1440px) {
+/* Make room for the model library and the optional local editor. */
+@media (min-width: 1041px) and (max-width: 1535px) {
   .gd-links:has(> :nth-child(6)) a { padding-inline: 6px; font-size: 13px; }
 }
 @media (min-width: 1041px) and (max-width: 1280px) {
@@ -525,6 +525,12 @@ html[data-ui-motion="off"]
   .gd-header .gd-actions :is(a,button) { min-width: 36px; width: 36px; padding: 0; }
   .gd-header .gd-actions .gd-language-control { padding: 0 2px; }
   .gd-actions .gd-lang svg { display: none; }
+}
+@media (max-width: 475px) {
+  .gd-links:has(> :nth-child(7)):is(:lang(ru), :lang(pl)) a { flex-basis: auto; }
+}
+@media (max-width: 430px) {
+  .gd-links:has(> :nth-child(7)):lang(en) a { flex-basis: 20%; min-width: max-content; }
 }
 @media (max-width: 350px) {
   .gd-header .gd-actions :is(a,button) { min-width: 32px; width: 32px; }

@@ -185,17 +185,21 @@ function pulse(t: number, start: number, peak: number, end: number) {
   return smooth(t, start, peak) * (1 - smooth(t, peak, end));
 }
 
-export function flameArc(
-  meadow: ReturnType<typeof createMeadow>,
+export const swordTiming = [
+  { duration: 1, chainAt: 0.565 },
+  { duration: 0.94, chainAt: 0.565 },
+  { duration: 1.21, chainAt: 0.72 },
+] as const;
+
+// Keep character-space motion and grip solving independent of the grass,
+// trail renderer and fire system. The caller supplies the contact surface.
+export function createSwordMotion(
   actor: T.Group,
   rig: ReturnType<typeof bindSwordRig>,
   jump: JumpMotor,
-  model: Eclipse,
+  blade: ReturnType<typeof cloudRegalia>,
+  groundHeight: (x: number, z: number) => number,
 ) {
-  const { uniforms: u, values: v } = meadow;
-  const blade = cloudRegalia(meadow, model), silk = cloudSilk(meadow);
-  const trail = ribbon(u.emberColor, u.swordGlow, u.swordFlame);
-  meadow.root.add(blade.mesh, silk.mesh, trail.mesh);
   const { lumbar, shoulder, spine, arm, elbow, hand, left, forearm, pelvis, neck, chest, leftHand, socket, fingers } = rig;
   const yae = rig.yaeGesture;
   const gestureMotion = yae && createYaeMotion();
@@ -300,7 +304,7 @@ export function flameArc(
           .applyQuaternion(actor.quaternion);
         leg.ankle.add(shift);
         if (stanceBlend > 0)
-          leg.ankle.y += (terrainHeight(leg.ankle.x, leg.ankle.z) - actor.position.y) * stanceBlend;
+          leg.ankle.y += (groundHeight(leg.ankle.x, leg.ankle.z) - actor.position.y) * stanceBlend;
       }
       // Limit the high pose to the intersection of both legs' reachable
       // ranges. Otherwise a planted ankle floats during the wind-up.
@@ -436,8 +440,8 @@ export function flameArc(
     queued = false;
     caught = false;
   }
-  const clipDuration = () => (combo === 2 ? 1.21 : combo === 1 ? 0.94 : 1);
-  const beatDuration = () => (combo === 2 ? 0.72 : 0.565);
+  const clipDuration = () => swordTiming[combo].duration;
+  const beatDuration = () => swordTiming[combo].chainAt;
   function swing() {
     if (elapsed < beatDuration()) queued = true;
     else begin(elapsed < 0.9 ? (combo + 1) % 3 : 0);
@@ -448,7 +452,6 @@ export function flameArc(
     reduced: boolean,
     clip: (x: number, z: number, dx: number, dz: number, first: boolean) => boolean,
     speed = 0,
-    present = true,
   ) {
     restHip.copy(pelvis.position);
     for (const { b, q } of layer) q.copy(b.quaternion);
@@ -687,21 +690,15 @@ export function flameArc(
       const speed = strike ? smooth(travel / dt, 1, 15) : 0;
       blade.rush.value = mix(blade.rush.value, reduced ? 0 : speed, 1 - Math.exp(-dt * 28));
     }
-    if (present) syncLight();
-    silk.update(blade.mesh, dt, idle, reduced, present);
-    trail.update(dt, v.swordTrail * (reduced ? 0.45 : 1), base, tip, t >= 0.168 && t < 0.47, present);
-  }
-  // Let paused edits change the bounce without resampling the pose.
-  function syncLight() {
-    const center = sample.lerpVectors(base, tip, 0.56);
-    const radiance = u.swordFlame.value * u.swordGlow.value;
-    const power = Math.min(1.35, radiance * (0.69 + 0.24 * blade.rush.value));
-    u.bladeLight.value.set(center.x, center.z, center.y, power);
+    return t;
   }
   return {
     base,
     tip,
-    syncLight,
+    begin,
+    get idle() {
+      return idle;
+    },
     get active() {
       return elapsed < (yae ? clipDuration() * 0.92 : 1) || queued;
     },
@@ -728,6 +725,52 @@ export function flameArc(
       follow.copy(ready);
       queued = sweeping = false;
       idle = blade.pulse.value = blade.rush.value = 0;
+    },
+    dispose() {
+      restore();
+      socket.removeFromParent();
+    },
+  };
+}
+
+export function flameArc(
+  meadow: ReturnType<typeof createMeadow>,
+  actor: T.Group,
+  rig: ReturnType<typeof bindSwordRig>,
+  jump: JumpMotor,
+  model: Eclipse,
+) {
+  const { uniforms: u, values: v } = meadow;
+  const blade = cloudRegalia(meadow, model), silk = cloudSilk(meadow);
+  const trail = ribbon(u.emberColor, u.swordGlow, u.swordFlame);
+  meadow.root.add(blade.mesh, silk.mesh, trail.mesh);
+  const motion = createSwordMotion(actor, rig, jump, blade, terrainHeight);
+  const { base, tip } = motion;
+  const center = new V();
+  // Let paused edits change the bounce without resampling the pose.
+  function syncLight() {
+    center.lerpVectors(base, tip, 0.56);
+    const radiance = u.swordFlame.value * u.swordGlow.value;
+    const power = Math.min(1.35, radiance * (0.69 + 0.24 * blade.rush.value));
+    u.bladeLight.value.set(center.x, center.z, center.y, power);
+  }
+  return {
+    base,
+    tip,
+    syncLight,
+    get active() { return motion.active; },
+    get travel() { return motion.travel; },
+    restore: motion.restore,
+    swing: motion.swing,
+    cancel: motion.cancel,
+    update(dt: number, held: boolean, reduced: boolean, clip: Parameters<typeof motion.update>[3], speed = 0, present = true) {
+      const t = motion.update(dt, held, reduced, clip, speed);
+      if (present) syncLight();
+      silk.update(blade.mesh, dt, motion.idle, reduced, present);
+      trail.update(dt, v.swordTrail * (reduced ? 0.45 : 1), base, tip, t >= 0.168 && t < 0.47, present);
+    },
+    reset() {
+      motion.reset();
       silk.reset();
       trail.reset();
     },
@@ -739,8 +782,7 @@ export function flameArc(
       }
     },
     dispose() {
-      restore();
-      socket.removeFromParent();
+      motion.dispose();
       blade.mesh.removeFromParent();
       blade.mesh.material.dispose();
       for (const mesh of [silk.mesh, trail.mesh]) {

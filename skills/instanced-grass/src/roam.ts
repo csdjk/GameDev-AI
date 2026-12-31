@@ -2,7 +2,7 @@ import * as T from "three";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { createMeadow } from "./meadow";
 import { terrainHeight } from "./landscape";
-import { loadCompanion, type Companion, type Sources } from "./companions";
+import { loadCompanion, runSpeed, walkSpeed, type Companion, type Sources } from "./companions";
 import { flameArc } from "./flame-arc";
 import { emberPool } from "./embers";
 import { JumpMotor } from "./jump";
@@ -20,8 +20,6 @@ const movement = new Set([
   "ArrowUp",
   "ArrowDown",
 ]);
-const walkSpeed = 1.65,
-  runSpeed = 4.4;
 
 export async function mountRoam(
   meadow: Meadow,

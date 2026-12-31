@@ -1639,12 +1639,12 @@
       ]
     },
     "summary": {
-      "zh": "连击是按规则衔接起来的一串攻击，例如前两刀快速横斩，第三刀接一记方向和节奏都不同的重击。",
-      "en": "An attack combo links strikes in a sequence, such as two quick horizontal cuts leading into a slower finishing blow."
+      "zh": "连击是按一定顺序衔接起来的一串攻击。例如横抹后顺势上撩，再提膝收剑，接一记弓步直刺。",
+      "en": "An attack combo links strikes in sequence. For example, a horizontal sweep flows into a rising cut, then the attacker draws the sword back and lunges into a straight thrust."
     },
     "tryIt": {
-      "en": "Turn on Slow motion in Ink Slash and replay. Count the two quick cuts, then watch the direction of the final descending strike.",
-      "zh": "在水墨挥斩里点「慢动作」并重播。数出前两次快斩，再看第三击从哪个方向落下。"
+      "en": "Turn on Slow motion in Ink Slash and replay. Follow the sweep into the rising cut. How does the attacker shift weight between raising one knee and stepping into the thrust?",
+      "zh": "在水墨挥斩里打开「慢动作」并重播。先看横抹怎样接上撩，再看从提膝收剑到弓步直刺，重心是怎么移动的？"
     },
     "demos": [
       "ink-slash"

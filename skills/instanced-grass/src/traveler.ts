@@ -42,6 +42,66 @@ export async function loadTraveler(url: string) {
   rig.scale.multiplyScalar(scale);
   rig.position.y = -bounds.min.y * scale;
   actor.add(rig);
+  const look = dressTraveler(rig);
+  let gait = 0,
+    clock = 0;
+  function pose(
+    dt: number,
+    speed: number,
+    wind: number,
+    flow: T.Vector2,
+    jump?: JumpMotor,
+  ) {
+    // Walk and run have the same cycle length. Keep heel strikes aligned
+    // across the blend instead of restarting either clip at the threshold.
+    const moving = T.MathUtils.smoothstep(speed, 0, 1.3);
+    const sprint = T.MathUtils.smoothstep(speed, 1.8, 4.1);
+    gait += (dt * speed) / T.MathUtils.lerp(1.46, 2.75, sprint);
+    clock += dt;
+    const frame = jump?.clipFrame ?? 0;
+    const w =
+      T.MathUtils.smoothstep(frame, 0, 2) *
+      (1 - T.MathUtils.smoothstep(frame, 15, 17));
+    leap.time = (leap.getClip().duration * frame) / 17;
+    leap.setEffectiveWeight(w);
+    idle.setEffectiveWeight((1 - moving) * (1 - w));
+    walk.setEffectiveWeight(moving * (1 - sprint) * (1 - w));
+    run.setEffectiveWeight(moving * sprint * (1 - w));
+    idle.time = clock % idle.getClip().duration;
+    walk.time = (gait % 1) * walk.getClip().duration;
+    run.time = (gait % 1) * run.getClip().duration;
+    mixer.update(0);
+    const yaw = actor.parent?.rotation.y ?? actor.rotation.y;
+    const crossWind = (flow.x * Math.cos(yaw) - flow.y * Math.sin(yaw)) * wind;
+    look.scarf(clock, speed, wind, crossWind);
+  }
+  function dispose() {
+    actor.removeFromParent();
+    mixer.stopAllAction();
+    mixer.uncacheRoot(rig);
+    look.dispose();
+  }
+  return {
+    actor,
+    pose,
+    dispose,
+    reset() {
+      gait = clock = 0;
+    },
+    snapshot() {
+      const phase = gait,
+        time = clock;
+      return () => {
+        gait = phase;
+        clock = time;
+      };
+    },
+  };
+}
+
+// Both the roam motor and the independent clip player keep the original
+// helmet, emissive lenses and wind-deformed scarf on the same joints.
+export function dressTraveler(rig: T.Group) {
   const shells = new Map<string, T.MeshStandardMaterial>();
   rig.traverse((node) => {
     if (!(node instanceof T.Mesh)) return;
@@ -115,36 +175,7 @@ export async function loadTraveler(url: string) {
   const scarf = new T.Mesh(strip, silk);
   scarf.frustumCulled = false;
   knot.add(scarf);
-  let gait = 0,
-    clock = 0;
-  function pose(
-    dt: number,
-    speed: number,
-    wind: number,
-    flow: T.Vector2,
-    jump?: JumpMotor,
-  ) {
-    // Walk and run have the same cycle length. Keep heel strikes aligned
-    // across the blend instead of restarting either clip at the threshold.
-    const moving = T.MathUtils.smoothstep(speed, 0, 1.3);
-    const sprint = T.MathUtils.smoothstep(speed, 1.8, 4.1);
-    gait += (dt * speed) / T.MathUtils.lerp(1.46, 2.75, sprint);
-    clock += dt;
-    const frame = jump?.clipFrame ?? 0;
-    const w =
-      T.MathUtils.smoothstep(frame, 0, 2) *
-      (1 - T.MathUtils.smoothstep(frame, 15, 17));
-    leap.time = (leap.getClip().duration * frame) / 17;
-    leap.setEffectiveWeight(w);
-    idle.setEffectiveWeight((1 - moving) * (1 - w));
-    walk.setEffectiveWeight(moving * (1 - sprint) * (1 - w));
-    run.setEffectiveWeight(moving * sprint * (1 - w));
-    idle.time = clock % idle.getClip().duration;
-    walk.time = (gait % 1) * walk.getClip().duration;
-    run.time = (gait % 1) * run.getClip().duration;
-    mixer.update(0);
-    const yaw = actor.parent?.rotation.y ?? actor.rotation.y;
-    const crossWind = (flow.x * Math.cos(yaw) - flow.y * Math.sin(yaw)) * wind;
+  function updateScarf(clock: number, speed: number, wind: number, crossWind: number) {
     const lift = Math.min(1, wind * 0.8 + speed * 0.17);
     for (let i = 0; i <= sections; i++) {
       const t = i / sections,
@@ -161,11 +192,8 @@ export async function loadTraveler(url: string) {
     strip.computeVertexNormals();
   }
   function dispose() {
-    actor.removeFromParent();
-    mixer.stopAllAction();
-    mixer.uncacheRoot(rig);
     const skeletons = new Set<T.Skeleton>();
-    actor.traverse((node) => {
+    rig.traverse((node) => {
       if (node instanceof T.Mesh) node.geometry.dispose();
       if (node instanceof T.SkinnedMesh) skeletons.add(node.skeleton);
     });
@@ -176,20 +204,5 @@ export async function loadTraveler(url: string) {
     lenses.dispose();
     lamp.dispose();
   }
-  return {
-    actor,
-    pose,
-    dispose,
-    reset() {
-      gait = clock = 0;
-    },
-    snapshot() {
-      const phase = gait,
-        time = clock;
-      return () => {
-        gait = phase;
-        clock = time;
-      };
-    },
-  };
+  return { scarf: updateScarf, dispose };
 }

@@ -115,6 +115,10 @@
     "imported": 1797512236,
     "updated": 1798457301
   },
+  "skills:rising-flame": {
+    "imported": 1798631376,
+    "updated": 1798637067
+  },
   "skills:rose-aegis": {
     "imported": 1797512236,
     "updated": 1798457301
@@ -130,6 +134,10 @@
   "skills:smaa": {
     "imported": 1797057537,
     "updated": 1797238077
+  },
+  "skills:thunder-flash": {
+    "updated": 1798640678,
+    "imported": 1798619434
   },
   "skills:tidal-lance": {
     "imported": 1797512236,
@@ -166,6 +174,10 @@
   "skills:vignette": {
     "imported": 1797057537,
     "updated": 1798457301
+  },
+  "skills:water-strike": {
+    "imported": 1798594583,
+    "updated": 1798603932
   },
   "skills:white-balance": {
     "imported": 1797057537,

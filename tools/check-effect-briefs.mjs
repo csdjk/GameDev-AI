@@ -132,10 +132,11 @@ try {
           combo,
           "Windows checkout must retain all combo sections",
         );
-        assert.match(combo, /2\.04/);
+        assert.match(combo, /5\.2/);
+        assert.match(combo, /3\.36/);
         assert.match(combo, /Bloom 0\.63/);
         const single = makeInkPrompt(localized, lang, settings, false, []);
-        assert.doesNotMatch(single, /3\.75/);
+        assert.doesNotMatch(single, /5\.2/);
         assert.match(single, /0 droplets|0 个墨滴/);
       }
       if (process.argv.includes("--archives") && existsSync(pkg + "/SKILL.md")) {

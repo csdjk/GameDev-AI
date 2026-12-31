@@ -257,10 +257,10 @@
   },
   "ink-slash": {
     "zh": {
-      "what": "先看刀弧，再看命中点。刀弧是一段有粗细和缺口的墨迹，挥到目标时，短促飞散的墨点会把视线引到落点。",
-      "use": "适合动作游戏的近战攻击。笔迹方向让玩家读出攻击范围，命中瞬间的墨点则帮助判断刀有没有打到目标。",
-      "principle": "沿挥刀轨迹展开两端收细的带状网格，用笔刷遮罩改变覆盖率，露出断续的干刷纹理。时间控制笔迹显现和消散，独立的命中事件触发墨滴粒子。",
-      "tryIt": "用同一款笔刷将「飞白」从低调高，等刀弧再次划过，观察哪一段笔迹开始露出底色。再调宽「笔宽」，对照笔迹厚薄与飞白缺口的区别。",
+      "what": "剑在头顶绕过一圈，随即横抹、上撩。提膝收剑后，一记弓步直刺把墨迹引向剑尖。命中时，墨点从接触处迸开。",
+      "use": "动作游戏里，墨迹能让玩家看清出剑的方向和范围。接触时的短暂停顿和飞散的墨点能让人看出哪一剑打中了。",
+      "principle": "沿剑锋轨迹展开两端收细的带状网格，用笔刷遮罩让部分底色透出来，形成飞白。笔迹随动作显现和消散，命中事件单独触发墨滴。",
+      "tryIt": "固定配色，调高「飞白」，看横抹时哪一段墨迹开始透出纸色。再调大「笔宽」，比较笔迹的宽度和里面的空隙。",
       "controls": [
         {
           "key": "dry",
@@ -273,10 +273,10 @@
       ]
     },
     "en": {
-      "what": "Follow the arc of the blade, then the point of impact. A broken strip of ink traces the swing, and a brief spray draws the eye to the hit.",
-      "use": "Use it for melee attacks. The stroke communicates reach and direction, while the separate burst of ink helps the player read the hit.",
-      "principle": "A tapered ribbon follows the swing and a brush mask breaks its coverage into dry streaks. Timing controls its reveal and fade. A separate impact event emits the droplets.",
-      "tryIt": "Keep the preset fixed and increase “Dry brush”. On the next swing, look for gaps that let the background through. Increase “Width” separately and compare stroke thickness with those gaps.",
+      "what": "The sword circles overhead, sweeps across and cuts upward. The attacker raises one knee, draws the blade back and lunges into a straight thrust. Ink scatters at the point of contact.",
+      "use": "The trail shows the direction and reach of each sword stroke. A brief pause and a spray of ink help players tell which strikes landed.",
+      "principle": "A tapered ribbon follows the blade. A brush mask lets the paper show through in dry streaks. Motion controls how the stroke appears and fades. A separate hit event releases the droplets.",
+      "tryIt": "Keep the preset fixed and increase “Dry brush”. Look for paper showing through the horizontal sweep. Now increase “Width” and compare the width of the stroke with the gaps inside it.",
       "controls": [
         {
           "key": "dry",
@@ -2527,6 +2527,244 @@
         {
           "key": "linger",
           "label": "Trail duration"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "rising-flame": {
+    "zh": {
+      "what": "剑士屈膝蓄力，拇指顶开刀镡。后脚蹬地的同时拔刀前冲，火线拖在身后。刀尖擦地上挑，金红火弧越过头顶，绕成一圈。剑士甩刀回撤，翻腕送刀入鞘，鞘口迸出几点火星。",
+      "use": "先看左手。拇指轻轻推开刀镡，就能看出剑士要出刀了。接着顺着火弧往上看，能一路追到刀尖停住的位置。",
+      "principle": "后脚蹬地时，右手拔刀，左手把鞘送向身后。镜头稍后跟上，能看清突进的距离。前膝承重，髋部先起，刀尖用约六帧从脚边挑过头顶。收刀时，后撤和翻腕连在一起。左手迎上刀尖，双手合拢，肩肘顺势放松。",
+      "tryIt": "关闭「显示火焰」和「跟随运镜」，把「播放倍率」调到 0.25，观察出鞘时后脚蹬地、前脚落地的时机。再看回撤时刀尖如何转向鞘口。打开火焰和跟拍，比较起步的长火线和收刀时的短弧。",
+      "controls": [
+        {
+          "key": "flames",
+          "label": "显示火焰"
+        },
+        {
+          "key": "flameWidth",
+          "label": "火环宽度"
+        },
+        {
+          "key": "curl",
+          "label": "火舌卷曲"
+        },
+        {
+          "key": "trails",
+          "label": "流焰长度"
+        },
+        {
+          "key": "embers",
+          "label": "飞散火星"
+        },
+        {
+          "key": "flare",
+          "label": "爆发亮度"
+        },
+        {
+          "key": "shot",
+          "label": "跟随运镜"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "The fighter sinks low and pushes the guard loose. As the back foot drives forward, the blade clears the sheath in a streak of fire. The tip sweeps up from the ground, tracing a ring of red and gold. A retreating step and a turn of the wrist bring the point home in a few sparks.",
+      "use": "Watch the left hand first. A small push of the thumb against the guard signals the draw. Then follow the arc of fire up to the point where the blade stops.",
+      "principle": "The sword hand and sheath hand pull apart during the dash. The camera follows a beat later to show the distance covered. The front knee takes the load and the hips rise. The tip travels from the floor to high guard in about six frames. The retreat flows into a wrist turn. Both hands meet at the sheath before the shoulders relax.",
+      "tryIt": "Turn off Show flames and Follow camera and set Playback rate to 0.25. Watch the rear foot push off and the front foot land during the draw. Follow the tip toward the sheath as the fighter steps back. Turn both controls on again and compare the long streaks of the dash with the short arc of the return.",
+      "controls": [
+        {
+          "key": "flames",
+          "label": "Show flames"
+        },
+        {
+          "key": "flameWidth",
+          "label": "Ring width"
+        },
+        {
+          "key": "curl",
+          "label": "Flame curl"
+        },
+        {
+          "key": "trails",
+          "label": "Flame trail length"
+        },
+        {
+          "key": "embers",
+          "label": "Sparks"
+        },
+        {
+          "key": "flare",
+          "label": "Burst brightness"
+        },
+        {
+          "key": "shot",
+          "label": "Follow camera"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "thunder-flash": {
+    "zh": {
+      "what": "剑士一闪而过，白靶上端留下一道左高右低的刀痕。刀镡扣回鞘口，切下的圆盖才沿斜面向右滑落，碰地后轻轻回弹。",
+      "use": "先看刀尖碰到哪里，再听收刀声。两者之间留出的一段静止，让观众有时间发现斜痕，也让最后一声轻响有了分量。",
+      "principle": "记录刀刃穿过靶身时的位置，用这些点拟合切面，刀痕和两边的断面就能对上。合鞘后，圆盖沿着低的一侧滑出，离开支撑后翻落，先碰到边缘，再落平。",
+      "tryIt": "把「播放倍率」调到 0.25，关掉「显示雷光」。从侧面看刀尖怎样向左上方掠过，再看合鞘时圆盖向哪一侧滑落。",
+      "controls": [
+        {
+          "key": "target",
+          "label": "受击目标"
+        },
+        {
+          "key": "lightning",
+          "label": "显示雷光"
+        },
+        {
+          "key": "impact",
+          "label": "闪白与拖影"
+        },
+        {
+          "key": "boltWidth",
+          "label": "雷光宽度"
+        },
+        {
+          "key": "branches",
+          "label": "电弧分叉"
+        },
+        {
+          "key": "sparks",
+          "label": "火星数量"
+        },
+        {
+          "key": "dust",
+          "label": "扬尘规模"
+        },
+        {
+          "key": "shot",
+          "label": "跟随运镜"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "The blade leaves a shallow cut across the top of the target, higher on the left. Only when the guard clicks shut does the cap slide down to the right, drop and settle.",
+      "use": "Watch the blade tip, then listen for the guard to click. The pause gives you time to spot the incision before the target comes apart.",
+      "principle": "Samples of the cutting edge inside the target define one plane for the incision and both cut faces. When the sword seats, the cap slides downhill, tips past the rim, then falls and settles on its flat face.",
+      "tryIt": "Set Playback rate to 0.25 and turn off Show effects. From the side, follow the blade rising to the left, then watch which way the cap slides when the sword clicks home.",
+      "controls": [
+        {
+          "key": "target",
+          "label": "Training target"
+        },
+        {
+          "key": "lightning",
+          "label": "Show effects"
+        },
+        {
+          "key": "impact",
+          "label": "Flash and motion blur"
+        },
+        {
+          "key": "boltWidth",
+          "label": "Bolt width"
+        },
+        {
+          "key": "branches",
+          "label": "Arc branching"
+        },
+        {
+          "key": "sparks",
+          "label": "Spark count"
+        },
+        {
+          "key": "dust",
+          "label": "Dust spread"
+        },
+        {
+          "key": "shot",
+          "label": "Follow camera"
+        },
+        {
+          "key": "playRate",
+          "label": "Playback rate"
+        }
+      ]
+    }
+  },
+  "water-strike": {
+    "zh": {
+      "what": "旋身横扫，压低身子反向回斩。第三刀从低处挑起，水浪越过头顶，化作一条俯冲的水龙。",
+      "use": "看刀尖和浪头何时分开。第一刀的浪还没散，第二刀已经折返。最后手腕停住时，龙首仍向前冲，这段时间差能让人看清收势和余力。",
+      "principle": "脚掌撑地，腰胯带动肩膀和手腕转向。把刀刃在不同时刻的位置连成水面，刚划出的水贴着刀走，外层继续沿原方向翻卷。第三刀将水流带上高处，龙首沿浪尖的切线转向，飞沫离开浪脊后向下落。",
+      "tryIt": "把播放倍率调到 0.25，等第二刀扫过时暂停。关掉「显示水浪」看支撑脚，再打开水浪对照刀尖。第三刀挑起后，用左右方向键逐帧看龙首越过刀尖。",
+      "controls": [
+        {
+          "key": "water",
+          "label": "显示水浪"
+        },
+        {
+          "key": "waveWidth",
+          "label": "水浪宽度"
+        },
+        {
+          "key": "foamHeight",
+          "label": "浪头高度"
+        },
+        {
+          "key": "dragonScale",
+          "label": "龙首大小"
+        },
+        {
+          "key": "spray",
+          "label": "飞沫数量"
+        },
+        {
+          "key": "playRate",
+          "label": "播放倍率"
+        }
+      ]
+    },
+    "en": {
+      "what": "Spin into a wide sweep, then duck into a low return cut. The third stroke lifts a wave overhead and sends a water dragon diving forward.",
+      "use": "Watch when the crest leaves the tip. The second cut reverses while the first wake is still visible. After the last cut, the diving head carries the momentum forward as the hand settles.",
+      "principle": "The planted foot supports the turn as the hips lead the shoulders and wrist. Joining successive blade positions forms a sheet. Fresh water follows the edge while the outer fold keeps rolling. The rising cut turns the sheet upright. The head follows the tangent of the crest while the spray falls away.",
+      "tryIt": "Set playback to 0.25 and pause during the return cut. Turn Show waves off to inspect the supporting foot, then on to compare the wake with the tip. After the rising cut, use the arrow keys to see the dragon pass the blade frame by frame.",
+      "controls": [
+        {
+          "key": "water",
+          "label": "Show waves"
+        },
+        {
+          "key": "waveWidth",
+          "label": "Wave width"
+        },
+        {
+          "key": "foamHeight",
+          "label": "Crest height"
+        },
+        {
+          "key": "dragonScale",
+          "label": "Dragon head size"
+        },
+        {
+          "key": "spray",
+          "label": "Spray amount"
         },
         {
           "key": "playRate",

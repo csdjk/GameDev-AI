@@ -1,0 +1,509 @@
+body:has(.tank) {
+  margin: 0;
+  background: #061020;
+  color: #f1f8ff;
+  font:
+    14px/1.4 "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  overflow: hidden;
+}
+.tank {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  user-select: none;
+}
+.tank [hidden] {
+  display: none !important;
+}
+#flume,
+#flume canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#flume canvas:active {
+  cursor: grabbing;
+}
+.tank .top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: clamp(18px, 3.2vw, 48px);
+  background: linear-gradient(#06101bdd, transparent);
+  pointer-events: none;
+}
+.tank svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tank .heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #9fbed3;
+  font-weight: 650;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.tank .heading a:hover {
+  color: white;
+}
+.tank h1 {
+  margin: 8px 0;
+  font-size: clamp(24px, 2.1vw, 42px);
+  letter-spacing: 1px;
+  font-weight: 700;
+  text-shadow: 0 2px 15px #071929;
+}
+.tank .meters,
+.tank .dock,
+.tank .options {
+  background: #071423e8;
+  border: 1px solid #bedaff30;
+  box-shadow: 0 10px 32px #020c1b47;
+  backdrop-filter: blur(14px);
+}
+.tank .meters {
+  display: flex;
+  align-items: center;
+  border-radius: 14px;
+  padding: 13px 17px;
+  color: #b6cbdc;
+  font:
+    600 13px/20px ui-monospace,
+    Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+.tank .meters span + span {
+  border-left: 1px solid #ffffff29;
+  margin-left: 16px;
+  padding-left: 16px;
+}
+.tank .meters strong {
+  font-size: 20px;
+  color: white;
+}
+.tank .meters b {
+  color: white;
+}
+.tank .api {
+  color: #72f4de;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.tank .api i {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  box-shadow: 0 0 11px #28e4d590;
+  border-radius: 100%;
+}
+.tank .tray {
+  position: absolute;
+  left: 50%;
+  bottom: max(4%, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96%;
+  text-align: center;
+  pointer-events: none;
+}
+.tank .dock,
+.tank .options {
+  pointer-events: auto;
+}
+.tank .hint {
+  display: inline-block;
+  font-size: 14px;
+  line-height: 1.7;
+  padding: 6px 18px;
+  margin-bottom: 10px;
+  color: #edf7ff;
+  text-shadow: 0 1px 4px #001020;
+  border-radius: 22px;
+  background: #071421bf;
+}
+.tank .dock,
+.tank .playback,
+.tank .actions,
+.tank .modes,
+.tank button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.tank .dock {
+  border-radius: 19px;
+  padding: 10px;
+  gap: 15px;
+}
+.tank button {
+  border: none;
+  background: transparent;
+  color: #dcebf7;
+  cursor: pointer;
+  gap: 8px;
+  min-width: 43px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 11px;
+  white-space: nowrap;
+  line-height: 1;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.tank button:hover {
+  background: #ffffff1c;
+  color: white;
+}
+.tank button:focus-visible,
+.tank a:focus-visible {
+  outline: 2px solid #8ff8f0;
+  outline-offset: 2px;
+}
+.tank button.primary {
+  color: #06232a;
+  background: #62e7d3;
+  padding: 0 20px;
+}
+.tank button.primary:hover {
+  background: #93ffee;
+}
+.tank .modes {
+  border: 1px solid #ffffff12;
+  border-radius: 12px;
+  padding: 3px;
+  background: #01091285;
+}
+.tank .modes button {
+  height: 36px;
+  border-radius: 9px;
+  color: #adbdcc;
+}
+.tank button[aria-pressed="true"],
+.tank button[aria-expanded="true"] {
+  background: #25424c;
+  color: #8bffeb;
+}
+.tank #speed {
+  min-width: 55px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tank .options {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  right: 0;
+  width: min(308px, 94vw);
+  border-radius: 16px;
+  padding: 18px 20px;
+  text-align: left;
+  max-height: calc(100dvh - 175px);
+  overflow: auto;
+}
+.tank .tray:has(.options:not([hidden])) .hint {
+  visibility: hidden;
+}
+.tank .trayhead,
+.tank .param span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.tank .trayhead {
+  font-weight: bold;
+  font-size: 17px;
+}
+.tank .trayhead button {
+  color: #79e8dc;
+  font-size: 13px;
+  height: 32px;
+}
+.tank label.param {
+  display: block;
+  margin: 14px 0 0;
+}
+.tank output {
+  font:
+    600 14px Consolas,
+    monospace;
+  color: #88ebdf;
+}
+.tank .param input {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 7px 0 0;
+  accent-color: #68e7da;
+  cursor: pointer;
+}
+.tank .check {
+  display: flex;
+  align-items: center;
+  margin: 14px 0;
+  gap: 8px;
+}
+.tank .check input {
+  accent-color: #6af4de;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.tank #size {
+  color: #9ab4ca;
+  font-size: 13px;
+  border-top: 1px solid #ffffff22;
+  padding-top: 12px;
+}
+#message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 92%;
+  width: max-content;
+  padding: 18px;
+  background: #091729ed;
+  border: 1px solid #385162;
+  border-radius: 16px;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .tank .top {
+    padding: 16px;
+  }
+  .tank .heading a {
+    font-size: 12px;
+  }
+  .tank h1 {
+    margin: 2px 0;
+  }
+  .tank .meters {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+  .tank .meters strong {
+    font-size: 15px;
+  }
+  .tank .meters span + span {
+    margin-left: 10px;
+    padding-left: 10px;
+  }
+  .tank .gpu-time {
+    display: none;
+  }
+  .tank .tray {
+    bottom: max(15px, env(safe-area-inset-bottom));
+    width: min(95%, 430px);
+  }
+  .tank .dock {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    padding: 7px;
+  }
+  .tank .modes {
+    grid-row: 2;
+    grid-column: 1/3;
+  }
+  .tank .playback {
+    justify-content: flex-start;
+  }
+  .tank .modes button {
+    flex: 1;
+  }
+  .tank button,
+  .tank button.primary {
+    font-size: 13px;
+    padding: 0 8px;
+    height: 39px;
+    min-width: 32px;
+    gap: 4px;
+  }
+  .tank #speed {
+    min-width: 40px;
+  }
+  .tank .hint {
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+}
+@media (max-width: 365px) {
+  .tank .hint {
+    font-size: 11px;
+  }
+  .tank .actions,
+  .tank .playback {
+    gap: 1px;
+  }
+  .tank button {
+    padding: 0 6px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .tank .hint,
+  .tank .heading a {
+    display: none;
+  }
+  .tank .tray {
+    bottom: 8px;
+    width: max-content;
+  }
+  .tank .top {
+    padding: 12px 19px;
+  }
+  .tank .dock {
+    display: flex;
+    gap: 4px;
+    padding: 5px;
+  }
+  .tank button,
+  .tank button.primary,
+  .tank .modes button {
+    height: 32px;
+    font-size: 12px;
+    padding: 0 7px;
+    min-width: 30px;
+  }
+  .tank .options {
+    max-height: 68dvh;
+  }
+  .tank h1 {
+    margin: 0;
+    font-size: 23px;
+  }
+}
+.tank .duet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+  pointer-events: none;
+}
+.tank .duet::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  width: 1px;
+  background: #d7faff96;
+}
+.tank .duet span {
+  align-self: start;
+  margin-top: clamp(94px, 19vh, 235px);
+  padding: 7px 16px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  background: #06111ee8;
+  color: #ffda71;
+  font-weight: 600;
+}
+.tank .duet span + span {
+  color: #7af6db;
+}
+.tank .duet.stacked {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.tank .duet.stacked::after {
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 1px;
+}
+.tank .duet.stacked span {
+  margin-top: clamp(76px, 10vh, 104px);
+  padding: 4px 14px;
+  font-size: 13px;
+}
+.tank .duet.stacked span + span {
+  margin-top: 13px;
+}
+@media (max-width: 875px) {
+  .tank .tray {
+    max-width: 98%;
+  }
+  .tank .dock {
+    gap: 6px;
+  }
+  .tank button,
+  .tank button.primary {
+    padding: 0 8px;
+    gap: 5px;
+  }
+}
+@media (max-width: 760px) {
+  .tank .tray {
+    max-width: 95%;
+  }
+  .tank .duet.stacked:not([hidden]) ~ .tray .hint {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .tank .modes button {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+}
+@media (max-height: 510px) {
+  .tank .duet span {
+    margin-top: 14vh;
+  }
+  .tank .dock {
+    gap: 0;
+  }
+  .tank .modes button {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+  .tank .duet.stacked span {
+    margin-top: 2px;
+  }
+}
+@media (min-height: 530px) and (max-aspect-ratio: 3/4) {
+  .tank:has(.duet.stacked:not([hidden])) #flume,
+  .tank .duet.stacked {
+    position: absolute;
+    inset: 76px 0 128px;
+    height: auto;
+  }
+  .tank .duet.stacked span,
+  .tank .duet.stacked span + span {
+    align-self: start;
+    margin-top: 8px;
+  }
+  .tank .duet.stacked:not([hidden]) ~ .tray .hint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tank button {
+    transition: none;
+  }
+}

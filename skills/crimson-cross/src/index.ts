@@ -1,23 +1,17 @@
 import * as T from "three";
-import { cinema } from "../examples/shot";
-import { horizon } from "./floor";
+import type { PreviewEffect, WebGLContext } from "../../../website/rendering/effect";
+import { attachImpact, cinema, studioBounds } from "../examples/shot";
 import { createSequence } from "./sequence";
 import { DURATION, HIT, playbackTime } from "./score";
 
-type Host = {
-  scene: T.Scene;
-  camera: T.PerspectiveCamera;
-  renderer: T.WebGLRenderer;
-  requestDraw(): void;
-};
+type Host = Pick<WebGLContext, "scene" | "camera" | "renderer" | "requestDraw" | "setPostEffect">;
 
 // The host keeps the user orbit. The moving shot is applied only while drawing,
 // so playback, reset and shared views never accumulate recoil or dolly motion.
-export async function createDemo({ scene, camera, renderer, requestDraw }: Host) {
+export async function createDemo({ scene, camera, renderer, requestDraw, setPostEffect }: Host) {
   const sequence = await createSequence(scene);
-  const screen = cinema(renderer, scene, camera);
-  const savedBackground = scene.background;
-  scene.background = horizon;
+  const screen = cinema(camera);
+  const releaseImpact = attachImpact(screen, renderer, setPostEffect);
   camera.fov = 43;
   camera.near = 0.1;
   camera.far = 160;
@@ -31,26 +25,15 @@ export async function createDemo({ scene, camera, renderer, requestDraw }: Host)
   steady();
   const home = new T.Vector3().setFromSphericalCoords(6, Math.PI / 2 - 0.53, 0);
   const offset = new T.Spherical(), eye = new T.Vector3(), rotation = new T.Quaternion();
-  const delta = new T.Vector3(), size = new T.Vector2();
+  const delta = new T.Vector3();
   let speed = 1, time = 0, prepared = false;
-  const draw = () => {
-    const output = renderer.getRenderTarget();
-    if (!prepared) {
-      // The plunge draws the blade trail, dust and both debris batches together.
-      // Compile them off screen before showing the requested pose.
-      try {
-        sequence.update(playbackTime(HIT + 3));
-        screen.expose(HIT + 3);
-        prepared = true;
-      } finally {
-        renderer.setRenderTarget(output);
-        sequence.update(time);
-      }
-    }
-    screen.draw(sequence.frame.value, output);
-  };
   return {
-    layout: { kind: "independent" as const },
+    layout: {
+      kind: "grounded",
+      supportY: 0,
+      motion: new T.Box3(new T.Vector3(-19, -2.5, -19), new T.Vector3(19, 8, 19)),
+    },
+    studioBounds: studioBounds(),
     homeOffset: home,
     timeline: {
       duration: DURATION,
@@ -65,9 +48,17 @@ export async function createDemo({ scene, camera, renderer, requestDraw }: Host)
       time = t % DURATION;
       sequence.update(time);
     },
-    renderShot(cam: T.PerspectiveCamera, target: T.Vector3, present: (render: () => void) => void) {
-      renderer.getDrawingBufferSize(size);
-      screen.resizeTargets(size.x, size.y);
+    renderShot(cam, target, present) {
+      if (!prepared) {
+        // Warm the plunge materials with the host's lights, without displaying the pose.
+        try {
+          sequence.update(playbackTime(HIT + 3));
+          renderer.compile(sequence.stage, cam, scene);
+          prepared = true;
+        } finally {
+          sequence.update(time);
+        }
+      }
       eye.copy(cam.position);
       rotation.copy(cam.quaternion);
       const zoom = cam.zoom;
@@ -77,7 +68,8 @@ export async function createDemo({ scene, camera, renderer, requestDraw }: Host)
       screen.view.zoom = offset.radius / home.length();
       screen.view.pan.copy(target);
       try {
-        present(draw);
+        screen.aim(sequence.frame.value);
+        present();
       } finally {
         cam.position.copy(eye);
         cam.quaternion.copy(rotation);
@@ -90,9 +82,8 @@ export async function createDemo({ scene, camera, renderer, requestDraw }: Host)
     },
     dispose() {
       reduced.removeEventListener("change", steady);
-      scene.background = savedBackground;
-      screen.dispose();
+      releaseImpact();
       sequence.dispose();
     },
-  };
+  } satisfies PreviewEffect;
 }

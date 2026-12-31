@@ -1,0 +1,149 @@
+{
+  "slug": "thunder-flash",
+  "category": "vfx",
+  "title": {
+    "zh": "雷之呼吸·霹雳一闪",
+    "en": "Thunder Breathing · Thunderclap and Flash"
+  },
+  "summary": {
+    "zh": "剑士一闪而过，白靶上端留下一道左高右低的刀痕。刀镡扣回鞘口，切下的圆盖才沿斜面向右滑落，碰地后轻轻回弹。",
+    "en": "The blade leaves a shallow cut across the top of the target, higher on the left. Only when the guard clicks shut does the cap slide down to the right, drop and settle."
+  },
+  "aliases": {
+    "zh": [
+      "雷之呼吸",
+      "霹雳一闪",
+      "雷之呼吸·壹之型·霹雳一闪",
+      "雷之呼吸·壹之型",
+      "鬼灭之刃",
+      "霹雳",
+      "一闪",
+      "雷闪",
+      "拔刀斩",
+      "居合",
+      "瞬步",
+      "电弧",
+      "闪电斩",
+      "雷电剑技"
+    ],
+    "en": [
+      "Thunderclap and Flash",
+      "thunder breathing",
+      "lightning",
+      "sword draw",
+      "iaijutsu",
+      "dash",
+      "katana",
+      "blade trail",
+      "Quinn"
+    ]
+  },
+  "terms": [
+    "weapon-trail",
+    "hit-stop",
+    "skeletal-animation",
+    "particle-system",
+    "bloom"
+  ],
+  "controls": [
+    {
+      "key": "target",
+      "type": "toggle",
+      "label": {
+        "zh": "受击目标",
+        "en": "Training target"
+      },
+      "default": true
+    },
+    {
+      "key": "lightning",
+      "type": "toggle",
+      "label": {
+        "zh": "显示雷光",
+        "en": "Show effects"
+      },
+      "default": true
+    },
+    {
+      "key": "impact",
+      "type": "range",
+      "label": {
+        "zh": "闪白与拖影",
+        "en": "Flash and motion blur"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "key": "boltWidth",
+      "type": "range",
+      "label": {
+        "zh": "雷光宽度",
+        "en": "Bolt width"
+      },
+      "default": 1,
+      "min": 0.45,
+      "max": 1.5,
+      "step": 0.01
+    },
+    {
+      "key": "branches",
+      "type": "range",
+      "label": {
+        "zh": "电弧分叉",
+        "en": "Arc branching"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 1.6,
+      "step": 0.01
+    },
+    {
+      "key": "sparks",
+      "type": "range",
+      "label": {
+        "zh": "火星数量",
+        "en": "Spark count"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 1.6,
+      "step": 0.01
+    },
+    {
+      "key": "dust",
+      "type": "range",
+      "label": {
+        "zh": "扬尘规模",
+        "en": "Dust spread"
+      },
+      "default": 1,
+      "min": 0,
+      "max": 1.45,
+      "step": 0.01
+    },
+    {
+      "key": "shot",
+      "type": "toggle",
+      "label": {
+        "zh": "跟随运镜",
+        "en": "Follow camera"
+      },
+      "default": true
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    }
+  ]
+}

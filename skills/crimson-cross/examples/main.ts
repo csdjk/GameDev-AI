@@ -1,23 +1,22 @@
 import * as T from "three";
+import { createStudio } from "../../../website/catalog/studio";
 import entry from "../entry.json";
 import { createSequence } from "../src/sequence";
 import { DURATION, HIT, playbackTime } from "../src/score";
-import { cinema } from "./shot";
-import { horizon } from "../src/floor";
+import { attachImpact, cinema, studioBounds } from "./shot";
 
-export async function play(canvas: HTMLCanvasElement, model?: string, query = new URLSearchParams()) {
+export async function play(canvas: HTMLCanvasElement, model?: string, query = new URLSearchParams(location.search)) {
   const gl = new T.WebGLRenderer({ canvas, alpha: false, powerPreference: "high-performance" });
-  gl.shadowMap.enabled = true;
-  gl.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene();
-  scene.background = horizon;
   const camera = new T.PerspectiveCamera(43, 1, 0.1, 160);
-  const screen = cinema(gl, scene, camera);
+  const studio = createStudio(gl, scene, camera, entry.slug);
+  const screen = cinema(camera);
   const action = await createSequence(scene, model).catch((error) => {
-    screen.dispose();
+    studio.dispose();
     gl.dispose();
     throw error;
   });
+  const releaseImpact = attachImpact(screen, gl, studio.setPostEffect);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const view = screen.view;
   view.steady = reduce.matches;
@@ -37,23 +36,29 @@ export async function play(canvas: HTMLCanvasElement, model?: string, query = ne
     id = 0,
     dirty = true;
   function draw(seconds: number) {
+    if (dirty || (!playing && seconds !== time)) studio.resetHistory();
     time = T.MathUtils.clamp(seconds, 0, DURATION);
     action.update(time);
-    screen.draw(action.frame.value);
+    screen.aim(action.frame.value);
+    scene.userData.studioTime = time;
+    scene.userData.studioPaused = !playing;
+    studio.render();
     dirty = false;
   }
   function resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    screen.resize(
-      Math.max(1, Math.round(canvas.clientWidth * dpr)),
-      Math.max(1, Math.round(canvas.clientHeight * dpr)),
-    );
+    const width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight);
+    gl.setDrawingBufferSize(width, height, dpr);
+    studio.resize(width, height, dpr);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
     dirty = true;
   }
   function tick(ms: number) {
     const dt = previous ? Math.min(0.075, (ms - previous) * 0.001) : 0;
     previous = ms;
-    if (!document.hidden && !contextLost && (playing || dirty)) draw(playing ? (time + dt * settings.playRate) % DURATION : time);
+    if (!document.hidden && !contextLost && (playing || dirty || studio.needsSamples()))
+      draw(playing ? (time + dt * settings.playRate) % DURATION : time);
     id = requestAnimationFrame(tick);
   }
   const abort = new AbortController(),
@@ -68,6 +73,7 @@ export async function play(canvas: HTMLCanvasElement, model?: string, query = ne
   };
   function pause() {
     playing = !playing;
+    dirty = true;
     previous = 0;
   }
   function zoom(scale: number) {
@@ -186,8 +192,9 @@ export async function play(canvas: HTMLCanvasElement, model?: string, query = ne
     observer.disconnect();
     abort.abort();
     cancelAnimationFrame(id);
+    releaseImpact();
+    studio.dispose();
     action.dispose();
-    screen.dispose();
     gl.dispose();
   }
   window.addEventListener(
@@ -197,13 +204,23 @@ export async function play(canvas: HTMLCanvasElement, model?: string, query = ne
     },
     options,
   );
-  // Allocate both the trail and debris draw paths before the first
-  // impact. Only the requested opening pose is sent to the canvas.
-  resize();
-  action.update(playbackTime(HIT + 3));
-  screen.expose(HIT + 3);
-  draw(time);
-  id = requestAnimationFrame(tick);
+  try {
+    studio.attachSubject(undefined, studioBounds(), 0);
+    await studio.settleEnvironment();
+    if (canvas.dataset.environmentState === "error")
+      throw new Error("Could not load studio lighting: " + canvas.dataset.environmentRequested);
+    if (!done) {
+      resize();
+      // Compile the airborne debris with the same lighting as the opening pose.
+      action.update(playbackTime(HIT + 3));
+      gl.compile(action.stage, camera, scene);
+      draw(time);
+      id = requestAnimationFrame(tick);
+    }
+  } catch (error) {
+    dispose();
+    throw error;
+  }
   return {
     gl,
     scene,
@@ -220,6 +237,7 @@ export async function play(canvas: HTMLCanvasElement, model?: string, query = ne
     },
     set playing(value: boolean) {
       playing = value;
+      dirty = true;
       previous = 0;
     },
   };

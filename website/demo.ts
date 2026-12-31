@@ -2,6 +2,7 @@ import { translate } from "./language";
 import { savedPreviewQuery } from "./catalog/preview-default-state";
 import { setIconAction, type ActionIcon } from "./ui/action-icons";
 import { scene } from "./scene";
+import { loadQuinn } from "./catalog/preview-model";
 import { inkBrushRanges } from "./ink-slash/brush-ranges";
 import { createTextureReplacements } from "./ui/texture-replacements";
 import { mountMaterialTextures } from "./ui/material-textures";
@@ -11,13 +12,13 @@ import { duration, type Style } from "../skills/ink-slash/src";
 export async function start() {
   let dirty = true;
   const el = (id: string) => document.getElementById(id)!,
-    demo = scene(document.querySelector("canvas")!, () => { dirty = true; }),
+    demo = scene(document.querySelector("canvas")!, () => { dirty = true; }, await loadQuinn()),
     settings = demo.fx.settings;
   try {
     await demo.fx.ready;
     // Upload both maps and compile the impact materials before playback starts.
     const initialTime = demo.time;
-    demo.seek(2.25);
+    demo.seek(3.66);
     demo.seek(initialTime);
   } catch (error) {
     demo.dispose();
@@ -285,7 +286,9 @@ export async function start() {
   function tick(_now: number, elapsed: number) {
     demo.updateFlight(elapsed);
     if (!demo.paused || dirty || demo.needsSamples()) {
-      demo.step(Math.min(0.06, elapsed));
+      // The pose is sampled analytically and cues cover the elapsed interval.
+      // Keep pace at 10 Hz but limit jumps across a long foreground stall.
+      demo.step(Math.min(0.12, elapsed));
       sync();
       dirty = false;
     }

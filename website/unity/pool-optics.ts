@@ -23,13 +23,16 @@ float floatingHit(vec3 p, vec3 r, float limit) {
 }
 // Feather the invalid area behind foreground silhouettes. It is the camera
 // ray to the proposed sample that may cross a prop, not the refracted ray.
-float visibilityAt(vec3 hit) {
+float visibilityAt(vec3 sampleRay) {
   vec3 eye = _WorldSpaceCameraPos;
-  vec3 r = normalize(hit-eye);
+  vec3 r = normalize(sampleRay);
   vec3 ball = poolSphere.xyz-eye, cube = poolCubeCenter-eye;
-  vec3 nearest = abs(cube-r*dot(cube,r));
   float ds = length(ball-r*dot(ball,r))-poolSphere.w;
-  float dc = length(nearest)-length(poolCubeHalfSize);
+  // Each box edge projects to a strip normal to cross(r, edgeAxis).
+  // A bounding sphere rejects visible tiles below the cube's lower corners.
+  vec3 axes = abs(cross(r,cube)) - abs(r.yzx)*poolCubeHalfSize.zxy - abs(r.zxy)*poolCubeHalfSize.yzx;
+  axes *= inversesqrt(max(vec3(.00001),1.-r*r));
+  float dc = max(axes.x,max(axes.y,axes.z));
   // The front coping can hide a strip of floor in the camera capture.
   // Blend back before that projected point crosses the dry edge.
   vec2 entry = eye.xz + r.xz * max(0.,eye.y-pBasin.z-.13) / max(.001,-r.y);
@@ -52,15 +55,30 @@ vec2 meniscus(vec3 p) {
 }
 
 vec3 sunGlints(vec3 n, vec3 v) {
+  // Resolve capillary ripples in direct light without displacing the tile
+  // lookup or changing the reflections. Read the packed normal only once.
+  vec2 detailUV = vs_TEXCOORD1.xy * vec2(1.12,3.6) / pNoiseScale;
+  detailUV += vec2(-_WaveYSpeed, _WaveXSpeed) * (_Time.y*.6);
+  vec4 micro = textureGrad(_NormalTex,detailUV,dFdx(detailUV),dFdy(detailUV));
+  vec2 tilt = (vec2(micro.r*micro.a,micro.g)*2.-1.) * (.45*pFine*poolNormalStrength);
+  n.xz += poolWorldSlope(tilt);
+  n = normalize(n);
   vec3 h = normalize(v+pSun);
   float nv = max(dot(n,v),.001), nl = max(dot(n,pSun),0.);
-  float a = pGloss*pGloss + min(.07, .24*length(fwidth(n)));
-  float nh = max(dot(n,h),0.);
-  float d = nh*nh*(a*a-1.)+1.;
-  float D = a*a/(3.141593*d*d);
-  float V = .5/max(.001,nl*mix(nv,1.,a)+nv*mix(nl,1.,a));
+  // Combine GGX width and subpixel slope variance in squared units.
+  vec3 dx = dFdx(n), dy = dFdy(n);
+  float alpha = pGloss*pGloss;
+  float variance = (dot(dx,dx)+dot(dy,dy))/12.;
+  float a2 = min(1.,alpha*alpha+variance);
+  float nh = dot(n,h);
+  vec3 slope = cross(n,h);
+  float d = max(1.e-6,dot(slope,slope)+a2*nh*nh);
+  float D = a2/(3.141593*d*d);
+  float V = .5/max(.001,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
   float F = mix(.0204,1.,pow(clamp(1.-dot(v,h),0.,1.),5.));
-  return vec3(1.,.945,.81) * pGlint*pSpecular * min(3.1,D*V*F*nl*2.15);
+  // Roll off the bright core continuously. A hard cap flattens adjacent peaks.
+  float energy = D*V*F*nl*1.22;
+  return vec3(1.,.945,.81) * pGlint*pSpecular * (energy/(1.+energy*.11));
 }
 vec3 volumeLight(vec3 p, vec3 r, float distance, vec3 tint) {
   vec2 slope = sunSlope(vec3(0.,1.,0.));
@@ -94,8 +112,10 @@ export const viewRay = /* glsl */ `
     float path = floatingHit(world,bent,farHit);
     vec4 clip = vp * vec4(world+bent*path,1.);
     vec2 uv = clip.xy / max(clip.w,.001)*.5+.5;
-    vec2 delta = (uv-u_xlat0)*pBend*clamp(_Distortion/28.,0.,2.);
-    delta *= min(1.,.135/max(.001,length(delta)));
+    float bend = pBend*clamp(_Distortion/28.,0.,2.);
+    vec2 delta = (uv-u_xlat0)*bend;
+    float bendLimit = .135/max(.001,length(delta));
+    delta *= min(1.,bendLimit);
 `;
 
 export const waterColumn = /* glsl */ `
@@ -108,8 +128,9 @@ export const waterColumn = /* glsl */ `
                   * exp(-.65*pHaze*pScatter*dist)+scatter;
     vec3 trail = contactField(contactUV,contactTime-poolFoamRecovery);
     float surge = clamp(abs(contact.z)*.85+length(contact.xy)*2.,0.,1.);
-    float poolFoam = pFoam * poolContactFoam(world,contact,contactUV,contactTime)
-                   * (.25+.75*surge);
+    float poolFoam = pFoam * poolContactFoam(world,contact,contactUV,contactTime,true);
+    // Lift the solid ribbon while preserving fully clear and opaque settings.
+    poolFoam *= 1. + (.9 + .1*surge)*(1.-poolFoam);
     float wake = smoothstep(.08,.64,max(length(trail.xy)*2.2,abs(trail.z))) * pWake * pWakeGain;
     if (poolFoamAvailable && wake > 0.) {
       float breakup = textureLod(poolFoamNoise,world.xz*.79+.05*contactTime,1.).r;

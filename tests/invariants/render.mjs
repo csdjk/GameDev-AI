@@ -140,14 +140,15 @@ function water() {
   );
 }
 
-function hitStops({ motionTime, eventTime, beats }) {
-  // Oracle uses integer wall-clock intervals, fixed at the original contact timestamps.
+function hitStops({ motionTime, eventTime, beats, duration }) {
+  // The three jian contacts use motion time. Only confirmed hits delay later events.
+  assert.equal(duration, 5.2);
   assert.deepEqual(
     beats.map((b) => [b.at * 1000, b.hold * 1000]),
     [
-      [250, 35],
-      [560, 55],
-      [2040, 120],
+      [1220, 55],
+      [1880, 75],
+      [3360, 170],
     ],
   );
   let checks = 0;
@@ -159,11 +160,14 @@ function hitStops({ motionTime, eventTime, beats }) {
     const spans = beats.map((b, i) => {
       const at = b.at * 1000 + prior,
         hold = hits[i] ? b.hold * 1000 : 0;
+      // A slider seek to the exact millisecond must activate both clocks.
+      assert.equal(eventTime(i, hits), at / 1000);
+      assert.equal(motionTime(at / 1000, hits), b.at);
       assert.ok(Math.abs(eventTime(i, hits) * 1000 - at) < 1e-9);
       prior += hold;
       return [at, hold];
     });
-    for (let wall = 0; wall <= 3750; wall++) {
+    for (let wall = 0; wall <= duration * 1000; wall++) {
       const motion =
         wall -
         spans.reduce(
@@ -179,6 +183,125 @@ function hitStops({ motionTime, eventTime, beats }) {
     checks,
     "wall-clock samples; all 8 hit patterns",
   );
+}
+
+async function swordHandoff({ beats, duration, eventTime, preset, measureContacts }) {
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const { clone } = await import("three/addons/utils/SkeletonUtils.js");
+  const { createFighters } = await vite.ssrLoadModule(
+    "/@fs/" + fileURLToPath(new URL("../../skills/ink-slash/src/fighters.ts", import.meta.url)).replaceAll("\\", "/"),
+  );
+  const bytes = await readFile("website/public/models/Quinn.glb");
+  const { scene, animations } = await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer, "");
+  const asset = {
+    animations,
+    instantiate() {
+      const actor = clone(scene);
+      return {
+        actor,
+        dispose() {
+          actor.removeFromParent();
+          actor.traverse(node => node.skeleton?.dispose());
+        },
+      };
+    },
+  };
+  const fighters = createFighters(asset, new T.Vector3(1.45, 0, 0));
+  const { arm, elbow, hand, socket } = fighters.hero.rig;
+  const sword = fighters.sword.group;
+  const settings = preset("ink"), stroke = new T.Group();
+  stroke.position.x = -0.94;
+  const points = beats.map(() => new T.Vector3()), hits = [];
+  const forward = new T.Vector3(1, 0, 0);
+  measureContacts(settings, forward.clone().negate(), points, hits);
+  assert.deepEqual(hits, [null, null, null], "A reverse cut should miss the opponent");
+  measureContacts({ ...settings, radius: 1 }, forward, points, hits);
+  assert.deepEqual(hits, [null, null, null], "Short reach should miss");
+  for (const radius of [3.4, settings.radius]) {
+    measureContacts({ ...settings, radius }, forward, points, hits);
+    assert.ok(hits.every(Boolean), "The blade should connect at and beyond normal reach");
+  }
+  const { paperFlash } = await vite.ssrLoadModule(
+    "/@fs/" + fileURLToPath(new URL("../../skills/ink-slash/src/render.ts", import.meta.url)).replaceAll("\\", "/"),
+  );
+  let previous = 1;
+  for (let ms = -1; ms <= beats[2].hold * 1000; ms++) {
+    const age = ms / 1000;
+    assert.equal(paperFlash(age, 1, true), 0);
+    assert.equal(paperFlash(age, 0, false), 0);
+    const brightness = paperFlash(age, 1, false);
+    if (ms < 0) assert.equal(brightness, 0);
+    else {
+      if (ms === 0) assert.ok(brightness > 0);
+      assert.ok(brightness >= 0 && brightness <= previous, "Flash should decay without pulsing again");
+      previous = brightness;
+    }
+  }
+  assert.equal(previous, 0, "Flash must clear before the thrust releases");
+  function pose(clock) {
+    fighters.sample(clock, settings, stroke, hits);
+    const grip = sword.localToWorld(new T.Vector3(-0.17, 0, 0));
+    const palm = hand.localToWorld(socket.position.clone());
+    assert.ok(grip.distanceTo(palm) < 1e-8, `Grip left the palm at ${clock}s`);
+    const tip = sword.localToWorld(new T.Vector3(1.45, 0, 0));
+    return { grip, axis: tip.sub(grip).normalize() };
+  }
+  function checkSweep(start, end, stepMs) {
+    let previous = pose(start);
+    const steps = Math.ceil((end - start) * 1000 / stepMs);
+    for (let tick = 1; tick <= steps; tick++) {
+      const clock = T.MathUtils.lerp(start, end, tick / steps);
+      const after = pose(clock);
+      const degrees = T.MathUtils.radToDeg(previous.axis.angleTo(after.axis));
+      assert.ok(degrees < 5 * stepMs, `Sword jumped ${degrees}° in ${stepMs} ms at ${clock}s`);
+      previous = after;
+    }
+  }
+  try {
+    // Sample the full routine, then resolve the original 325 ms jump and each attack at 0.2 ms.
+    checkSweep(0, duration, 2);
+    checkSweep(0.3249, 0.5201, 0.2);
+    for (const clock of [0.3249, 1.58, 3.33]) {
+      const before = pose(clock);
+      pose(duration);
+      const replay = pose(clock);
+      assert.ok(before.axis.distanceTo(replay.axis) < 1e-12, `Reverse seek changed sword pose at ${clock}s`);
+      assert.ok(before.grip.distanceTo(replay.grip) < 1e-12, `Reverse seek moved the grip at ${clock}s`);
+    }
+
+    // Turning the wrist also translates the socket. Allow one milliradian
+    // of residual aim error after solving the offset grip on the live rig.
+    for (const [i, { lead, hold, tail }] of beats.entries()) {
+      const at = eventTime(i, hits);
+      checkSweep(at - lead, at + hold + tail, 0.2);
+      for (const elapsed of [0, hold / 2, hold - 0.001]) {
+        const clock = at + elapsed;
+        const { axis, grip } = pose(clock);
+        const target = stroke.localToWorld(hits[i].clone());
+        const angle = axis.angleTo(target.sub(grip));
+        assert.ok(angle < 0.001, `Strike ${i + 1} missed by ${angle} rad at ${clock}s`);
+        if (i === 2) {
+          // A wrist-only correction can aim the sword while leaving the elbow bent.
+          const shoulder = arm.getWorldPosition(new T.Vector3());
+          const joint = elbow.getWorldPosition(new T.Vector3());
+          const upper = joint.clone().sub(shoulder);
+          const lower = hand.getWorldPosition(new T.Vector3()).sub(joint);
+          const deviation = T.MathUtils.radToDeg(Math.max(
+            upper.angleTo(lower), upper.angleTo(axis), lower.angleTo(axis),
+          ));
+          assert.ok(deviation < 20, `Thrust arm and blade diverged by ${deviation}° at ${clock}s`);
+        }
+      }
+    }
+  } finally {
+    fighters.dispose();
+    scene.traverse(node => {
+      if (!node.isSkinnedMesh) return;
+      node.skeleton.dispose();
+      node.geometry.dispose();
+      node.material.dispose();
+    });
+  }
 }
 
 function maskPicking(install) {
@@ -416,6 +539,7 @@ try {
   colorCurve(curveEntry);
   water();
   hitStops(motion);
+  await swordHandoff(motion);
   maskPicking(installSphereMask);
   await shaderBindings();
   await cameraGeometry(loadUnityScene, prepareSubjects, studyFrame);

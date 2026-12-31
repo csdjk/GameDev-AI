@@ -1,0 +1,118 @@
+{
+  "slug": "water-strike",
+  "category": "vfx",
+  "title": {
+    "zh": "水之呼吸·水龙三连斩",
+    "en": "Water Breathing · Triple Dragon Slash"
+  },
+  "summary": {
+    "zh": "旋身横扫，压低身子反向回斩。第三刀从低处挑起，水浪越过头顶，化作一条俯冲的水龙。",
+    "en": "Spin into a wide sweep, then duck into a low return cut. The third stroke lifts a wave overhead and sends a water dragon diving forward."
+  },
+  "aliases": {
+    "zh": [
+      "洄澜三连斩",
+      "水龙三连斩",
+      "洄澜",
+      "三连斩",
+      "水之呼吸",
+      "水龙",
+      "水系剑技",
+      "挥刀",
+      "回旋斩",
+      "上挑",
+      "刀光",
+      "骨骼动画",
+      "刀刃拖尾"
+    ],
+    "en": [
+      "Tidal Triple Slash",
+      "water breathing",
+      "water dragon",
+      "sword combo",
+      "three-hit combo",
+      "spinning slash",
+      "rising cut",
+      "blade trail",
+      "skeletal animation",
+      "Quinn"
+    ]
+  },
+  "terms": [
+    "weapon-trail",
+    "skeletal-animation",
+    "particle-system",
+    "bloom"
+  ],
+  "controls": [
+    {
+      "key": "water",
+      "type": "toggle",
+      "label": {
+        "zh": "显示水浪",
+        "en": "Show waves"
+      },
+      "default": true
+    },
+    {
+      "key": "waveWidth",
+      "type": "range",
+      "label": {
+        "zh": "水浪宽度",
+        "en": "Wave width"
+      },
+      "default": 1,
+      "min": 0.55,
+      "max": 1.4,
+      "step": 0.01
+    },
+    {
+      "key": "foamHeight",
+      "type": "range",
+      "label": {
+        "zh": "浪头高度",
+        "en": "Crest height"
+      },
+      "default": 1,
+      "min": 0.45,
+      "max": 1.45,
+      "step": 0.01
+    },
+    {
+      "key": "dragonScale",
+      "type": "range",
+      "label": {
+        "zh": "龙首大小",
+        "en": "Dragon head size"
+      },
+      "default": 1,
+      "min": 0.7,
+      "max": 1.25,
+      "step": 0.01
+    },
+    {
+      "key": "spray",
+      "type": "range",
+      "label": {
+        "zh": "飞沫数量",
+        "en": "Spray amount"
+      },
+      "default": 1,
+      "min": 0.2,
+      "max": 1.5,
+      "step": 0.01
+    },
+    {
+      "key": "playRate",
+      "type": "range",
+      "label": {
+        "zh": "播放倍率",
+        "en": "Playback rate"
+      },
+      "default": 1,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    }
+  ]
+}
