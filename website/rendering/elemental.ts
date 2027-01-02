@@ -27,6 +27,8 @@ type Config = {
   floor?: number;
   extent: number;
   fields: string[];
+  /** Uniform scale applied to effect geometry, leaving a body model at true size. */
+  scale?: number;
   /** Add light to a mirror target without masking the surface underneath. */
   glowPreservesAlpha?: boolean;
   // After release the model can move independently of ballistic particles.
@@ -34,7 +36,7 @@ type Config = {
 };
 
 const common = /* glsl */ `
-uniform float t,p;
+uniform float t,p,fxScale;
 uniform vec3 tint;
 varying vec2 st;
 varying vec3 point3, faceN, seed;
@@ -107,6 +109,7 @@ export function sequence(host: Host, config: Config) {
     t: { value: 0 },
     p: { value: 0 },
     tint: { value: new T.Color() },
+    fxScale: { value: config.scale ?? 1 },
   };
   const declarations = config.fields
     .map((k) => {
@@ -205,6 +208,7 @@ export function sequence(host: Host, config: Config) {
        st=uv;vec3 pos=position;
        vec3 surfaceAxis=${ink ? "outlineNormal" : "normal"};
        ${vertex}
+       ${character ? "" : "pos *= fxScale;"}
        point3=pos;
        faceN=normalMatrix*surfaceAxis;
        #ifdef QUINN_SURFACE

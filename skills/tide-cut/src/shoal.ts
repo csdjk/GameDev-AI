@@ -139,6 +139,26 @@ export function seaSurface() {
         float crest=.5+.5*cos(3.19*u+1.4*t+6.92*v);
         float against=1.-smoothstep(.025,.345,waterline+.153*(eddy-.46));
         vec3 c=pigment(N,u,v,t,eddy,crest);
+        #ifdef INK_WAVE
+          // Broad, tapering cel bands follow the travelling folds. Keep the
+          // fine refraction in the shadows and leave room for the white rim.
+          float fold=v+.065*drift+.034*shear;
+          float ridgeLine=.48+.125*shear-.054*drift;
+          float lipLine=.81+.049*drift+.064*shear+.055*(eddy-.5);
+          vec3 paint=mix(vec3(.036,.104,.41),vec3(.032,.311,.89),cut(fold,.176));
+          paint=mix(paint,vec3(.046,.74,.98),cut(fold,ridgeLine));
+          paint=mix(paint,vec3(.044,.38,.86),cut(fold,lipLine-.096));
+          paint=mix(paint,ink,line(fold-.176,.014+.009*drift));
+          paint=mix(paint,navy,line(fold-ridgeLine,.011+.011*shear));
+          paint=mix(paint,rim,line(fold-ridgeLine-.052,max(.0,.03+.038*drift)));
+          paint=mix(paint,pearl,line(fold-.235,.011+.01*shear));
+          float curl=v-lipLine+.14*(eddy-.5)+.031*drift;
+          paint=mix(paint,ink,cut(curl,-.016));
+          paint=mix(paint,glass,cut(curl,.005));
+          paint=mix(paint,pearl,cut(curl,.046));
+          c=mix(c,paint,.74+.19*cut(curl,-.015));
+          c=mix(c,ink,1.-cut(min(y,1.-y),.019+.008*drift));
+        #endif
         c=mix(c,ink,max(line(y,.012+.004*shear),line(y-1.,.0095+.004*drift)));
 
         // A pocket opens between neighbouring jets under differential
@@ -206,6 +226,9 @@ export function seaSurface() {
         pressure+=cap*(.074+.047*flick+.051*flute+.251*(chalk-.46));
         pressure+=jet*.038*(1.-smoothstep(.002,.05,slipstream))*(.75+.25*flute);
         float foam=pressure*(.95+.05*smoothstep(.0,.13,d));
+        #ifdef INK_WAVE
+          foam-=.072*(1.-edge);
+        #endif
         c=mix(c,ink,cut(foam,.872));
         c=mix(c,vec3(.194,.523,.754),cut(foam,.896));
         c=mix(c,vec3(.675,.885,.965),cut(foam,.917));

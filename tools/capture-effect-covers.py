@@ -40,6 +40,7 @@ CLIP_DURATIONS = {
     # Finish one shield overload, dive, cut or orbit before returning to the poster.
     "rose-aegis": 5.8,
     "water-strike": 4.2,
+    "tide-cut": 4.2,
     "thunder-flash": 4.8,
     "rising-flame": 5.5,
     "rose-shafts": 8,
@@ -248,7 +249,7 @@ async def open_preview(page, base, source, key, href=None):
     # Capture the effect itself unless the caller explicitly tests comparison.
     target = urlsplit(href or default_url(base, source, key))
     query = parse_qsl(target.query, keep_blank_values=True)
-    if source == "skills" and key == "water-strike":
+    if source == "skills" and key in ("water-strike", "tide-cut"):
         query.append(("time", "3"))
     if source == "skills" and key == "thunder-flash":
         query.append(("time", str(62 / 30)))

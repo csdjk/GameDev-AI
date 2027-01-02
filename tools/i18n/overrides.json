@@ -21308,6 +21308,54 @@
       "ru": "sRGB",
       "sv": "sRGB",
       "fi": "sRGB"
+    },
+    "Water Breathing · Tenth Form: Constant Flux": {
+      "ja": "水の呼吸・拾ノ型・生生流転",
+      "ko": "물의 호흡 · 제10형 생생유전",
+      "fr": "Souffle de l’eau · Dixième forme : Flux constant",
+      "de": "Wasseratmung · Zehnte Form: Stetiger Fluss",
+      "es": "Respiración del agua · Décima forma: Flujo constante",
+      "pt-BR": "Respiração da Água · Décima forma: Fluxo constante",
+      "pl": "Oddech Wody · Dziesiąta forma: Stały przepływ",
+      "ru": "Дыхание воды · Десятая форма: Непрерывный поток",
+      "sv": "Vattenandning · Tionde formen: Konstant flöde",
+      "fi": "Vesihengitys · Kymmenes muoto: Jatkuva virtaus"
+    },
+    "Water Breathing · Tenth Form: Constant Flux 2": {
+      "ja": "水の呼吸・拾ノ型・生生流転2",
+      "ko": "물의 호흡 · 제10형 생생유전2",
+      "fr": "Souffle de l’eau · Dixième forme : Flux constant 2",
+      "de": "Wasseratmung · Zehnte Form: Stetiger Fluss 2",
+      "es": "Respiración del agua · Décima forma: Flujo constante 2",
+      "pt-BR": "Respiração da Água · Décima forma: Fluxo constante 2",
+      "pl": "Oddech Wody · Dziesiąta forma: Stały przepływ 2",
+      "ru": "Дыхание воды · Десятая форма: Непрерывный поток 2",
+      "sv": "Vattenandning · Tionde formen: Konstant flöde 2",
+      "fi": "Vesihengitys · Kymmenes muoto: Jatkuva virtaus 2"
+    },
+    "Thunder Breathing · First Form: Thunderclap and Flash": {
+      "ja": "雷の呼吸・壱ノ型・霹靂一閃",
+      "ko": "번개의 호흡 · 제1형 벽력일섬",
+      "fr": "Souffle de la foudre · Première forme : Coup de tonnerre et éclair",
+      "de": "Donneratmung · Erste Form: Donnerschlag und Blitz",
+      "es": "Respiración del trueno · Primera forma: Trueno y relámpago",
+      "pt-BR": "Respiração do Trovão · Primeira forma: Trovão e relâmpago",
+      "pl": "Oddech Gromu · Pierwsza forma: Grom i błyskawica",
+      "ru": "Дыхание грома · Первая форма: Гром и вспышка",
+      "sv": "Åskandning · Första formen: Åskslag och blixt",
+      "fi": "Ukkoshengitys · Ensimmäinen muoto: Ukkosenjyrähdys ja salama"
+    },
+    "Flame Breathing · Second Form: Rising Scorching Sun": {
+      "ja": "炎の呼吸・弐ノ型・昇り炎天",
+      "ko": "화염의 호흡 · 제2형 상승염천",
+      "fr": "Souffle de la flamme · Deuxième forme : Soleil brûlant ascendant",
+      "de": "Flammenatmung · Zweite Form: Aufsteigende sengende Sonne",
+      "es": "Respiración de la llama · Segunda forma: Sol abrasador ascendente",
+      "pt-BR": "Respiração da Chama · Segunda forma: Sol escaldante ascendente",
+      "pl": "Oddech Płomienia · Druga forma: Wschodzące palące słońce",
+      "ru": "Дыхание пламени · Вторая форма: Восходящее палящее солнце",
+      "sv": "Flamandning · Andra formen: Stigande glödhet sol",
+      "fi": "Liekkihengitys · Toinen muoto: Nouseva paahtava aurinko"
     }
   }
 }

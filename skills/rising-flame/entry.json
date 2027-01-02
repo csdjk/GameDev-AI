@@ -2,16 +2,22 @@
   "slug": "rising-flame",
   "category": "vfx",
   "title": {
-    "zh": "炎之呼吸·上升炎天",
-    "en": "Flame Breathing · Rising Scorching Sun"
+    "zh": "炎之呼吸·贰之型·升天炽炎",
+    "en": "Flame Breathing · Second Form: Rising Scorching Sun"
   },
   "summary": {
-    "zh": "剑士屈膝蓄力，拇指顶开刀镡。后脚蹬地的同时拔刀前冲，火线拖在身后。刀尖擦地上挑，金红火弧越过头顶，绕成一圈。剑士甩刀回撤，翻腕送刀入鞘，鞘口迸出几点火星。",
-    "en": "The fighter sinks low and pushes the guard loose. As the back foot drives forward, the blade clears the sheath in a streak of fire. The tip sweeps up from the ground, tracing a ring of red and gold. A retreating step and a turn of the wrist bring the point home in a few sparks."
+    "zh": "剑士蹬地拔刀，一记上挑拖出金红火弧。白靶依旧立着，表面只留下一道极细的暗痕。剑士回腕，刀尖滑入鞘口。双手一合，刀镡扣紧鞘口，火沿裂缝复燃，白靶这才碎成十二块，翻飞落地。",
+    "en": "A rising cut leaves a red and gold arc in the air and a hairline mark on a white target. The fighter turns the wrist and guides the tip into the sheath. As the guard snaps against the sheath, the cracks flare up and the target bursts into twelve tumbling pieces."
   },
   "aliases": {
     "zh": [
+      "炎之呼吸·上升炎天",
+      "升天炽炎",
+      "昇り炎天",
+      "上昇炎天",
+      "弐ノ型",
       "炎之呼吸",
+      "火之呼吸",
       "贰之型",
       "炎之呼吸·贰之型·上升炎天",
       "上升炎天",
@@ -24,6 +30,8 @@
       "刀刃拖尾"
     ],
     "en": [
+      "Flame Breathing · Rising Scorching Sun",
+      "Demon Slayer",
       "Rising Scorching Sun",
       "Flame Breathing",
       "Second Form",
@@ -51,6 +59,33 @@
       "label": {
         "zh": "显示火焰",
         "en": "Show flames"
+      },
+      "default": true
+    },
+    {
+      "key": "target",
+      "type": "toggle",
+      "label": {
+        "zh": "受击目标",
+        "en": "Training target"
+      },
+      "default": true
+    },
+    {
+      "key": "hitstop",
+      "type": "toggle",
+      "label": {
+        "zh": "命中停顿",
+        "en": "Hit stop"
+      },
+      "default": true
+    },
+    {
+      "key": "impact",
+      "type": "toggle",
+      "label": {
+        "zh": "冲击帧",
+        "en": "Impact frame"
       },
       "default": true
     },
@@ -121,7 +156,7 @@
         "zh": "跟随运镜",
         "en": "Follow camera"
       },
-      "default": true
+      "default": false
     },
     {
       "key": "playRate",

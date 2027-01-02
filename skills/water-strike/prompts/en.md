@@ -1,5 +1,5 @@
 ## Effect goal
-Water Breathing · Triple Dragon Slash. A swordfighter spins into a sweeping cut, bends low to cut back and drives the blade upward. The first two blue and white wakes cross briefly at the reversal. The final cut lifts a wave overhead. Its crest forms a water dragon that dives forward with its jaws open.
+Water Breathing · Tenth Form: Constant Flux. A swordfighter spins into a sweeping cut, bends low to cut back and drives the blade upward. The first two blue and white wakes cross briefly at the reversal. The final cut lifts a wave overhead. Its crest forms a water dragon that dives forward with its jaws open.
 
 ## Preview setup
 Look down at a charcoal checkerboard stage through a perspective camera. Use a warm key, soft fill and cool rim to separate the figure, blade and whitecaps. Cast the moving figure's full shadow onto the floor and reflect the scene in it. Leave room for the tip during both turns and for the highest crest. Support drag to orbit, wheel or pinch to zoom and camera reset.
@@ -15,7 +15,12 @@ Keep the floor dry through the first two cuts. The final rising cut leaves a nar
 
 Give each stroke a distinct blade and water sound. Pan a crisp rush to the right at frame 40 and a lower return swipe to the left at frame 54. The strongest attack lands on the lift at frame 80. Bring in a deep dragon bellow as the head appears at frame 83. Let it swell into the breaking wave at frame 90 and decay with the spray. Keep autoplay quiet. Enable audio on intentional playback or replay, respect the mute button, and follow pause, speed and restart. Keep single-frame stepping silent.
 
+Keep the Tenth Form above. Share the skeleton and sword, but author distinct steps, torso turns and edge paths over 126 frames per technique. Water Surface Slash releases a low sheet on frame 54. Turn a high somersault inside a descending vertical Water Wheel. Spin around the upright axis for Lateral Water Wheel. Flowing Dance weaves three bending ribbons through turns at frames 39, 60 and 80. Striking Tide crosses three banked breakers on frames 44, 63 and 86.
+
+Blessed Rain sets a soft descending stroke against rain and tiny expanding ripples. Whirlpool winds two rising helices around the hips. Its combination carries two vortices between steps and opens into a horizontal wave. Drop Ripple Thrust projects concentric rings from the tip. Its curved variant bends toward the foreground. In Waterfall Basin a vertical strike on frame 61 sends a cascade crashing outward. Splashing Water Flow lands alternate feet at frames 29, 42, 55, 68 and 81 with spray at each contact and a finishing cut. Dead Calm settles the outer wave into a mirror, with brief deflections amid suspended drops. Time water, blade and foot sounds to each technique and stop the previous track on changes.
+
 ## Current settings
+- Technique (form) = {{form}} [surface, wheel, lateral, dance, tide, rain, whirlpool, combine, thrust, curve, basin, splash, flux, calm]
 - Show waves (water) = {{water}} [true, false]
 - Wave width (waveWidth) = {{waveWidth}} [0.55, 1.4]
 - Crest height (foamHeight) = {{foamHeight}} [0.45, 1.45]

@@ -54,7 +54,7 @@ export async function loadQuinn() {
           skins.push(node);
         }
       });
-      const hulls = skins.map(attachQuinnOutline);
+      const hulls = skins.map(skin => attachQuinnOutline(skin));
       return {
         actor,
         dispose() {

@@ -1,27 +1,68 @@
 import type * as Three from "three";
 
 import { fieldInput, type FieldHost } from "../../../website/rendering/field-input.ts";
+import { attachQuinnOutline, bindQuinnMaterial, quinnMaterial, type QuinnMaps } from "../../instanced-grass/src/quinn-npr.ts";
 
 // A host may provide its shared animated surface or use the deforming knot.
 type PreviewModel = {
   geometry: Three.BufferGeometry; bounds: Three.Box3; version: number; animated?: boolean;
   state?: { phase: number; duration: number };
   restorePhase?(seconds: number): boolean;
-  update(time: number, attributes?: "surface"): boolean; dispose(): void;
+  update(time: number, attributes?: "surface" | "full"): boolean; dispose(): void;
+  readonly quinnMaps?: QuinnMaps;
 };
-type Host = FieldHost & { THREE: typeof Three; scene: Three.Scene; camera: Three.PerspectiveCamera; renderer?: Three.WebGLRenderer; lang?: "zh" | "en"; previewModel?: PreviewModel };
+type Host = FieldHost & {
+  THREE: typeof Three; scene: Three.Scene; camera: Three.PerspectiveCamera; renderer?: Three.WebGLRenderer;
+  lang?: "zh" | "en"; previewModel?: PreviewModel;
+};
 type Values = Record<string, string | number | boolean>;
 const finite = (value: unknown, fallback: number, min: number, max: number) => {
   const n = Number(value);
   return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
 };
-const deformation = /* glsl */ `
-uniform float uModelDeform, uRelease;
-uniform vec4 uPull;
-float released(vec3 p) {
+
+// The release band sweeps the surface on its own. The pointer adds a local
+// screen-space opening on top of it: the NPR surface and outline are erased
+// there, the wire grid shows through and nearby grains curl around the point.
+const spotUniforms = /* glsl */ `
+uniform vec2 uSpot, uViewport;
+uniform float uAspect, uSpotR, uSpotW;
+`;
+const spotFunctions = /* glsl */ `
+float spotHash(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float spotNoise(vec2 q){
+  vec2 i=floor(q), f=fract(q); f=f*f*(3.-2.*f);
+  return mix(mix(spotHash(i),spotHash(i+vec2(1,0)),f.x),mix(spotHash(i+vec2(0,1)),spotHash(i+vec2(1,1)),f.x),f.y);
+}
+float spotField(vec2 frag, float time){
+  vec2 p=(frag/max(uViewport,vec2(1.))-uSpot)*vec2(uAspect,1.);
+  float n=spotNoise(p*15.+time*.4)*.6+spotNoise(p*37.-time*.55)*.4;
+  float d=length(p)+(n-.5)*.42*uSpotR;
+  return (1.-smoothstep(uSpotR*.55,uSpotR*1.02,d))*clamp(uSpotW,0.,1.);
+}
+`;
+
+const releaseBandGLSL = /* glsl */ `
+float releaseBand(vec3 p) {
   float height=mix(p.y/2.4,p.y*.4+.5,uModelDeform);
   height+=.068*sin(p.x*6.1+p.y*3.2)+.039*sin(p.z*9.-p.x*13.2);
   return smoothstep(height-.092,height+.092,uRelease);
+}
+`;
+
+const deformation = /* glsl */ `
+uniform float uModelDeform, uRelease;
+uniform vec4 uPull;
+${spotUniforms}
+${releaseBandGLSL}
+float spotReach(vec3 p) {
+  vec4 clip=projectionMatrix*modelViewMatrix*vec4(p,1.);
+  vec2 uv=clip.xy/max(clip.w,1e-4)*.5+.5;
+  float d=length((uv-uSpot)*vec2(uAspect,1.));
+  return (1.-smoothstep(uSpotR*.45,uSpotR,d))*clamp(uSpotW,0.,1.);
+}
+float released(vec3 p) {
+  return max(releaseBand(p), spotReach(p));
 }
 vec3 deform(vec3 p,float t) {
   if (uModelDeform < .5) return p;
@@ -51,8 +92,21 @@ vec3 drift(vec3 p,vec3 n,float seed,float birth,float age,float spread) {
   float wake=smoothstep(.14,.72,age)*smoothstep(.62,.8,scatter)*band;
   vec3 arc=vec3(cos(turn)*1.17,.215*sin(turn*2.)+.032,sin(turn)*.72);
   q=mix(q,origin+arc*spread*1.39,wake);
-  vec3 aim=vec3(uPull.xy,.19)-q;
-  return q+aim*uPull.w*charge*smoothstep(.0,.84,age)*(.33+.55*scatter);
+  // The pointer curls released grains into a spiral around itself. Earlier
+  // builds collapsed every grain onto the pointer point, which read as a
+  // smeared blob instead of orbiting arcs.
+  float engage=uPull.w*charge*smoothstep(.0,.34,age);
+  if (engage > .001) {
+    vec2 offset=q.xy-uPull.xy;
+    float dist=length(offset);
+    float turnIn=engage*(.72+1.08*scatter)*side;
+    float radial=mix(dist,.16+.5*scatter,min(1.,.62*engage));
+    vec2 dir=dist > 1e-4 ? offset/dist : vec2(1.,0.);
+    float cs=cos(turnIn),sn=sin(turnIn);
+    vec2 curled=vec2(dir.x*cs-dir.y*sn,dir.x*sn+dir.y*cs);
+    q=vec3(uPull.xy+curled*radial,mix(q.z,.16+.22*sin(turnIn*1.6),.42*engage));
+  }
+  return q;
 }
 `;
 
@@ -116,6 +170,9 @@ function particleUniforms(T: typeof Three, animated: boolean) {
     uModelDeform: { value: animated ? 0 : 1 }, uRelease: { value: .46 },
     uTime: { value: 0 }, uLife: { value: 1.8 }, uSpread: { value: .8 },
     uColor: { value: new T.Color("#58deff") }, uPull: { value: new T.Vector4(0, 0, 0, 0) },
+    uSpotMode: { value: 0 }, uSpot: { value: new T.Vector2(.5, .5) },
+    uViewport: { value: new T.Vector2(1, 1) }, uAspect: { value: 1 },
+    uSpotR: { value: .18 }, uSpotW: { value: 0 },
   };
 }
 
@@ -133,6 +190,10 @@ export type ParticleLayers = {
   directions: Three.BufferAttribute;
   setCount(count: number): void;
   sync?(): void;
+  // The surface material can show the wire grid only inside the pointer spot.
+  // A layer that has not been ported to the screen-space mask leaves this off
+  // so the demo keeps its original continuous wire surface.
+  spots?: boolean;
 };
 
 function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: ParticleInputs): ParticleLayers {
@@ -168,11 +229,28 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
     `,
     fragmentShader: `
       uniform vec3 uColor;
-      uniform float uTime;
+      uniform float uTime, uSpotMode;
       varying float vRelease;
       varying vec3 vNormal,vView;
       varying vec2 vUv;
+      ${spotUniforms}
+      ${spotFunctions}
       void main() {
+        if (uSpotMode > .5) {
+          // Pointer opening: only the wire grid remains, drawn in the particle color.
+          float m=spotField(gl_FragCoord.xy,uTime);
+          if (m < .5) discard;
+          float rim=pow(max(0.,1.-abs(dot(normalize(vNormal),normalize(vView)))),2.3);
+          vec2 st=vUv*vec2(67.,36.);
+          vec2 edge=abs(fract(st)-.5)/max(fwidth(st),vec2(.001));
+          float wire=1.-smoothstep(.16,1.1,min(edge.x,edge.y));
+          float side=max(0.,dot(normalize(vNormal),normalize(vec3(-.48,.62,.59))));
+          vec3 color=uColor*(1.1*wire+.32*rim+.1*side);
+          gl_FragColor=vec4(color,clamp(wire*.76+.3*rim,0.,1.)*smoothstep(.5,.72,m));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          return;
+        }
         float rim=pow(max(0.,1.-abs(dot(normalize(vNormal),normalize(vView)))),2.3);
         vec2 st=vUv*vec2(67.,36.);
         vec2 edge=abs(fract(st)-.5)/max(fwidth(st),vec2(.001));
@@ -206,7 +284,8 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
       float birth=uTime-age;
       vec3 p=drift(position,aNormal,aSeed,birth,age,uSpread);
       vFade=smoothstep(0.,.08,age/uLife)*(1.-smoothstep(.45,1.,age/uLife));
-      vFade*=.08+.88*released(position);
+      // Only grains on the release front are visible; the intact surface stays clean.
+      vFade*=.96*released(position);
       vHue=fract(aSeed*47.1);
       vSpark=pow(fract(127.*aSeed),4.)*(.64+.36*sin(uTime*4.+aSeed*813.));
       vec4 mv=modelViewMatrix*vec4(p,1.);
@@ -253,7 +332,7 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
         float sampleAge=max(0.,age-aLag*min(.28,uLife*.18));
         vec3 p=drift(aBirth,aNormal,aSeed,birth,sampleAge,uSpread);
         vHue=fract(aSeed*47.1);
-        vFade=(1.-aLag*.98)*smoothstep(0.,.12,age/uLife)*(1.-smoothstep(.5,1.,age/uLife))*(.09+.49*released(aBirth));
+        vFade=(1.-aLag*.98)*smoothstep(0.,.12,age/uLife)*(1.-smoothstep(.5,1.,age/uLife))*(.58*released(aBirth));
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }
     `,
@@ -268,7 +347,7 @@ function glslLayers({ T, uniforms, samples: { points, normals, seeds } }: Partic
   });
   for (const material of [surfaceMaterial, particleMat, trailMat]) material.userData.previewDeformation = true;
   return {
-    surfaceMaterial, trailMat, particles,
+    surfaceMaterial, trailMat, particles, spots: true,
     positions: geo.getAttribute("position") as Three.BufferAttribute,
     directions: geo.getAttribute("aNormal") as Three.BufferAttribute,
     setCount: count => geo.setDrawRange(0, count),
@@ -281,9 +360,15 @@ export function createDemo(host: Host,
   const root = new T.Group();
   const input = fieldInput(host, (point, local) => {
     root.worldToLocal(point);
-    local.set(point.x / 1.54, (point.y - (previewModel ? 1.2 : 0)) / 1.26);
-    return Math.abs(local.x) < .81 && Math.abs(local.y) < 1.06;
-  }, 0, 1.78);
+    const oy = previewModel ? 1.2 : 0;
+    local.set(point.x / 1.54, (point.y - oy) / 1.26);
+    // Keep the grab area on the subject silhouette; the old fixed margin was
+    // wider than the character, so presses on empty background stole the orbit.
+    if (!previewModel) return Math.abs(local.x) < .81 && Math.abs(local.y) < 1.06;
+    const b = previewModel.bounds;
+    const halfX = Math.max(Math.abs(b.min.x), Math.abs(b.max.x)) + .08;
+    return Math.abs(point.x) < Math.max(.36, halfX) && point.y > b.min.y - .06 && point.y < b.max.y + .06;
+  }, 0, 1.2);
   scene.add(root);
   const source = previewModel?.geometry ?? new T.TorusKnotGeometry(.72, .22, 192, 12, 2, 3);
   if (!previewModel) source.rotateZ(Math.PI / 2);
@@ -291,11 +376,62 @@ export function createDemo(host: Host,
   const maxCount = 8000, maxTrails = 1200;
   const samples = createEmissionSamples(T, source, maxCount);
   const { points, normals, seeds, births, rebuildSamples, sampleBirth } = samples;
-  const { surfaceMaterial, trailMat, particles, positions, directions, setCount, sync } = layers({ T, uniforms, samples });
-  const mesh = new T.Mesh(source, surfaceMaterial);
+  const { surfaceMaterial, trailMat, particles, positions, directions, setCount, sync, spots } = layers({ T, uniforms, samples });
+  // The site preview shows the shared Quinn NPR surface while the release band
+  // keeps sweeping the mesh into particles. The wire shell only appears inside
+  // the pointer opening; the standalone example keeps its original wire surface.
+  const useSpot = !!previewModel && !!spots && !!host.camera && !!host.canvas;
+  const spotPoint = new T.Vector3();
+  uniforms.uSpotMode.value = useSpot ? 1 : 0;
+  const wire = new T.Mesh(source, surfaceMaterial);
+  let npr: Three.MeshStandardMaterial | undefined;
+  let hull: Three.Mesh | undefined;
+  if (useSpot) {
+    const shared = {
+      uSpot: uniforms.uSpot, uViewport: uniforms.uViewport, uAspect: uniforms.uAspect,
+      uSpotR: uniforms.uSpotR, uSpotW: uniforms.uSpotW, uTime: uniforms.uTime,
+      uRelease: uniforms.uRelease, uModelDeform: uniforms.uModelDeform,
+    };
+    npr = quinnMaterial({
+      uniforms: shared,
+      declarations: "uniform float uTime;\nvarying float vMpRelease;\n" + spotUniforms + spotFunctions,
+      vertexDeclarations: "uniform float uModelDeform, uRelease;\nvarying float vMpRelease;\n" + releaseBandGLSL,
+      vertex: "vMpRelease = releaseBand(position);",
+      fragment: /* glsl */ `
+        float mpErase = vMpRelease;
+        float mpSpot = spotField(gl_FragCoord.xy, uTime);
+        if (mpErase > .84 || mpSpot > .84) discard;
+        float mpEdge = smoothstep(.12, .5, mpErase) * (1. - smoothstep(.55, .84, mpErase));
+        float mpRim = smoothstep(.3, .62, mpSpot) * (1. - smoothstep(.72, .92, mpSpot));
+        outgoingLight = mix(outgoingLight, outgoingLight * vec3(2.3, 1.33, .82) + vec3(.78, .24, .02), max(mpEdge, mpRim) * .85);
+      `,
+    });
+    npr.name = "Quinn NPR";
+    bindQuinnMaterial(npr, previewModel.quinnMaps);
+    surfaceMaterial.blending = T.AdditiveBlending;
+  }
+  const mesh = new T.Mesh(source, npr ?? surfaceMaterial);
+  if (npr) {
+    hull = attachQuinnOutline(mesh, {
+      uniforms: {
+        uSpot: uniforms.uSpot, uViewport: uniforms.uViewport, uAspect: uniforms.uAspect,
+        uSpotR: uniforms.uSpotR, uSpotW: uniforms.uSpotW, uTime: uniforms.uTime,
+        uRelease: uniforms.uRelease, uModelDeform: uniforms.uModelDeform,
+      },
+      vertex: "uniform float uModelDeform, uRelease;\nvarying float vMpRelease;\n" + releaseBandGLSL + /* glsl */ `
+        void maskVertex() { vMpRelease = releaseBand(position); }
+      `,
+      fragment: "uniform float uTime;\nvarying float vMpRelease;\n" + spotUniforms + spotFunctions + /* glsl */ `
+        void maskFragment() {
+          if (vMpRelease > .84 || spotField(gl_FragCoord.xy, uTime) > .85) discard;
+        }
+      `,
+    });
+  }
   const geo = particles.geometry;
   particles.frustumCulled = false;
   root.add(mesh, particles);
+  if (npr) root.add(wire);
   // Subdivide each wake along the same trajectory as its moving head.
   const trailGeo = new T.InstancedBufferGeometry();
   const segments = 14;
@@ -425,14 +561,18 @@ export function createDemo(host: Host,
       if ("spread" in values) uniforms.uSpread.value = finite(values.spread, uniforms.uSpread.value, 0, 2);
       measureEmitter();
       if ("speed" in values) speed = finite(values.speed, speed, 0, 2);
-      if (typeof values.showMesh === "boolean") mesh.visible = values.showMesh;
+      if (typeof values.showMesh === "boolean") {
+        mesh.visible = values.showMesh;
+        if (npr) wire.visible = values.showMesh;
+      }
       if (typeof values.trails === "boolean") trails.visible = values.trails;
       if (typeof values.color === "string" && /^#[\da-f]{6}$/i.test(values.color)) uniforms.uColor.value.set(values.color);
     },
     update(time: number, delta?: number) {
-      previewModel?.update(time, "surface");
+      previewModel?.update(time, npr ? "full" : "surface");
       if (previewModel && previewModel.version !== modelVersion) {
         modelVersion = previewModel.version;
+        if (npr) bindQuinnMaterial(npr, previewModel.quinnMaps);
         measureEmitter();
         rebuildSamples();
         order = new Uint16Array(0);
@@ -454,9 +594,27 @@ export function createDemo(host: Host,
       input.advance(time);
       const field = input.field;
       uniforms.uPull.value.set(1.54 * field.x, 1.26 * field.y + (previewModel ? 1.2 : 0), 0, field.w);
+      // The web preview keeps the automatic sweep while a drag only adds the
+      // local opening; the standalone example still ties the band to field.y.
       uniforms.uRelease.value = T.MathUtils.lerp(
-        .5 + .68 * Math.sin(uniforms.uTime.value*1.65+.21), .57 + .56*field.y, field.w,
+        .5 + .68 * Math.sin(uniforms.uTime.value*1.65+.21), .57 + .56*field.y, useSpot ? 0 : field.w,
       );
+      if (useSpot) {
+        // Project the pointer plane point back to the screen so the opening
+        // stays locked to the model while the camera or the subject turns.
+        const canvas = host.canvas!;
+        if (canvas.width !== uniforms.uViewport.value.x || canvas.height !== uniforms.uViewport.value.y) {
+          uniforms.uViewport.value.set(canvas.width, canvas.height);
+          uniforms.uAspect.value = canvas.width / Math.max(1, canvas.height);
+        }
+        uniforms.uSpotW.value = field.w;
+        spotPoint.set(1.54 * field.x, 1.26 * field.y + 1.2, 0);
+        root.updateWorldMatrix(true, false);
+        root.localToWorld(spotPoint);
+        host.camera!.updateMatrixWorld();
+        spotPoint.project(host.camera!);
+        uniforms.uSpot.value.set(spotPoint.x * .5 + .5, spotPoint.y * .5 + .5);
+      }
       last = time;
       sync?.();
       // Freeze the posed sample at birth; emitted particles must not be pulled
@@ -494,6 +652,8 @@ export function createDemo(host: Host,
       input.dispose();
       scene.remove(root);
       if (previewModel) previewModel.dispose(); else source.dispose();
+      if (npr) npr.dispose();
+      (hull?.material as Three.Material | undefined)?.dispose();
       surfaceMaterial.dispose(); geo.dispose();
       const mats = particles.material;
       for (const mat of Array.isArray(mats) ? mats : [mats]) mat.dispose();

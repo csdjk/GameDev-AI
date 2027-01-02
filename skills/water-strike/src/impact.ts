@@ -6,7 +6,7 @@ import type { WaterSettings } from "./index";
 export const shore = new T.Vector3(0.15, 0.012, 2.37);
 export const run = new T.Vector3(6.25, 0, -4.17);
 
-export function createImpact(settings: WaterSettings) {
+export function createImpact(settings: Pick<WaterSettings, "water" | "waveWidth">) {
   const frame = { value: 0 }, width = { value: 1 };
   const material = new T.ShaderMaterial({
     transparent: true,

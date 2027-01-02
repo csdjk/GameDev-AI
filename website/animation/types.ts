@@ -17,6 +17,8 @@ export interface Motion {
   readonly zh: string;
   readonly en: string;
   readonly source?: string;
+  /** The technique within a multi-form source scene. */
+  readonly sourceForm?: string;
   readonly aliases?: { zh: readonly string[]; en: readonly string[] };
   create(): Promise<Performance>;
 }

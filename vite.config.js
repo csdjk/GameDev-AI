@@ -275,6 +275,19 @@ export function archive(name, skillsDirectory = folder) {
     for (const unit of ["field-input", "subject-drag"])
       files[name + "/src/" + unit + ".ts"] = Buffer.from(readFileSync("website/rendering/" + unit + ".ts","utf8").replace(/\r\n/g, "\n"));
   }
+  if (name === "mesh-particles") {
+    // The site puts the shared Quinn NPR surface in front of the emitter; the
+    // download keeps that path inside its own src folder.
+    for (const unit of ["quinn-npr", "quinn-style"])
+      files[name + "/src/" + unit + ".ts"] = Buffer.from(
+        readFileSync("skills/instanced-grass/src/" + unit + ".ts", "utf8").replace(/\r\n/g, "\n"));
+    for (const path of Object.keys(files)) {
+      if (!path.startsWith(name + "/src/") || !path.endsWith(".ts")) continue;
+      const source = files[path].toString("utf8");
+      if (!source.includes("../../instanced-grass/src/quinn-npr")) continue;
+      files[path] = Buffer.from(source.replaceAll("../../instanced-grass/src/quinn-npr.ts", "./quinn-npr.ts"));
+    }
+  }
   for (const shared of ["standalone-parameters.ts", "parameter-history-core.ts", "action-icons.ts", "action-icons.css"]) {
     const source = readFileSync(resolve("website/ui", shared), "utf8").replace(/\r\n/g, "\n");
     files[name + "/examples/" + shared] = Buffer.from(source);

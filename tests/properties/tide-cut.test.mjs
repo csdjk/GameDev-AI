@@ -47,7 +47,7 @@ const { overfall, overfallSpray } = await load("overfall");
 const { intake } = await load("intake");
 const { landfall } = await load("landfall");
 const { timingAt, frameRate, duration } = await load("../examples/timing");
-const { createDemo } = await load("index");
+const { createLegacyDemo: createDemo } = await load("index");
 const { createSequence } = await load("sequence");
 
 // CPU-only checks need the brush's path operations, not the painted pixels.

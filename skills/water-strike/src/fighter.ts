@@ -1,7 +1,8 @@
 import * as T from "three";
 import { bindSwordRig } from "../../instanced-grass/src/sword-rig";
 import { makeSword } from "../../tide-cut/src/sword";
-import { body, cut, glint, guard, left, right } from "./pose";
+import { formMotion, type Choreography } from "./form-motion";
+import type { WaterForm } from "./forms";
 
 export const FPS = 30;
 export const count = 126;
@@ -14,7 +15,6 @@ const deg = Math.PI / 180;
 
 type Leg = ReturnType<typeof bindSwordRig>["legs"][number];
 function plantLeg({ thigh, calf, foot }: Leg, side: number) {
-  const [x, up, z, heading, lift] = side > 0 ? left : right;
   const toe = foot.getObjectByName(side > 0 ? "ball_l" : "ball_r")!;
   const hip = thigh.getWorldPosition(vec()), knee = calf.getWorldPosition(vec());
   const ankle = foot.getWorldPosition(vec()), toBall = toe.getWorldPosition(vec()).sub(ankle);
@@ -31,7 +31,8 @@ function plantLeg({ thigh, calf, foot }: Leg, side: number) {
     bone.parent!.getWorldQuaternion(bone.quaternion).invert().multiply(world);
   }
   return {
-    target(f: number) {
+    target(f: number, motion: Choreography) {
+      const [x, up, z, heading, lift] = side > 0 ? motion.left : motion.right;
       yaw.setFromAxisAngle(Y, heading(f) * deg);
       pitch.setFromAxisAngle(X, lift(f) * deg);
       forward.set(.15 * side, 0, 1).applyQuaternion(yaw);
@@ -42,7 +43,8 @@ function plantLeg({ thigh, calf, foot }: Leg, side: number) {
       const r2 = (hip.x - ankle.x) ** 2 + (hip.z - ankle.z) ** 2;
       return hip.y - ankle.y - Math.sqrt(Math.max(0, (upper + lower - .006) ** 2 - r2));
     },
-    solve(f: number) {
+    solve(f: number, motion: Choreography) {
+      const [, up, , , lift] = side > 0 ? motion.left : motion.right;
       thigh.getWorldPosition(hip);
       axis.subVectors(ankle, hip);
       const d = T.MathUtils.clamp(axis.length(), Math.abs(upper - lower) + .001, upper + lower - .001);
@@ -74,9 +76,6 @@ export function createFighter(actor: T.Object3D) {
     const joint = actor.getObjectByName("lowerarm_twist_" + id + "_r")!;
     return { joint, rest: joint.quaternion.clone() };
   });
-  const [px, py, pz, hipYaw, chestYaw, gaze, lean, bank] = body;
-  const [heading, elevation, gripRoll, set, pronate, flex, edge] = cut;
-  const [reach, drop, out, curl] = guard;
   const point = vec(), hip = vec(), world = quat(), change = quat();
   const inverseSocket = socket.quaternion.clone().invert(), clock = { value: 0 };
   const sword = makeSword(clock, false, true);
@@ -113,7 +112,12 @@ export function createFighter(actor: T.Object3D) {
   function setWorld(bone: T.Object3D) {
     bone.parent!.getWorldQuaternion(bone.quaternion).invert().multiply(world);
   }
-  function pose(f: number) {
+  function pose(f: number, form: WaterForm = "flux") {
+    const motion = formMotion[form];
+    const [px, py, pz, hipYaw, chestYaw, gaze, lean, bank] = motion.body;
+    const [heading, elevation, gripRoll, set, pronate, flex, edge] = motion.cut;
+    const [reach, drop, out, curl] = motion.guard;
+    const { glint } = motion;
     clock.value = glint(f);
     const yaw = hipYaw(f), chest = chestYaw(f), look = gaze(f);
     const bend = lean(f), roll = bank(f);
@@ -130,13 +134,13 @@ export function createFighter(actor: T.Object3D) {
     }
     hip.set(px(f), py(f), pz(f));
     pelvis.position.copy(pelvis.parent!.worldToLocal(point.copy(hip)));
-    const limit = Math.max(0, legs[0].target(f), legs[1].target(f));
+    const limit = Math.max(0, legs[0].target(f, motion), legs[1].target(f, motion));
     if (limit) {
       hip.y -= limit;
       pelvis.position.copy(pelvis.parent!.worldToLocal(point.copy(hip)));
     }
-    legs[0].solve(f);
-    legs[1].solve(f);
+    legs[0].solve(f, motion);
+    legs[1].solve(f, motion);
 
     // Solve from the moving edge back to the shoulder. Cancelling the
     // elbow and wrist rotations here keeps the blade on the authored arc
@@ -163,10 +167,17 @@ export function createFighter(actor: T.Object3D) {
     setWorld(free);
     forearm.quaternion.setFromAxisAngle(Z, curl(f) * deg);
     leftHand.quaternion.setFromAxisAngle(X, .92 + .004 * curl(f));
+    // Rotate the fully articulated body about its hip in flight. Solving the
+    // grip and knees first leaves the blade and feet on the same wheel.
+    if (motion.tumble) {
+      pelvis.getWorldQuaternion(world).premultiply(change.setFromAxisAngle(Z, motion.tumble(f) * deg));
+      setWorld(pelvis);
+    }
     actor.updateMatrixWorld(true);
   }
   pose(0);
   return {
+    actor,
     pose,
     sword,
     dispose() {

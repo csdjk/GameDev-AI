@@ -23,7 +23,7 @@ function frameAt(blade: Blade, i: number, u: number, f: number) {
 
 // A rolling lip seen side-on. The hooked ends open in the downstream
 // direction; a narrow blue underside separates the foam from the bright core.
-function rollBrush() {
+export function rollBrush() {
   const canvas = document.createElement("canvas");
   canvas.width = 768;
   canvas.height = 512;
@@ -340,7 +340,7 @@ export function spray(blade: Blade, settings: WaterSettings) {
 
 // A folded wall of water under the rising slash. The pressure starts at the
 // near end, travels up the diagonal, then leaves individual thinning jets.
-export function upwelling(settings: WaterSettings) {
+export function upwelling(settings: Pick<WaterSettings, "foamHeight">) {
   const geometry = new T.PlaneGeometry(1, 1, 144, 15);
   const frame = { value: 0 },
     height = { value: 1 };

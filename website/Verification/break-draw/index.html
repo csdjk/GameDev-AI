@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>拔刀斩 · 固定机位对比</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0d121b;
+        color: #f6f6f4;
+        font:
+          15px "Microsoft YaHei",
+          sans-serif;
+        display: grid;
+        place-content: center;
+        min-height: 100dvh;
+      }
+      main {
+        width: min(100vw, calc((100dvh - 99px) * 0.88889));
+        margin: auto;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      figure {
+        margin: 0;
+        position: relative;
+        overflow: hidden;
+        border-bottom: 1px solid #ffffff33;
+      }
+      figcaption {
+        position: absolute;
+        top: 5%;
+        left: 4%;
+        font-size: clamp(13px, 2vh, 20px);
+        letter-spacing: 2px;
+      }
+      figure:last-child figcaption {
+        color: #ffdc9d;
+      }
+      nav {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding: 10px 0 5px;
+      }
+      button {
+        padding: 8px 12px;
+        background: #1f2a39;
+        color: inherit;
+        border: 1px solid #ffffff20;
+        border-radius: 4px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover,
+      button:focus-visible {
+        border-color: #ffdc9d;
+      }
+      #play {
+        background: #f3d0a0;
+        color: #161f2a;
+      }
+      section {
+        width: min(94vw, max(570px, calc((100dvh - 110px) * 0.889)));
+        margin: auto;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-variant-numeric: tabular-nums;
+        padding: 4px;
+      }
+      input {
+        flex: 1;
+        accent-color: #e7b982;
+      }
+      p {
+        text-align: center;
+      }
+      #stage {
+        width: 100vw;
+        max-height: 100dvh;
+        object-fit: contain;
+      }
+      @media (max-width: 530px) {
+        button {
+          font-size: 14px;
+          padding: 8px;
+        }
+        nav {
+          gap: 4px;
+        }
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage" hidden></canvas>
+    <main hidden>
+      <figure>
+        <canvas width="1440" height="810" id="before"></canvas>
+        <figcaption>上一版 · 一线拔刀</figcaption>
+      </figure>
+      <figure>
+        <canvas width="1440" height="810" id="after"></canvas>
+        <figcaption>新版 · 掠影拔刀</figcaption>
+      </figure>
+    </main>
+    <section hidden>
+      <nav>
+        <button id="play">播放</button><button id="speed">1×</button><button id="camera">斜前方</button
+        ><button id="anchor">同步起手</button><button id="prev" aria-label="上一帧">‹</button
+        ><button id="next" aria-label="下一帧">›</button>
+      </nav>
+      <label
+        ><input type="range" min="0" max="240" value="0" step="1" aria-label="进度" /><output>0.00 s</output></label
+      >
+    </section>
+    <p id="msg">正在加载两版动作</p>
+    <script type="module" src="./fixed.ts"></script>
+  </body>
+</html>

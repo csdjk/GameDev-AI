@@ -61,7 +61,10 @@ export function impulse(ink: Ink, settings: FlashSettings) {
   function draw(f: number, guard: T.Vector3) {
     const age = f - LAUNCH;
     const t = f - BRAKE;
-    const ignite = ease(-1, 0.52, age) * (1 - ease(0.56, 3.9, age));
+    const refined = settings.style !== "original";
+    const ignite = refined
+      ? ease(-0.46, 0.27, age) * (1 - ease(0.49, 3.24, age))
+      : ease(-1, 0.52, age) * (1 - ease(0.56, 3.9, age));
     const contact = ease(-1.21, 0, t) * (1 - ease(0, 3, t));
     const focus =
       ease(34, 35.5, f) * (1 - ease(35.5, 38.8, f)) + ease(110.8, 111.5, f) * (1 - ease(111.5, 114.5, f));
@@ -69,13 +72,15 @@ export function impulse(ink: Ink, settings: FlashSettings) {
     glow.visible = amount.value > 0;
     if (glow.visible) {
       if (contact) glow.position.set(-6.18, 0.08, 0.26);
+      else if (ignite && refined) glow.position.set(3.79, 0.28, -0.15);
       else if (ignite) glow.position.set(3.42, 0.69, -0.145);
       else glow.position.copy(guard);
       glow.position.z += 0.12;
-      glow.scale.setScalar(ignite ? 1.85 : contact ? 1.09 : 0.61);
+      glow.scale.setScalar(ignite ? (refined ? 1.36 : 1.85) : contact ? 1.09 : 0.61);
     }
     if (age > -0.53 && age < 6.4) {
-      origin.set(3.24, 0.61, -0.29);
+      if (refined) origin.set(3.78, 0.115, -0.105);
+      else origin.set(3.24, 0.61, -0.29);
       for (const r of rays) {
         const a = age + 0.5 - r.start;
         if (a <= 0 || a > 5.7) continue;

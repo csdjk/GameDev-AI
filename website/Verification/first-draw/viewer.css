@@ -1,0 +1,230 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --ink: #fff8eb;
+  --brass: #f1cc8d;
+  --glass: #0d151ef0;
+  --hair: #ffffff26;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #18212c;
+  color: var(--ink);
+  font:
+    15px "Microsoft YaHei",
+    sans-serif;
+}
+main,
+#stage {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+}
+header,
+aside,
+section,
+#state {
+  position: absolute;
+  display: flex;
+  align-items: center;
+}
+header {
+  left: 3.2vw;
+  top: 4.2vh;
+  gap: 15px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 7px #06101d99);
+}
+h1,
+em,
+span {
+  font-family: STKaiti, KaiTi, "FangSong", serif;
+}
+h1 {
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  font-size: clamp(28px, 2.6vw, 44px);
+  margin: 0;
+}
+em {
+  font-size: 17px;
+  letter-spacing: 0.2em;
+  font-style: normal;
+  color: var(--brass);
+}
+header span {
+  display: grid;
+  place-items: center;
+  background: #ae412d;
+  color: #fff0ce;
+  outline: 1px solid #d98263;
+  outline-offset: 2px;
+  font-size: 17px;
+  width: 23px;
+  height: 29px;
+}
+i {
+  width: 26px;
+  height: 1px;
+  background: var(--brass);
+}
+aside {
+  right: 3vw;
+  top: 4.2vh;
+  gap: 7px;
+}
+button {
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 8px 14px;
+  border-radius: 6px;
+  min-height: 37px;
+}
+button:hover,
+button:focus-visible,
+button[aria-current="true"] {
+  background: #f9daa420;
+  color: var(--brass);
+}
+aside button,
+section,
+#state {
+  background: var(--glass);
+  border: 1px solid var(--hair);
+  box-shadow: 0 6px 30px #080e1633;
+}
+aside button:hover,
+aside button:focus-visible {
+  background: #262f39;
+}
+[aria-pressed="true"],
+#rate {
+  color: var(--brass);
+}
+section {
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(660px, 94vw);
+  flex-direction: column;
+  border-radius: 16px;
+  padding: 8px 12px 10px;
+}
+nav,
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+}
+nav {
+  gap: 4%;
+  padding-bottom: 6px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid var(--hair);
+}
+nav button {
+  letter-spacing: 0.15em;
+  font-family: STKaiti, KaiTi, "FangSong", serif;
+  font-size: 18px;
+}
+#play {
+  color: #17202a;
+  background: var(--brass);
+  font-size: 14px;
+  font-weight: 600;
+}
+#back,
+#step {
+  font: 26px/20px Arial;
+  padding: 6px 9px;
+  width: 33px;
+}
+input {
+  min-width: 55px;
+  flex: 1;
+  accent-color: var(--brass);
+  cursor: pointer;
+}
+output {
+  font:
+    14px Consolas,
+    monospace;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+#rate {
+  min-width: 69px;
+  font-variant-numeric: tabular-nums;
+}
+#state {
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  border-radius: 10px;
+  padding: 16px 25px;
+}
+#state[hidden],
+.capture :is(header, aside, section) {
+  display: none;
+}
+@media (max-width: 640px) {
+  header {
+    left: 5vw;
+    gap: 9px;
+  }
+  header i,
+  em {
+    display: none;
+  }
+  aside {
+    right: 4vw;
+  }
+  button {
+    padding: 6px 10px;
+  }
+  nav {
+    gap: 1%;
+  }
+  nav button {
+    letter-spacing: 0.05em;
+    font-size: 17px;
+  }
+  section {
+    padding: 6px;
+  }
+  #rate {
+    min-width: 46px;
+    padding: 4px;
+  }
+  #back,
+  #step {
+    width: 26px;
+    padding: 4px;
+  }
+  output {
+    font-size: 12px;
+  }
+}
+@media (max-height: 530px) {
+  header,
+  aside {
+    top: 3vh;
+  }
+  section {
+    bottom: 2vh;
+    padding: 4px 8px;
+  }
+  nav {
+    display: none;
+  }
+}

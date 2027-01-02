@@ -514,8 +514,138 @@ export function storm(ink: Ink, settings: FlashSettings, performer: Performer) {
     0.09,
     "point",
   );
+  const refined = returningCurrent(ink, settings);
   return (frame: number, guard: T.Vector3) => {
+    // Both takes keep the small guard sparks at release and re-sheathing.
+    if (settings.style !== "original" && frame >= 39 && frame < 88) return refined(frame, guard);
     point.set(BLADE, spineY(1), 0).applyMatrix4(performer.blade.matrixWorld);
+    for (const path of paths) path(frame, guard);
+  };
+}
+
+// Time is measured along each stroke, not across the whole picture. Every
+// point ignites and decays locally, including the roots of secondary sparks.
+function returningCurrent(ink: Ink, settings: FlashSettings) {
+  const rand = random(397);
+  const paths: ((frame: number, guard: T.Vector3) => void)[] = [];
+  const tip = new T.Vector3();
+
+  function trace(
+    kind: "gather" | "kick" | "leader" | "floor",
+    start: number, travel: number, life: number, width: number, forks: number, knots: Knot[],
+  ) {
+    const gather = kind === "gather", floor = kind === "floor", leader = kind === "leader";
+    const { samples } = channel(rand, knots, gather ? 0.56 : 1.08);
+    const branches = Array.from({ length: Math.ceil(forks * 1.6) }, (_, i) => {
+      // Interleave the roots so the density control fills the entire path.
+      const u = 0.1 + 0.8 * ((0.38 + i * 0.618) % 1);
+      const index = Math.round((samples.length - 1) * u);
+      const parent = samples[index];
+      const d = new T.Vector3().subVectors(samples[index + 1].rest, samples[index - 1].rest).normalize();
+      const side = i % 2 ? -1 : 1;
+      const length = (0.57 + 0.63 * rand()) * (leader ? 1.14 : gather ? 0.36 : 0.75);
+      const x = (d.x * 0.62 + side * d.y * 0.74) * length;
+      const y = floor ? 0.035 : (d.y * 0.62 - side * d.x * 0.74) * length;
+      const z = floor ? side * length : (rand() - 0.5) * length;
+      const fork = channel(rand, [
+        [0, 0, 0], [0.48 * x, 0.35 * y, 0.45 * z],
+        [0.39 * x + 0.18 * y, 0.52 * y, 0.39 * z], [x, y, z],
+      ], gather ? 0.32 : 0.58);
+      return { parent, points: fork.samples, delay: 0.08 + 0.34 * rand(), power: 0.44 + rand() * 0.35 };
+    });
+    paths.push((frame, guard) => {
+      const time = frame - start;
+      if (time <= 0 || time >= travel + life) return;
+      const radius = width * settings.boltWidth;
+      const reach = gather ? 1 - 0.78 * ease(travel * 0.64, travel + life, time) : 1;
+      for (let i = 0; i < samples.length; i++) {
+        const { p, rest, s, r, phase } = samples[i];
+        const age = time - travel * s;
+        const fade = 1 - ease(life * (0.28 + 0.09 * sin(phase)), life, age);
+        const pulse = ease(-0.04, 0.24, age) * fade;
+        const movement = (gather ? 0.016 : 0.027) * min(1, 9 * s, 8 * (1 - s));
+        p.copy(rest);
+        if (gather) p.multiplyScalar(reach).add(guard);
+        p.x += movement * cos(phase + time * 0.94);
+        p.y = max(0.017, p.y + movement * sin(phase + time * 1.2));
+        p.z += movement * sin(25 * s - time);
+        const edge = (0.3 + 0.7 * ease(0, 0.06, s)) * (1 - 0.86 * ease(0.92, 1, s));
+        const taper = leader ? 0.84 + 0.29 * cos(38 * s - time * 0.65) + 0.13 * sin(77 * s) : 1;
+        const nib = (0.52 + 0.43 * r + 0.19 * sin(31 * s - time)) * (0.35 + 0.65 * pulse) * taper;
+        const power = pulse * (leader ? 1.05 : floor ? 0.72 : 0.98) * (1.18 - 0.44 * ease(0, life, age));
+        ink.point(p, radius * edge * nib, power, 0, i === 0);
+      }
+      for (let i = 0; i < branches.length; i++) {
+        const density = clamp(settings.branches * forks - i);
+        if (!density) break;
+        const b = branches[i];
+        const age = time - travel * b.parent.s - b.delay;
+        const span = min(life * 0.8, leader ? 3.65 : 2.9);
+        if (age <= 0 || age >= span) continue;
+        const live = density * b.power * (1 - ease(span * 0.27, span, age));
+        for (let j = 0; j < b.points.length; j++) {
+          const { s, rest, phase } = b.points[j];
+          tip.copy(b.parent.p).addScaledVector(rest, reach);
+          tip.y = max(0.018, tip.y + s * 0.025 * sin(age + phase));
+          const light = live * ease(0, 0.23, age - s * span * 0.31);
+          ink.point(tip, radius * (0.49 - 0.43 * s), light * (1 - 0.5 * s), 0, j === 0);
+        }
+      }
+    });
+  }
+
+  // Offsets run from the surroundings into the mouth of the scabbard.
+  // The last three strands pinch shut before the foot breaks contact.
+  trace("gather", 39, 2.9, 3.2, 0.016, 2, [
+    [1.14, 0.43, -0.12], [0.78, 0.23, -0.04], [0.8, 0.34, 0], [0.37, 0.12, 0.03],
+    [0.4, 0.2, 0.05], [0, 0, 0.05],
+  ]);
+  trace("gather", 43.1, 3.4, 3.1, 0.017, 2, [
+    [-1.4, -0.78, 0.52], [-0.83, -0.69, 0.43], [-0.9, -0.59, 0.34],
+    [-0.44, -0.24, 0.26], [-0.51, -0.21, 0.24], [0, 0, 0.05],
+  ]);
+  trace("gather", 46.3, 5.4, 3.8, 0.026, 4, [
+    [1.95, -0.72, 0.1], [1.33, -0.67, -0.06], [1.11, -0.18, -0.1], [1.32, -0.21, -0.04],
+    [0.86, 0.57, -0.24], [0.87, 0.32, -0.14], [0.5, 0.44, 0.08], [0.56, 0.33, 0.09], [0, 0, 0.06],
+  ]);
+  trace("gather", 47.6, 4.9, 3.2, 0.022, 3, [
+    [-1.84, -0.7, 0.66], [-1.08, -0.59, 0.53], [-1.26, -0.43, 0.4],
+    [-0.64, -0.38, 0.26], [-0.78, -0.17, 0.21], [-0.4, -0.2, 0.16], [0, 0, 0.05],
+  ]);
+  trace("gather", 48.7, 4.4, 2.9, 0.024, 3, [
+    [1.7, 1.13, -0.61], [1.06, 0.93, -0.4], [1.24, 0.79, -0.23],
+    [0.61, 0.66, -0.17], [0.72, 0.56, -0.08], [0.28, 0.23, 0.09], [0, 0, 0.05],
+  ]);
+  // One last spark runs from the guard to the braced heel on release.
+  trace("kick", 56.55, 0.73, 2.1, 0.033, 4, [
+    [2.6, 0.75, 0.045], [3.02, 1.02, 0.12], [2.95, 0.87, 0.13], [3.52, 1.19, 0.17],
+    [3.34, 0.94, 0.19], [3.94, 0.5, 0.15], [3.68, 0.53, 0.14], [3.89, 0.04, -0.09],
+  ]);
+  trace("kick", 57, 1.6, 2.3, 0.037, 4, [
+    [3.88, 0.035, -0.1], [4.46, 0.52, -0.12], [4.13, 0.48, -0.28],
+    [4.58, 1.34, -0.41], [4.18, 1.16, -0.51], [4.24, 1.85, -0.68], [3.8, 2.52, -0.8],
+  ]);
+  // The main stroke climbs above the cut only after contact. A slower
+  // surface wave follows the dash, passing behind the foot of the target.
+  trace("leader", 60.55, 3.7, 5.4, 0.068, 15, [
+    [3.88, 0.035, -0.1], [4.59, 0.83, -0.23], [4.18, 0.69, -0.39],
+    [4.33, 1.62, -0.5], [4.02, 1.41, -0.62], [3.45, 2.77, -0.94], [3.33, 2.31, -0.99],
+    [2.39, 2.63, -1.19], [2.04, 2.43, -1.2], [0.97, 2.74, -1.15], [1.25, 2.22, -1.1],
+    [-0.65, 2.93, -1.03], [-0.56, 2.68, -1.06], [-1.93, 2.36, -0.94],
+    [-1.51, 2.79, -0.85], [-2.32, 2.63, -0.66], [-3.25, 2.02, -0.58],
+    [-3.1, 2.32, -0.52], [-4.17, 2.1, -0.4], [-5.58, 1.29, -0.22],
+  ]);
+  trace("floor", 61.9, 7.2, 5.6, 0.036, 10, [
+    [3.88, 0.03, -0.1], [2.98, 0.3, -0.26], [3.17, 0.025, -0.02], [2.5, 0.068, 0.1],
+    [1.75, 0.38, 0.26], [1.92, 0.04, -0.06], [0.26, 0.19, -0.65], [0.58, 0.03, -0.22],
+    [-0.86, 0.17, -0.43], [-1.87, 0.026, -0.4], [-2.91, 0.33, 0.18], [-2.71, 0.06, 0.45],
+    [-4.03, 0.11, 0.55], [-4.53, 0.38, 0.14], [-4.37, 0.07, 0.36], [-6.14, 0.035, 0.26],
+  ]);
+  trace("floor", 69.2, 6.3, 4.5, 0.016, 5, [
+    [0.71, 0.024, 0.58], [-0.2, 0.14, 0.86], [0.07, 0.034, 1.06], [-1.39, 0.022, 0.91],
+    [-2.76, 0.21, 0.87], [-2.43, 0.06, 1.17], [-3.94, 0.028, 0.92],
+  ]);
+  return (frame: number, guard: T.Vector3) => {
     for (const path of paths) path(frame, guard);
   };
 }

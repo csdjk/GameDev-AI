@@ -2,15 +2,22 @@
   "slug": "tide-cut",
   "category": "vfx",
   "title": {
-    "zh": "水之呼吸·水面斩",
-    "en": "Water Breathing · Water Surface Slash"
+    "zh": "水之呼吸·拾之型·生生流转2",
+    "en": "Water Breathing · Tenth Form: Constant Flux 2"
   },
   "summary": {
-    "zh": "刀锋横扫，转腕回斩。浪头沿刃翻卷，收势时散成飞沫。",
-    "en": "Sweep the blade sideways and roll the wrist into a return cut. Water curls along the edge and breaks into spray as the blade slows."
+    "zh": "横扫卷起蓝白水浪，回刀时一层贴着刀锋折返，一层继续向前翻。第三刀挑起浪头，水龙越过头顶，张口俯冲。",
+    "en": "A sweep raises a blue and white wave. As the blade turns back, the inner curl follows it while the outer crest rolls on. The rising cut sends a water dragon over the fighter’s head and down with jaws open."
   },
   "aliases": {
     "zh": [
+      "水之呼吸·水面斩",
+      "生生流转2",
+      "生生流转",
+      "拾之型",
+      "拾ノ型",
+      "生生流転",
+      "鬼灭之刃",
       "水面斩",
       "水斩",
       "水之呼吸",
@@ -19,6 +26,9 @@
       "刀光",
       "水刃",
       "水浪",
+      "水龙",
+      "龙首",
+      "龙头",
       "刀刃拖尾",
       "挥刀",
       "浪花",
@@ -27,10 +37,17 @@
       "飞沫"
     ],
     "en": [
+      "Water Breathing · Water Surface Slash",
+      "Constant Flux 2",
+      "Constant Flux",
+      "Tenth Form",
+      "Demon Slayer",
       "Water Surface Slash",
       "Tidal slash",
       "water slash",
       "water breathing",
+      "water dragon",
+      "dragon head",
       "katana",
       "blade trail",
       "sword slash",
@@ -41,10 +58,20 @@
   },
   "terms": [
     "weapon-trail",
+    "skeletal-animation",
     "particle-system",
     "bloom"
   ],
   "controls": [
+    {
+      "key": "water",
+      "type": "toggle",
+      "label": {
+        "zh": "显示水浪",
+        "en": "Show waves"
+      },
+      "default": true
+    },
     {
       "key": "width",
       "type": "range",

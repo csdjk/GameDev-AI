@@ -111,12 +111,12 @@
     "Assets/Scenes/MeshToParticle/MeshToParticle.vfx"
   ],
   "method": {
-    "zh": "按三角形面积选择发射点，粒子出生时记录网格当时的位置和法线。让发射带扫过网格，根据粒子年龄计算扩散与拖尾，拖动时让周围粒子绕触点偏转。 网页默认在 Quinn 的蒙皮姿态上取样。记录粒子的出生批次，只有更替时才重采样。每条拖尾沿先前时刻的轨迹细分，尾端渐隐，粒子重生时断开旧轨迹。",
-    "en": "Sample triangles in proportion to their area. Store each point and normal in the birth pose. Sweep the release band across the surface, advect particles by age and bend nearby trajectories around the pointer. Use the skinned pose of Quinn when available. Refresh the stored surface sample only on a new birth. Subdivide each trail along past positions, fade the tip and break the trail on respawn."
+    "zh": "按三角形面积选择发射点，粒子出生时记录网格当时的位置和法线。释放带自动上下扫过模型：未消散的表面使用 Quinn 公共 NPR 材质并带描边，被扫过的区域擦除表面并剥离成粒子，随后恢复。按住或拖动时，指针处会再打开一个屏幕空间开口，露出青色线框并让周围粒子绕指针卷成旋涡。独立示例保留线框表面与扫过网格的发射带，按粒子年龄计算扩散与拖尾。网页默认在 Quinn 的蒙皮姿态上取样。记录粒子的出生批次，只有更替时才重采样。每条拖尾沿先前时刻的轨迹细分，尾端渐隐，粒子重生时断开旧轨迹。",
+    "en": "Sample triangles in proportion to their area. Store each point and normal in the birth pose. A release band sweeps the character automatically: the intact surface keeps Quinn's shared NPR material and outline, swept areas erase the surface and peel into particles, then recover. Pressing or dragging opens a screen-space aperture at the pointer that reveals the cyan wireframe and curls nearby particles around the pointer. The standalone example keeps its wire surface and sweeping band, advecting particles by age and fading trails. Use the skinned pose of Quinn when available. Refresh the stored surface sample only on a new birth. Subdivide each trail along past positions, fade the tip and break the trail on respawn."
   },
   "checks": {
-    "zh": "拖动能改变释放带的高度。关闭拖尾后保留粒子，缩短寿命时旧粒子更早消失。",
-    "en": "Dragging changes the release height. Hiding trails leaves the particles visible. Shorter lifetimes retire old particles earlier."
+    "zh": "打开预览后释放带自动扫过模型，表面在 NPR 材质与粒子消散之间循环。拖动时指针处打开线框开口并卷起粒子，松开后表面恢复。关闭拖尾后保留粒子，缩短寿命时旧粒子更早消失。",
+    "en": "After opening, the release band sweeps the character automatically, cycling between the NPR surface and particle dissolution. Dragging opens a wireframe aperture at the pointer and curls the particles; releasing restores the surface. Hiding trails leaves the particles visible. Shorter lifetimes retire old particles earlier."
   },
   "sourceNote": {
     "zh": "网页使用 Quinn 骨骼动画演示表面发射，独立 Skill 保留程序形变网格输入。",

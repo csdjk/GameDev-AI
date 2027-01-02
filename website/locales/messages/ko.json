@@ -19821,5 +19821,9 @@
   "ζ = 0 has no damping. With these initial conditions, ζ < 1 can overshoot, ζ = 1 returns without overshooting, and ζ > 1 returns more slowly without overshooting.": "ζ = 0에는 감쇠가 없습니다. 이러한 초기 조건에서 ζ < 1은 오버슈트할 수 있고, ζ = 1는 오버슈팅 없이 반환되며, ζ > 1은 오버슈팅 없이 더 느리게 반환됩니다.",
   "”. Saved locally.": "\". 로컬에 저장되었습니다.",
   "← Community library": "← 커뮤니티 도서관",
-  "← Effect library": "← 효과 라이브러리"
+  "← Effect library": "← 효과 라이브러리",
+  "Water Breathing · Tenth Form: Constant Flux": "물의 호흡 · 제10형 생생유전",
+  "Water Breathing · Tenth Form: Constant Flux 2": "물의 호흡 · 제10형 생생유전2",
+  "Thunder Breathing · First Form: Thunderclap and Flash": "번개의 호흡 · 제1형 벽력일섬",
+  "Flame Breathing · Second Form: Rising Scorching Sun": "화염의 호흡 · 제2형 상승염천"
 }

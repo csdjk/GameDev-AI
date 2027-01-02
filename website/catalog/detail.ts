@@ -1,6 +1,7 @@
 import { fireControls, fireGroup } from "../../skills/instanced-grass/src/field-controls";
 import { cardMediaURL } from "./card-media";
 import { bladeShots } from "./blade-shots";
+import { isWaterForm, waterForms } from "../../skills/water-strike/src/forms";
 import { localSource, sourcePath } from "./local-sources";
 import { createTextureReplacements } from "../ui/texture-replacements";
 import { mountReproduction, replayPrompt, restoreTextures, restoreLocalModel } from "../ui/reproduction";
@@ -87,9 +88,11 @@ export async function renderDetail(
   const crimson = !urp && entry.slug === "crimson-cross";
   const tide = !urp && entry.slug === "tide-cut";
   const blade = urp ? undefined : bladeShots.get(entry.slug);
+  const waterStrike = !urp && entry.slug === "water-strike";
   const strike = blade?.strike;
   // Switching off the effects leaves playback and the studio's tone controls available.
   const strikeControls = strike ? entry.controls.filter(c => c.type === "range" && c.key !== "playRate").map(c => c.key) : [];
+  const hitControls = entry.slug === "rising-flame" ? ["hitstop", "impact"] : [];
   const bladeShot = !!blade;
   entry = { ...entry, controls: [...entry.controls, ...toneControls] };
   const foil = entry.slug === "parallax-foil" ? await import("../parallax-foil/main") : undefined;
@@ -265,8 +268,7 @@ export async function renderDetail(
     if (depthRow) depthRow.dataset.parameterGroup = "appearance";
   }
   if (bladeShot) {
-    const keys = tide ? ["width", "foam", "spray", "linger", "playRate"]
-      : strike ? [strike.toggle, "target", ...strikeControls, "playRate", "shot"]
+    const keys = strike ? ["form", strike.toggle, "target", ...hitControls, ...strikeControls, "playRate", "shot"]
       : ["trailWidth", "waveReach", "shardHeight", "radiance", "playRate", "shot"];
     for (const key of keys) {
       const row = document.getElementById(pid(key))?.closest<HTMLElement>(".control-row");
@@ -334,6 +336,7 @@ export async function renderDetail(
     message = $("#preview-message");
   let canvas = $<HTMLCanvasElement>("#demo-canvas");
   const panel = $(".preview-main");
+  if (tide) panel.classList.add("tide-cut-preview");
   const previewWorkspace = mountPreviewShell(panel, {
     lang, inspector: $(".preview-inspector"), delivery: $(".inspector-foot"), guide: $("#detail-explanation"),
     hud: [$(".stage-bar"), $(".inspector-foot")],
@@ -389,7 +392,8 @@ export async function renderDetail(
   const stillFrame = (entry.slug === "rainbow-black-hole" || movingStudy || tapReplay || bladeShot) && !capture &&
     !initialURL.searchParams.has("paused") && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (stillFrame && entry.slug === "rainbow-black-hole" && !initialURL.searchParams.has("time")) time = 3.5;
-  if (stillFrame && blade && !initialURL.searchParams.has("time")) time = blade.peak;
+  const poseTime = () => waterStrike && isWaterForm(values.form) ? waterForms[values.form].peak / 30 : blade!.peak;
+  if (blade && (stillFrame || (waterStrike && initialURL.searchParams.get("paused") === "1")) && !initialURL.searchParams.has("time")) time = poseTime();
   const stillPrint = !!foil && !capture && !initialURL.searchParams.has("paused") && foil.prefersStill();
   let paused = stillFrame || stillPrint || initialURL.searchParams.get("paused") === "1" ||
     (dissolve && initialURL.searchParams.has("threshold") && !initialURL.searchParams.has("paused"));
@@ -437,7 +441,7 @@ export async function renderDetail(
     const parameters = urp ? { ...values, kernel: urp.kernel, variant: urp.variant } : { ...values };
     if (instance?.previewModel) sources.push("website/catalog/preview-model.ts", "website/catalog/preview-model-policy.ts", "website/catalog/local-preview-model.ts");
     const keys = entry.controls.map(c => c.key);
-    if (tide) keys.push("preview.stage");
+    if (tide) keys.push("preview.stage", "preview.aspect");
     if (instance?.interactionState) keys.push("preview.interaction");
     if (comparison?.write) keys.push("compare", "compareAt");
     return { body, sources, state: { key: collection + ":" + effectId, url, maps, parameters, keys, model: instance?.previewModel, verticalFov: camera?.fov } };
@@ -459,13 +463,36 @@ export async function renderDetail(
   function updateViewControls() {
     if (!dissolve && !strike) return;
     const locked = strike ? !values[strike.toggle] : values.view !== "material";
+    if (entry.slug === "thunder-flash" || waterStrike) {
+      const name = entry.controls.find(c => c.key === "form")?.options?.find(o => o.value === values.form)?.label;
+      const other = name && values.form !== (waterStrike ? "flux" : "first");
+      const title = other ? { zh: (waterStrike ? "水之呼吸·" : "雷之呼吸·") + name.zh,
+        en: (waterStrike ? "Water Breathing · " : "Thunder Breathing · ") + name.en } : entry.title;
+      const label = other ? localized(title, lang) : heading;
+      $(".effect-heading-names h1").textContent = label;
+      const subtitle = document.querySelector(".effect-english-name");
+      if (subtitle) subtitle.textContent = title.en;
+      document.title = label + " · GameDev-AI";
+      canvas.setAttribute("aria-label", label);
+      $("#expanded-preview").setAttribute("aria-label", label);
+      if (!waterStrike) {
+        const style = $<HTMLSelectElement>("#control-style");
+        style.value = other ? "refined" : String(values.style);
+        style.disabled = !!other || locked;
+      }
+    }
     for (const key of strike ? strikeControls : ["threshold", "edge", "edgeColor"]) {
-      $<HTMLInputElement>("#" + pid(key)).disabled = locked;
-      $<HTMLInputElement>("#" + pid(key) + "-value").disabled = locked;
+      const disabled = locked || (waterStrike && key === "dragonScale" && values.form !== "flux");
+      $<HTMLInputElement>("#" + pid(key)).disabled = disabled;
+      $<HTMLInputElement>("#" + pid(key) + "-value").disabled = disabled;
+    }
+    for (const key of hitControls) {
+      $<HTMLInputElement>("#" + pid(key)).disabled = !values.target || (key === "impact" && locked);
     }
     if (dissolve) $("#view-hint").hidden = !locked;
   }
   let attackSound: ReturnType<typeof import("../ui/attack-sound").mountAttackSound> | undefined;
+  let waterAudio: typeof import("../../skills/water-strike/src/sound") | undefined;
   function updatePause() {
     if (paused) attackSound?.stop();
     setIconAction(pause, paused ? "play" : "pause", paused ? t("Resume", "继续") : t("Pause", "暂停"));
@@ -516,7 +543,10 @@ export async function renderDetail(
         const encode = (v: Three.Vector3) => v.toArray().map(n => n.toFixed(precision)).join(",");
         url.searchParams.set("orbit", encode(camera.position));
         url.searchParams.set("focus", encode(focus));
-        if (tide) url.searchParams.set("preview.stage", "studio");
+        if (tide) {
+          url.searchParams.set("preview.stage", "studio");
+          url.searchParams.set("preview.aspect", String(camera.aspect));
+        }
         // A moving subject can be elsewhere when a live replay is opened.
         // Save the pan relative to that subject as well as the absolute camera.
         if (interactive && trackedCenter && focus.distanceToSquared(trackedCenter) > 1e-8) {
@@ -531,6 +561,7 @@ export async function renderDetail(
     const {toneShadows,toneMidtones,toneHighlights,...effect} = values;
     tonalRanges?.set(Number(toneShadows), Number(toneMidtones), Number(toneHighlights));
     instance?.set(effect);
+    if (waterAudio && isWaterForm(values.form)) attackSound?.select(waterAudio.waterTrack(values.form));
   }
   function setForm() {
     for (const c of entry.controls) {
@@ -550,6 +581,7 @@ export async function renderDetail(
   const playStateKey = Symbol("dissolve playback");
   function applyValue(key: string, value: Values[string]) {
     values[key] = value;
+    if (waterStrike && key === "form") time = paused ? poseTime() : 0;
     setForm();
     sync();
   }
@@ -557,6 +589,7 @@ export async function renderDetail(
     const before = values[key];
     if (next === before) return;
     values[key] = next;
+    if (waterStrike && key === "form") time = paused ? poseTime() : 0;
     parameterEdits.record(key, before, next, value => applyValue(key, value));
   }
   function resetControls(controls: Control[]) {
@@ -608,7 +641,7 @@ export async function renderDetail(
       setValue(key, next);
     });
     refreshFields.get(key)?.();
-    if (key === strike?.toggle) updateViewControls();
+    if (key === strike?.toggle || key === "form" || (hitControls.length && key === "target")) updateViewControls();
     if (dissolve && key === "view") {
       updateViewControls();
       if (values.view === "material" && !paused) resumeSweep();
@@ -634,7 +667,7 @@ export async function renderDetail(
   });
   function resetPreview() {
     const viewKeys = ["orbit", "focus", "pan", "preview.phase"];
-    if (tide) viewKeys.push("preview.stage");
+    if (tide) viewKeys.push("preview.stage", "preview.aspect");
     if (modelRotation) viewKeys.push("angle");
     const previous = { values: { ...values }, time, paused, userOrbit, sweepStart, sweepPhase,
       previewPhase: instance?.previewModel?.state.phase };
@@ -666,7 +699,7 @@ export async function renderDetail(
     };
     values = { ...defaults };
     paused = (movingStudy && stillFrame) || (!!foil && foil.prefersStill()) || (bladeShot && matchMedia("(prefers-reduced-motion: reduce)").matches);
-    time = blade && paused ? blade.peak : 0;
+    time = blade && paused ? poseTime() : 0;
     userOrbit = false;
     if (dissolve) resumeSweep();
     setForm();
@@ -1330,7 +1363,8 @@ export async function renderDetail(
         const field = e.target instanceof Element ? e.target.closest("input,textarea,select,button,a,summary,[contenteditable]") : null;
         // A toggle may retain focus while inspecting a pose. Preserve native arrow keys for sliders.
         const stepControl = strike && step && (field === pause || field === attackSound?.button ||
-          field?.id === pid(strike.toggle) || field?.id === pid("shot") || field?.id === pid("target"));
+          field?.id === pid(strike.toggle) || field?.id === pid("shot") || field?.id === pid("target") ||
+          hitControls.some(key => field?.id === pid(key)));
         if (field && !stepControl) return;
         const duration = instance?.timeline?.duration;
         if (!duration) return;
@@ -1398,11 +1432,13 @@ export async function renderDetail(
         const loadTrack = attackTracks[`../../skills/${entry.slug}/assets/attack.wav`];
         if (!loadTrack) throw Error("Missing attack track for " + entry.slug);
         const loadTarget = attackTracks[`../../skills/${entry.slug}/assets/target.wav`];
-        const [{ mountAttackSound }, url, targetUrl] = await Promise.all([
+        const [{ mountAttackSound }, url, targetUrl, forms] = await Promise.all([
           import("../ui/attack-sound"), loadTrack(), loadTarget?.(),
+          waterStrike ? import("../../skills/water-strike/src/sound") : undefined,
         ]);
         pageEvents.signal.throwIfAborted();
-        attackSound = mountAttackSound(canvas, t, url, targetUrl);
+        waterAudio = forms;
+        attackSound = mountAttackSound(canvas, t, forms && isWaterForm(values.form) ? forms.waterTrack(values.form) : url, targetUrl);
         replay.after(attackSound.button);
         runtime.defer(attackSound.dispose);
       }
@@ -1472,7 +1508,18 @@ export async function renderDetail(
             const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), bearing.normalize());
             shift.applyQuaternion(turn);
             orbit.target.copy(homeTarget).add(rawFocus.applyQuaternion(turn));
-          } else orbit.target.copy(rawFocus);
+          } else {
+            orbit.target.copy(rawFocus);
+            if (tide) {
+              // Preserve the saved zoom relative to the full arc, just as
+              // frameSubjects does when resizing an already open preview.
+              const aspect = Number(query.get("preview.aspect"));
+              if (Number.isFinite(aspect) && aspect > 0 && aspect !== cam.aspect) {
+                const fitAt = (a: number) => perspectiveSubjectDistance(subjectBounds, shift, a, cam.fov);
+                shift.multiplyScalar(fitAt(cam.aspect) / fitAt(aspect));
+              }
+            }
+          }
         }
         // The spread hem spans 81% of the saved 16:9 shot. Keep a margin
         // for wind on narrower canvases without overriding a shared close-up.

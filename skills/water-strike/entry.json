@@ -2,15 +2,21 @@
   "slug": "water-strike",
   "category": "vfx",
   "title": {
-    "zh": "水之呼吸·水龙三连斩",
-    "en": "Water Breathing · Triple Dragon Slash"
+    "zh": "水之呼吸·拾之型·生生流转",
+    "en": "Water Breathing · Tenth Form: Constant Flux"
   },
   "summary": {
-    "zh": "旋身横扫，压低身子反向回斩。第三刀从低处挑起，水浪越过头顶，化作一条俯冲的水龙。",
-    "en": "Spin into a wide sweep, then duck into a low return cut. The third stroke lifts a wave overhead and sends a water dragon diving forward."
+    "zh": "从水面斩到凪，切换十一型和三种变化招式。看水车怎样翻过头顶，波纹怎样沿刀尖推出，生生流转的第三刀怎样卷起水龙。",
+    "en": "Explore all eleven forms and three variations, from Water Surface Slash to Dead Calm. Follow the rising wheel, rings from the sword point and the dragon on the third cut of Constant Flux."
   },
   "aliases": {
     "zh": [
+      "水之呼吸·水龙三连斩",
+      "生生流转",
+      "生生流転",
+      "拾之型",
+      "拾ノ型",
+      "鬼灭之刃",
       "洄澜三连斩",
       "水龙三连斩",
       "洄澜",
@@ -23,9 +29,41 @@
       "上挑",
       "刀光",
       "骨骼动画",
-      "刀刃拖尾"
+      "刀刃拖尾",
+      "壹之型·水面斩",
+      "水面斩",
+      "贰之型·水车",
+      "水车",
+      "贰之型·改·横水车",
+      "横水车",
+      "叁之型·流流舞",
+      "流流舞",
+      "肆之型·打潮",
+      "打潮",
+      "伍之型·干天的慈雨",
+      "干天的慈雨",
+      "陆之型·扭转漩涡",
+      "扭转漩涡",
+      "陆之型与叁之型·扭转漩涡流流",
+      "扭转漩涡流流",
+      "柒之型·雫波纹击刺",
+      "雫波纹击刺",
+      "柒之型·雫波纹击刺·曲",
+      "雫波纹击刺·曲",
+      "捌之型·泷壶",
+      "泷壶",
+      "玖之型·水流飞沫·乱",
+      "水流飞沫·乱",
+      "拾之型·生生流转",
+      "拾壹之型·凪",
+      "凪",
+      "水之呼吸全招式"
     ],
     "en": [
+      "Water Breathing · Triple Dragon Slash",
+      "Constant Flux",
+      "Tenth Form",
+      "Demon Slayer",
       "Tidal Triple Slash",
       "water breathing",
       "water dragon",
@@ -35,7 +73,20 @@
       "rising cut",
       "blade trail",
       "skeletal animation",
-      "Quinn"
+      "Quinn",
+      "Water Surface Slash",
+      "Water Wheel",
+      "Lateral Water Wheel",
+      "Flowing Dance",
+      "Striking Tide",
+      "Blessed Rain After the Drought",
+      "Whirlpool",
+      "Whirlpool, Flowing Dance",
+      "Drop Ripple Thrust",
+      "Drop Ripple Thrust, Curve",
+      "Waterfall Basin",
+      "Splashing Water Flow, Turbulent",
+      "Dead Calm"
     ]
   },
   "terms": [
@@ -45,6 +96,115 @@
     "bloom"
   ],
   "controls": [
+    {
+      "key": "form",
+      "type": "select",
+      "label": {
+        "zh": "招式",
+        "en": "Technique"
+      },
+      "default": "flux",
+      "options": [
+        {
+          "value": "surface",
+          "label": {
+            "zh": "壹之型·水面斩",
+            "en": "First Form: Water Surface Slash"
+          }
+        },
+        {
+          "value": "wheel",
+          "label": {
+            "zh": "贰之型·水车",
+            "en": "Second Form: Water Wheel"
+          }
+        },
+        {
+          "value": "lateral",
+          "label": {
+            "zh": "贰之型·改·横水车",
+            "en": "Second Form: Lateral Water Wheel"
+          }
+        },
+        {
+          "value": "dance",
+          "label": {
+            "zh": "叁之型·流流舞",
+            "en": "Third Form: Flowing Dance"
+          }
+        },
+        {
+          "value": "tide",
+          "label": {
+            "zh": "肆之型·打潮",
+            "en": "Fourth Form: Striking Tide"
+          }
+        },
+        {
+          "value": "rain",
+          "label": {
+            "zh": "伍之型·干天的慈雨",
+            "en": "Fifth Form: Blessed Rain After the Drought"
+          }
+        },
+        {
+          "value": "whirlpool",
+          "label": {
+            "zh": "陆之型·扭转漩涡",
+            "en": "Sixth Form: Whirlpool"
+          }
+        },
+        {
+          "value": "combine",
+          "label": {
+            "zh": "陆之型与叁之型·扭转漩涡流流",
+            "en": "Whirlpool, Flowing Dance"
+          }
+        },
+        {
+          "value": "thrust",
+          "label": {
+            "zh": "柒之型·雫波纹击刺",
+            "en": "Seventh Form: Drop Ripple Thrust"
+          }
+        },
+        {
+          "value": "curve",
+          "label": {
+            "zh": "柒之型·雫波纹击刺·曲",
+            "en": "Seventh Form: Drop Ripple Thrust, Curve"
+          }
+        },
+        {
+          "value": "basin",
+          "label": {
+            "zh": "捌之型·泷壶",
+            "en": "Eighth Form: Waterfall Basin"
+          }
+        },
+        {
+          "value": "splash",
+          "label": {
+            "zh": "玖之型·水流飞沫·乱",
+            "en": "Ninth Form: Splashing Water Flow, Turbulent"
+          }
+        },
+        {
+          "value": "flux",
+          "label": {
+            "zh": "拾之型·生生流转",
+            "en": "Tenth Form: Constant Flux"
+          }
+        },
+        {
+          "value": "calm",
+          "label": {
+            "zh": "拾壹之型·凪",
+            "en": "Eleventh Form: Dead Calm"
+          }
+        }
+      ]
+    },
     {
       "key": "water",
       "type": "toggle",

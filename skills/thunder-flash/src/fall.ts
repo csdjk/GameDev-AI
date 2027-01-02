@@ -2,7 +2,7 @@ import * as T from "three";
 import { FPS, LATCH } from "./pose";
 
 // Integrate the signed tetrahedra of the sealed piece. Its mesh origin is
-// still at the foot of the original capsule, far outside the small cap.
+// still at the foot of the original capsule, outside the upper piece.
 function centroid(g: T.BufferGeometry) {
   const indices = g.getIndex()!,
     points = g.getAttribute("position");
@@ -115,8 +115,8 @@ export function capMotion(cap: T.Mesh, seat: T.Vector3, plane: T.Plane, rim: T.V
       angle = angleAtRelease + spin * air;
       cap.position.copy(launch).addScaledVector(velocity, air).setY(flightY(air));
     } else {
-      // The low rim strikes first. Friction arrests the slide and the
-      // shallow cap rocks back onto the cut face, rather than its side.
+      // The low rim strikes first. Friction arrests the slide as the
+      // upper half rocks back onto its cut face.
       const dt = t - impact;
       const u = Math.min(1, dt / rockTime);
       const rest = Math.max(0, dt - rockTime);

@@ -14,6 +14,7 @@ const studyModules = [
   "skills/prism-shockwave/src/motes.ts",
   "skills/prism-shockwave/src/timing.ts",
   "skills/sdf-particle-collision/src/physics.ts", "skills/panini-projection/src/projection.ts",
+  "skills/instanced-grass/src/quinn-npr.ts", "skills/instanced-grass/src/quinn-style.ts",
 ];
 const valid = path => !path.includes("\\") && path.split("/").every(part =>
   part && !part.startsWith(".") && !/[<>:"|?*#%]/.test(part));
@@ -98,7 +99,7 @@ export function effectSources(base) {
       let sources;
       server.watcher.on("change", path => {
         if (studyModules.some(unit => path.replaceAll("\\", "/").endsWith(unit)) ||
-            /[\\/]skills[\\/](?:water-strike|thunder-flash|rising-flame)[\\/]src[\\/][a-z-]+\.ts$/.test(path) ||
+            /[\\/]skills[\\/](?:tide-cut|water-strike|thunder-flash|rising-flame)[\\/]src[\\/][a-z-]+\.ts$/.test(path) ||
             /(?:elemental\.ts$|[\\/]LICENSE$|[\\/]sources[\\/]|[\\/]src[\\/](?:index|vortex|layers|glsl|gpu|wgsl)\.ts$|[\\/]urp[\\/]bundled\.ts$)/.test(path))
           sources = undefined;
       });

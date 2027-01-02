@@ -371,6 +371,12 @@ html {
   box-shadow: var(--gd-shadow-soft);
 }
 .preview-stage { position: relative; width: 100%; height: auto; aspect-ratio: 16 / 9; overflow: hidden; background: #222426; isolation: isolate; }
+/* Keep the top of the rising wave clear of the wrapped Quinn controls. */
+@media (max-width: 480px) and (orientation: portrait) {
+  html:not([data-preview-embedded]) body:not(.capture) .workbench > .tide-cut-preview:has(.quinn-style:not([hidden])) {
+    min-height: calc(50vw + 2 * var(--preview-topbar-height, 98px) + 40px);
+  }
+}
 .preview-stage > canvas, .stage-poster, #demo-layer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .preview-stage > canvas { z-index: 1; touch-action: none; }
 .preview-stage > canvas[data-orbit="true"] { cursor: grab; }

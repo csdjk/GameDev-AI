@@ -19821,5 +19821,9 @@
   "ζ = 0 has no damping. With these initial conditions, ζ < 1 can overshoot, ζ = 1 returns without overshooting, and ζ > 1 returns more slowly without overshooting.": "ζ = 0 не имеет демпфирования. При этих начальных условиях ζ < 1 может выйти за пределы, ζ = 1 возвращается без превышения, а ζ > 1 возвращается медленнее без превышения.",
   "”. Saved locally.": "Сохранено локально.",
   "← Community library": "← Общественная библиотека",
-  "← Effect library": "← Библиотека эффектов"
+  "← Effect library": "← Библиотека эффектов",
+  "Water Breathing · Tenth Form: Constant Flux": "Дыхание воды · Десятая форма: Непрерывный поток",
+  "Water Breathing · Tenth Form: Constant Flux 2": "Дыхание воды · Десятая форма: Непрерывный поток 2",
+  "Thunder Breathing · First Form: Thunderclap and Flash": "Дыхание грома · Первая форма: Гром и вспышка",
+  "Flame Breathing · Second Form: Rising Scorching Sun": "Дыхание пламени · Вторая форма: Восходящее палящее солнце"
 }

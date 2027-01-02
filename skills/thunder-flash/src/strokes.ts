@@ -1,5 +1,9 @@
 import * as T from "three";
 
+// Values in [0, 1] mix blue and gold. The wider trailing bolts need a
+// narrower halo and a saturated outer edge to remain distinct in a cluster.
+export const wakeGold = 2;
+
 // Expand each tapered segment in the active camera (including the floor
 // mirror). Rounded endpoints keep sharp corners and foreshortened branches
 // continuous without the long spikes of a mitred ribbon at a hairpin.
@@ -13,7 +17,9 @@ export function electricInk() {
   geometry.setAttribute("a", new T.InterleavedBufferAttribute(segments, 4, 0));
   geometry.setAttribute("b", new T.InterleavedBufferAttribute(segments, 4, 4));
   geometry.setAttribute("paint", new T.InterleavedBufferAttribute(segments, 3, 8));
+  const reflection = { value: 1 };
   const material = new T.ShaderMaterial({
+    uniforms: { reflection },
     transparent: true,
     depthWrite: false,
     blending: T.CustomBlending,
@@ -23,6 +29,7 @@ export function electricInk() {
     vertexShader: `
       attribute vec4 a,b;
       attribute vec3 paint;
+      uniform float reflection;
       varying vec2 coord;
       varying vec3 pigment;
       varying vec3 span;
@@ -40,6 +47,7 @@ export function electricInk() {
         coord=vec2(u*lengthXY+extra.x,extra.y);
         span=vec3(lengthXY,a.w,b.w);
         pigment=paint;
+        if(cameraPosition.y<0.) pigment.xy*=reflection;
         gl_Position=projectionMatrix*eye;
       }`,
     fragmentShader: `
@@ -61,6 +69,14 @@ export function electricInk() {
         vec3 edge=mix(vec3(.003,1.52,2.85),vec3(1.76,.75,.002),pigment.z);
         vec3 centre=mix(vec3(1.98,3.96,4.45),vec3(3.61,2.97,.68),pigment.z);
         vec3 light=halo*.93*haze+edge*.81*hot+centre*core;
+        if(pigment.z>3.5){
+          light=vec3(.37,.018,1.75)*haze+vec3(.32,.27,2.44)*hot+vec3(2.16,3.04,4.93)*core;
+        }else if(pigment.z>2.5){
+          light=vec3(2.47,.004,.026)*haze+vec3(2.8,.02,.042)*hot+vec3(.42,.13,.038)*core;
+        }else if(pigment.z>1.5){
+          light=vec3(.19,.052,0.)*haze+vec3(.52,.082,.001)*border
+               +vec3(1.06,.63,.002)*hot+vec3(3.16,2.72,.45)*core;
+        }
         float alpha=min(1.,power*(border+.25*core));
         gl_FragColor=vec4(light*power,alpha);
       }`,
@@ -93,7 +109,8 @@ export function electricInk() {
   return {
     mesh,
     point,
-    start() {
+    start(mirrorStrength = 1) {
+      reflection.value = mirrorStrength;
       n = 0;
     },
     finish() {

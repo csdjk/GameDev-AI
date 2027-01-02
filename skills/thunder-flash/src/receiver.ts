@@ -112,7 +112,14 @@ export function createReceiver(take: Stroke) {
     const near = T.MathUtils.clamp(dx, -RADIUS, RADIUS);
     const reach = 3.4;
     const tail = Math.tanh((dx - near) / reach);
-    return p.set(x, front.y + ((near + reach * tail) * tangent.y) / tangent.x, front.z - 0.9 * tail * tail);
+    const slope = tangent.y / tangent.x;
+    const edgeY = front.y + near * slope;
+    const rise = reach * tail * slope;
+    // Ease the descending tail above the floor while retaining the true
+    // tangent across the entire diameter and on the rising side.
+    const room = edgeY - 0.2;
+    const lift = rise < 0 ? room * Math.tanh(rise / room) : rise;
+    return p.set(x, edgeY + lift, front.z - 0.9 * tail * tail);
   }
 
   function sample(frame: number, visible: boolean) {
@@ -172,7 +179,7 @@ export function impactLines(ink: Ink, target: ReturnType<typeof createReceiver>)
     if (power <= 0) return;
     for (let i = 0; i < points.length; i++) ink.point(points[i], width, power, 1, i === 0);
   }
-  return (frame: number) => {
+  return (frame: number, refined = false) => {
     const age = frame - HIT;
     if (age < 0) return;
     const split = frame - LATCH;
@@ -204,6 +211,8 @@ export function impactLines(ink: Ink, target: ReturnType<typeof createReceiver>)
     if (age >= 17) return;
     trace(rim, 0.74 * (1 - ease(1.5, 8, age)), 0.014);
     for (const { v, reach, width, speed, warm } of fan) {
+      // Keep a clear corridor above and below the gold incision.
+      if (refined && Math.abs(v.y) < 0.48) continue;
       const a = age * speed;
       if (a > 7.4) continue;
       const end = 0.13 + 0.99 * ease(-0.6, 4.3, a);
@@ -214,7 +223,7 @@ export function impactLines(ink: Ink, target: ReturnType<typeof createReceiver>)
         if (p.y < 0.018) break;
         ink.point(
           p,
-          width * (0.13 + 0.87 * sin(PI * k)),
+          width * (0.13 + 0.87 * sin(PI * k)) * (refined ? 0.68 : 1),
           (1 - ease(1.9, 7.4, a)) * (1 - k * 0.62),
           warm ? 1 : 0.04,
           i === 0,

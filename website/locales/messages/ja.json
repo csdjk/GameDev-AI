@@ -19821,5 +19821,9 @@
   "ζ = 0 has no damping. With these initial conditions, ζ < 1 can overshoot, ζ = 1 returns without overshooting, and ζ > 1 returns more slowly without overshooting.": "ζ = 0 には減衰がありません。これらの初期条件では、ζ < 1 はオーバーシュートする可能性があり、ζ = 1 はオーバーシュートせずに戻り、ζ > 1 はオーバーシュートせずにゆっくりと戻ります。",
   "”. Saved locally.": "”. ローカルに保存されます。",
   "← Community library": "← コミュニティ図書館",
-  "← Effect library": "← エフェクトライブラリ"
+  "← Effect library": "← エフェクトライブラリ",
+  "Water Breathing · Tenth Form: Constant Flux": "水の呼吸・拾ノ型・生生流転",
+  "Water Breathing · Tenth Form: Constant Flux 2": "水の呼吸・拾ノ型・生生流転2",
+  "Thunder Breathing · First Form: Thunderclap and Flash": "雷の呼吸・壱ノ型・霹靂一閃",
+  "Flame Breathing · Second Form: Rising Scorching Sun": "炎の呼吸・弐ノ型・昇り炎天"
 }

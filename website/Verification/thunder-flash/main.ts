@@ -4,8 +4,8 @@ import { count, fps, referenceAt } from "./alignment";
 // takes are rendered by the same gallery camera with lightning on and off.
 const clips = import.meta.glob<string>(
   [
-    "../../../Verification/thunder-flash/随刃切面/霹雳一闪-分段对照.mp4",
-    "../../../Verification/thunder-flash/随刃切面/霹雳一闪-纯动作对照.mp4",
+    "../../../Verification/thunder-flash/中段斜切/霹雳一闪-分段对照.mp4",
+    "../../../Verification/thunder-flash/中段斜切/霹雳一闪-纯动作对照.mp4",
   ],
   { query: "?url", import: "default" },
 );

@@ -1,9 +1,13 @@
 ---
 name: tide-cut
-description: Animate a pair of katana cuts with rolling water, whitecaps and falling spray in Three.js.
+description: Animate a three-cut sword combo with curling waves and a diving water dragon, or preview the standalone two-cut blade study in Three.js.
 ---
 
-# 水之呼吸·水面斩
+# 水之呼吸·拾之型·生生流转2
+
+效果馆中的三连斩与 `water-strike` 共用 Quinn 角色、骨骼动作和镜头。横扫和低位回斩卷起两道蓝白水浪。第三刀上挑时，浪尖凝成龙首，越过头顶后张口俯冲，咬合时散成白沫。
+
+## 独立刀具示例（水面斩）
 
 在包目录运行 `npm install` 和 `npm run dev`。用 `npm run offline` 生成可双击打开的离线页面。
 

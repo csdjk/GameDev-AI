@@ -2,17 +2,29 @@
   "slug": "thunder-flash",
   "category": "vfx",
   "title": {
-    "zh": "雷之呼吸·霹雳一闪",
-    "en": "Thunder Breathing · Thunderclap and Flash"
+    "zh": "雷之呼吸·壹之型·霹雳一闪",
+    "en": "Thunder Breathing · First Form: Thunderclap and Flash"
   },
   "summary": {
-    "zh": "剑士一闪而过，白靶上端留下一道左高右低的刀痕。刀镡扣回鞘口，切下的圆盖才沿斜面向右滑落，碰地后轻轻回弹。",
-    "en": "The blade leaves a shallow cut across the top of the target, higher on the left. Only when the guard clicks shut does the cap slide down to the right, drop and settle."
+    "zh": "剑士压低重心，从白靶中段斜切而过。白靶保持直立，刀镡扣回鞘口时才一分为二，上半截沿斜面滑落。",
+    "en": "The swordsman lowers into a diagonal cut through the middle of the white target. The target stays upright until the guard clicks shut, then the upper half slides off."
   },
   "aliases": {
     "zh": [
+      "雷之呼吸·霹雳一闪",
+      "壱ノ型",
+      "霹靂一閃",
       "雷之呼吸",
       "霹雳一闪",
+      "六连",
+      "八连",
+      "神速",
+      "稻魂",
+      "聚蚊成雷",
+      "远雷",
+      "热界雷",
+      "电轰雷轰",
+      "火雷神",
       "雷之呼吸·壹之型·霹雳一闪",
       "雷之呼吸·壹之型",
       "鬼灭之刃",
@@ -27,7 +39,19 @@
       "雷电剑技"
     ],
     "en": [
+      "Thunder Breathing · Thunderclap and Flash",
+      "First Form",
+      "Demon Slayer",
       "Thunderclap and Flash",
+      "Sixfold",
+      "Eightfold",
+      "Godspeed",
+      "Rice Spirit",
+      "Thunder Swarm",
+      "Distant Thunder",
+      "Heat Lightning",
+      "Rumble and Flash",
+      "Flaming Thunder God",
       "thunder breathing",
       "lightning",
       "sword draw",
@@ -46,6 +70,45 @@
     "bloom"
   ],
   "controls": [
+    {
+      "key": "form",
+      "type": "select",
+      "label": { "zh": "招式", "en": "Technique" },
+      "default": "first",
+      "options": [
+        { "value": "first", "label": { "zh": "壹之型·霹雳一闪", "en": "Thunderclap and Flash" } },
+        { "value": "six", "label": { "zh": "壹之型·霹雳一闪·六连", "en": "Sixfold" } },
+        { "value": "eight", "label": { "zh": "壹之型·霹雳一闪·八连", "en": "Eightfold" } },
+        { "value": "godspeed", "label": { "zh": "壹之型·霹雳一闪·神速", "en": "Godspeed" } },
+        { "value": "rice", "label": { "zh": "贰之型·稻魂", "en": "Rice Spirit" } },
+        { "value": "swarm", "label": { "zh": "叁之型·聚蚊成雷", "en": "Thunder Swarm" } },
+        { "value": "distant", "label": { "zh": "肆之型·远雷", "en": "Distant Thunder" } },
+        { "value": "heat", "label": { "zh": "伍之型·热界雷", "en": "Heat Lightning" } },
+        { "value": "burst", "label": { "zh": "陆之型·电轰雷轰", "en": "Rumble and Flash" } },
+        { "value": "dragon", "label": { "zh": "柒之型·火雷神", "en": "Flaming Thunder God" } }
+      ]
+    },
+    {
+      "key": "stance",
+      "type": "select",
+      "label": { "zh": "拔刀姿势", "en": "Draw stance" },
+      "default": "loaded",
+      "options": [
+        { "value": "classic", "label": { "zh": "原姿势", "en": "Original" } },
+        { "value": "loaded", "label": { "zh": "蓄势拔刀", "en": "Coiled draw" } }
+      ]
+    },
+    {
+      "key": "style",
+      "type": "select",
+      "label": { "zh": "特效风格", "en": "Art style" },
+      "default": "beam",
+      "options": [
+        { "value": "original", "label": { "zh": "原版", "en": "Original" } },
+        { "value": "refined", "label": { "zh": "强化版", "en": "Advanced" } },
+        { "value": "beam", "label": { "zh": "贯光版", "en": "Lightning beam" } }
+      ]
+    },
     {
       "key": "target",
       "type": "toggle",

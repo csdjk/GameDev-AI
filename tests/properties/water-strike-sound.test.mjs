@@ -156,6 +156,30 @@ test("a different attack loads its own track and wraps at its own duration", asy
   assert.equal(active().length, 1, "switching attacks must not re-enable the muted track");
 });
 
+test("a late water technique cannot replace the blade sound after a switch", async t => {
+  const { sound, fetch, active, contexts } = setup(t);
+  const stale = Promise.withResolvers();
+  fetch.mock.mockImplementationOnce(() => stale.promise);
+  const sword = createTrack("wheel.wav");
+  t.after(() => { sound.dispose(); sword.dispose(); });
+  const old = sword.enable();
+  assert.equal(sword.select("rain.wav"), true);
+  await sword.enable();
+  sword.sync(1.5, true, 1);
+  const [rain] = active();
+  assert.ok(rain);
+  stale.resolve(new Response(new Uint8Array(4)));
+  await old;
+  assert.equal(sword.select("rain.wav"), false);
+  assert.deepEqual(active(), [rain]);
+  sword.select("thrust.wav");
+  assert.equal(active().length, 0);
+  await sword.enable();
+  sword.sync(0.5, true, 0.25);
+  assert.equal(contexts.length, 1);
+  assert.deepEqual(active().map(v => [v.offset, v.playbackRate.value]), [[0.5, 0.25]]);
+});
+
 for (const cancel of ["mute", "dispose"]) {
   test(`late decoding cannot undo ${cancel}`, async t => {
     const started = Promise.withResolvers(), pending = Promise.withResolvers();

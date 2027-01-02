@@ -2,75 +2,11 @@ import * as T from "three";
 import { fullPeriod, takeTime } from "./continuous";
 import { createSequence } from "./sequence";
 import { ease } from "./motion";
-import { aboveLake, slope, lakePlane } from "./surface";
+import { aboveLake, slope } from "./surface";
+import { studioWater } from "./studio-water";
 import type { Options } from "./torrent";
 
 type Host = { renderer: T.WebGLRenderer; scene: T.Scene };
-
-// The five folded surfaces share a view-space normal. Preserve their painted
-// bands, then light the moving facets in the same space as the host's lights.
-function studioLighting(material: T.ShaderMaterial) {
-  material.lights = true;
-  Object.assign(material.uniforms, T.UniformsUtils.clone(T.UniformsLib.lights));
-  return `
-    #include <common>
-    #include <lights_pars_begin>
-    void lightWave(vec3 normalVS) {
-      vec3 n = normalVS * inversesqrt(max(dot(normalVS,normalVS), 1.e-7));
-      if (n.z < 0.) n = -n;
-      vec3 wash = vec3(.59);
-      vec3 sparkle = vec3(0.);
-      #if NUM_HEMI_LIGHTS > 0
-        for(int i=0; i<NUM_HEMI_LIGHTS; i++)
-          wash += .23 * getHemisphereLightIrradiance(hemisphereLights[i], n);
-      #endif
-      #if NUM_DIR_LIGHTS > 0
-        for(int i=0; i<NUM_DIR_LIGHTS; i++) {
-          vec3 l = directionalLights[i].direction;
-          vec3 light = directionalLights[i].color;
-          wash += light * (.045 + .21 * max(0., dot(n,l)));
-          float glint = max(0., reflect(-l,n).z);
-          sparkle += light * (.26 * pow(glint, 64.) + .038 * pow(glint, 12.));
-        }
-      #endif
-      gl_FragColor.rgb = gl_FragColor.rgb * wash + sparkle * gl_FragColor.a;
-    }`;
-}
-
-// Bring the painted values into the studio's linear HDR range. The blue
-// glints feed the host bloom, including in the reflected view.
-function studioWater(mesh: T.Mesh, mat: T.ShaderMaterial, vertical: number) {
-  mat.vertexShader = mat.vertexShader.replace(lakePlane, `(world.y / ${vertical})`);
-  if (!mat.transparent && mat.fragmentShader.includes("discard")) {
-    // VSM and PCF sample the depth attachment. Reuse the live cutouts from
-    // the unlit wave so missing slivers and drained sheets let light through.
-    mesh.customDepthMaterial = new T.ShaderMaterial({
-      uniforms: { ...mat.uniforms },
-      vertexShader: mat.vertexShader,
-      fragmentShader: mat.fragmentShader,
-      side: mat.side,
-      colorWrite: false,
-    });
-  }
-  const lighting = mat.userData.tideSurface ? studioLighting(mat) : "";
-  if (mat.blending === T.CustomBlending) return;
-  mat.fragmentShader = `
-    ${lighting}
-    #define main waterPass
-    ${mat.fragmentShader}
-    #undef main
-    void main(){
-      waterPass();
-      ${lighting ? "lightWave(N);" : ""}
-      vec3 c = max(gl_FragColor.rgb, vec3(0.));
-      float glint = smoothstep(.64,.98,min(c.g,c.b));
-      float white = smoothstep(.47,.95,c.r);
-      vec3 ink = vec3(.005,.024,.056) * gl_FragColor.a;
-      vec3 body = c * vec3(.52,.61,1.04) + ink;
-      vec3 crest = c * glint * mix(vec3(.04,.28,.16), vec3(.61,1.02,.76),white);
-      gl_FragColor.rgb = body + crest;
-    }`;
-}
 
 // Bounce from the moving crests. Sample the actual surface instead of
 // predicting it from the sword, which has already turned when the water lands.
@@ -93,7 +29,7 @@ function reflectedLight(mesh: T.Mesh<T.PlaneGeometry, T.ShaderMaterial>) {
   };
 }
 
-export function createDemo({ renderer, scene }: Host) {
+export function createLegacyDemo({ renderer, scene }: Host) {
   const cut = createSequence(scene, false, true);
   // The first frame shows only the blade. Submit the hidden curls and their
   // cutout shadows with the final light rig and HDR target already bound.
@@ -162,3 +98,7 @@ export function createDemo({ renderer, scene }: Host) {
     dispose,
   };
 }
+
+// The gallery uses the same Quinn performance as the dragon variant. The lake
+// sequence above remains available to the original standalone prop examples.
+export { createDemo } from "./combo";

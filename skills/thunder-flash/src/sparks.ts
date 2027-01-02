@@ -13,6 +13,7 @@ export function spray(
   const rand = random(1011),
     pos = new T.Vector3();
   const parts: number[][] = [];
+  const raised = new Map<number[], T.Vector3>();
   function add(
     start: number,
     life: number,
@@ -26,6 +27,8 @@ export function spray(
     parts.push([pos.x, pos.y, pos.z, start, vx, vy, vz, life, r, stretch, style, rand()]);
   }
   for (const f of [35.5, 46, 53, 57.4, 111.4]) {
+    performer.sampleDraw(f / FPS);
+    const mouth = performer.sheath.position.clone();
     performer.sample(f / FPS);
     pos.copy(performer.sheath.position);
     for (let i = 0; i < (f === 57.4 ? 60 : 21); i++) {
@@ -41,6 +44,7 @@ export function spray(
         0.16,
         rand() > 0.23 ? 1 : 0,
       );
+      raised.set(parts[parts.length - 1], mouth);
     }
   }
   // A sheared fan of gold cinders and chips at the launch and landing.
@@ -103,19 +107,24 @@ export function spray(
     plane = new T.PlaneGeometry(2, 2);
   quad.setAttribute("position", plane.getAttribute("position"));
   quad.setIndex(plane.index);
-  const buffer = new T.InstancedInterleavedBuffer(new Float32Array(parts.flat()), 12);
+  // Keep the shuffled order, particle lifetimes and velocities identical.
+  const classic = new Float32Array(parts.flat());
+  const coiled = classic.slice();
+  parts.forEach((part, i) => raised.get(part)?.toArray(coiled, i * 12));
+  const buffer = new T.InstancedInterleavedBuffer(classic, 12);
   for (const [i, key] of ["origin", "flight", "size"].entries()) {
     quad.setAttribute(key, new T.InterleavedBufferAttribute(buffer, 4, i * 4));
   }
-  const frame = { value: 0 };
+  const frame = { value: 0 }, brakeOnly = { value: false };
   const material = new T.ShaderMaterial({
     transparent: true,
     premultipliedAlpha: true,
     depthWrite: false,
-    uniforms: { frame },
+    uniforms: { frame, brakeOnly },
     vertexShader: `
       attribute vec4 origin,flight,size;
       uniform float frame;
+      uniform bool brakeOnly;
       varying vec2 st;
       varying vec3 vPaint;
       void main(){
@@ -123,7 +132,7 @@ export function spray(
         float life=(frame-origin.w)/flight.w;
         float gravity=size.z>1.5?11.:7.4;
         vec3 p=origin.xyz+t*(flight.xyz-vec3(0.,gravity*t,0.));
-        if(life<0.||life>=1.||p.y<.001){gl_Position=vec4(2.,2.,2.,1.);return;}
+        if(life<0.||life>=1.||p.y<.001||(brakeOnly&&origin.x>0.)){gl_Position=vec4(2.,2.,2.,1.);return;}
         vec4 eye=modelViewMatrix*vec4(p,1.);
         vec2 v=(modelViewMatrix*vec4(flight.xyz-vec3(0.,2.*gravity*t,0.),0.)).xy;
         vec2 h=normalize(v+vec2(.0001));
@@ -154,7 +163,13 @@ export function spray(
   mesh.renderOrder = 6;
   return {
     mesh,
-    draw(f: number) {
+    draw(f: number, stopping = false, loaded = false) {
+      const data = loaded ? coiled : classic;
+      if (buffer.array !== data) {
+        buffer.array = data;
+        buffer.needsUpdate = true;
+      }
+      brakeOnly.value = stopping;
       quad.instanceCount = Math.floor((parts.length * settings.sparks) / 1.6);
       mesh.visible = quad.instanceCount > 0 && f > 35 && f < 125;
       frame.value = f;

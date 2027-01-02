@@ -121,7 +121,7 @@ export function section(blade: Blade, i: number, u: number, frame: number, p: T.
   return age;
 }
 
-const vertexShader = `
+export const vertexShader = `
   varying vec2 st;
   void main(){ st=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }
 `;
@@ -129,7 +129,7 @@ const vertexShader = `
 // The dark outline, twin speed lines, turquoise facets and broken white cap
 // share one set of travelling coordinates. The cuts open lengthways as the
 // water sheds its momentum, leaving separate strands instead of fading a disc.
-const fragmentShader = `
+export const fragmentShader = `
   varying vec2 st;
   uniform float flow, drain, layer, flash;
   ${brine}

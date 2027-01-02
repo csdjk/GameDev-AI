@@ -1,15 +1,9 @@
 import * as T from "three";
 import { length as bladeLength } from "../../tide-cut/src/motion";
 import { profile } from "../../tide-cut/src/sword";
-import { FPS } from "./pose";
 import { flameBrush } from "./brush";
-import type { createRisingFlame } from "./performer";
-
-type Fighter = Awaited<ReturnType<typeof createRisingFlame>>;
-const turn = Math.PI * 2;
-export const centerY = 1.54;
-export const radius = 1.33;
-export const planeZ = 0.27;
+import { latchFrame } from "./pose";
+import { close, continueCut, frontAt, recordBlade, type Fighter, type Samples, type Section } from "./path";
 
 export type FireSettings = {
   flames: boolean;
@@ -20,375 +14,326 @@ export type FireSettings = {
   flare: number;
 };
 
-// Store the moving edge, its outward vector and the time it passed. The
-// bottom of the sweep is sampled more densely than the steady rise so the
-// trail follows the point even when a render frame is skipped.
-function trace(fighter: Fighter) {
-  const path = [];
-  const { tip, guard } = fighter;
-  for (let f = 38; f <= 49; f += f < 45 ? 1 / 12 : 1 / 4) {
-    fighter.sample(f / FPS);
-    const angle = Math.atan2(-tip.x, centerY - tip.y);
-    if (path.length && angle <= path[path.length - 1].angle) continue;
-    path.push({
-      angle,
-      f,
-      tip: tip.clone(),
-      dir: tip.clone().sub(guard).normalize(),
-    });
-  }
-  return path;
-}
-
-function trailGeometry(path: ReturnType<typeof trace>) {
-  const columns = 336;
-  const geometry = new T.PlaneGeometry(1, 1, columns, 12);
-  const { uv, position, normal } = geometry.attributes;
-  const time = new T.BufferAttribute(new Float32Array(uv.count), 1);
+function ribbon(
+  columns: number,
+  rows: number,
+  write: (i: number, v: number, p: T.Vector3, dir: T.Vector3) => void,
+) {
+  const geo = new T.PlaneGeometry(1, 1, columns - 1, rows);
+  const { position, normal, uv } = geo.attributes;
   const p = new T.Vector3(),
     d = new T.Vector3();
-  const start = path[0].angle;
-  const ignition = path.find((s) => s.f >= 46)!.angle;
-  let index = 1;
-  for (let i = 0; i <= columns; i++) {
-    const a = start + (turn * i) / columns;
-    while (index < path.length - 1 && path[index].angle < a) index++;
-    const prev = path[index - 1],
-      next = path[index];
-    const w = T.MathUtils.clamp(
-      (a - prev.angle) / (next.angle - prev.angle),
-      0,
-      1,
-    );
-    p.lerpVectors(prev.tip, next.tip, w);
-    d.lerpVectors(prev.dir, next.dir, w).normalize();
-    const f = T.MathUtils.lerp(prev.f, next.f, w);
-    // After ignition the front runs ahead of the tip and closes behind the back.
-    const born =
-      a < ignition
-        ? f
-        : T.MathUtils.mapLinear(a, ignition, start + turn, 46, 52);
-    for (let j = i; j < uv.count; j += columns + 1) {
-      position.setXYZ(j, p.x, p.y, p.z);
-      normal.setXYZ(j, d.x, d.y, d.z);
-      time.setX(j, born);
-    }
+  for (let j = 0; j < position.count; ++j) {
+    write(j % columns, uv.getY(j), p, d);
+    position.setXYZ(j, p.x, p.y, p.z);
+    normal.setXYZ(j, d.x, d.y, d.z);
   }
-  geometry.setAttribute("passed", time);
-  return geometry;
+  return geo;
 }
 
-// The recovery crosses the same angle twice. Sample it in time rather
-// than projecting it onto the ring, so the short trail turns with the wrist.
-function returnGeometry(fighter: Fighter) {
-  const columns = 116;
-  const geometry = new T.PlaneGeometry(1, 1, columns, 4);
-  const { uv, position, normal } = geometry.attributes;
-  const time = new T.BufferAttribute(new Float32Array(uv.count), 1);
-  const direction = new T.Vector3();
-  for (let i = 0; i <= columns; ++i) {
-    const f = 87 + i / 4;
-    fighter.sample(f / FPS);
-    const { tip, guard } = fighter;
-    direction.subVectors(tip, guard).normalize();
-    for (let j = i; j < uv.count; j += columns + 1) {
-      position.setXYZ(j, tip.x, tip.y, tip.z);
-      normal.setXYZ(j, direction.x, direction.y, direction.z);
-      time.setX(j, f);
-    }
-  }
-  geometry.setAttribute("passed", time);
-  return geometry;
+function stations(geo: T.BufferGeometry, columns: number, data: (i: number) => number[]) {
+  const table = Array.from({ length: columns }, (_, i) => data(i));
+  const buffer = new Float32Array(geo.attributes.position.count * 3);
+  for (let i = 0; i < buffer.length / 3; ++i) buffer.set(table[i % columns], 3 * i);
+  geo.setAttribute("station", new T.BufferAttribute(buffer, 3));
+  return geo;
 }
 
-const vertexShader = /* glsl */ `
-  attribute float passed;
-  uniform float frame, startAngle, width, curl, burst, streak;
+// Each column is the swept edge at one measured instant. A reverse seek
+// only changes the age of those columns, never the shape or the emitter.
+function bladeHistory(samples: Samples) {
+  const geo = ribbon(samples.length, 10, (i, v, p, dir) => {
+    const { guard, tip, back } = samples[i];
+    const k = 0.09 + v * 1.04;
+    p.lerpVectors(guard, tip, k);
+    p.addScaledVector(back, -0.055 * k * (1 - k) * Math.min(1, guard.distanceTo(tip)));
+    dir.subVectors(tip, guard).normalize();
+  });
+  return stations(geo, samples.length, (i) => {
+    const s = samples[i];
+    return [s.f, s.length, s.speed];
+  });
+}
+
+function arcGeometry(path: Section[]) {
+  const geo = ribbon(path.length, 12, (i, _v, p, dir) => {
+    p.copy(path[i].tip);
+    dir.copy(path[i].dir);
+  });
+  return stations(geo, path.length, (i) => {
+    const s = path[i];
+    return [s.f, s.progress, s.expires];
+  });
+}
+
+function liveEdge() {
+  return ribbon(81, 10, (i, _v, p, d) => {
+    const k = i / 80;
+    const section = profile(k);
+    p.set(bladeLength * k, section.back - section.width, 0);
+    d.set(0, -1, 0);
+  });
+}
+
+const common = /* glsl */ `
+  uniform float frame, width, curl, burst, streak;
+  varying vec4 paint;
+  varying vec3 shading;
+  const float tau = 6.283185307;
+`;
+
+const vertex =
+  common +
+  /* glsl */ `
   uniform vec3 base, tip;
   uniform mat4 steel;
-  uniform int layer;
-  varying vec3 brush;
-  varying vec3 heat;
-  const float TAU = 6.2831853;
+  uniform float front;
+  attribute vec3 station;
   void main(){
-    float a = (layer==2 || layer==4) ? .89*uv.x : uv.x * TAU + startAngle;
-    float t = frame / 30.;
-    float v = uv.y * 1.56 - .45;
-    float flow = t * 1.32 + smoothstep(41.,56.,frame) * .84;
-    float crest = smoothstep(42.,50.,frame)*(1.-smoothstep(68.,88.,frame));
-    float phase = a - flow;
-    float wave = sin(7.*phase + 2.1*t) + .58*sin(11.*a - 12.5*t) + .26*cos(17.*a+6.8*t);
-    float fold = sin(5.*phase-4.2*t) + .4*sin(14.*phase+1.2*t);
-    float release = smoothstep(42.,47.5,frame);
-    float age = frame-passed;
-    float end = smoothstep(51.,53.,frame);
-    float tail = smoothstep(85.,110.,frame);
-    float breakAt = .4+.21*sin(5.*a+2.4)+.15*cos(9.*a-1.)+.09*sin(19.*a+.8);
-    float tear = clamp(breakAt + .09*sin(12.*a+6.*v+2.*wave),.11,.7);
-    float loss = smoothstep(tear-.11,tear+.25,tail);
-    float head = smoothstep(-.1,.32,age);
-    float front = mix(head * smoothstep(0.,.065,uv.x),1.,end);
-    float pressure = (1.-loss) * front;
-    vec2 outwards = vec2(-sin(a),-cos(a));
-    vec2 along = vec2(outwards.y,-outwards.x);
-    float bottom = smoothstep(.48,1.,-outwards.y);
-    float shape = .75 + curl*(.25+.12*wave+.13*fold);
-    float swell = sin(2.*a-1.3*flow+.8)*.08 + .075*sin(5.*a-2.*flow-.7);
-    float breadth = (.70 + swell + .105*sin(phase*3. + .6) + .1*crest) * mix(1.,.48,bottom) * width;
-    breadth *= (1.+.29*burst) * (.12+.88*pressure);
-    // Drive the inside edge too. A perfectly round hole makes the
-    // painterly contour look like a texture on a rigid hoop.
-    float pulse = (.019*wave + .026*fold + .039*sin(3.*phase+.8));
-    float r = ${radius} + pulse*curl + .012*sin(3.*a+1.6) - .085*(width-1.) - .048*crest;
-    float thickness = breadth * v * clamp(shape,.45,1.3);
-    // The tips curl over as the hot air rises. Let extra width feed the
-    // shoulders of a tongue instead of pushing its point past the frame.
-    float overflow = max(0.,thickness-.29);
-    float cap = .37-.17*smoothstep(.52,1.,outwards.y);
-    thickness -= overflow*overflow/(overflow+cap);
-    float offset = curl * max(v,0.) * (.062*fold + .036*wave-.22);
-    float z = .13*sin(3.*phase+t) + .04*wave + .13*cos(2.*a-flow);
-    vec3 anchor = position + normal*(thickness-.135*width*head);
-    anchor.y = max(.025,anchor.y);
-    vec3 p = vec3(outwards * (r+thickness) + along*offset, z + .22*thickness*fold);
-    p += vec3(0.,${centerY},${planeZ});
-    // A shorter fold wraps back through the depth of the plume. From the
-    // side the burning edge remains visible between the separated sheets.
-    if(layer==1){
-      // A shorter inner lick breaks off the edge as the wrist turns over,
-      // then merges into the folded sheet when the front reaches the crest.
-      anchor -= normal*(.33+.075*wave+thickness*.41);
-      anchor.z -= .05;
-      float split = smoothstep(39.,40.,frame)*smoothstep(0.,.46,age)*
-        (1.-smoothstep(1.7,4.9,age))*smoothstep(-.32,.62,wave+.36);
-      pressure *= mix(split,1.,release);
-      p.xy -= outwards * (thickness*.62+(.028+.064*fold)*curl*width);
-      p.z += thickness*(1.04+.4*fold)-.13;
-      p.xy += outwards * (.042+.02*wave);
-      phase += 1.36;
-    }
-    p = mix(anchor,p,max(release,smoothstep(46.,47.6,passed)));
-    float buoyancy = .43-.34*smoothstep(.4,1.,outwards.y);
-    p.xy += tail*(outwards*(.13+.035*wave)+vec2(.012,buoyancy)+along*(.2+.13*wave))*tail;
-    p.z += tail*.19*wave;
-    p.y = max(.008,p.y);
-    float s = phase/TAU*3.+.009*wave;
-    float light = pressure;
-    float tall = 1.;
-    if(layer==2){
-      vec3 axis = normalize(tip-base);
-      vec3 up = normalize(vec3(-axis.y,axis.x,0.));
-      float k = 1.-uv.x;
-      float fuel = smoothstep(24.,35.,frame);
-      float lift = smoothstep(0.,.56,k) * (1.-smoothstep(.62,1.,k));
-      float free = smoothstep(34.9,36.2,frame);
-      float bladeLength = length(tip-base);
-      p = mix(base,tip,k);
-      p += axis * lift * (.12+.16*free) * v;
-      p += up * (v-.17) * width * (.048+.28*fuel)*lift*bladeLength;
-      p.z += .018+lift*.052*fold*v;
-      p.y = max(.012,p.y);
-      s = .42*uv.x + .47*t - .009*wave;
-      // During the cut the flame fans out, leaving a narrow incandescent
-      // edge on the actual steel all the way up to the point.
-      float sharpen = smoothstep(38.2,40.8,frame);
-      vec3 edge = (steel*vec4(position,1.)).xyz;
-      p = mix(p,edge,sharpen);
-      light = smoothstep(23.,28.,frame)*(1.-smoothstep(84.,107.,frame)) * smoothstep(0.,.17,k)*(1.-smoothstep(.83,1.,k)*(1.-sharpen));
-      tall = .91+.11*wave;
-      loss=0.;
-    }
-    // A separate, wind-stretched plume. Its root stays on exposed steel
-    // and its tail follows the low pass before the cut turns skyward.
-    if(layer==4){
-      float u = uv.x;
-      float strike = smoothstep(38.,41.,frame);
-      float travel = smoothstep(32.,36.,frame);
-      float cooling = smoothstep(40.5,44.5,frame);
-      float arc = sin(3.14159*u);
-      float bend = sin(10.*u-15.*t) + .34*sin(19.*u-26.*t);
-      float reach = (.45+1.22*travel)*(1.-.45*cooling);
-      float free = smoothstep(34.8,36.6,frame);
-      vec3 anchor = mix(base,tip,.32+.38*free);
-      anchor = mix(anchor,vec3(-.74,.118,.21),smoothstep(40.,41.6,frame));
-      p = anchor + vec3(u*reach,0.,.04+.18*u+.12*arc);
-      p.y += u*(.24*strike-.095) - arc*(.29-.27*strike) + .049*bend*arc*curl;
-      p.x += v*(.74*arc+.12)*free;
-      p.y += (v-.08)*(.11+.53*travel)*width*(.33+.67*arc);
-      p.y = max(.024,p.y);
-      p.z += .08*arc*bend*v;
-      s = .53*(1.-u) + t*.99;
-      tall = 1.+.18*bend;
-      light = smoothstep(31.5,35.,frame)*(1.-cooling)*smoothstep(0.,.21,u)*(1.-smoothstep(.78,1.,u));
-      loss = .3*cooling;
-    }
-    // Each column stores the edge direction at the instant it crossed
-    // this angle. Keep just a sliver of the last two frames of steel.
-    if(layer==5){
-      float span = uv.y;
-      p = position - normal * (.96*span);
-      float elapsed = max(0.,age) / max(.01,2.2*streak);
-      float falloff = 1.-smoothstep(.0,1.,elapsed);
-      float slice = smoothstep(39.6,41.,frame)*(1.-smoothstep(45.,47.,frame));
-      slice *= 1.-smoothstep(45.7,46.,passed);
-      if(passed>80.){
-        float flick = smoothstep(87.,92.,passed)*(1.-smoothstep(94.,99.,passed));
-        float turn = smoothstep(103.,106.,passed)*(1.-smoothstep(111.,115.,passed));
-        slice = .89*flick+.68*turn;
-      }
-      light = slice * falloff * smoothstep(-.02,.16,age);
-      s = elapsed;
-      v = span;
-      loss = 0.;
-    }
-    // The leading crest unfurls from the blade, then overtakes it.
-    // Keep a clear aperture through the impact, even at full brightness.
-    if(layer==3){
-      float open = smoothstep(43.,53.,frame);
-      float reach = smoothstep(42.,51.,frame);
-      float j = uv.x;
-      float tipAngle = 1.48 + 4.85*reach;
-      float spin = mix(.32 + 2.46*open,tipAngle,j);
-      float envelope = smoothstep(0.,.29,j)*(1.-smoothstep(.85,1.,j));
-      float radius = 1.32 + .29*(1.-open) + .064*sin(spin*3.+.4) - .15*open;
-      radius -= .31*smoothstep(.53,.98,cos(spin));
-      float h = radius + (v-.23)*(.42+.35*width)*(1.-.45*open)*envelope;
-      spin -= (.35-.14*open)*(v-.12)*envelope;
-      p = vec3(-h*sin(spin),max(.014,${centerY}-h*cos(spin)),.51+.24*open+.062*sin(3.*spin-2.*open));
-      s = spin*.32-.38*open;
-      wave = sin(spin*5.-open*4.6);
-      tall = 1.02;
-      light = smoothstep(42.,44.,frame) * (1.-smoothstep(47.,53.,frame))*smoothstep(0.,.16,envelope);
-      loss = .24*open;
-    }
-    brush = vec3(s,v,tall);
-    heat = vec3(light,loss,wave);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
+    float t=frame/30.;
+    float v=uv.y;
+    float age=frame-station.x;
+    vec3 p=position;
+    #ifdef LIVE_EDGE
+      // At the mouth, only exposed steel is hot. The whole cutting edge
+      // becomes the leading boundary of the wake as it clears the sheath.
+      float k=uv.x;
+      float outOfSheath=smoothstep(34.85,35.65,frame)*(1.-smoothstep(103.,105.,frame));
+      float open=length(tip-base);
+      vec3 axis=(tip-base)/max(.001,open);
+      vec3 across=normalize(vec3(-axis.y,axis.x,.14));
+      vec3 metal=(steel*vec4(position,1.)).xyz;
+      p=mix(mix(base,tip,k),metal,outOfSheath);
+      float hot=smoothstep(18.,29.,frame)*(1.-smoothstep(81.,103.,frame));
+      // One short glint recedes with the last exposed span of steel.
+      float beforeLatch=${latchFrame}.-frame;
+      hot+=.86*smoothstep(.0,.6,beforeLatch)*(1.-smoothstep(3.,6.,beforeLatch));
+      float power=smoothstep(26.,36.,frame)*(1.-smoothstep(46.,56.,frame));
+      float skirt=.75+.25*sin(13.*k+15.*t);
+      float span=(v-.28)*(.11+power*.56*width*skirt*(.3+.7*k))*min(1.,open*4.);
+      float gust=max(0.,span)*smoothstep(31.,35.,frame)*(1.-smoothstep(38.,42.,frame));
+      p+=across*span+axis*(.32*span+.94*gust);
+      p.z+=.018+.048*power*sin(k*8.+t*14.)*v;
+      paint=vec4(.57*(1.-k)-t*.88,v-.28,hot*smoothstep(.01,.15,k),power);
+      shading=vec3(k,span,skirt);
+    #elif defined(HISTORY)
+      float speed=smoothstep(.04,.85,station.z);
+      float mainPass=smoothstep(36.,40.,station.x)*(1.-smoothstep(46.45,49.,station.x));
+      float flick=smoothstep(79.,83.,station.x)*(1.-smoothstep(87.,90.,station.x));
+      float turn=smoothstep(93.,96.,station.x)*(1.-smoothstep(100.,104.,station.x));
+      float drive=max(mainPass,max(.55*flick,.19*turn));
+      float k=.09+v*1.04;
+      float duration=(1.+6.4*speed)*streak*(.03+.97*k)*(.44+.56*mainPass);
+      float life=max(0.,age)/max(.02,duration);
+      float ripple=sin(10.*k-6.*t)+.43*cos(22.*k+10.*t);
+      // The base of the hot band remains on the blade as the outer
+      // strands accelerate and roll off it in the wake.
+      p+=normal*(.09*curl*ripple*min(1.,life)*k);
+      p.z+=(.14*sin(9.*k+station.y*2.6-6.*t)+.08)*min(1.,life);
+      p.y+=.12*min(1.,life*life)*drive;
+      paint=vec4(k,life,age,drive);
+      shading=vec3(speed,ripple,station.y);
+    #elif defined(DRAW_WAKE)
+      // Wind the draw along the actual route of the sword. Direction
+      // reversals and the deceleration of the footfall survive a seek.
+      float lift=1.36*v-.44;
+      float speed=smoothstep(.08,.74,station.z);
+      float life=max(0.,age)/max(.08,8.9*streak);
+      float fuel=smoothstep(28.,32.8,station.x)*(1.-smoothstep(39.,41.,station.x));
+      float rip=sin(7.*station.y+8.*t)+.42*cos(13.*station.y-6.*t);
+      float scale=(1.-smoothstep(.26,1.,life))*(.16+.84*fuel);
+      float height=lift*width*(.5+.19*speed)*(.9+curl*.21*rip)*scale;
+      p+=normal*.11;
+      p.x+=1.24*height;
+      p.y+=height+.043*rip-.11*min(1.,life);
+      p.z+=.21*lift*curl+.083*sin(4.*station.y);
+      paint=vec4(-.35*station.y-t*.62,lift,age,fuel);
+      shading=vec3(speed,life,rip);
+    #else
+      // Only the emitted sections participate. The leading edge travels
+      // along one continuous spatial path, including the free-flight arc.
+      float u=station.y;
+      float a=tau*u;
+      vec2 tangent=vec2(normal.y,-normal.x);
+      float closeUp=smoothstep(${close - 1}.,${close + 3}.,frame);
+      float behind=max(0.,front-u);
+      float taper=mix(smoothstep(0.,.083,behind)*smoothstep(0.,.052,u),1.,closeUp);
+      float rip=sin(4.*a-9.*t)+.49*cos(9.*a+6.*t)+.23*sin(15.*a-13.*t);
+      float wave=sin(3.*a-4.7*t+.6)+.54*sin(7.*a-11.*t);
+      float hot=(1.-smoothstep(.01,.27,behind))*(1.-closeUp);
+      float spent=smoothstep(station.z,station.z+9.,frame);
+      float h=1.53*v-.43;
+      float vol=(.76+.24*hot+.10*wave+.072*rip) * width;
+      float fat=smoothstep(41.,46.,frame)*(1.-smoothstep(53.,62.,frame));
+      // Compress towards the hot core before peeling off into the air.
+      float bottom=1.-smoothstep(.13,.8,position.y);
+      float spread=h*vol*(1.-.57*bottom);
+      float excess=max(0.,spread-.31);
+      spread-=excess*excess/(excess+.24);
+      float radius=spread-.169*width-.09*fat;
+      radius+=curl*(.024*wave+.017*rip)+.057*hot;
+      float wind=max(0.,h)*(.11*rip-.47)*curl;
+      float depth=.078*wave+.032*rip+.28*spread*cos(3.*a-5.*t);
+      float offset=0.;
+      #ifdef FOLD
+        radius=.82*radius+.074*wave-.057;
+        wind*=1.32;
+        depth+=.43*spread-.138+.105*rip;
+        offset=.41;
+      #endif
+      float open=max(.004,taper)*(1.-.74*spent);
+      p.xy+=normal.xy*radius*open + tangent*wind*open;
+      p.z+=depth*open;
+      p.y+=spent*spent*(.22+.035*wave);
+      p.xy+=tangent*spent*(.25+.16*rip);
+      float flow=.72*t+.82*smoothstep(41.,61.,frame);
+      float s=3.*u-flow+offset+.018*rip;
+      paint=vec4(s,h,age,spent);
+      shading=vec3(rip,taper,hot);
+    #endif
+    p.y=max(.014,p.y);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   }
 `;
 
-const fragmentShader = /* glsl */ `
+const fragment =
+  common +
+  /* glsl */ `
   uniform sampler2D contours;
-  uniform float frame, curl, burst;
-  uniform int layer;
-  varying vec3 brush;
-  varying vec3 heat;
+  // Constant screen-width ink across the taper, with a thin, broken
+  // near-white rim on the windward side of the orange envelope.
+  vec4 tongue(float s, float h, float wave, float hot, float spent){
+    float v=max(0.,h);
+    float whorl=sin(tau*4.*s+v*8.+.29*frame);
+    float x=s+v*curl*(.027*whorl+.024*cos(3.*tau*s-.16*frame));
+    float y=h/(1.+.12*curl*whorl+.063*wave);
+    float crack=sin(tau*7.*x+.35*frame+v*11.);
+    float inner=y+.032*curl*wave+.015*crack;
+    float outer=(texture2D(contours,vec2(x,y-.036)).r-.5)*.1;
+    float gold=(texture2D(contours,vec2(x-.011*whorl,y*1.41-.054)).g-.5)*.1;
+    float loss=spent*(.063+.023*crack);
+    float edge=min(outer,inner)-loss;
+    float core=min(gold,inner-.012)-loss;
+    float aa=clamp(fwidth(edge)*.57+.38*fwidth(inner),.002,.026);
+    float cover=smoothstep(-.016-aa,-.016+aa,edge);
+    float seam=smoothstep(-aa,aa,edge);
+    float yellow=smoothstep(-aa,aa,core);
+    float ink=1.-smoothstep(.002,.012+aa,abs(core+.008));
+    float rim=(1.-smoothstep(.014-aa,.014+aa,edge))*smoothstep(.08,.28,y+.05*wave);
+    vec3 red=mix(vec3(.57,.002,.0002),vec3(2.13,.096,.001),clamp(.78+.19*wave-.91*y,0.,1.));
+    vec3 sun=mix(vec3(1.88,.55,.001),vec3(2.6,1.27,.025),1.-smoothstep(.015,.115,inner-.023*wave));
+    vec3 paint=mix(red,sun,yellow)*(1.-ink*.71);
+    paint=mix(paint,vec3(4.2,2.96,1.72),rim*(.84+.14*crack));
+    paint=mix(vec3(.091,.001,.0004),paint,seam);
+    float white=(.37*hot+.14*burst)*seam*yellow;
+    paint=mix(paint,vec3(5.,3.3,1.22),min(.88,white));
+    return vec4(paint,cover);
+  }
+
   void main(){
-    float v = brush.y;
-    float t = frame/30.;
-    float u = brush.x;
-    // Let the advancing heat bend the outer hooks without scalloping the
-    // inner edge. Both color boundaries follow the same moving silhouette.
-    if(layer==5){
-      float rim = exp2(-54.*abs(u-.16))+.45*exp2(-74.*abs(u-.52));
-      float slash = (1.-smoothstep(.35,1.,v)) * heat.x;
-      float edge = exp2(-55.*abs(v-.012))+.48*exp2(-88.*abs(v-.13));
-      float strength = frame>80. ? (.29+.35*rim+.78*edge)*slash : (.34+.68*rim)*slash;
-      if(frame>80.) rim = min(1.,rim+.78*edge);
-      gl_FragColor = vec4(mix(vec3(1.5,.18,.014),vec3(4.,2.,.48),rim),strength);
-      #include <colorspace_fragment>
-      gl_FragColor.rgb *= strength;
-      return;
-    }
-    float flare = sin(31.4159265*u-7.*t+v*9.);
-    float lift = max(.0,v);
-    float bent = u + curl * lift * (.016*flare + .023*cos(u*18.849556+4.*t));
-    float h = v / (brush.z * (1.+curl*(.113*flare+.067*cos(bent*56.54867+t*9.))));
-    float coat = (texture2D(contours,vec2(bent,h)).r-.5)*.1;
-    float flame = (texture2D(contours,vec2(bent,h*1.29+.006)).g-.5)*.1;
-    float aa = clamp(.6*fwidth(h),.002,.026);
-    float seam = h;
-    if(layer<2){
-      float billow = sin(u*37.6991+5.*t)+.54*sin(u*69.115-6.*t);
-      seam += curl*.027*billow;
-    }
-    float edge = min(coat,seam);
-    float erode = heat.y*.046 + (1.-heat.x)*.025;
-    float core = min(flame,seam-.012) - erode;
-    edge -= erode;
-    float mask = smoothstep(-.019-aa,-.019+aa,edge) * smoothstep(.1,.58,heat.x);
-    float yellow = smoothstep(-aa,aa,core);
-    float interior = smoothstep(-aa,aa,edge);
-    float lip = smoothstep(.021-aa,.021+aa,edge);
-    float tipLight = smoothstep(.042,.24,h+.043*heat.z);
-    float vein = 1.-smoothstep(.004,.017+aa,abs(core+.008));
-    vec3 red = mix(vec3(.84,.008,.001),vec3(1.64,.094,.001),clamp(.79+.2*heat.z-.68*h,0.,1.));
-    vec3 gold = mix(vec3(1.83,.60,.002),vec3(2.28,1.25,.055),1.-smoothstep(.01,.24,h+.073*heat.z));
-    gold *= 1.+.07*heat.z;
-    vec3 color = mix(red,gold,yellow);
-    color *= 1.-.8*vein;
-    color = mix(color,vec3(3.1,2.14,1.14),(1.-lip)*tipLight);
-    color = mix(vec3(.049,.002,.001),color,interior);
-    float flash = min(.64,burst*.55)*(1.-smoothstep(44.,47.,frame));
-    color = mix(color,vec3(3.8,1.6,.38),flash*interior*yellow);
-    vec3 halo = vec3(.49,.045,.002) * exp2(-7.4*abs(v-.095)) * heat.x;
-    if(layer==0) {
-      // Rim spill follows the breaks and flares rather than tracing a
-      // hard, unbroken circle behind the individual tongues.
-      float spill = .51 + .24*heat.z + .25*yellow;
-      halo += vec3(.24,.019,.001)*max(0.,spill)*exp2(-3.6*abs(v-.34))*heat.x;
-    }
-    halo *= smoothstep(-.45,-.07,v)*(1.-smoothstep(.44,1.,v));
-    if(layer==1) halo *= .16;
-    if(layer==2){
-      float line = abs(v-.17);
-      float sharpen = smoothstep(38.2,40.8,frame);
-      float energy = heat.x * (.59+.41*(1.-smoothstep(45.,55.,frame)));
-      mask = mix(mask, (1.-smoothstep(.022,.09,line))*energy,sharpen);
-      color = mix(color,vec3(4.1,1.48,.17),sharpen);
-      halo = mix(halo,vec3(.74,.073,.003)*energy*exp2(-line*11.),sharpen);
-    }
-    if(layer==3){
-      float arc = v + .021*heat.z;
-      float edgeLight = 1.-smoothstep(.005,.029+aa,abs(arc+.095));
-      float ribbon = smoothstep(-.19,-.16,arc)*(1.-smoothstep(.049,.064,arc));
-      color = mix(color,vec3(1.76,.29,.007)+edgeLight*vec3(3.4,2.3,.86),ribbon);
-      mask = max(mask,ribbon) * heat.x * min(1.,burst*1.6);
-      halo *= burst;
-    }
-    gl_FragColor = vec4(color,mask);
+    float s=paint.x,h=paint.y;
+    float intensity=paint.w;
+    vec3 light=vec3(0.);
+    vec4 flame;
+    #if defined(LIVE_EDGE)
+      float energy=paint.z*(.36+.64*intensity);
+      flame=tongue(s,h,shading.z,1.,0.);
+      float line=1.-smoothstep(.002,.012+fwidth(shading.y),abs(shading.y));
+      flame.rgb=mix(flame.rgb,vec3(4.7,2.1,.24),line);
+      float rim=smoothstep(-.28,-.08,h)*(1.-smoothstep(.53,.72,h));
+      flame.a=max(line,flame.a*(.51+intensity*.45))*energy*rim;
+      light=vec3(.64,.048,.001)*exp2(-13.*abs(h))*energy*rim;
+    #elif defined(HISTORY)
+      // Hot paint spans the actual edge from the guard to the point.
+      // The leading samples are white; cooling ones split into streaks.
+      float k=paint.x;
+      float q=paint.y;
+      float age=paint.z;
+      float rip=shading.y;
+      float u=.94*k+.041*shading.z-.025*frame+.27*q;
+      vec2 hook=texture2D(contours,vec2(u,q-.14)).rg;
+      float bands=sin(22.*k+3.*q+.63*rip)+.55*sin(47.*k-2.2*q)+.31*cos(87.*k+8.*q);
+      float score=1.-smoothstep(.005,.043+fwidth(k),abs(k-.968-.012*bands));
+      float split=smoothstep(-.07,.14,bands+.48-1.27*q+.61*hook.r);
+      float slash=1.-smoothstep(.43,.91,q-.12*bands-.17*hook.r);
+      float fade=smoothstep(0.,.04,age)*smoothstep(.12,.41,k)*(1.-smoothstep(1.,1.12,k));
+      float white=exp2(-24.*q)+score*(1.-smoothstep(.18,1.,q));
+      float fill=1.-smoothstep(.075,.29,q-.042*bands-.11*hook.g);
+      float alpha=slash*fade*intensity*mix(1.,.095+.905*split,smoothstep(.025,.2,q));
+      vec3 c=mix(vec3(1.35,.02,.0004),vec3(2.26,.66,.006),fill);
+      c=mix(c,vec3(5.,3.35,1.39),min(1.,white));
+      flame=vec4(c,alpha*(.66+.27*shading.x));
+      light=vec3(.49,.036,.001)*alpha*(.38+.92*score);
+    #elif defined(DRAW_WAKE)
+      float life=shading.y;
+      float keep=smoothstep(0.,.19,paint.z)*(1.-smoothstep(.29,.91,life))*intensity;
+      flame=tongue(s,h+.11,shading.z,.24,life*.46);
+      float sweep=exp2(-16.*abs(h+.09));
+      flame.a*=keep;
+      light=vec3(.71,.064,.002)*sweep*keep;
+    #else
+      float wave=shading.x;
+      float hot=shading.z;
+      float spent=paint.w;
+      float taper=shading.y;
+      float fuel=smoothstep(0.,.24,paint.z)*smoothstep(.002,.15,taper)*(1.-smoothstep(.42,1.,spent));
+      flame=tongue(s,h,wave,hot,spent);
+      float spill=exp2(-6.7*abs(h-.14))*(1.+.16*wave)*smoothstep(-.42,-.10,h)*(1.-smoothstep(.63,1.07,h));
+      light=vec3(.54,.049,.001)*spill*fuel*(1.+hot);
+      #ifdef ARC
+        // Two streaks of hot air bend along the outside of the cut. Their
+        // tips ride the new edge and their tails split as the sword brakes.
+        float peel=smoothstep(.015,2.7,paint.z);
+        float wake=peel*(1.-smoothstep(3.,9.,paint.z))*(1.-smoothstep(46.,54.,frame));
+        float across=h-.42-.34*peel-.057*wave;
+        float edge=abs(across)-.045*wake;
+        float split=abs(across-.175+.037*sin(27.*s))-.017*wake;
+        float aa=max(.001,fwidth(across)*.7);
+        float line=1.-smoothstep(-aa,aa,min(edge,split));
+        float shine=wake*line*smoothstep(-1.,.2,wave+.28*sin(22.*s));
+        flame.rgb=mix(flame.rgb,vec3(4.8,2.25,.54),shine);
+        flame.a=max(flame.a,shine);
+        light+=vec3(.27,.039,.002)*wake*exp2(-13.*abs(across))*fuel;
+      #else
+        flame.rgb*=vec3(.77,.18,.045);
+        fuel*=.82*smoothstep(-.56,.25,wave+.34*sin(33.*s-.28*frame));
+        light*=.22;
+      #endif
+      flame.a*=fuel;
+    #endif
+    gl_FragColor=flame;
     #include <colorspace_fragment>
-    gl_FragColor.rgb = gl_FragColor.rgb * mask + halo * (1.-mask);
+    gl_FragColor.rgb=gl_FragColor.rgb*flame.a+light*(1.-flame.a);
   }
 `;
 
 export function makeFire(fighter: Fighter) {
-  const path = trace(fighter);
-  const geometry = trailGeometry(path);
-  const edge = new T.PlaneGeometry(1, 1, 72, 10);
-  const { uv, position } = edge.attributes;
-  for (let i = 0; i < uv.count; i++) {
-    const u = 1 - uv.getX(i),
-      section = profile(u);
-    position.setXYZ(
-      i,
-      bladeLength * u,
-      section.back - section.width + (uv.getY(i) - 0.4) * 0.93,
-      0,
-    );
-  }
-  edge.setAttribute(
-    "passed",
-    new T.BufferAttribute(new Float32Array(edge.attributes.uv.count), 1),
-  );
-  const contours = flameBrush();
+  const attack = recordBlade(fighter, 25, 51);
+  const path = continueCut(attack);
+  const glow = flameBrush();
+  const arc = arcGeometry(path);
+  const edge = liveEdge();
+  const history = bladeHistory(attack);
+  const returnStroke = bladeHistory(recordBlade(fighter, 79, 104, 8));
+  const head = new T.Vector3();
   const uniforms = {
-    contours: { value: contours },
+    contours: { value: glow },
     frame: { value: 0 },
-    startAngle: { value: path[0].angle },
     width: { value: 1 },
     curl: { value: 1 },
     burst: { value: 0 },
     streak: { value: 1 },
+    front: { value: 0 },
     base: { value: fighter.guard },
     tip: { value: fighter.exposedTip },
     steel: { value: fighter.blade.matrixWorld },
   };
-  function layer(id: number, geo: T.BufferGeometry, name: string) {
+  function layer(kind: string, geometry: T.BufferGeometry, name: string, order: number) {
     const material = new T.ShaderMaterial({
-      vertexShader,
-      fragmentShader,
-      uniforms: { ...uniforms, layer: { value: id } },
+      uniforms,
+      defines: { [kind]: 1 },
+      vertexShader: vertex,
+      fragmentShader: fragment,
       side: T.DoubleSide,
       transparent: true,
       forceSinglePass: true,
@@ -397,52 +342,42 @@ export function makeFire(fighter: Fighter) {
       blendSrc: T.OneFactor,
       blendDst: T.OneMinusSrcAlphaFactor,
     });
-    const mesh = new T.Mesh(geo, material);
+    const mesh = new T.Mesh(geometry, material);
     mesh.name = name;
     mesh.frustumCulled = false;
-    mesh.renderOrder = id === 1 ? 3 : 4;
+    mesh.renderOrder = order;
     return mesh;
   }
-  const main = layer(0, geometry, "Rising arc");
-  const fold = layer(1, geometry, "Rolling flame");
-  const blade = layer(2, edge, "Kindled blade");
-  const plume = layer(4, edge, "Wake of the draw");
-  const sweep = layer(5, geometry, "Steel afterimage");
-  sweep.renderOrder = 3;
-  const flick = layer(5, returnGeometry(fighter), "Returning edge");
-  flick.renderOrder = 3;
-  const fan = layer(3, geometry, "Expanding flame");
-  fan.renderOrder = 5;
+  const main = layer("ARC", arc, "Travelling crest", 6);
+  const fold = layer("FOLD", arc, "Turned flame", 3);
+  const blade = layer("LIVE_EDGE", edge, "Burning edge", 7);
+  const draw = layer("DRAW_WAKE", history, "Flash step wake", 3);
+  const sweep = layer("HISTORY", history, "Blade sweep", 5);
+  const flick = layer("HISTORY", returnStroke, "Recovery trail", 5);
+  const layers = [main, fold, blade, draw, sweep, flick];
   return {
     path,
-    main,
-    fold,
-    blade,
-    plume,
-    sweep,
-    flick,
-    fan,
+    contours: glow,
+    layers,
+    head,
     draw(f: number, settings: FireSettings, flash: number) {
-      sweep.visible = f > 39.6 && f < 47 && settings.trails > 0;
-      uniforms.streak.value = settings.trails;
-      flick.visible = f > 87 && f < 119 && settings.trails > 0;
-      plume.visible = f > 29 && f < 44.5;
-      main.visible = f > 38 && f < 111;
-      fold.visible = f > 39 && f < 111;
-      blade.visible = f > 23 && f < 107;
-      fan.visible = f > 42 && f < 53 && flash > 0;
+      main.visible = fold.visible = f > path[0].f && f < 106;
+      blade.visible = f > 18 && f < latchFrame;
+      draw.visible = settings.trails > 0 && f > 28 && f < 56;
+      sweep.visible = settings.trails > 0 && f > 36 && f < 64;
+      flick.visible = settings.trails > 0 && f > 79 && f < 110;
       uniforms.frame.value = f;
       uniforms.width.value = settings.flameWidth;
       uniforms.curl.value = settings.curl;
       uniforms.burst.value = flash;
+      uniforms.streak.value = settings.trails;
+      uniforms.front.value = frontAt(path, f, head);
+      return uniforms.front.value;
     },
     dispose() {
-      contours.dispose();
-      geometry.dispose();
-      edge.dispose();
-      flick.geometry.dispose();
-      for (const mesh of [main, fold, blade, plume, sweep, flick, fan])
-        mesh.material.dispose();
+      for (const geo of [arc, edge, history, returnStroke]) geo.dispose();
+      for (const mesh of layers) mesh.material.dispose();
+      glow.dispose();
     },
   };
 }

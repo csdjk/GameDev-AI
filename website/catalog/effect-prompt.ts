@@ -1,5 +1,6 @@
 import { packageEntries, type Entry, type Values } from "./data";
 import { bladeShots } from "./blade-shots";
+import { waterForms } from "../../skills/water-strike/src/forms";
 import type { UrpEntry } from "../urp/catalog";
 import { clothSetup, previewModelOptions, type PreviewModelId } from "./preview-model-options";
 import { localized, sourceLanguage, translate, translateDocument, type Locale } from "../language";
@@ -58,7 +59,8 @@ export function previewSources(slug: string, urp?: UrpEntry) {
   const elemental = packageEntries.find(e => e.slug === slug)?.elemental;
   if (!urp && bladeShots.has(slug)) sources.push("website/catalog/blade-shots.ts");
   const drawAttack = slug === "water-strike" || slug === "thunder-flash";
-  const usesKatana = drawAttack || slug === "rising-flame";
+  const tideCombo = slug === "tide-cut";
+  const usesKatana = drawAttack || tideCombo || slug === "rising-flame";
   const swordFighter = slug === "crimson-cross" || usesKatana;
   const character = (urp && ["outline","bands","sspr","ssr"].includes(urp.kernel)) || swordFighter || elemental?.model || elemental?.caster;
   if (character) sources.push("skills/instanced-grass/src/quinn-maps.ts", "website/catalog/meadow-models.ts");
@@ -76,10 +78,18 @@ export function previewSources(slug: string, urp?: UrpEntry) {
     for (const module of ["sword", "blade", "braid", "forge", "mounts", "surface", "motion", "return-stroke"])
       sources.push("skills/tide-cut/src/" + module + ".ts");
     if (drawAttack) sources.push("skills/tide-cut/src/brine.ts");
-    if (slug === "water-strike") sources.push("skills/tide-cut/src/brush.ts");
+    if (slug === "water-strike") {
+      sources.push("skills/tide-cut/src/brush.ts", "website/animation/object.ts", "website/animation/types.ts");
+      for (const form of Object.keys(waterForms)) {
+        if (form !== "flux") sources.push(`skills/water-strike/assets/${form}.wav`, `website/animation/registrations/quinn/water-${form}.ts`);
+      }
+    }
+    else if (tideCombo) {
+      for (const module of ["fighter", "pose", "forms", "form-motion", "currents", "crest", "impact", "spray"]) sources.push("skills/water-strike/src/" + module + ".ts");
+    }
     else {
       if (slug === "thunder-flash") sources.push("website/catalog/preview-capsule.ts", "skills/thunder-flash/assets/target.wav");
-      if (slug === "rising-flame") sources.push("skills/thunder-flash/src/katana.ts");
+      if (slug === "rising-flame") sources.push("skills/thunder-flash/src/katana.ts", "website/catalog/preview-capsule.ts");
       sources.push("website/animation/object.ts", "website/animation/types.ts",
         "website/animation/registrations/quinn/" + slug + ".ts");
     }

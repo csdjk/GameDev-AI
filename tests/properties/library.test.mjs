@@ -43,23 +43,34 @@ test("the public library covers built-ins and omits local-only characters", asyn
   await assert.rejects(createPerformance("robot", "water-strike"), /Unknown motion/);
 });
 
-test("breathing techniques keep their family in the gallery, motion picker and both prompts", async () => {
+test("Demon Slayer VFX keep the complete breathing forms, legacy search aliases and localized gallery/motion names", async () => {
   const cases = [
-    ["quinn", "water-strike", "水之呼吸", "Water Breathing"],
-    ["tide-blade", "tide-cut", "水之呼吸", "Water Breathing"],
-    ["quinn", "thunder-flash", "雷之呼吸", "Thunder Breathing"],
-    ["quinn", "rising-flame", "炎之呼吸", "Flame Breathing"],
+    ["quinn", "water-strike", "水之呼吸·拾之型·生生流转", "Water Breathing · Tenth Form: Constant Flux", "水之呼吸·水龙三连斩", "Water Breathing · Triple Dragon Slash"],
+    ["tide-blade", "tide-cut", "水之呼吸·拾之型·生生流转2", "Water Breathing · Tenth Form: Constant Flux 2", "水之呼吸·水面斩", "Water Breathing · Water Surface Slash"],
+    ["quinn", "thunder-flash", "雷之呼吸·壹之型·霹雳一闪", "Thunder Breathing · First Form: Thunderclap and Flash", "雷之呼吸·霹雳一闪", "Thunder Breathing · Thunderclap and Flash"],
+    ["quinn", "rising-flame", "炎之呼吸·贰之型·升天炽炎", "Flame Breathing · Second Form: Rising Scorching Sun", "炎之呼吸·上升炎天", "Flame Breathing · Rising Scorching Sun"],
   ];
-  for (const [model, id, zh, en] of cases) {
+  const locales = ["ja", "ko", "fr", "de", "es", "pt-BR", "pl", "ru", "sv", "fi"];
+  const dictionaries = await Promise.all(locales.map(async locale => JSON.parse(await readFile(new URL(`../../website/locales/messages/${locale}.json`, import.meta.url), "utf8"))));
+  for (const [model, id, zh, en, oldZh, oldEn] of cases) {
     const motion = publicModels.find(m => m.id === model).motions.find(m => m.id === id);
     const dir = new URL(`../../skills/${id}/`, import.meta.url);
-    const { title } = JSON.parse(await readFile(new URL("entry.json", dir), "utf8"));
-    for (const [lang, family] of Object.entries({ zh, en })) {
-      assert.ok(title[lang].startsWith(family), id);
-      assert.equal(motion[lang], title[lang], id);
+    const entry = JSON.parse(await readFile(new URL("entry.json", dir), "utf8"));
+    assert.equal(entry.slug, id);
+    assert.deepEqual(entry.title, { zh, en });
+    assert.ok(entry.aliases.zh.includes(oldZh), id);
+    assert.ok(entry.aliases.en.includes(oldEn), id);
+    for (const [lang, title] of Object.entries({ zh, en })) {
+      assert.equal(motion[lang], title, id);
       const prompt = await readFile(new URL(`prompts/${lang}.md`, dir), "utf8");
-      assert.ok(prompt.includes(title[lang]), id);
+      assert.ok(prompt.includes(title), id);
     }
+    for (const dictionary of dictionaries) {
+      const translated = dictionary[en];
+      assert.ok(typeof translated === "string" && translated.length && translated !== en, id);
+      if (id === "tide-cut") assert.ok(translated.endsWith("2"), id);
+    }
+    if (id === "rising-flame") assert.ok(entry.aliases.zh.includes("炎之呼吸·贰之型·上升炎天"), id);
   }
 });
 

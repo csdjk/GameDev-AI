@@ -70,6 +70,9 @@ export function createDemo(host: Host) {
     frame: [4.22, 1.23, 3.78],
     view: [0.06, 0.754, 1],
     extent: 2.63,
+    // Quinn is normalised to 2.4 units tall; keep the seal slightly wider
+    // than a character (~2.8 units across) for an attack-circle silhouette.
+    scale: 0.8,
     fields: ["points", "separation", "spinRate", "column"],
   });
 

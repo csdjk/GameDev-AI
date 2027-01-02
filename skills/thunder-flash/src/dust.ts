@@ -1,7 +1,7 @@
 import * as T from "three";
 import { brine } from "../../tide-cut/src/brine";
 import { random } from "../../tide-cut/src/motion";
-import { FPS } from "./pose";
+import { BRAKE, FPS, LAUNCH, laneZ } from "./pose";
 import type { FlashSettings, Performer } from "./index";
 
 // Radial tufts rise after the foot has pushed off. A second, lower curl
@@ -52,14 +52,19 @@ export function clouds(performer: Performer, settings: FlashSettings) {
 
   const head = performer.actor.getObjectByName("head")!;
   const point = new T.Vector3();
+  const offset = new T.Vector3(-0.126, -0.1, 0.052);
+  const breath = origin.length;
+  const raised: T.Vector3[] = [];
   for (let i = 0; i < 11; i++) {
     const f = 18 + i * 1.36;
+    performer.sampleDraw(f / FPS);
+    raised.push(head.getWorldPosition(new T.Vector3()).add(offset));
     performer.sample(f / FPS);
-    head.getWorldPosition(point);
+    head.getWorldPosition(point).add(offset);
     puff(
-      point.x - 0.126,
-      point.y - 0.1,
-      point.z + 0.052,
+      point.x,
+      point.y,
+      point.z,
       -0.29 - 0.14 * rand(),
       0.13 + rand() * 0.066,
       0.03 + rand() * 0.075,
@@ -150,27 +155,32 @@ export function clouds(performer: Performer, settings: FlashSettings) {
     plane = new T.PlaneGeometry(2, 2);
   quad.setIndex(plane.index);
   quad.setAttribute("position", plane.getAttribute("position"));
-  quad.setAttribute("origin", new T.InstancedBufferAttribute(new Float32Array(origin), 4));
+  const classic = new Float32Array(origin);
+  const coiled = classic.slice();
+  raised.forEach((mouth, i) => mouth.toArray(coiled, breath + i * 4));
+  const origins = new T.InstancedBufferAttribute(classic, 4);
+  quad.setAttribute("origin", origins);
   quad.setAttribute("flight", new T.InstancedBufferAttribute(new Float32Array(flight), 4));
   quad.setAttribute("life", new T.InstancedBufferAttribute(new Float32Array(life), 4));
   quad.setAttribute("pigment", new T.InstancedBufferAttribute(new Float32Array(colour), 2));
   quad.instanceCount = life.length / 4;
-  const frame = { value: 0 },
+  const brakeOnly = { value: false }, frame = { value: 0 },
     amount = { value: 1 };
   const material = new T.ShaderMaterial({
-    uniforms: { frame, amount },
+    uniforms: { frame, amount, brakeOnly },
     transparent: true,
     depthWrite: false,
     vertexShader: `
       attribute vec4 origin,flight,life;
       attribute vec2 pigment;
       uniform float frame,amount;
+      uniform bool brakeOnly;
       varying vec2 uvCarried;
       varying vec4 cloud;
       varying float height;
       void main(){
         float age=(frame-life.x)/life.y;
-        if(age<=0.||age>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+        if(age<=0.||age>=1.||(brakeOnly&&origin.x>0.)){gl_Position=vec4(2.,2.,2.,1.);return;}
         float m=pigment.x<0.?1.:amount;
         float s=1.-pow(1.-age,2.3);
         vec3 p=origin.xyz+flight.xyz*s*(.66+.34*m);
@@ -212,20 +222,121 @@ export function clouds(performer: Performer, settings: FlashSettings) {
       }`,
   });
   const mesh = new T.Mesh(quad, material);
+  let waves: ReturnType<typeof dustWaves> | undefined;
   mesh.renderOrder = 1;
   mesh.frustumCulled = false;
   mesh.name = "Breath and dust";
   return {
     mesh,
-    draw(f: number) {
-      mesh.visible = f > 12 && f < 105;
+    draw(f: number, stopping = false, loaded = false) {
+      const data = loaded ? coiled : classic;
+      if (origins.array !== data) {
+        origins.array = data;
+        origins.needsUpdate = true;
+      }
+      brakeOnly.value = stopping;
+      const rolling = !stopping && settings.style === "beam" && f >= LAUNCH;
+      mesh.visible = rolling ? settings.dust > 0 && f < BRAKE + 27 : f > 12 && f < 105;
+      const sheets = rolling && mesh.visible ? (waves ??= dustWaves(plane, frame, amount)) : undefined;
+      mesh.geometry = sheets?.geometry ?? quad;
+      mesh.material = sheets?.material ?? material;
       frame.value = f;
       amount.value = settings.dust;
     },
     dispose() {
+      waves?.geometry.dispose();
+      waves?.material.dispose();
       quad.dispose();
       plane.dispose();
       material.dispose();
     },
   };
+}
+
+// Each sheet has a low skirt carried along the floor and a crest that
+// overturns as it rises. All motion is evaluated at the requested frame.
+function dustWaves(plane: T.PlaneGeometry, frame: { value: number }, amount: { value: number }) {
+  const origin: number[] = [], drift: number[] = [], shape: number[] = [];
+  function wave(birth: number, duration: number, x: number, depth: number,
+    travel: number, lift: number, width: number, height: number, curl: number, opacity: number) {
+    origin.push(x, laneZ(x) + depth, birth, duration);
+    drift.push(travel, lift, width, height);
+    shape.push(curl, opacity, origin.length * 0.81);
+  }
+  // Push-off fan, then broken strips of grit chasing the blade. Leave
+  // the gap around the struck capsule clear even at maximum density.
+  wave(LAUNCH, 18, 3.57, -0.35, 1.08, 1.09, 1.01, 1.44, 0.85, 0.76);
+  wave(LAUNCH + 0.7, 15, 3.72, -0.13, 1.41, 0.27, 1.52, 0.49, 0.32, 0.68);
+  wave(LAUNCH + 1.6, 19, 3.49, 0.06, 0.35, 0.63, 0.77, 0.87, 0.68, 0.68);
+  wave(61, 14, 3.25, -0.3, -1.56, 0.13, 1.73, 0.32, 0.18, 0.48);
+  wave(62.6, 12, 2.53, 0.31, -1.95, 0.08, 1.21, 0.19, 0.08, 0.53);
+  wave(64, 13, -2.24, -0.3, -1.03, 0.14, 1.25, 0.29, 0.24, 0.44);
+  // A broad crest outruns the smaller eddies at the heel. Its base
+  // stays behind the fighter while the low foreground sheet spreads.
+  wave(BRAKE, 27, -5.16, -0.53, 2.42, 1.07, 1.18, 1.52, 1, 0.79);
+  wave(BRAKE + 2.2, 21, -4.91, -0.29, 1.36, 0.57, 0.83, 0.94, 0.83, 0.75);
+  wave(BRAKE + 0.4, 18, -5.53, -0.14, 1.08, 0.26, 0.64, 0.49, 0.69, 0.72);
+  wave(BRAKE, 22, -5.36, 0.06, 1.63, 0.14, 2.26, 0.41, 0.19, 0.64);
+  wave(BRAKE + 3.6, 16, -4.81, 0.31, 1.24, 0.08, 1.62, 0.19, 0.07, 0.49);
+  wave(BRAKE + 1, 24, -5.25, -0.42, 2.23, 0.51, 1.51, 0.83, 0.28, 0.6);
+  wave(BRAKE + 3, 20, -4.75, -0.31, 1.49, 1.15, 1.18, 0.94, 0.52, 0.54);
+  const geometry = new T.InstancedBufferGeometry();
+  geometry.setIndex(plane.index);
+  geometry.setAttribute("position", plane.getAttribute("position"));
+  geometry.setAttribute("origin", new T.InstancedBufferAttribute(new Float32Array(origin), 4));
+  geometry.setAttribute("drift", new T.InstancedBufferAttribute(new Float32Array(drift), 4));
+  geometry.setAttribute("shape", new T.InstancedBufferAttribute(new Float32Array(shape), 3));
+  geometry.instanceCount = origin.length / 4;
+  const material = new T.ShaderMaterial({
+    uniforms: { frame, amount },
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      attribute vec4 origin,drift;
+      attribute vec3 shape;
+      uniform float frame,amount;
+      varying vec3 dust;
+      varying vec4 roll;
+      void main(){
+        float t=(frame-origin.z)/origin.w;
+        if(t<=0.||t>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+        float travel=1.-pow(1.-t,3.);
+        float rise=mix(travel,smoothstep(0.,.62,t),shape.x*.61);
+        float size=sqrt(amount);
+        vec3 p=vec3(origin.x+drift.x*travel,drift.y*rise*size,origin.y);
+        vec2 extent=drift.zw*vec2(.13+.87*travel,.06+.94*rise)*size;
+        vec4 eye=modelViewMatrix*vec4(p,1.);
+        eye.xy+=position.xy*extent;
+        dust=vec3(position.xy,p.y+position.y*extent.y);
+        float alpha=shape.y*smoothstep(0.,.105,t)*(1.-smoothstep(.42,1.,t))*min(amount,1.2);
+        roll=vec4(shape.x,alpha,shape.z,t);
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader: `
+      varying vec3 dust;
+      varying vec4 roll;
+      ${brine}
+      void main(){
+        vec2 v=dust.xy;
+        float t=roll.w;
+        // Unwind the inner lip more than the outer skirt. Carry the
+        // pigment along with it so the folds turn with the silhouette.
+        float r=length(v);
+        float a=roll.x*(1.25+3.3*t)*sq(max(0.,1.-r));
+        vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*v;
+        float n=noise(q*3.6+roll.z-vec2(.42,t)*t);
+        float b=noise(q*8.9+n*1.63+roll.z);
+        float grain=.36*(n-.5)+.19*(b-.5);
+        q.x-=roll.x*(.36-.83*q.y*q.y);
+        float skirt=roll.x*smoothstep(.11,.74,-v.y);
+        float d=.75-length(q*vec2(1.+.96*roll.x-.95*skirt,1.-.08*skirt))+grain;
+        float edge=smoothstep(-.095,.074,d)*(1.-smoothstep(.87,1.,r));
+        float light=.46+.36*v.y-.19*q.x+.57*(n-.5)+.18*(b-.5);
+        vec3 color=mix(vec3(.145,.084,.061),vec3(.49,.303,.188),smoothstep(.1,.68,light));
+        color+=vec3(.19,.168,.135)*cut(light,.59);
+        color+=vec3(.16,.118,.082)*line(d-.05,.026)*smoothstep(.19,.61,light);
+        gl_FragColor=vec4(color,edge*roll.y*smoothstep(-.012,.06,dust.z));
+      }`,
+  });
+  return { geometry, material };
 }

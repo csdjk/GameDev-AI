@@ -2,9 +2,23 @@
   "hidden": [
     "unity:2200aa4f6a7cfeb4c987e5db59908461",
     "unity:3e9364dc4a860f54da4dfe8c3a598cce",
-    "unity:7abb9c62f9c7b244aaee578f14e5ec25"
+    "unity:45c36a379ba671a4ea03b00d63c69b52",
+    "unity:7abb9c62f9c7b244aaee578f14e5ec25",
+    "unity:f25d6d40072c1c142b24c4680c90df13",
+    "urp:5e5eca56e1993e741b41ac9c687d01a5",
+    "urp:8db48615fc40f104290b6816e64e3c51"
   ],
   "cards": {
+    "skills:rift-strike": {
+      "title": {
+        "zh": "次元雷斩",
+        "en": "Dimension Slash"
+      },
+      "summary": {
+        "zh": "让紫色电弧沿裂口收拢，也可以切换到星空裂缝，观察缝里的星环视差。",
+        "en": "Trace arcing lightning along the cut, or switch to a starfield rift to inspect parallax inside the opening."
+      }
+    },
     "unity:2151c4542a5b5684b8e8eb63669522a2": {
       "title": {
         "zh": "高斯模糊",
@@ -73,6 +87,26 @@
         "en": "Move the origin and follow a glowing front of sparks across the mesh. Reduce distance influence to erode the whole surface with noise."
       }
     },
+    "unity:ad1894442724c64408d50677c6b49d71": {
+      "title": {
+        "zh": "角色遮挡护盾",
+        "en": "Character Occlusion Shield"
+      },
+      "summary": {
+        "zh": "移动挡板，比较模板条纹、菲涅尔边光、法线外扩和深度交界四种显示方式。",
+        "en": "Move the screen and compare stencil stripes, Fresnel rims, normal extrusion and depth contact."
+      }
+    },
+    "unity:ae80de4534d85794f9709e5bdc1d4245": {
+      "title": {
+        "zh": "快速次表面散射",
+        "en": "Fast Subsurface Scattering"
+      },
+      "summary": {
+        "zh": "旋转莲瓣盏，比较平行光、薄层背光和局部补光穿过器壁的表现。",
+        "en": "Turn the lotus bowl to compare directional transmission, thin-shell backlighting and local fill."
+      }
+    },
     "unity:c70b01e1cd9ca1a4a8bae367e80f1f82": {
       "title": {
         "zh": "分层屏幕遮罩",
@@ -115,6 +149,16 @@
         "en": "Draw tracks in the snow and watch flakes fill them. Slow the snowfall to inspect the tread."
       }
     },
+    "unity:f9e42823709e1f146baee2045d7894e8": {
+      "title": {
+        "zh": "卡通光照分层",
+        "en": "Cel Shading"
+      },
+      "summary": {
+        "zh": "切换色带和分层光照，观察角色转身时明暗边界和高光的变化。",
+        "en": "Compare color ramps and layered lighting as highlights travel across the turning figure."
+      }
+    },
     "urp:243352737fc02c54490ecc4d62d13e88": {
       "title": {
         "zh": "丝绸流光",
@@ -131,6 +175,16 @@
       "title": {
         "zh": "矿脉与铜釉",
         "en": "Turquoise Veins and Copper Glaze"
+      }
+    },
+    "urp:74ce1b20355dc554d9d3ae66c9aaff0a": {
+      "title": {
+        "zh": "外壳描边",
+        "en": "Hull Outlines"
+      },
+      "summary": {
+        "zh": "切换反向外壳与双层遮罩，调节线宽和受光一侧的渐变。",
+        "en": "Switch between an inverted hull and a two-layer mask. Adjust line width and the taper on the lit side."
       }
     },
     "urp:8db48615fc40f104290b6816e64e3c51": {
@@ -183,56 +237,6 @@
       "summary": {
         "zh": "旋转曲面，比较密集微光和独立彩色闪片的亮度变化。",
         "en": "Orbit the surface to compare dense micro-glints and individual colored sparkles."
-      }
-    },
-    "unity:ad1894442724c64408d50677c6b49d71": {
-      "title": {
-        "zh": "角色遮挡护盾",
-        "en": "Character Occlusion Shield"
-      },
-      "summary": {
-        "zh": "移动挡板，比较模板条纹、菲涅尔边光、法线外扩和深度交界四种显示方式。",
-        "en": "Move the screen and compare stencil stripes, Fresnel rims, normal extrusion and depth contact."
-      }
-    },
-    "unity:ae80de4534d85794f9709e5bdc1d4245": {
-      "title": {
-        "zh": "快速次表面散射",
-        "en": "Fast Subsurface Scattering"
-      },
-      "summary": {
-        "zh": "旋转莲瓣盏，比较平行光、薄层背光和局部补光穿过器壁的表现。",
-        "en": "Turn the lotus bowl to compare directional transmission, thin-shell backlighting and local fill."
-      }
-    },
-    "unity:f9e42823709e1f146baee2045d7894e8": {
-      "title": {
-        "zh": "卡通光照分层",
-        "en": "Cel Shading"
-      },
-      "summary": {
-        "zh": "切换色带和分层光照，观察角色转身时明暗边界和高光的变化。",
-        "en": "Compare color ramps and layered lighting as highlights travel across the turning figure."
-      }
-    },
-    "urp:74ce1b20355dc554d9d3ae66c9aaff0a": {
-      "title": {
-        "zh": "外壳描边",
-        "en": "Hull Outlines"
-      },
-      "summary": {
-        "zh": "切换反向外壳与双层遮罩，调节线宽和受光一侧的渐变。",
-        "en": "Switch between an inverted hull and a two-layer mask. Adjust line width and the taper on the lit side."
-      }
-    },
-    "skills:rift-strike": {
-      "title": {
-        "zh": "次元雷斩",
-        "en": "Dimension Slash"
-      },
-      "summary": {
-        "zh": "让紫色电弧沿裂口收拢，也可以切换到星空裂缝，观察缝里的星环视差。",
-        "en": "Trace arcing lightning along the cut, or switch to a starfield rift to inspect parallax inside the opening."
       }
     }
   }

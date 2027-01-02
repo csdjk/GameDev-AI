@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>一线拔刀 · 动作回放</title>
+    <link rel="stylesheet" href="./viewer.css" />
+  </head>
+  <body>
+    <main>
+      <canvas id="stage" aria-label="Quinn 拔刀斩三维回放"></canvas>
+      <header>
+        <span aria-hidden="true">壹</span>
+        <h1>一线拔刀</h1>
+        <i></i><em>居合式</em>
+      </header>
+      <aside>
+        <button id="camera">持鞘侧</button>
+        <button id="blade" aria-pressed="true">刀光</button>
+      </aside>
+      <section aria-label="动作控制">
+        <nav aria-label="关键姿势">
+          <button data-at="28">按镡</button><button data-at="58">出鞘</button> <button data-at="66">横斩</button
+          ><button data-at="80">定势</button><button data-at="164">纳刀</button>
+        </nav>
+        <div class="controls">
+          <button id="play">暂停</button>
+          <button id="back" aria-label="上一帧">‹</button><button id="step" aria-label="下一帧">›</button>
+          <input id="seek" aria-label="时间轴" type="range" min="0" max="240" value="0" step="1" />
+          <output id="time">0.00 s</output><button id="rate">1×</button>
+        </div>
+      </section>
+      <p id="state" role="status">正在加载角色</p>
+    </main>
+    <script type="module" src="./viewer.ts"></script>
+  </body>
+</html>

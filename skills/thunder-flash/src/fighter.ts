@@ -1,7 +1,7 @@
 import * as T from "three";
 import { bindSwordRig } from "../../instanced-grass/src/sword-rig";
 import { BLADE, GRIP, makeKatana, spineY } from "./katana";
-import { actionFrame, cut, draw, frontFoot, glint, rearFoot, saya, trunk } from "./pose";
+import { actionFrame, coiledSaya, coiledTrunk, cut, draw, frontFoot, glint, rearFoot, saya, trunk } from "./pose";
 
 const vec = () => new T.Vector3(),
   quat = () => new T.Quaternion();
@@ -10,6 +10,20 @@ const Z = new T.Vector3(0, 0, 1),
 const rad = Math.PI / 180;
 type Joint = T.Object3D;
 type Rig = ReturnType<typeof bindSwordRig>;
+
+// A separate upper-body clock lets a combination start while the feet are
+// still planted. The arm target is measured from the moving shoulder.
+export interface SwordAccent {
+  clock: number;
+  wind: number;
+  clearance: number;
+  weight: number;
+  lean: number;
+  turn: number;
+  bank: number;
+  reach: T.Vector3;
+  rotation: T.Quaternion;
+}
 
 function orient(bone: Joint, world: T.Quaternion) {
   bone.parent!.getWorldQuaternion(bone.quaternion).invert().multiply(world);
@@ -78,22 +92,23 @@ function plant({ thigh, calf, foot }: Rig["legs"][number], sign: number, track: 
     q = quat();
   const [x, y, z, heading, lift] = track;
   return {
-    limit(f: number, passZ: number) {
+    limit(f: number, passZ: number, flight: number) {
       yaw.setFromAxisAngle(T.Object3D.DEFAULT_UP, heading(f) * rad);
-      roll.setFromAxisAngle(X, lift(f) * rad);
+      roll.setFromAxisAngle(X, (lift(f) + (sign < 0 ? 32 : 14) * flight) * rad);
       ankle.set(x(f), 0.016 + y(f), z(f) + passZ).sub(pole.copy(sole).applyQuaternion(roll).applyQuaternion(yaw));
+      if (sign < 0) ankle.y += 0.12 * flight;
       leg.locate();
       const dx = ankle.x - leg.start.x,
         dz = ankle.z - leg.start.z;
       return leg.start.y - ankle.y - Math.sqrt(Math.max(0, leg.reach ** 2 - dx * dx - dz * dz));
     },
-    solve(f: number) {
+    solve(f: number, flight: number) {
       leg.locate();
       leg.solve(ankle, pole.set(0.4 * sign, 0, 1).applyQuaternion(yaw));
       leg.apply();
       orient(foot, q.copy(yaw).multiply(roll).multiply(rest));
       const planted = 1 - T.MathUtils.smoothstep(y(f), 0.012, 0.18);
-      toe.quaternion.setFromAxisAngle(toeAxis, -lift(f) * rad * planted).multiply(toeRest);
+      toe.quaternion.setFromAxisAngle(toeAxis, -lift(f) * rad * planted * (1 - flight)).multiply(toeRest);
     },
   };
 }
@@ -119,15 +134,20 @@ function grip(rig: Rig, sign: number) {
   const offset = quat(),
     handRest = hand.quaternion.clone();
   const pole = right ? vec().set(0.17, -1, -0.83) : vec().set(0.68, 0.04, 1);
-  return (center: T.Vector3, direction: T.Vector3, f: number) => {
+  return (center: T.Vector3, direction: T.Vector3, f: number, load: number) => {
     if (right) {
       const reach = T.MathUtils.smoothstep(f, 57.2, 59.2) * (1 - T.MathUtils.smoothstep(f, 96, 104));
       const roll = T.MathUtils.smoothstep(f, 77, 85) * (1 - T.MathUtils.smoothstep(f, 90, 94));
       pole.set(
-        -1.38 + 1.55 * reach - 1.1 * roll,
-        -1.23 + 0.23 * reach + 0.66 * roll,
-        0.14 - 0.97 * reach - 0.65 * roll,
+        -1.38 + 1.55 * reach - 1.1 * roll - 0.18 * load,
+        -1.23 + 0.23 * reach + 0.66 * roll - 0.65 * load,
+        0.14 - 0.97 * reach - 0.65 * roll - 0.7 * load,
       );
+    } else {
+      // Keep the pole outside the shoulder-to-wrist line as the scabbard
+      // pulls back. Crossing that line can spin the elbow during release.
+      const brace = load * (1 - T.MathUtils.smoothstep(f, 55.4, 57.46));
+      pole.set(0.68 + 0.68 * brace, 0.04 + 0.26 * brace, 1 + 0.36 * brace);
     }
     arm.locate();
     wrist.copy(center);
@@ -152,6 +172,7 @@ function grip(rig: Rig, sign: number) {
       const t = twists[i];
       t.joint.quaternion.setFromAxisAngle(X, (angle * (2 - i)) / 3).multiply(t.rest);
     }
+    return wrist.copy(palm).applyQuaternion(q).add(arm.end);
   };
 }
 
@@ -191,25 +212,37 @@ export function swordForm(actor: T.Object3D) {
     direction = vec(),
     hip = vec(),
     center = vec();
-  const [px, py, pz, facing, chest, lean, look, tilt] = trunk;
-  const [mx, my, mz, sy, sp, sr] = saya;
   const [gx, gy, gz, by, bp, br] = cut;
   const q = quat(),
     turn = quat(),
     euler = new T.Euler();
 
-  function pose(frame: number) {
+  function pose(frame: number, accent?: SwordAccent, loaded = false, flight = 0) {
     const f = actionFrame(frame);
+    const handFrame = accent?.clock ?? f;
+    // Early draws release the shoulders and sheath before the attack's
+    // own footwork starts. Blend the torso channels before solving IK.
+    const wind = accent?.wind ?? (loaded && f < 59.4 ? 1 : 0);
+    const load = wind * T.MathUtils.smootherstep(handFrame, 7, 49) * (1 - T.MathUtils.smootherstep(handFrame, 56, 59.4));
+    // A planted cut does not inherit the translation of a running dash.
+    const body = (i: number) => {
+      if (!wind) return trunk[i](f);
+      const value = coiledTrunk[i](accent ? Math.min(handFrame, 56) : handFrame);
+      return wind === 1 ? value : T.MathUtils.lerp(trunk[i](f), value, wind);
+    };
+    const feet = accent && wind ? T.MathUtils.lerp(f, actionFrame(56), T.MathUtils.smoothstep(wind, 0, 0.32)) : f;
+    const [mx, my, mz, sy, sp, sr] = wind ? coiledSaya : saya;
+    const weight = accent?.weight ?? 0;
     clock.value = glint(f);
-    const pelvisYaw = facing(f),
-      twist = chest(f) - pelvisYaw;
-    const dip = lean(f),
-      pitch = look(f),
-      bank = tilt(f);
+    const pelvisYaw = body(3),
+      twist = body(4) - pelvisYaw + (accent ? accent.turn * weight : 0);
+    const dip = body(5) + (accent ? accent.lean * weight : 0),
+      pitch = body(6),
+      bank = body(7) + (accent ? accent.bank * weight : 0);
     for (let i = 0; i < spine.length; ++i) {
       const { joint, rest } = spine[i];
       const neck = Math.max(0, (i - 5) / 3);
-      const yaw = T.MathUtils.lerp(pelvisYaw + Math.min(i / 5, 1) * twist, -83, neck);
+      const yaw = T.MathUtils.lerp(pelvisYaw + Math.min(i / 5, 1) * twist, -83 - 9 * load, neck);
       q.setFromEuler(
         euler.set(0, yaw * rad, (dip * weights[i] + (i > 5 ? pitch * (1 - weights[i]) : 0)) * rad, "ZYX"),
       );
@@ -218,36 +251,56 @@ export function swordForm(actor: T.Object3D) {
     }
     // Clear the stationary target on the near side while airborne. Move the
     // whole stance together, leaving the draw, contact and foot plants fixed.
-    const passZ = T.MathUtils.smoothstep(f, 60, 61.3) * (1 - T.MathUtils.smoothstep(f, 62, 64.9));
-    hip.set(px(f), py(f), pz(f) + passZ);
+    const passZ = T.MathUtils.smoothstep(f, 60, 61.25) * (1 - T.MathUtils.smoothstep(f, 62, 64.9));
+    hip.set(body(0), body(1), body(2) + passZ);
     pelvis.position.copy(pelvis.parent!.worldToLocal(point.copy(hip)));
-    const lower = Math.max(0, lead.limit(f, passZ), rear.limit(f, passZ));
+    const lower = Math.max(0, lead.limit(feet, passZ, flight), rear.limit(feet, passZ, flight));
     hip.y -= lower;
     if (lower) pelvis.position.copy(pelvis.parent!.worldToLocal(point.copy(hip)));
-    lead.solve(f);
-    rear.solve(f);
+    lead.solve(feet, flight);
+    rear.solve(feet, flight);
 
-    sheath.position.set(mx(f), my(f), mz(f)).add(hip);
-    sheath.quaternion.setFromEuler(euler.set(sr(f) * rad, sy(f) * rad, sp(f) * rad, "YZX"));
+    sheath.position.set(mx(handFrame), my(handFrame), mz(handFrame)).add(hip);
+    sheath.quaternion.setFromEuler(euler.set(sr(handFrame) * rad, sy(handFrame) * rad, sp(handFrame) * rad, "YZX"));
     direction.copy(X).applyQuaternion(sheath.quaternion);
-    holdHand(center.copy(sheath.position).addScaledVector(direction, 0.104), direction, f);
+    const clearance = accent?.clearance ?? 0;
+    // Lower the guard as the edge clears the left forearm.
+    sheath.position.y -= 0.12 * clearance;
+    const grasp = holdHand(center.copy(sheath.position).addScaledVector(direction, 0.104), direction, wind ? handFrame : f, load);
+    // A wide shoulder turn can outrange the counter-pull. In the custom
+    // stances let the free scabbard follow the clamped left palm.
+    if (accent) sheath.position.add(grasp.sub(center));
 
     // Keep the curved blade passing through the mouth until it clears.
     // The free swing blends out before the tip starts sliding back in.
-    const d = draw(f);
+    const d = draw(handFrame);
     blade.quaternion.copy(sheath.quaternion).multiply(turn.setFromAxisAngle(Z, -0.08155 * d));
     blade.position
       .copy(sheath.position)
       .sub(point.set(BLADE * d, spineY(d), 0).applyQuaternion(blade.quaternion));
-    const free = T.MathUtils.smoothstep(f, 59.4, 60) * (1 - T.MathUtils.smoothstep(f, 96, 98));
+    const free = T.MathUtils.smoothstep(handFrame, 59.4, 60) * (1 - T.MathUtils.smoothstep(handFrame, 96, 98));
     if (free > 0) {
-      q.setFromEuler(euler.set(br(f) * rad, by(f) * rad, bp(f) * rad, "YZX"));
+      q.setFromEuler(euler.set(br(handFrame) * rad, by(handFrame) * rad, bp(handFrame) * rad, "YZX"));
       blade.quaternion.slerp(q, free);
       point.copy(X).applyQuaternion(q);
-      blade.position.lerp(center.set(gx(f), gy(f), gz(f)).add(hip).addScaledVector(point, GRIP), free);
+      blade.position.lerp(center.set(gx(handFrame), gy(handFrame), gz(handFrame)).add(hip).addScaledVector(point, GRIP), free);
+    }
+    if (accent && weight > 0) {
+      direction.copy(X).applyQuaternion(blade.quaternion);
+      blade.position.addScaledVector(direction, -GRIP);
+      blade.position.lerp(rig.arm.getWorldPosition(center).add(accent.reach), weight);
+      if (clearance) {
+        // Swing around the outside of the front knee. A direct slerp to
+        // a raised guard takes the shorter path through the shoulders.
+        q.setFromEuler(euler.set(Math.PI, -1.95, -0.12, "YZX"));
+        blade.quaternion.slerp(q, T.MathUtils.smoothstep(weight, 0, 0.54));
+        blade.quaternion.slerp(accent.rotation, T.MathUtils.smoothstep(weight, 0.36, 1));
+        blade.position.x -= 0.13 * 4 * weight * clearance;
+      } else blade.quaternion.slerp(accent.rotation, weight);
+      blade.position.addScaledVector(direction.copy(X).applyQuaternion(blade.quaternion), GRIP);
     }
     direction.copy(X).applyQuaternion(blade.quaternion);
-    drawHand(center.copy(blade.position).addScaledVector(direction, -GRIP), direction, f);
+    drawHand(center.copy(blade.position).addScaledVector(direction, -GRIP), direction, handFrame, load);
     root.updateMatrixWorld(true);
   }
   return { root, blade, sheath, hip, pose, dispose: steel.dispose };

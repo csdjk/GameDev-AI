@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>折风四连 · Quinn</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <canvas id="stage" aria-label="Quinn 的攻击动作，拖动可转动视角"></canvas>
+      <header>
+        <div class="title">
+          <span>QUINN</span>
+          <h1>折风四连</h1>
+        </div>
+        <div class="modes" role="group" aria-label="演示内容">
+          <button data-mode="solo" aria-pressed="false">纯动作</button>
+          <button data-mode="contact" aria-pressed="false">受击</button>
+          <button data-mode="full" aria-pressed="true">完整演示</button>
+        </div>
+      </header>
+      <div id="status" role="status">正在加载角色…</div>
+      <footer>
+        <nav aria-label="跳到动作" id="beats"></nav>
+        <div class="deck">
+          <div class="transport">
+            <button id="prev" title="上一帧（←）" aria-label="上一帧">
+              <svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7Z" /></svg>
+            </button>
+            <button id="play" aria-label="播放">
+              <svg viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" /></svg>
+            </button>
+            <button id="next" title="下一帧（→）" aria-label="下一帧">
+              <svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7Z" /></svg>
+            </button>
+          </div>
+          <div class="scrub">
+            <input type="range" id="seek" step="1" min="0" max="216" value="0" aria-label="动作进度" />
+            <div id="ticks"></div>
+          </div>
+          <output id="counter">0 / 216</output>
+          <div class="options">
+            <select aria-label="播放速度" id="speed">
+              <option value=".15">0.15×</option>
+              <option value=".25">0.25×</option>
+              <option value=".5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.5">1.5×</option>
+            </select>
+            <select aria-label="观察角度" id="angle">
+              <option value="hero">斜侧</option>
+              <option value="side">侧面</option>
+              <option value="front">正面</option>
+              <option value="reverse">反侧</option>
+              <option value="top">俯看</option>
+            </select>
+            <button id="reset" aria-label="重置视角" title="重置视角">
+              <svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1.6 7" /></svg>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

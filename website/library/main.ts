@@ -146,7 +146,11 @@ async function start() {
       closeUp.hidden = !motion?.source;
       closeUp.setAttribute("aria-pressed", "false");
       source.hidden = !motion?.source;
-      if (motion?.source) source.href = import.meta.env.BASE_URL + motion.source + "/?lang=" + localLanguage();
+      if (motion?.source) {
+        const query = new URLSearchParams({ lang: localLanguage() });
+        if (motion.sourceForm) query.set("form", motion.sourceForm);
+        source.href = import.meta.env.BASE_URL + motion.source + "/?" + query;
+      }
       seek.max = String(subject.duration);
       el("duration").textContent = subject.duration.toFixed(2);
       code.disabled = share.disabled = false;

@@ -14,6 +14,7 @@ import {
   drawArm,
   duration,
   FPS,
+  forwardBound,
   gripAngle,
   hands,
   sayaArm,
@@ -240,9 +241,11 @@ function equipment(rig: ReturnType<typeof bindSwordRig>) {
       .multiply(align.setFromAxisAngle(Y, -yaw(f) * rad))
       .multiply(align.setFromAxisAngle(X, -0.94));
     gap.subVectors(hold, wrist);
+    // Keep the blade travelling with both palms until the last key.
+    // Only take up the remaining grip clearance as the guard meets the lip.
     const opening =
       T.MathUtils.smoothstep(f, 17, 20) *
-      (1 - T.MathUtils.smoothstep(f, 154, 157));
+      (1 - T.MathUtils.smoothstep(f, 156, 157));
     const u =
       T.MathUtils.clamp((gap.length() - grip - lip) / reach, 0, 1) * opening;
     // While the kissaki is inside, align the props between the two
@@ -343,10 +346,7 @@ export async function createRisingFlame(light?: QuinnLight) {
     // Transfer the extra distance only between toe-off and touchdown.
     // The return bound overlaps the turn of the blade under the wrist.
     const shift =
-      advance *
-      (1 -
-        T.MathUtils.smoothstep(f, 30, 33) +
-        T.MathUtils.smoothstep(f, 106, 112));
+      advance * (1 - forwardBound(f) + T.MathUtils.smoothstep(f, 106, 112));
 
     const yaw = facing(f),
       twist = chest(f) - yaw,

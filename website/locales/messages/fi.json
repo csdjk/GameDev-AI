@@ -19821,5 +19821,9 @@
   "ζ = 0 has no damping. With these initial conditions, ζ < 1 can overshoot, ζ = 1 returns without overshooting, and ζ > 1 returns more slowly without overshooting.": "ζ = 0 ei ole vaimennusta. Näillä alkuehdoilla ζ < 1 voi ylittää, ζ = 1 palaa ilman ylitystä ja ζ > 1 palaa hitaammin ilman ylitystä.",
   "”. Saved locally.": "”. Tallennettu paikallisesti.",
   "← Community library": "← Yhteisökirjasto",
-  "← Effect library": "← Tehostekirjasto"
+  "← Effect library": "← Tehostekirjasto",
+  "Water Breathing · Tenth Form: Constant Flux": "Vesihengitys · Kymmenes muoto: Jatkuva virtaus",
+  "Water Breathing · Tenth Form: Constant Flux 2": "Vesihengitys · Kymmenes muoto: Jatkuva virtaus 2",
+  "Thunder Breathing · First Form: Thunderclap and Flash": "Ukkoshengitys · Ensimmäinen muoto: Ukkosenjyrähdys ja salama",
+  "Flame Breathing · Second Form: Rising Scorching Sun": "Liekkihengitys · Toinen muoto: Nouseva paahtava aurinko"
 }

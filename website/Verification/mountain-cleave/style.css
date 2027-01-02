@@ -1,0 +1,116 @@
+@import "../gale-combo/style.css";
+
+:root {
+  --ice: #b0efde;
+  --ink: #f9fbff;
+}
+.title {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  gap: 12px;
+  border: none;
+}
+.title span {
+  font:
+    600 11px/1.22 "SimSun",
+    serif;
+  letter-spacing: 0.04em;
+  color: #fff1d8;
+  background: #9c3528;
+  border: 1px solid #ffbb9177;
+  border-radius: 4px;
+  padding: 5px 2px;
+  width: 36px;
+  text-align: center;
+  text-shadow: none;
+}
+.title h1 {
+  font:
+    700 clamp(24px, 2.3vw, 37px)/1.1 "STKaiti",
+    "KaiTi",
+    "SimSun",
+    serif;
+  margin: 0;
+  letter-spacing: 0.13em;
+}
+.modes,
+.deck {
+  background: #0b191ed9;
+  border-color: #abcfc931;
+}
+nav button {
+  background: #0a191eb8;
+  border-radius: 6px;
+  letter-spacing: 0.12em;
+}
+nav button[aria-current="true"] {
+  color: #ffe1a9;
+  border-color: #e9c07bb8;
+  background: #3e2b18;
+}
+#strike-sound {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  padding: 0 6px;
+}
+#strike-sound[aria-pressed="true"] {
+  color: #102439;
+}
+#strike-sound svg {
+  height: 18px;
+  width: 18px;
+}
+#ticks i:last-child {
+  background: #fbc97b;
+}
+@media (max-width: 620px) {
+  .modes button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  .title {
+    gap: 7px;
+  }
+  .title span {
+    font-size: 10px;
+    width: 31px;
+    flex: none;
+    padding: 3px 2px;
+  }
+  .title h1 {
+    font-size: 20px;
+    letter-spacing: 0.03em;
+  }
+  #strike-sound {
+    min-width: 24px;
+    padding: 0 4px;
+  }
+}
+@media (max-width: 364px) {
+  .modes button {
+    font-size: 11px;
+    padding: 0 5px;
+  }
+  .title span {
+    display: none;
+  }
+  .title h1 {
+    font-size: 21px;
+  }
+}
+@media (max-height: 500px) and (min-width: 480px) {
+  .title span {
+    display: none;
+  }
+  .title h1 {
+    font-size: 19px;
+  }
+  .modes button {
+    min-width: 67px;
+  }
+  nav button {
+    min-width: 62px;
+  }
+}

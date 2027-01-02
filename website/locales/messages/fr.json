@@ -19821,5 +19821,9 @@
   "ζ = 0 has no damping. With these initial conditions, ζ < 1 can overshoot, ζ = 1 returns without overshooting, and ζ > 1 returns more slowly without overshooting.": "ζ = 0 n'a pas d'amortissement. Avec ces conditions initiales, ζ < 1 peut dépasser, ζ = 1 revient sans dépassement, et ζ > 1 revient plus lentement sans dépassement.",
   "”. Saved locally.": "\". Enregistré localement.",
   "← Community library": "← Bibliothèque communautaire",
-  "← Effect library": "← Bibliothèque d'effets"
+  "← Effect library": "← Bibliothèque d'effets",
+  "Water Breathing · Tenth Form: Constant Flux": "Souffle de l’eau · Dixième forme : Flux constant",
+  "Water Breathing · Tenth Form: Constant Flux 2": "Souffle de l’eau · Dixième forme : Flux constant 2",
+  "Thunder Breathing · First Form: Thunderclap and Flash": "Souffle de la foudre · Première forme : Coup de tonnerre et éclair",
+  "Flame Breathing · Second Form: Rising Scorching Sun": "Souffle de la flamme · Deuxième forme : Soleil brûlant ascendant"
 }

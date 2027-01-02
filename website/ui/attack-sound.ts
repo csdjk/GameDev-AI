@@ -80,16 +80,15 @@ export function createAttackSound(url: string, targetUrl?: string) {
       if (!response.ok) throw Error("Attack audio HTTP " + response.status);
       return ctx.decodeAudioData(await response.arrayBuffer());
     };
-    pending ??= Promise.all((targetUrl ? [url, targetUrl] : [url]).map(decode))
+    const loading = pending ??= Promise.all((targetUrl ? [url, targetUrl] : [url]).map(decode))
       .then(tracks => {
         if (tracks[1] && tracks[1].duration !== tracks[0].duration) throw Error("Attack layers have different durations");
         return tracks;
-      })
-      .catch(error => {
-        pending = undefined;
-        throw error;
       });
-    const [decoded] = await Promise.all([pending, resume]);
+    const [decoded] = await Promise.all([loading, resume]).catch(error => {
+      if (pending === loading) pending = undefined;
+      throw error;
+    });
     if (id !== generation) return;
     buffers = decoded;
     enabled = true;
@@ -104,6 +103,13 @@ export function createAttackSound(url: string, targetUrl?: string) {
     sync,
     stop,
     mute,
+    select(track: string) {
+      if (track === url) return false;
+      mute();
+      url = track;
+      buffers = pending = undefined;
+      return true;
+    },
     dispose() {
       mute();
       controller.abort();
@@ -164,6 +170,9 @@ export function mountAttackSound(canvas: HTMLCanvasElement, t: (en: string, zh: 
   observer.observe(canvas);
   return {
     button,
+    select(track: string) {
+      if (sound.select(track) && wanted) toggle(true);
+    },
     // Initial autoplay stays quiet. Explicit play/replay unlocks the context
     // once, and the user's choice of mute takes priority thereafter.
     onPlay() {

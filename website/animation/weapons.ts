@@ -4,7 +4,7 @@ import type { LibraryModel } from "./types";
 
 export const weapons: readonly LibraryModel[] = [
   {
-    id: "tide-blade", group: "weapon", zh: "水面斩 · 弧刀", en: "Tidal blade",
+    id: "tide-blade", group: "weapon", zh: "潮纹弧刀", en: "Tidal blade",
     motions: [],
     async create() {
       const { makeSword } = await import("../../skills/tide-cut/src/sword");

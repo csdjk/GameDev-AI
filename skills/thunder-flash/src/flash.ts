@@ -49,13 +49,17 @@ export function linework(
     }
   }
 
-  return (f: number, origin: T.Vector3) => {
-    center.copy(performer.sheath.position);
+  return (f: number, origin: T.Vector3, alternate = false) => {
+    performer.sheath.getWorldPosition(center);
     center.z += 0.065;
     const unseal = ease(33.9, 35.5, f) * (1 - ease(35.5, 40, f));
     const click = ease(110.5, 111.5, f) * (1 - ease(111.5, 117, f));
-    glint(0.51, unseal + click);
-    glint(0.91, ease(54.2, 56.6, f) * (1 - ease(57, 59, f)));
+    glint(0.51, alternate ? click : unseal + click);
+    const refined = settings.style !== "original";
+    if (!alternate && refined) {
+      glint(0.64, ease(49.5, 53.6, f) * (1 - ease(53.6, 55.3, f)));
+      glint(0.84, ease(56.6, 57.3, f) * (1 - ease(57.3, 58.7, f)));
+    } else if (!alternate) glint(0.91, ease(54.2, 56.6, f) * (1 - ease(57, 59, f)));
 
     // The visible steel lights up from the guard to the point. No light
     // crosses the lacquer when the tip slips back into its sheath.
@@ -73,7 +77,7 @@ export function linework(
       );
     }
 
-    if (f < LAUNCH || f >= 92) return;
+    if (refined || f < LAUNCH || f >= 92) return;
     const travel = clamp((f - LAUNCH) / 8);
     const dash = ease(57, 60, f) * (1 - ease(63, 72, f));
     // Keep the luminous afterimage aligned with the mark on the shell.
@@ -253,7 +257,8 @@ export function jet(settings: FlashSettings) {
   return {
     group,
     draw(f: number, pivot: T.Vector3) {
-      group.visible = f > 57 && f < 70;
+      group.visible = settings.style === "original" && f > 57 && f < 70;
+      if (!group.visible) return;
       frame.value = f;
       head.value.copy(pivot);
       head.value.y += 0.47;

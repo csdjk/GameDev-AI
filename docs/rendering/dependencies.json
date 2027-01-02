@@ -1,5 +1,5 @@
 {
-  "sourceFiles": 658,
+  "sourceFiles": 722,
   "summary": {
     "routes": 225,
     "listings": {
@@ -8,8 +8,8 @@
       "public": 168
     },
     "publicLevels": {
-      "2": 42,
-      "3": 38,
+      "2": 41,
+      "3": 39,
       "4": 88
     },
     "publicFamilies": {
@@ -18,24 +18,24 @@
       "urp": 39
     },
     "levels": {
-      "2": 47,
-      "3": 43,
+      "2": 46,
+      "3": 44,
       "4": 135
     },
     "possible": {
       "DepthTexture": 6,
-      "FullScreenQuad": 9,
+      "FullScreenQuad": 10,
       "GLContext": 6,
       "RawShaderMaterial": 129,
       "Reflector": 2,
       "ShaderMaterial": 85,
       "WebGLCubeRenderTarget": 1,
-      "WebGLRenderTarget": 25,
+      "WebGLRenderTarget": 26,
       "WebGPU": 1,
       "canvasContext": 1,
       "depth": 26,
       "onBeforeCompile": 39,
-      "post": 37,
+      "post": 38,
       "reflection": 43
     },
     "desktopOptIn": {
@@ -624,10 +624,13 @@
       "listing": "public",
       "desktopOptIn": [],
       "owner": "rising-flame",
-      "level": 2,
+      "level": 3,
       "deps": [
+        "FullScreenQuad",
         "ShaderMaterial",
-        "onBeforeCompile"
+        "WebGLRenderTarget",
+        "onBeforeCompile",
+        "post"
       ],
       "needs": [],
       "programs": [],
@@ -637,7 +640,9 @@
         "skills/tide-cut/src/sword.ts",
         "skills/rising-flame/src/fire.ts",
         "skills/rising-flame/src/trails.ts",
-        "skills/rising-flame/src/sparks.ts"
+        "skills/rising-flame/src/sparks.ts",
+        "skills/rising-flame/src/impact.ts",
+        "skills/rising-flame/src/combustion.ts"
       ]
     },
     {
@@ -739,7 +744,11 @@
         "skills/thunder-flash/src/echo.ts",
         "skills/thunder-flash/src/dust.ts",
         "skills/thunder-flash/src/sparks.ts",
-        "skills/thunder-flash/src/flash.ts"
+        "skills/thunder-flash/src/flash.ts",
+        "skills/thunder-flash/src/gold-stroke.ts",
+        "skills/thunder-flash/src/storm-brush.ts",
+        "skills/thunder-flash/src/fire-god.ts",
+        "skills/thunder-flash/src/fire-head.ts"
       ]
     },
     {
@@ -953,7 +962,11 @@
         "skills/water-strike/src/currents.ts",
         "skills/water-strike/src/spray.ts",
         "skills/water-strike/src/impact.ts",
-        "skills/water-strike/src/crest.ts"
+        "skills/water-strike/src/crest.ts",
+        "skills/water-strike/src/form-water.ts",
+        "skills/water-strike/src/wave-sheets.ts",
+        "skills/water-strike/src/wave-accents.ts",
+        "skills/water-strike/src/form-floor.ts"
       ]
     },
     {
@@ -4791,19 +4804,26 @@
       "skills/rainbow-black-hole/src/layers.ts:1394",
       "skills/rainbow-black-hole/src/layers.ts:1426",
       "skills/rainbow-black-hole/src/layers.ts:1487",
-      "skills/rising-flame/src/fire.ts:337",
+      "skills/rising-flame/src/combustion.ts:132",
+      "skills/rising-flame/src/fire.ts:332",
+      "skills/rising-flame/src/impact.ts:140",
       "skills/rising-flame/src/sparks.ts:13",
-      "skills/rising-flame/src/sparks.ts:180",
-      "skills/rising-flame/src/trails.ts:68",
+      "skills/rising-flame/src/sparks.ts:316",
+      "skills/rising-flame/src/trails.ts:47",
       "skills/sdf-particle-collision/src/index.ts:158",
       "skills/thunder-flash/src/dust.ts:160",
-      "skills/thunder-flash/src/echo.ts:26",
-      "skills/thunder-flash/src/flash.ts:139",
-      "skills/thunder-flash/src/flash.ts:192",
-      "skills/thunder-flash/src/impact-pass.ts:24",
+      "skills/thunder-flash/src/echo.ts:29",
+      "skills/thunder-flash/src/fire-god.ts:69",
+      "skills/thunder-flash/src/fire-head.ts:57",
+      "skills/thunder-flash/src/flash.ts:143",
+      "skills/thunder-flash/src/flash.ts:196",
+      "skills/thunder-flash/src/gold-stroke.ts:155",
+      "skills/thunder-flash/src/impact-pass.ts:175",
+      "skills/thunder-flash/src/impact-pass.ts:240",
       "skills/thunder-flash/src/pressure.ts:27",
       "skills/thunder-flash/src/sparks.ts:111",
-      "skills/thunder-flash/src/strokes.ts:16",
+      "skills/thunder-flash/src/storm-brush.ts:17",
+      "skills/thunder-flash/src/strokes.ts:20",
       "skills/tide-cut/examples/valley.ts:45",
       "skills/tide-cut/src/backwash.ts:33",
       "skills/tide-cut/src/breaker.ts:144",
@@ -4836,12 +4856,20 @@
       "skills/water-strike/src/currents.ts:195",
       "skills/water-strike/src/currents.ts:276",
       "skills/water-strike/src/currents.ts:342",
+      "skills/water-strike/src/form-floor.ts:121",
+      "skills/water-strike/src/form-water.ts:19",
       "skills/water-strike/src/impact.ts:11",
       "skills/water-strike/src/spray.ts:295",
       "skills/water-strike/src/spray.ts:347",
       "skills/water-strike/src/water.ts:14",
       "skills/water-strike/src/water.ts:61",
-      "skills/water-strike/src/water.ts:187"
+      "skills/water-strike/src/water.ts:187",
+      "skills/water-strike/src/wave-accents.ts:22",
+      "skills/water-strike/src/wave-accents.ts:112",
+      "skills/water-strike/src/wave-accents.ts:171",
+      "skills/water-strike/src/wave-accents.ts:228",
+      "skills/water-strike/src/wave-sheets.ts:56",
+      "skills/water-strike/src/wave-sheets.ts:271"
     ],
     "canvasContext": [
       "website/catalog/hero-portal.ts:55",
@@ -4931,7 +4959,8 @@
       "skills/parallax-foil/src/index.ts:219",
       "skills/rainbow-black-hole/examples/main.ts:92",
       "skills/rainbow-black-hole/src/index.ts:142",
-      "skills/thunder-flash/src/impact-pass.ts:101"
+      "skills/rising-flame/src/impact.ts:157",
+      "skills/thunder-flash/src/impact-pass.ts:177"
     ],
     "depth": [
       "website/catalog/studio-depth-effects.ts:58",
@@ -4995,10 +5024,10 @@
       "skills/rainbow-black-hole/examples/main.ts:81",
       "skills/rainbow-black-hole/examples/main.ts:204",
       "skills/thunder-flash/src/impact-pass.ts:15",
-      "skills/thunder-flash/src/impact-pass.ts:27",
-      "skills/thunder-flash/src/impact-pass.ts:27",
-      "skills/thunder-flash/src/impact-pass.ts:144",
-      "skills/thunder-flash/src/impact-pass.ts:170",
+      "skills/thunder-flash/src/impact-pass.ts:28",
+      "skills/thunder-flash/src/impact-pass.ts:28",
+      "skills/thunder-flash/src/impact-pass.ts:221",
+      "skills/thunder-flash/src/impact-pass.ts:254",
       "skills/vfx-dimensional-rend/src/index.ts:419",
       "skills/vfx-portal/src/index.ts:29",
       "skills/vfx-portal/src/index.ts:341",
@@ -5057,7 +5086,8 @@
       "skills/parallax-foil/src/index.ts:188",
       "skills/rainbow-black-hole/examples/main.ts:80",
       "skills/rainbow-black-hole/src/index.ts:136",
-      "skills/thunder-flash/src/impact-pass.ts:102",
+      "skills/rising-flame/src/impact.ts:158",
+      "skills/thunder-flash/src/impact-pass.ts:178",
       "skills/tide-cut/examples/valley.ts:18",
       "skills/vfx-black-hole/src/index.ts:204",
       "skills/vfx-portal/src/index.ts:141"
@@ -5160,8 +5190,10 @@
       "skills/crimson-cross/examples/shot.ts:129",
       "skills/rainbow-black-hole/src/index.ts:207",
       "skills/rainbow-black-hole/src/index.ts:313",
-      "skills/thunder-flash/src/impact-pass.ts:115",
-      "skills/thunder-flash/src/impact-pass.ts:168"
+      "skills/rising-flame/src/impact.ts:165",
+      "skills/rising-flame/src/impact.ts:205",
+      "skills/thunder-flash/src/impact-pass.ts:191",
+      "skills/thunder-flash/src/impact-pass.ts:252"
     ]
   }
 }

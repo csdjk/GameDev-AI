@@ -1,5 +1,5 @@
 import * as T from "three";
-import { isQuinnTextured, observeQuinnStyle, plainOutline, quinnPreset, trackQuinnMaterial } from "./quinn-style";
+import { isQuinnTextured, observeQuinnStyle, plainOutline, quinnPreset, trackQuinnMaterial } from "./quinn-style.ts";
 
 export type QuinnMaps = readonly { map: T.Texture; normalMap: T.Texture; roughnessMap: T.Texture }[];
 
@@ -100,15 +100,23 @@ export type QuinnLight = {
   uniforms: Record<string, T.IUniform>;
   declarations: string;
   fragment: string;
+  // Optional vertex hook, run right after begin_vertex so it sees the mesh pose.
+  vertexDeclarations?: string;
+  vertex?: string;
 };
 
 export function quinnMaterial(skill?: QuinnLight) {
   const material = new T.MeshStandardMaterial({
     name: "Quinn", metalness: 0, roughness: .72, color: new T.Color(.94,.83,.76),
   });
-  material.customProgramCacheKey = () => "quinn-npr:" + surfaces.has(material) + (skill?.declarations ?? "") + (skill?.fragment ?? "");
+  material.customProgramCacheKey = () => "quinn-npr:" + surfaces.has(material) + (skill?.declarations ?? "") +
+    (skill?.fragment ?? "") + (skill?.vertexDeclarations ?? "") + (skill?.vertex ?? "");
   material.onBeforeCompile = shader => {
     if (skill) Object.assign(shader.uniforms, skill.uniforms);
+    if (skill?.vertex) {
+      shader.vertexShader = (skill.vertexDeclarations ?? "") + shader.vertexShader
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + skill.vertex);
+    }
     const maps = surfaces.get(material);
     const split = !maps && !!material.map?.userData.quinnMap;
     if (maps || split) {
@@ -296,9 +304,9 @@ export function followQuinnOutline(ink: T.ShaderMaterial, hasMaps: () => boolean
   return sync;
 }
 
-export function attachQuinnOutline(mesh: T.Mesh) {
+export function attachQuinnOutline(mesh: T.Mesh, mask?: Parameters<typeof quinnOutlineMaterial>[0]) {
   if (!mesh.geometry.hasAttribute("outlineNormal")) outlineNormals(mesh.geometry)();
-  const ink = quinnOutlineMaterial();
+  const ink = quinnOutlineMaterial(mask);
   followQuinnOutline(ink, () => [mesh.material].flat().some(m => (m as T.MeshStandardMaterial).map?.userData.quinnMap));
   const hull = mesh instanceof T.SkinnedMesh
     ? new T.SkinnedMesh(mesh.geometry,ink) : new T.Mesh(mesh.geometry,ink);

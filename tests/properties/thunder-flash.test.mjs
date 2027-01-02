@@ -118,6 +118,33 @@ test("Thunderclap draws once, leaves the floor in the dash and locks both feet a
   assertPlaced(take, start, new T.Matrix4().makeTranslation(travel));
 });
 
+test("the coiled draw loads the lead leg without sliding the feet or moving the hit", async t => {
+  offline(t);
+  const take = await createPerformance("quinn", "thunder-flash");
+  t.after(take.dispose);
+  const joint = name => position(take.root.getObjectByName(name));
+  const feet = () => [joint("ball_l"), joint("ball_r")];
+  take.sample(56 / FPS);
+  const original = matrices(take);
+  const hip = joint("pelvis");
+  const planted = feet();
+  take.sampleDraw(56 / FPS);
+  assert.ok(joint("pelvis").x < hip.x - 0.15);
+  assert.ok(joint("pelvis").y < hip.y - 0.05);
+  for (let f = 50; f <= LAUNCH; f += 0.25) {
+    take.sampleDraw(f / FPS);
+    feet().forEach((foot, i) => assert.ok(foot.distanceTo(planted[i]) < 0.001));
+  }
+  for (const f of [HIT, BRAKE, LATCH]) {
+    take.sample(f / FPS);
+    const shared = matrices(take);
+    take.sampleDraw(f / FPS);
+    assert.deepEqual(matrices(take), shared);
+  }
+  take.sample(56 / FPS);
+  assert.deepEqual(matrices(take), original);
+});
+
 test("the tip strikes the capsule and clears it while the incision stays still until the latch", async t => {
   offline(t);
   const { createReceiver } = await vite.ssrLoadModule("/skills/thunder-flash/src/receiver.ts");
@@ -183,6 +210,9 @@ test("the incision follows the swept cutting edge inside the capsule, not just t
   t.after(target.dispose);
   const { body, plane, rim, trailAt, front } = target;
   const { radius, height } = body.geometry.parameters;
+  const midpoint = new T.Vector3(0, height / 2, 0);
+  assert.ok(Math.abs(plane.distanceToPoint(midpoint)) < 0.02, "the cut should bisect the target");
+  assert.ok(target.contact.y < body.position.y + midpoint.y, "contact should start on the low side");
   const p = new T.Vector3();
   let count = 0,
     squaredError = 0,
@@ -205,10 +235,12 @@ test("the incision follows the swept cutting edge inside the capsule, not just t
   }
   assert.ok(count > 1000 && Math.sqrt(squaredError / count) < 0.024 && peakError < 0.08);
   assert.ok(plane.normal.x > 0 && plane.normal.y > 0, "the rising cut must be higher on the left");
+  assert.ok(Math.atan2(plane.normal.x, plane.normal.y) > Math.PI / 12, "lost the diagonal");
   for (const point of rim) assert.ok(Math.abs(plane.distanceToPoint(p.copy(point).sub(body.position))) < 1e-5);
   for (const dx of [-radius, 0, radius]) {
     assert.ok(Math.abs(plane.distanceToPoint(trailAt(front.x + dx, p).sub(body.position))) < 1e-5);
   }
+  for (let x = -7; x <= 4.6; x += 0.1) assert.ok(trailAt(x, p).y > 0.15, "submerged trail");
   // Same first contact, different wrist motion during the cut.
   const lowerStroke = createReceiver({
     blade: take.blade,
@@ -222,7 +254,7 @@ test("the incision follows the swept cutting edge inside the capsule, not just t
   assert.ok(plane.normal.angleTo(lowerStroke.plane.normal) > 0.05);
 });
 
-test("both cut faces meet the same seam and the cap slides downhill, falls and lands flat", async t => {
+test("both cut faces meet the same seam and the upper half slides downhill, falls and lands flat", async t => {
   offline(t);
   const { createReceiver } = await vite.ssrLoadModule("/skills/thunder-flash/src/receiver.ts");
   const take = await createPerformance("quinn", "thunder-flash");
@@ -256,7 +288,8 @@ test("both cut faces meet the same seam and the cap slides downhill, falls and l
     return box.setFromObject(upper, true).min.y;
   };
   const downhill = new T.Vector3(0, -1, 0).projectOnPlane(plane.normal).normalize();
-  assert.ok(at(112) > 1 && upper.position.x > lower.position.x);
+  const lowLip = Math.min(...target.rim.map(point => point.y));
+  assert.ok(Math.abs(at(112) - lowLip) < 0.02 && upper.position.x > lower.position.x);
   at(117);
   const travel = upper.position.clone().sub(lower.position);
   assert.ok(
@@ -317,6 +350,129 @@ test("a dropped display frame keeps the contact readable without delaying audio 
   assert.equal(pass(color, null, 1, 1, new T.Matrix4()), color, "post-effect active at rest");
   demo.dispose();
   assert.equal(pass, undefined);
+  assert.equal(scene.children.length, 0);
+});
+
+test("all three discharge styles seek and switch at the same pose without stale strokes", async t => {
+  offline(t);
+  const { createDemo } = await vite.ssrLoadModule("/skills/thunder-flash/src/index.ts");
+  const scene = new T.Scene();
+  const prev = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({ matches: false });
+  t.after(() => {
+    if (prev === undefined) delete globalThis.matchMedia;
+    else globalThis.matchMedia = prev;
+  });
+  const demo = await createDemo({ scene, setPostEffect() {} });
+  t.after(demo.dispose);
+  const ink = scene.getObjectByName("Discharge").geometry;
+  const hip = scene.getObjectByName("pelvis");
+  function strokes(frame) {
+    demo.update(frame / FPS);
+    const buffer = ink.getAttribute("a").data;
+    assert.ok(ink.instanceCount <= buffer.count);
+    const sample = buffer.array.slice(0, ink.instanceCount * buffer.stride);
+    assert.ok(sample.every(Number.isFinite));
+    return sample;
+  }
+  const frames = [52, 56, HIT, 62.5, 64, 69, LATCH + 1];
+  const initial = frames.map(f => ({ lines: strokes(f), pose: hip.matrixWorld.clone() }));
+  demo.set({ style: "refined" });
+  const refined = frames.map(strokes);
+  assert.notDeepEqual(refined[0], initial[0].lines);
+  assert.notDeepEqual(refined[4], initial[4].lines);
+  assert.deepEqual(refined.at(-1), initial.at(-1).lines);
+  demo.set({ style: "beam" });
+  const focused = frames.map(strokes);
+  assert.notDeepEqual(focused[4], refined[4]);
+  assert.deepEqual(focused.at(-1), refined.at(-1));
+  const beam = scene.getObjectByName("Thunder beam");
+  const dust = scene.getObjectByName("Breath and dust");
+  strokes(64);
+  const rolling = dust.geometry;
+  assert.ok(beam.visible);
+  demo.set({ form: "six" });
+  const onSwitch = strokes(67);
+  demo.set({ style: "refined" });
+  assert.deepEqual(strokes(67), onSwitch);
+  assert.ok(!beam.visible && dust.geometry !== rolling);
+  demo.set({ form: "first" });
+  // At full density the wake shares its stroke buffer with all the target sparks.
+  for (const style of ["refined", "beam"]) {
+    for (const target of [true, false]) {
+      demo.set({ style, branches: 1.6, boltWidth: 1.5, target });
+      for (let f = 39; f < 93; f += 0.25) strokes(f);
+    }
+  }
+  demo.set({ branches: 1, boltWidth: 1, target: true });
+  for (let i = frames.length - 1; i >= 0; --i) {
+    demo.set({ style: "beam" });
+    assert.deepEqual(strokes(frames[i]), focused[i]);
+    assert.deepEqual(hip.matrixWorld, initial[i].pose);
+    demo.set({ style: "refined" });
+    assert.deepEqual(strokes(frames[i]), refined[i]);
+    assert.deepEqual(hip.matrixWorld, initial[i].pose);
+    demo.set({ style: "original" });
+    assert.deepEqual(strokes(frames[i]), initial[i].lines);
+  }
+});
+
+test("every form can be replayed at full branching on one rig with one timed contact", async t => {
+  offline(t);
+  const { createDemo } = await vite.ssrLoadModule("/skills/thunder-flash/src/index.ts");
+  const { edgePoint } = await vite.ssrLoadModule("/skills/thunder-flash/src/katana.ts");
+  const { shots } = await vite.ssrLoadModule("/skills/thunder-flash/src/camera.ts");
+  const { controls } = JSON.parse(await readFile("skills/thunder-flash/entry.json", "utf8"));
+  const forms = controls.find(c => c.key === "form").options.map(o => o.value);
+  assert.deepEqual(forms, Object.keys(shots));
+  const scene = new T.Scene();
+  const prev = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({ matches: false });
+  t.after(() => {
+    if (prev === undefined) delete globalThis.matchMedia;
+    else globalThis.matchMedia = prev;
+  });
+  const demo = await createDemo({ scene, setPostEffect() {} });
+  const ink = scene.getObjectByName("Discharge").geometry;
+  const blade = scene.getObjectByName("Katana");
+  const contact = () => edgePoint(1).applyMatrix4(blade.matrixWorld);
+  demo.set({ style: "refined", branches: 1.6, boltWidth: 1.5, sparks: 1.6, dust: 1.45 });
+  demo.update(HIT / FPS);
+  const target = contact();
+  const stamps = new Map();
+  const ready = { first: 56, six: 18, eight: 15, godspeed: 56, rice: 18, swarm: 14,
+    distant: 21, heat: 15, burst: 21, dragon: 46 };
+  const hip = scene.getObjectByName("pelvis");
+  for (const form of forms) {
+    const prep = ready[form] / FPS;
+    demo.set({ form, stance: "classic" });
+    demo.update(prep);
+    const oldHeight = position(hip).y;
+    const oldFeet = ["ball_l", "ball_r"].map(name => position(scene.getObjectByName(name)));
+    demo.set({ stance: "loaded" });
+    demo.update(prep);
+    assert.ok(position(hip).y < oldHeight - 0.04, form + " failed to load the front knee");
+    for (const [i, name] of ["ball_l", "ball_r"].entries()) {
+      assert.ok(position(scene.getObjectByName(name)).distanceTo(oldFeet[i]) < 0.005, form + " lost the plant");
+    }
+    for (let f = 0; f < 144; f += 0.5) {
+      demo.update(f / FPS);
+      const buffer = ink.getAttribute("a").data;
+      assert.ok(ink.instanceCount <= buffer.count, form + " exceeded the stroke capacity");
+      if (f === HIT) assert.ok(contact().distanceTo(target) < 1e-6, form + " missed the target");
+      if (f === 51.5) stamps.set(form, buffer.array.slice(0, ink.instanceCount * buffer.stride));
+    }
+  }
+  for (const form of forms.reverse()) {
+    demo.set({ form, stance: "classic" });
+    demo.update(27 / FPS);
+    demo.set({ stance: "loaded" });
+    demo.update(51.5 / FPS);
+    const buffer = ink.getAttribute("a").data;
+    assert.deepEqual(buffer.array.slice(0, ink.instanceCount * buffer.stride), stamps.get(form), form);
+    assert.equal(scene.getObjectByName("Katana"), blade);
+  }
+  demo.dispose();
   assert.equal(scene.children.length, 0);
 });
 

@@ -769,8 +769,8 @@
     "zh": {
       "what": "粒子从运动中的模型表面剥离，绕着触点拉出青蓝与琥珀色的弧线。",
       "use": "适合角色消散、能量释放、粒子化转场与动态残影。",
-      "principle": "按三角形面积选择发射点，粒子出生时记录网格当时的位置和法线。让发射带扫过网格，根据粒子年龄计算扩散与拖尾，拖动时让周围粒子绕触点偏转。",
-      "tryIt": "拖到肩膀附近，再慢慢向下拉。关闭源网格和粒子拖尾，观察粒子离开表面后留下的轮廓。",
+      "principle": "按三角形面积选择发射点，粒子出生时记录网格当时的位置和法线。释放带自动上下扫过模型：未消散的表面用 Quinn 的 NPR 材质并带描边，扫过的区域擦除表面并剥离成粒子，随后恢复；拖动时指针处打开线框开口并让周围粒子绕指针卷成旋涡。",
+      "tryIt": "打开预览，看释放带自动扫过角色、表面消散成粒子再恢复；在角色上按住并拖动，指针处会打开线框开口并卷起粒子，松开后表面恢复。关闭源网格和粒子拖尾，观察粒子离开表面后留下的轮廓。",
       "controls": [
         {
           "key": "lifetime",
@@ -793,8 +793,8 @@
     "en": {
       "what": "Particles peel off an animated surface and curl around the pointer in cyan and amber arcs.",
       "use": "Use it for disintegration, energy release, particle transitions and animated echoes.",
-      "principle": "Sample triangles in proportion to their area. Store each point and normal in the birth pose. Sweep the release band across the surface, advect particles by age and bend nearby trajectories around the pointer.",
-      "tryIt": "Drag down from the shoulder. Hide the source mesh and toggle trails to inspect the silhouette left by the particles.",
+      "principle": "Sample triangles in proportion to their area. Store each point and normal in the birth pose. The release band sweeps the character automatically: the intact surface uses Quinn's NPR material and outline, swept areas erase the surface and peel into particles, then recover; dragging opens a wireframe aperture at the pointer and curls nearby particles around it.",
+      "tryIt": "Open the preview and watch the release band sweep the character, dissolving the surface into particles and closing it again. Press and drag on the character to open a wireframe aperture at the pointer and curl the particles; release to restore the surface. Hide the source mesh and toggle trails to inspect the silhouette left by the particles.",
       "controls": [
         {
           "key": "lifetime",
@@ -2479,11 +2479,15 @@
   },
   "tide-cut": {
     "zh": {
-      "what": "刀锋横扫，转腕回斩。浪头沿刃翻卷，收势时散成飞沫。",
-      "use": "用两道水弧交代出刀方向和范围。慢放转腕的一瞬，看看刀已经折返时，外侧的浪头还会往前走多远。",
-      "principle": "沿刀刃采样，把先前的刃线连成浪面。内层贴着刀走，外层保留离开刀刃时的速度，翻过浪脊后逐渐拉细。水珠沿原方向飞出，再受重力牵引落向地面。",
-      "tryIt": "把播放倍率调到 0.25，在两刀之间暂停。拖动画面从侧面看浪头，再增大拖尾时长，观察新旧两股水流如何交错。",
+      "what": "第一刀横扫卷起白浪，第二刀贴地折返，两道水弧一前一后擦过。第三刀上挑，浪尖化成龙首，带着翻卷的白鬃越过头顶，张口扑下。",
+      "use": "和《生生流转》原版对照时，留意同一次转腕带出的浪花。这里能看清薄薄的浪面如何翻过浪脊，卷成一层白沫。",
+      "principle": "把刀刃在不同时刻的位置连成浪面。里侧跟着刀锋折返，外侧顺着原来的方向继续翻卷。第三刀的龙首顺着浪尖转向，龙须稍晚跟上，咬合时轮廓散进水花里。",
+      "tryIt": "把「播放倍率」调到 0.25，在第三刀上挑时暂停。拖到侧面，逐帧看龙角、长须和下颌怎样从浪头里显出来。关掉「显示水浪」，再对照同一帧的刀尖位置。",
       "controls": [
+        {
+          "key": "water",
+          "label": "显示水浪"
+        },
         {
           "key": "width",
           "label": "水浪宽度"
@@ -2507,11 +2511,15 @@
       ]
     },
     "en": {
-      "what": "Sweep the blade sideways and roll the wrist into a return cut. Water curls along the edge and breaks into spray as the blade slows.",
-      "use": "Read the direction and reach of each cut from its arc. In slow motion, watch how far the outer crest travels after the hand has already turned.",
-      "principle": "Join successive samples of the cutting edge to form the wake. The inner layer follows the steel. The outer layer keeps its velocity, rolls over the ridge and thins into strands. Droplets leave along the tangent and fall under gravity.",
-      "tryIt": "Set playback to 0.25 and pause between cuts. Drag for a side view, then increase trail duration to see the incoming wave overlap the outgoing curl.",
+      "what": "A wide sweep and a low return send two curls of water past each other. On the third stroke a dragon’s head rises from the crest, trailing a mane of white foam. It arcs overhead and dives with jaws open.",
+      "use": "Compare the same turn of the wrist in both versions of Constant Flux. In this one you can see a thin sheet of water fold over the ridge and curl into white foam.",
+      "principle": "Successive positions of the blade define a sheet of water. The inner edge follows the blade back as the outer edge rolls forward. On the third cut the dragon’s head turns with the crest. Its whiskers follow a beat later and its outline breaks into spray as its jaws close.",
+      "tryIt": "Set playback to 0.25 and pause as the third cut rises. Orbit to the side and step through the frames to see the horns, whiskers and jaw emerge from the crest. Turn off Show waves to locate the blade tip in the same frame.",
       "controls": [
+        {
+          "key": "water",
+          "label": "Show waves"
+        },
         {
           "key": "width",
           "label": "Wave width"
@@ -2537,14 +2545,26 @@
   },
   "rising-flame": {
     "zh": {
-      "what": "剑士屈膝蓄力，拇指顶开刀镡。后脚蹬地的同时拔刀前冲，火线拖在身后。刀尖擦地上挑，金红火弧越过头顶，绕成一圈。剑士甩刀回撤，翻腕送刀入鞘，鞘口迸出几点火星。",
-      "use": "先看左手。拇指轻轻推开刀镡，就能看出剑士要出刀了。接着顺着火弧往上看，能一路追到刀尖停住的位置。",
-      "principle": "后脚蹬地时，右手拔刀，左手把鞘送向身后。镜头稍后跟上，能看清突进的距离。前膝承重，髋部先起，刀尖用约六帧从脚边挑过头顶。收刀时，后撤和翻腕连在一起。左手迎上刀尖，双手合拢，肩肘顺势放松。",
-      "tryIt": "关闭「显示火焰」和「跟随运镜」，把「播放倍率」调到 0.25，观察出鞘时后脚蹬地、前脚落地的时机。再看回撤时刀尖如何转向鞘口。打开火焰和跟拍，比较起步的长火线和收刀时的短弧。",
+      "what": "剑士蹬地拔刀，一记上挑拖出金红火弧。白靶依旧立着，表面只留下一道极细的暗痕。剑士回腕，刀尖滑入鞘口。双手一合，刀镡扣紧鞘口，火沿裂缝复燃，白靶这才碎成十二块，翻飞落地。",
+      "use": "命中时的停顿让人看清刀锋碰到了靶子的哪个部位。剑士收好刀，靶子才碎开，目光也跟着从腰间的双手回到刚才那道刀痕上。",
+      "principle": "刀刃扫得越快，拖出的火焰就越长、越宽。刃口第一次碰到白靶时，接触处红黑一闪，留下暗痕。回腕时刀尖先入鞘，双手在最后一段加速合拢，随刀镡落座一起停住。这一刻，火从先前的命中点沿裂缝窜开。碎片带着金红的切面各自翻转，落回地面。",
+      "tryIt": "把「播放倍率」调到 0.25，关掉「显示火焰」。先看上挑后留在白靶上的细痕，再盯着刀镡。暂停后用左右方向键逐帧看双手停住时靶子怎样裂开。打开火焰重播，比较命中时的红黑闪光和合鞘时沿裂缝窜开的火。",
       "controls": [
         {
           "key": "flames",
           "label": "显示火焰"
+        },
+        {
+          "key": "target",
+          "label": "受击目标"
+        },
+        {
+          "key": "hitstop",
+          "label": "命中停顿"
+        },
+        {
+          "key": "impact",
+          "label": "冲击帧"
         },
         {
           "key": "flameWidth",
@@ -2577,14 +2597,26 @@
       ]
     },
     "en": {
-      "what": "The fighter sinks low and pushes the guard loose. As the back foot drives forward, the blade clears the sheath in a streak of fire. The tip sweeps up from the ground, tracing a ring of red and gold. A retreating step and a turn of the wrist bring the point home in a few sparks.",
-      "use": "Watch the left hand first. A small push of the thumb against the guard signals the draw. Then follow the arc of fire up to the point where the blade stops.",
-      "principle": "The sword hand and sheath hand pull apart during the dash. The camera follows a beat later to show the distance covered. The front knee takes the load and the hips rise. The tip travels from the floor to high guard in about six frames. The retreat flows into a wrist turn. Both hands meet at the sheath before the shoulders relax.",
-      "tryIt": "Turn off Show flames and Follow camera and set Playback rate to 0.25. Watch the rear foot push off and the front foot land during the draw. Follow the tip toward the sheath as the fighter steps back. Turn both controls on again and compare the long streaks of the dash with the short arc of the return.",
+      "what": "A rising cut leaves a red and gold arc in the air and a hairline mark on a white target. The fighter turns the wrist and guides the tip into the sheath. As the guard snaps against the sheath, the cracks flare up and the target bursts into twelve tumbling pieces.",
+      "use": "A brief pause shows where the blade hits. Delaying the break until the sword is sheathed draws the eye from the fighter’s hands back to the mark on the target.",
+      "principle": "The faster the blade sweeps up, the longer and wider the trail grows. A red and black flash marks the first contact, leaving a fine dark line on the shell. The tip enters the sheath first. Both hands speed up over the last stretch and stop as the guard seats. Fire then races from the original contact along the cracks. The shards spin as they fall, revealing red and gold cut faces.",
+      "tryIt": "Set Playback rate to 0.25 and turn off Show flames. Find the fine mark left by the rising cut, then watch the guard. Pause and use the left and right arrow keys to see when the shell splits as the hands stop. Turn the flames on and replay to compare the flash at contact with the fire along the cracks when the sword seats.",
       "controls": [
         {
           "key": "flames",
           "label": "Show flames"
+        },
+        {
+          "key": "target",
+          "label": "Training target"
+        },
+        {
+          "key": "hitstop",
+          "label": "Hit stop"
+        },
+        {
+          "key": "impact",
+          "label": "Impact frame"
         },
         {
           "key": "flameWidth",
@@ -2619,11 +2651,23 @@
   },
   "thunder-flash": {
     "zh": {
-      "what": "剑士一闪而过，白靶上端留下一道左高右低的刀痕。刀镡扣回鞘口，切下的圆盖才沿斜面向右滑落，碰地后轻轻回弹。",
+      "what": "剑士压低重心，从白靶中段斜切而过。白靶保持直立，刀镡扣回鞘口时才一分为二，上半截沿斜面滑落。",
       "use": "先看刀尖碰到哪里，再听收刀声。两者之间留出的一段静止，让观众有时间发现斜痕，也让最后一声轻响有了分量。",
-      "principle": "记录刀刃穿过靶身时的位置，用这些点拟合切面，刀痕和两边的断面就能对上。合鞘后，圆盖沿着低的一侧滑出，离开支撑后翻落，先碰到边缘，再落平。",
+      "principle": "刀刃从白靶中段向左上方掠过。采样刃口穿过靶身的轨迹，拟合出刀痕和两侧的切面。刀镡扣合时，上半截向右滑出，下半截留在原位。",
       "tryIt": "把「播放倍率」调到 0.25，关掉「显示雷光」。从侧面看刀尖怎样向左上方掠过，再看合鞘时圆盖向哪一侧滑落。",
       "controls": [
+        {
+          "key": "form",
+          "label": "招式"
+        },
+        {
+          "key": "stance",
+          "label": "拔刀姿势"
+        },
+        {
+          "key": "style",
+          "label": "特效风格"
+        },
         {
           "key": "target",
           "label": "受击目标"
@@ -2663,11 +2707,23 @@
       ]
     },
     "en": {
-      "what": "The blade leaves a shallow cut across the top of the target, higher on the left. Only when the guard clicks shut does the cap slide down to the right, drop and settle.",
+      "what": "The swordsman lowers into a diagonal cut through the middle of the white target. The target stays upright until the guard clicks shut, then the upper half slides off.",
       "use": "Watch the blade tip, then listen for the guard to click. The pause gives you time to spot the incision before the target comes apart.",
-      "principle": "Samples of the cutting edge inside the target define one plane for the incision and both cut faces. When the sword seats, the cap slides downhill, tips past the rim, then falls and settles on its flat face.",
+      "principle": "Samples of the rising blade inside the middle of the target define one plane for the incision and both cut faces. The upper half slides to the right as the guard seats. The base stays planted.",
       "tryIt": "Set Playback rate to 0.25 and turn off Show effects. From the side, follow the blade rising to the left, then watch which way the cap slides when the sword clicks home.",
       "controls": [
+        {
+          "key": "form",
+          "label": "Technique"
+        },
+        {
+          "key": "stance",
+          "label": "Draw stance"
+        },
+        {
+          "key": "style",
+          "label": "Art style"
+        },
         {
           "key": "target",
           "label": "Training target"
@@ -2709,11 +2765,15 @@
   },
   "water-strike": {
     "zh": {
-      "what": "旋身横扫，压低身子反向回斩。第三刀从低处挑起，水浪越过头顶，化作一条俯冲的水龙。",
-      "use": "看刀尖和浪头何时分开。第一刀的浪还没散，第二刀已经折返。最后手腕停住时，龙首仍向前冲，这段时间差能让人看清收势和余力。",
-      "principle": "脚掌撑地，腰胯带动肩膀和手腕转向。把刀刃在不同时刻的位置连成水面，刚划出的水贴着刀走，外层继续沿原方向翻卷。第三刀将水流带上高处，龙首沿浪尖的切线转向，飞沫离开浪脊后向下落。",
-      "tryIt": "把播放倍率调到 0.25，等第二刀扫过时暂停。关掉「显示水浪」看支撑脚，再打开水浪对照刀尖。第三刀挑起后，用左右方向键逐帧看龙首越过刀尖。",
+      "what": "从水面斩到凪，切换十一型和三种变化招式。看水车怎样翻过头顶，波纹怎样沿刀尖推出，生生流转的第三刀怎样卷起水龙。",
+      "use": "用同一位剑士比较不同的发力方式。看水车与横水车的转轴，或比较直刺和转折突刺的水环落点。",
+      "principle": "刀刃带出最贴身的水带，外侧浪头在刀停后继续向前。每一次转身、出刀和脚掌落地都给水流提供位置与时机。凪把外圈的浪压平，只留下短促的刀光和脚边的水纹。",
+      "tryIt": "在「招式」里选择水车，切换到横水车观察转轴。把「播放倍率」降到 0.25，关掉「显示水浪」看裸动作，再打开观察水流何时脱离刀尖。",
       "controls": [
+        {
+          "key": "form",
+          "label": "招式"
+        },
         {
           "key": "water",
           "label": "显示水浪"
@@ -2741,11 +2801,15 @@
       ]
     },
     "en": {
-      "what": "Spin into a wide sweep, then duck into a low return cut. The third stroke lifts a wave overhead and sends a water dragon diving forward.",
-      "use": "Watch when the crest leaves the tip. The second cut reverses while the first wake is still visible. After the last cut, the diving head carries the momentum forward as the hand settles.",
-      "principle": "The planted foot supports the turn as the hips lead the shoulders and wrist. Joining successive blade positions forms a sheet. Fresh water follows the edge while the outer fold keeps rolling. The rising cut turns the sheet upright. The head follows the tangent of the crest while the spray falls away.",
-      "tryIt": "Set playback to 0.25 and pause during the return cut. Turn Show waves off to inspect the supporting foot, then on to compare the wake with the tip. After the rising cut, use the arrow keys to see the dragon pass the blade frame by frame.",
+      "what": "Explore all eleven forms and three variations, from Water Surface Slash to Dead Calm. Follow the rising wheel, rings from the sword point and the dragon on the third cut of Constant Flux.",
+      "use": "Compare the vertical and lateral water wheels on the same fighter, or follow the rings left by a straight and a curved thrust.",
+      "principle": "The moving edge carries the inner ribbon. Released crests keep travelling after the blade stops. Turns, cuts and footfalls anchor the water in space. Dead Calm flattens the outer swell, leaving short blade glints and ripples at the feet.",
+      "tryIt": "Choose Water Wheel, then Lateral Water Wheel. Set Playback rate to 0.25 and turn off Show waves to study the rotation. Turn it back on to see where the water leaves the blade.",
       "controls": [
+        {
+          "key": "form",
+          "label": "Technique"
+        },
         {
           "key": "water",
           "label": "Show waves"
